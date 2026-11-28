@@ -240,7 +240,7 @@ const zhCnBase = {
     achievements: "成就墙",
     sparkLedger: "魔力明细",
     classes: "等级要求",
-    resurrections: "复活任务",
+    resurrections: "拯救区",
     ariaPrimary: "主导航",
     // 导航面板状态条（2026-11-08）：当前展开层的直进按钮
     goCurrent: "进入",
@@ -8437,7 +8437,7 @@ export const zhCN = {
 
   /** 复活任务（/resurrections，0073） */
   resurrect: {
-    title: "复活任务",
+    title: "拯救区",
     note: "领取无种死种的复活任务，持续做种达标可获得 5000 {magic} + 1 枚免费券 + 该种 7 天免费。",
     claimBtn: "认领复活",
     claimed: "已认领：需累计做种 {hours} 小时，{reward}",

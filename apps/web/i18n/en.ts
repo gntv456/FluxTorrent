@@ -268,7 +268,7 @@ const enBase: Omit<
     achievements: "Achievements",
     sparkLedger: "Currency ledger",
     classes: "Class requirements",
-    resurrections: "Resurrections",
+    resurrections: "Rescue Zone",
     ariaPrimary: "Primary navigation",
     goCurrent: "Go",
     collapseMenu: "Collapse menu",
@@ -8620,10 +8620,8 @@ const fundingEn: Dict["funding"] = {
 };
 
 const resurrectEn: Dict["resurrect"] = {
+  title: "Rescue Zone",
   colRescue: "Rescue terms",
-  contract:
-    "Contract: seed {h} h → {sparks} {magic} + free coupon + 7-day freeleech",
-  title: "Resurrections",
   note: "Claim a dead torrent and keep seeding; meeting the hours earns 5000 {magic} + 1 free voucher + 7 days free on that torrent.",
   claimBtn: "Claim resurrection",
   claimed: "Claimed: {hours} seeding hours required, {reward}",
@@ -8642,6 +8640,7 @@ const resurrectEn: Dict["resurrect"] = {
   seeded: "Seeded {n} h",
   required: "{n} h required",
   reward: "5000 {magic} + 1 free voucher + 7-day free",
+  contract: "Contract: seed {h} h → {sparks} {magic} + free coupon + 7-day free",
   deadNote: "No seeders on this torrent; claim a resurrection to earn rewards",
 };
 

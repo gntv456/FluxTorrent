@@ -261,7 +261,7 @@ const zhTwBase: Omit<
     achievements: "成就牆",
     sparkLedger: "魔力明細",
     classes: "等級要求",
-    resurrections: "復活任務",
+    resurrections: "拯救區",
     ariaPrimary: "主導航",
     goCurrent: "進入",
     collapseMenu: "收起圖鑑",
@@ -8338,9 +8338,8 @@ const fundingTw: Dict["funding"] = {
 };
 
 const resurrectTw: Dict["resurrect"] = {
+  title: "拯救區",
   colRescue: "救活契約",
-  contract: "契約：需做種 {h} 小時 → {sparks} {magic} + 免費券 + 7 天免費",
-  title: "復活任務",
   note: "領取無種死種的復活任務，持續做種達標可獲得 5000 {magic} + 1 枚免費券 + 該種 7 天免費。",
   claimBtn: "認領復活",
   claimed: "已認領：需累計做種 {hours} 小時，{reward}",
@@ -8359,6 +8358,7 @@ const resurrectTw: Dict["resurrect"] = {
   seeded: "已做種 {n} 小時",
   required: "要求 {n} 小時",
   reward: "5000 {magic} + 1 枚免費券 + 7 天免費",
+  contract: "契約：需做種 {h} 小時 → {sparks} {magic} + 免費券 + 7 天免費",
   deadNote: "該種子已無做種者，認領復活可獲獎勵",
 };
 
