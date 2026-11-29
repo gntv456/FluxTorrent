@@ -154,6 +154,7 @@ export default async function ResurrectionsPage({
             colors={catColors}
             hiddenCols={hiddenCols}
             rowExtra={(t) => <ResClaimExtra torrentId={t.id} />}
+            extraHead={dict.resurrect.claimBtn}
           />
         )}
         <LibraryPager

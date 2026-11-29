@@ -19,6 +19,7 @@ export function TorrentsTableView({
   catColors,
   hiddenCols,
   rowExtra,
+  extraHead,
 }: {
   dict: Dict;
   sp: TorrentsSP;
@@ -31,6 +32,8 @@ export function TorrentsTableView({
   hiddenCols?: Set<string>;
   /** 复用方行尾附加列（保种区/拯救区认领按钮等） */
   rowExtra?: (t: TorrentListItem) => React.ReactNode;
+  /** rowExtra 列的表头（空=空 th，列对齐同封面列口径） */
+  extraHead?: React.ReactNode;
 }) {
   return (
     <>
@@ -44,6 +47,7 @@ export function TorrentsTableView({
           catIcons={catIcons}
           hiddenCols={hiddenCols}
           rowExtra={rowExtra}
+          extraHead={extraHead}
         />
       </div>
       <div className="md:hidden">

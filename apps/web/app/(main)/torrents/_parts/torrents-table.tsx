@@ -23,6 +23,7 @@ export function TorrentsTable({
   catIcons,
   hiddenCols,
   rowExtra,
+  extraHead,
 }: {
   dict: Dict;
   sp: TorrentsSP;
@@ -34,6 +35,8 @@ export function TorrentsTable({
   hiddenCols?: Set<string>;
   /** 复用方行尾附加列（保种区认领人等）：渲染在数字列后、行为列前 */
   rowExtra?: (t: TorrentListItem) => React.ReactNode;
+  /** rowExtra 列的表头（不传渲染空 th——列对齐，同封面列口径） */
+  extraHead?: React.ReactNode;
 }) {
   const t = dict.torrents;
   const hd = hiddenCols ?? new Set<string>();
@@ -174,6 +177,7 @@ export function TorrentsTable({
                   </a>
                 </th>
               )}
+              {rowExtra && <th className="w-24">{extraHead}</th>}
               <th className="w-24">{t.colActions}</th>
             </tr>
           </thead>

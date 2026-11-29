@@ -22,6 +22,7 @@ export function TorrentListViews({
   colors,
   hiddenCols,
   rowExtra,
+  extraHead,
 }: {
   /** 种子粒度视图（作品聚合不在这里，它走 TorrentWorks） */
   view: TorrentView;
@@ -35,6 +36,8 @@ export function TorrentListViews({
   hiddenCols: Set<string>;
   /** 复用方行尾附加列（保种区/拯救区认领按钮等；仅 table 视图） */
   rowExtra?: (t: TorrentListItem) => React.ReactNode;
+  /** rowExtra 列的表头（空=空 th，列对齐同封面列口径） */
+  extraHead?: React.ReactNode;
 }) {
   if (view === "card") {
     return <TorrentCards items={items} dict={dict} colors={colors} />;
@@ -56,6 +59,7 @@ export function TorrentListViews({
       catColors={colors}
       hiddenCols={hiddenCols}
       rowExtra={rowExtra}
+      extraHead={extraHead}
     />
   );
 }
