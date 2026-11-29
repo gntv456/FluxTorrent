@@ -8943,7 +8943,7 @@ export const en: Dict = {
     familyOther: "Other",
   },
   resPage: {
-    title: "Resurrections",
+    title: "Rescue Zone",
   },
   endangered: {
     title: "Endangered",

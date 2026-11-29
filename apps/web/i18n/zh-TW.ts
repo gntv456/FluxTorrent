@@ -8657,7 +8657,7 @@ export const zhTW: Dict = {
     familyOther: "其他",
   },
   resPage: {
-    title: "復活任務",
+    title: "拯救區",
   },
 
   /** 瀕危預警雷達（/endangered，0102 社交層） */

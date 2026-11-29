@@ -8738,7 +8738,7 @@ export const zhCN = {
 
   /** 复活任务独立页（/resurrections，面板复用 /preserve 的 ResurrectionPanel） */
   resPage: {
-    title: "复活任务",
+    title: "拯救区",
   },
 
   /** 濒危预警雷达（/endangered，0102 社交层）——
