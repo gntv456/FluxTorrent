@@ -201,7 +201,7 @@
   "apps/web/components/game/game-records.tsx::wide": 3,
   "apps/web/components/game/game-stage.tsx::wide": 1,
   "apps/web/components/game/pet-log.tsx::wide": 2,
-  "apps/web/components/gacha/gacha-stage.tsx": 2171,
+  "apps/web/components/gacha/gacha-stage.tsx": 2140,
   "apps/web/components/arcade/arcade-glyph.tsx::wide": 5,
   "apps/web/app/layout.tsx::wide": 3,
   "apps/web/app/styles/arcade-doudizhu.css::wide": 11,

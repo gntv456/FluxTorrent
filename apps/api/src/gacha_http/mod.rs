@@ -18,6 +18,7 @@ mod me;
 mod pool;
 mod rates;
 mod roll;
+mod series;
 mod shards;
 mod staff;
 
@@ -29,6 +30,7 @@ pub fn mount_gacha(scope: Scope) -> Scope {
         .service(rates::gacha_cards)
         .service(rates::gacha_banners)
         .service(rates::gacha_banner_rates)
+        .service(series::gacha_series_list)
         .service(draw::gacha_draw)
         .service(me::gacha_me)
         .service(craft::gacha_dismantle)

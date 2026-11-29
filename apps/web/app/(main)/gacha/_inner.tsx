@@ -6,6 +6,7 @@ import type {
   StageMe,
   StageRarity,
   StageRates,
+  StageSeries,
 } from "@/components/gacha/stage-types";
 
 export const dynamic = "force-dynamic";
@@ -77,6 +78,7 @@ interface CardRow {
   key: string;
   name: string;
   rarity: string;
+  seriesValue?: number | null;
   synthShards: number;
   dupeShards: number;
   lvMax: number;
@@ -91,7 +93,7 @@ interface CardRow {
  * 再补拉该池 rates。匿名可读（me 取不到时 HUD 显示占位、抽卡提示登录）。
  */
 export default async function GachaDisclosurePage() {
-  const [rarities, banners, cards, me] = await Promise.all([
+  const [rarities, banners, cards, series, me] = await Promise.all([
     api
       .get<StageRarity[]>("/api/v1/gacha/rarities")
       .catch(() => [] as StageRarity[]),
@@ -99,6 +101,9 @@ export default async function GachaDisclosurePage() {
       .get<BannerRow[]>("/api/v1/gacha/banners")
       .catch(() => [] as BannerRow[]),
     api.get<CardRow[]>("/api/v1/gacha/cards").catch(() => [] as CardRow[]),
+    api
+      .get<StageSeries[]>("/api/v1/gacha/series")
+      .catch(() => [] as StageSeries[]),
     api.get<StageMe>("/api/v1/gacha/me").catch(() => null),
   ]);
 
@@ -128,6 +133,7 @@ export default async function GachaDisclosurePage() {
     key: c.key,
     name: c.name,
     rarity: c.rarity,
+    seriesValue: c.seriesValue ?? null,
     synthShards: c.synthShards,
     dupeShards: c.dupeShards,
     lvMax: c.lvMax,
@@ -163,6 +169,7 @@ export default async function GachaDisclosurePage() {
         banners={stageBanners}
         rarities={rarities}
         cards={stageCards}
+        series={series}
         me={me}
         rates={stageRates}
       />

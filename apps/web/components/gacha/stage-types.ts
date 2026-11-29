@@ -70,10 +70,29 @@ export interface StageCard {
   key: string;
   name: string;
   rarity: string;
+  /** 系列绑定（0228 预留列透传：series_kind='gacha_series' 时为系列 id） */
+  seriesValue?: number | null;
   synthShards: number;
   dupeShards: number;
   lvMax: number;
   lvCostEach?: number;
+}
+
+/** 卡册行：已点亮走 me 的 MeCard，未集齐补锁定壳走裸卡 */
+export interface StageAlbumRow {
+  card: StageCard;
+  held: number;
+  lv: number;
+  lvMax: number;
+  locked: boolean;
+}
+
+/** 系列词表行（GET /gacha/series，repo::gacha_series 投影） */
+export interface StageSeries {
+  id: number;
+  key: string;
+  name: string;
+  nameI18n: Record<string, string>;
 }
 
 export interface StageMeCard extends StageCard {

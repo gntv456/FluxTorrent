@@ -38,6 +38,7 @@ pub(super) async fn gacha_me(
         String,
         String,
         String,
+        Option<i64>,
         i32,
         i32,
         i32,
@@ -45,8 +46,8 @@ pub(super) async fn gacha_me(
         i32,
         String,
     )> = sqlx::query_as(
-        "SELECT c.id, c.key, c.name, c.rarity, uc.held, uc.lv::int, \
-         c.lv_max::int, c.dupe_shards, c.synth_shards, \
+        "SELECT c.id, c.key, c.name, c.rarity, c.series_value, uc.held, \
+         uc.lv::int, c.lv_max::int, c.dupe_shards, c.synth_shards, \
          to_char(uc.lit_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') \
          FROM gacha_user_cards uc JOIN gacha_cards c ON c.id = uc.card_id \
          WHERE uc.user_id = $1 ORDER BY c.sort, c.id",
@@ -99,10 +100,11 @@ pub(super) async fn gacha_me(
         "shardBalance": shard,
         "cards": cards
             .iter()
-            .map(|(id, key, name, rar, held, lv, lv_max, dupe, synth,
+            .map(|(id, key, name, rar, sv, held, lv, lv_max, dupe, synth,
                   lit)| {
                 serde_json::json!({
                     "id": id, "key": key, "name": name, "rarity": rar,
+                    "seriesValue": sv,
                     "held": held, "lv": lv, "lvMax": lv_max,
                     "dupeShards": dupe, "synthShards": synth,
                     "litAt": lit,

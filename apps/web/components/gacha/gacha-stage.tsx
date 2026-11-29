@@ -21,6 +21,7 @@ import { useI18n } from "@/i18n/client";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/components/ui/toast";
 import { CardFace, familyOf, SIGS } from "@/components/gacha/gacha-card";
+import { AlbumFilterBar } from "@/components/gacha/gacha-album-filters";
 import { stageCopy, fill } from "@/i18n/gacha-stage/stage-copy";
 import { Modal } from "@/components/gacha/gacha-modal";
 import {
@@ -48,6 +49,7 @@ import type {
   StageRarity,
   StageRates,
   StageRecent,
+  StageSeries,
   StageView,
 } from "@/components/gacha/stage-types";
 
@@ -63,12 +65,14 @@ export function GachaStage({
   banners: bannersProp,
   rarities,
   cards,
+  series,
   me: meProp,
   rates: ratesProp,
 }: {
   banners: StageBanner[];
   rarities: StageRarity[];
   cards: StageCard[];
+  series: StageSeries[];
   me: StageMe | null;
   rates: StageRates | null;
 }) {
@@ -91,6 +95,8 @@ export function GachaStage({
     cost: number;
   } | null>(null);
   const [filter, setFilter] = useState<string>("all");
+  /* 系列筛选（0 = 全部）：与稀有度 chips 相与，条内 chip 再点一次取消 */
+  const [seriesSel, setSeriesSel] = useState(0);
   const [query, setQuery] = useState("");
   const [note, setNote] = useState<string | null>(null);
   const [busyCard, setBusyCard] = useState<number | null>(null);
@@ -382,40 +388,13 @@ export function GachaStage({
 
   const filteredAlbum = albumList.filter((x) => {
     const fam = rarityFam(x.card.rarity);
+    if (seriesSel && x.card.seriesValue !== seriesSel) return false;
     if (filter === "locked" && !x.locked) return false;
     if (filter !== "all" && filter !== "locked" && fam !== filter) return false;
     if (query && !x.card.name.toLowerCase().includes(query.toLowerCase()))
       return false;
     return true;
   });
-
-  const chips: Array<{ key: string; label: string; n: number }> = [
-    { key: "all", label: t.all, n: albumList.length },
-    {
-      key: "SSR",
-      label: "SSR",
-      n: albumList.filter(
-        (x) => rarityFam(x.card.rarity) === "SSR" && !x.locked,
-      ).length,
-    },
-    {
-      key: "SR",
-      label: "SR",
-      n: albumList.filter((x) => rarityFam(x.card.rarity) === "SR" && !x.locked)
-        .length,
-    },
-    {
-      key: "R",
-      label: "R",
-      n: albumList.filter((x) => rarityFam(x.card.rarity) === "R" && !x.locked)
-        .length,
-    },
-    {
-      key: "locked",
-      label: t.locked,
-      n: albumList.filter((x) => x.locked).length,
-    },
-  ];
 
   const targetSynth = targetCard?.synthShards ?? 0;
   const shards = me?.shardBalance ?? 0;
@@ -1366,27 +1345,17 @@ export function GachaStage({
             </div>
           ) : null}
 
-          <div className="alb-bar">
-            {chips.map((c) => (
-              <button
-                key={c.key}
-                type="button"
-                className={`chip${filter === c.key ? " on" : ""}`}
-                onClick={() => setFilter(c.key)}
-              >
-                {c.label} <i>{c.n}</i>
-              </button>
-            ))}
-            <label className="search">
-              <Icon name="search" size={12} />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t.search}
-                aria-label={t.search}
-              />
-            </label>
-          </div>
+          <AlbumFilterBar
+            albumList={albumList}
+            series={series}
+            rarities={rarities}
+            filter={filter}
+            setFilter={setFilter}
+            seriesSel={seriesSel}
+            setSeriesSel={setSeriesSel}
+            query={query}
+            setQuery={setQuery}
+          />
 
           <div className="alb-grid">
             {filteredAlbum.map(({ card, held: h, lv, lvMax, locked }) => (

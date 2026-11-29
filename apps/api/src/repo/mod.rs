@@ -194,6 +194,7 @@ pub mod fixed_lottery;
 pub mod fixed_lottery_admin;
 pub mod fixed_lottery_read;
 pub mod forum;
+pub mod gacha_series;
 pub mod game_rounds;
 pub mod hr;
 pub mod lottery_draw;
