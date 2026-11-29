@@ -72,6 +72,8 @@ jobs:
             ${{ steps.repo.outputs.name }}:${{ steps.tags.outputs.version }}-amd64
             ${{ steps.repo.outputs.name }}:${{ steps.tags.outputs.version }}
             ${{ steps.repo.outputs.name }}:latest
+          build-args: |
+            BUILD_VERSION=${{ steps.tags.outputs.version }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -129,6 +131,8 @@ jobs:
           push: true
           tags: |
             ${{ steps.repo.outputs.name }}:${{ steps.tags.outputs.version }}-arm64
+          build-args: |
+            BUILD_VERSION=${{ steps.tags.outputs.version }}
           cache-from: type=gha,scope=arm64-${{ matrix.name }}
           cache-to: type=gha,scope=arm64-${{ matrix.name }},mode=max
 

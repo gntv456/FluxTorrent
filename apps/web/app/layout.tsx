@@ -100,15 +100,20 @@ export async function generateMetadata(): Promise<Metadata> {
 /** M26 PWA：注册 Service Worker（仅生产，避免开发态热更被缓存干扰）。
  *  发现新 SW 安装完成即令其 skipWaiting + 本页刷新一次，保证发版后
  *  用户最多手动刷新一次就能拿到新 bundle（避免旧 shell 引用已 404 的 chunk
- *  导致"页面能看但点不动"）。 */
+ *  导致"页面能看但点不动"）。
+ *  2026-11-29：注册 URL 带构建版本（NEXT_PUBLIC_SW_VERSION，web.Dockerfile
+ *  注入）——SW scriptURL 变化=新实例=activate 全量清旧缓存键；升级窗口
+ *  （重启 ~2 分钟 503）导航回退不再吃 PAGE_CACHE 里的旧版页面。 */
 function ServiceWorkerRegister() {
   if (process.env.NODE_ENV !== "production") return null;
+  const swv = process.env.NEXT_PUBLIC_SW_VERSION || "";
+  const swUrl = swv ? `/sw.js?v=${swv}` : "/sw.js";
   return (
     <script
       dangerouslySetInnerHTML={{
         __html: `if('serviceWorker' in navigator){window.addEventListener('load',function(){
 if(window.__fluxSwUpdated)return;
-navigator.serviceWorker.register('/sw.js').then(function(reg){
+navigator.serviceWorker.register('${swUrl}').then(function(reg){
 reg.addEventListener('updatefound',function(){
 var nw=reg.installing;
 if(!nw)return;

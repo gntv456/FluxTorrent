@@ -1,6 +1,12 @@
 // FluxTorrent Service Worker（M26）
 // 策略（§5.7 离线策略）：静态资源缓存优先、页面导航网络优先失败回退、API 永不缓存。
-const VERSION = "flux-v5";
+// 缓存版本键（2026-11-29）：注册端带 ?v=<构建版本>（web.Dockerfile 注入
+// NEXT_PUBLIC_SW_VERSION），本 SW 实例的 location 即注册 scriptURL——
+// 发版 = 新 query = 新 SW = activate 全量清旧缓存。此前 VERSION 硬编码
+// flux-v5 从不 bump：升级窗口（compose 重启 ~2 分钟 503）导航失败回退
+// PAGE_CACHE，老访客看到的是旧版页面（站长实测「拯救区还是没变化」）。
+const SW_V = new URL(self.location.href).searchParams.get("v") || "v5";
+const VERSION = `flux-${SW_V}`;
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 const OFFLINE_URL = "/offline";

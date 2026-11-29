@@ -29,6 +29,11 @@ ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 # rewrites 在 build 时求值并固化 —— 构建期就要给出容器内可达的 API 地址
 ARG API_SERVER_URL=http://api:8080
 ENV API_SERVER_URL=$API_SERVER_URL
+# SW 缓存版本键（2026-11-29）：NEXT_PUBLIC_* 会被 Next 构建期内联进客户端
+# bundle——发版=新 SW scriptURL(?v=)=activate 全量清旧页缓存。升级窗口
+# （compose 重启 ~2 分钟 503）不再给老访客回退旧版页面。
+ARG BUILD_VERSION=
+ENV NEXT_PUBLIC_SW_VERSION=$BUILD_VERSION
 # standalone 输出走环境开关（Win 本地默认关——symlink 权限；容器构建必须开）
 ENV NEXT_OUTPUT=standalone
 WORKDIR /build/apps/web
