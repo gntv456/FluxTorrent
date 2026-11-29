@@ -6,12 +6,16 @@
  * 派生（`@/lib/idem-key`，0291），所以同一天里连点两次是同一批，
  * 服务端唯一约束会拒第二次——早先用 `Date.now()` 现造键时，这条承诺
  * 并不成立（每次点击都是新键，双击就是两笔真发放）。
- * 池参数与卡定义的 CRUD 走 SQL/内容包（机制进代码、内容进包，方案 §3），
- * 本面板只做发放与巡检，不复制编辑器。
+ * 池参数与卡定义的 CRUD 原走 SQL/内容包（机制进代码、内容进包，方案 §3），
+ * 本面板只做发放与巡检，不复制编辑器。2026-11-30 站长拍板部分破例：
+ * 卡牌「文案与上架位」五项（art/name/name_i18n/enabled/sort）新增编辑
+ * pane（admin-gacha-cards.tsx）；稀有度与经济参数联动奖池档位权重，
+ * 仍走 SQL/内容包不进面板。
  */
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
 import { idemKey } from "@/lib/idem-key";
+import { AdminGachaCards } from "@/components/admin-gacha-cards";
 
 interface GrantForm {
   userId: string;
@@ -149,6 +153,7 @@ export function AdminGacha() {
         {form(tk, setTk, "grant", "发抽卡券")}
         {form(sh, setSh, "grant-shards", "发碎片")}
       </div>
+      <AdminGachaCards />
       <div className="card flex flex-wrap gap-x-6 gap-y-1 p-4 text-sm">
         <span>卡池 {stats?.banners ?? "—"}</span>
         <span>卡定义 {stats?.cards ?? "—"}</span>
