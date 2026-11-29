@@ -76,6 +76,8 @@ export interface StageCard {
   dupeShards: number;
   lvMax: number;
   lvCostEach?: number;
+  /** 卡面美术素材站内路径（预留列；为空时前端回退符号 SVG） */
+  artAsset?: string | null;
 }
 
 /** 卡册行：已点亮走 me 的 MeCard，未集齐补锁定壳走裸卡 */

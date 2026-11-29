@@ -100,10 +100,11 @@ pub(super) async fn gacha_cards(state: Db) -> DomainResult<HttpResponse> {
         i16,
         i32,
         f64,
+        Option<String>,
     )> = sqlx::query_as(
         "SELECT id, key, name, rarity, series_kind, series_value, \
          entity_table, entity_ref, synth_shards, dupe_shards, lv_max, \
-         lv_cost_each, lv_gain::float8 \
+         lv_cost_each, lv_gain::float8, art_asset \
          FROM gacha_cards WHERE enabled ORDER BY sort",
     )
     .fetch_all(&state.repo.db)
@@ -126,6 +127,7 @@ pub(super) async fn gacha_cards(state: Db) -> DomainResult<HttpResponse> {
                 lv_max,
                 lv_step,
                 lv_gain,
+                art,
             )| {
                 serde_json::json!({
                     "id": id, "key": key, "name": name, "rarity": rarity,
@@ -134,6 +136,7 @@ pub(super) async fn gacha_cards(state: Db) -> DomainResult<HttpResponse> {
                     "synthShards": synth, "dupeShards": dupe,
                     "lvMax": lv_max, "lvCostEach": lv_step,
                     "lvGain": lv_gain,
+                    "artAsset": art,
                 })
             },
         )
@@ -199,27 +202,39 @@ pub(super) async fn gacha_banner_rates(
     let co = gacha_math::composite(&bundle.cfg);
     let ec = gacha_math::economics(&bundle.cfg, bundle.meta.ticket_cost as f64);
     let comp_sum: f64 = co.comp.iter().sum();
-    let rows: Vec<RateOut> = co
-        .base
-        .iter()
-        .enumerate()
-        .map(|(i, base)| {
-            let r = &bundle.cfg.rates[i];
-            RateOut {
-                r: r.r.clone(),
-                kind: r.kind.clone(),
-                base: *base,
-                comp: co.comp[i],
-                value: r.value,
-                shards: r.shards as i32,
-                dupe: r.dupe,
-                synth: r.synth,
-                lv_max: r.lv_max,
-                lv_step: r.lv_step,
-                lv_gain: r.lv_gain,
+    // 公示行按 (kind, rarity) 聚合：水浒池（0533）是「一将一行」展开，池行
+    // 110 条，公示页仍保七行口径。档内各行 value/dupe/synth 全同（内容种子
+    // 按档给值），概率直接求和；抽卡侧仍按池行逐卡发放，两边互不影响。
+    // 若站长改出档内异值，首行元数据代表该档展示，概率求和不受影响。
+    let mut rows: Vec<RateOut> = Vec::new();
+    let mut pos: std::collections::HashMap<(String, String), usize> =
+        std::collections::HashMap::new();
+    for (i, base) in co.base.iter().enumerate() {
+        let r = &bundle.cfg.rates[i];
+        let key = (r.kind.clone(), r.r.clone());
+        match pos.get(&key) {
+            Some(&k) => {
+                rows[k].base += base;
+                rows[k].comp += co.comp[i];
             }
-        })
-        .collect();
+            None => {
+                pos.insert(key, rows.len());
+                rows.push(RateOut {
+                    r: r.r.clone(),
+                    kind: r.kind.clone(),
+                    base: *base,
+                    comp: co.comp[i],
+                    value: r.value,
+                    shards: r.shards as i32,
+                    dupe: r.dupe,
+                    synth: r.synth,
+                    lv_max: r.lv_max,
+                    lv_step: r.lv_step,
+                    lv_gain: r.lv_gain,
+                });
+            }
+        }
+    }
     let m = &bundle.meta;
     let body = serde_json::json!({
         "banner": {

@@ -133,3 +133,6 @@ design/emails/_shots/
 # DouZero 模型权重不入库（Apache-2.0，镜像构建时 vendor）
 apps/api/models/doudizhu/*.onnx
 models/doudizhu/*.onnx
+
+# 水浒卡面原图（401MB）：只留本地作重传源，pixhost-map.json 之外的图不进 git
+design/gacha/shuihu-108/art/

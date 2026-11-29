@@ -778,10 +778,9 @@ export function GachaStage({
                       return (
                         <div className="feat-card" key={r.r}>
                           <CardFace
-                            name={card?.name ?? r.r}
-                            rarity={r.r}
+                            name={card?.name ?? r.r} rarity={r.r}
                             stars={starsOf(r.r)}
-                            tag={undefined}
+                            art={card?.artAsset ?? null}
                           />
                           <span className="feat-lb">
                             {r.r} · {pct(r.comp)}
@@ -803,9 +802,9 @@ export function GachaStage({
                       aria-label={targetCard.name}
                     >
                       <CardFace
-                        name={targetCard.name}
-                        rarity={targetCard.rarity}
+                        name={targetCard.name} rarity={targetCard.rarity}
                         stars={starsOf(targetCard.rarity)}
+                        art={targetCard.artAsset ?? null}
                       />
                     </button>
                   ) : null}
@@ -1163,6 +1162,7 @@ export function GachaStage({
                             rarity={r.r ?? "N"}
                             stars={starsOf(r.r)}
                             tag={r.isNew ? "NEW" : undefined}
+                            art={cardById.get(r.cardId ?? 0)?.artAsset ?? null}
                           />
                         ) : (
                           <div className="card pull-miss" data-r={fam}>
@@ -1367,11 +1367,11 @@ export function GachaStage({
                   aria-label={locked ? t.locked : card.name}
                 >
                   <CardFace
-                    name={card.name}
-                    rarity={card.rarity}
+                    name={card.name} rarity={card.rarity}
                     stars={starsOf(card.rarity)}
                     locked={locked}
                     dim={!!ownedById.get(card.id)?.exchanged}
+                    art={card.artAsset ?? null}
                   />
                 </button>
                 <div className="acard-meta">
@@ -2088,14 +2088,14 @@ export function GachaStage({
             <>
               <div className="m-card">
                 <CardFace
-                  name={modalCard.name}
-                  rarity={modalCard.rarity}
+                  name={modalCard.name} rarity={modalCard.rarity}
                   stars={starsOf(modalCard.rarity)}
                   tag={
                     ownedById.get(modalCard.id)?.exchanged
                       ? t.exchangedTag
                       : undefined
                   }
+                  art={modalCard.artAsset ?? null}
                 />
               </div>
               <div className="spec-card">

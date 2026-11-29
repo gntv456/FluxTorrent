@@ -110,6 +110,7 @@ export function CardFace({
   locked,
   dim,
   style,
+  art,
 }: {
   name: string;
   rarity: string;
@@ -118,8 +119,11 @@ export function CardFace({
   locked?: boolean;
   dim?: boolean;
   style?: React.CSSProperties;
+  /** 卡面美术素材路径；为空或未点亮时回退符号 SVG */
+  art?: string | null;
 }) {
   const fam = familyOf(rarity, stars);
+  const showArt = !!art && !locked;
   return (
     <div
       className={`card${dim ? " dim" : ""}`}
@@ -134,18 +138,28 @@ export function CardFace({
         </Badge>
       )}
       <div className="card-art">
-        <svg
-          viewBox="0 0 100 100"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          dangerouslySetInnerHTML={{
-            __html: SIGS[sigFor(name + rarity, rarity)],
-          }}
-        />
+        {showArt ? (
+          <img
+            className="card-art-img"
+            src={art ?? undefined}
+            alt=""
+            loading="lazy"
+            draggable={false}
+          />
+        ) : (
+          <svg
+            viewBox="0 0 100 100"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            dangerouslySetInnerHTML={{
+              __html: SIGS[sigFor(name + rarity, rarity)],
+            }}
+          />
+        )}
       </div>
       <div className="card-plate">
         <span className="card-name">{locked ? "？？？" : name}</span>

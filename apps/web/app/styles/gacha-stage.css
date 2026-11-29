@@ -1204,6 +1204,15 @@
   position: relative;
   z-index: var(--z-base);
 }
+.gx .card-art-img {
+  position: relative;
+  z-index: var(--z-base);
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
 .gx .pull-cell .card-art svg {
   width: 118%;
 }

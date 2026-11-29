@@ -45,10 +45,11 @@ pub(super) async fn gacha_me(
         i32,
         i32,
         String,
+        Option<String>,
     )> = sqlx::query_as(
         "SELECT c.id, c.key, c.name, c.rarity, c.series_value, uc.held, \
          uc.lv::int, c.lv_max::int, c.dupe_shards, c.synth_shards, \
-         to_char(uc.lit_at, 'YYYY-MM-DD\"T\"HH24:MI:SS') \
+         to_char(uc.lit_at, 'YYYY-MM-DD\"T\"HH24:MI:SS'), c.art_asset \
          FROM gacha_user_cards uc JOIN gacha_cards c ON c.id = uc.card_id \
          WHERE uc.user_id = $1 ORDER BY c.sort, c.id",
     )
@@ -101,13 +102,14 @@ pub(super) async fn gacha_me(
         "cards": cards
             .iter()
             .map(|(id, key, name, rar, sv, held, lv, lv_max, dupe, synth,
-                  lit)| {
+                  lit, art)| {
                 serde_json::json!({
                     "id": id, "key": key, "name": name, "rarity": rar,
                     "seriesValue": sv,
                     "held": held, "lv": lv, "lvMax": lv_max,
                     "dupeShards": dupe, "synthShards": synth,
                     "litAt": lit,
+                    "artAsset": art,
                     "exchanged": exchanged.contains(id),
                 })
             })
