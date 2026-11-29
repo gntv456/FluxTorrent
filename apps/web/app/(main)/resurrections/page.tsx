@@ -51,14 +51,7 @@ export default async function ResurrectionsPage({
   const [dictPack, profile, dataOrErr] = await Promise.all([
     getDict(),
     getSiteProfile().catch(() => null),
-    getResurrections({
-      sort: sp.sort,
-      page: sp.p,
-      limit: sp.limit,
-    }).then(
-      (v) => v,
-      (e: unknown) => e,
-    ),
+    getResurrections(sp).then((v) => v, (e: unknown) => e),
   ]);
   const { dict, currency } = dictPack;
   const view = parseView(sp.view);
@@ -106,69 +99,70 @@ export default async function ResurrectionsPage({
             label={dict.resurrect.title}
             items={[
               { key: "list", label: dict.resurrect.title },
-              { key: "mine", label: dict.resurrect.mine },
-            ]}
+              { key: "mine", label: dict.resurrect.mine } ]}
           />
         </div>
-        <div
-          className="flex flex-wrap items-center
-                     justify-between gap-2 px-4 pb-2"
-        >
-          <span className="num text-xs text-sub">
-            {fmt(dict.torrents.total, { n: total })}
-          </span>
-          <div className="flex items-center gap-3">
-            {view === "table" && (
-              <TorrentsColSettings
-                initialHidden={[]}
-                siteHidden={[...hiddenCols]}
-              />
-            )}
-            <LibraryViewSwitch
-              dict={dict}
-              basePath="/resurrections"
-              sp={sp}
+        {tab === "mine" ? <ResMineSection /> : (
+          <>
+            <div
+              className="flex flex-wrap items-center
+                         justify-between gap-2 px-4 pb-2"
+            >
+              <span className="num text-xs text-sub">
+                {fmt(dict.torrents.total, { n: total })}
+              </span>
+              <div className="flex items-center gap-3">
+                {view === "table" && (
+                  <TorrentsColSettings
+                    initialHidden={[]}
+                    siteHidden={[...hiddenCols]}
+                  />
+                )}
+                <LibraryViewSwitch
+                  dict={dict}
+                  basePath="/resurrections"
+                  sp={sp}
+                  view={view}
+                  pageSize={pageSize}
+                />
+              </div>
+            </div>
+            {items.length === 0 ? (
+              <p className="py-10 text-center text-sub">
+                {dict.resurrect.empty}
+              </p>
+            ) : (
+              <TorrentListViews
               view={view}
-              pageSize={pageSize}
-            />
-          </div>
-        </div>
-        {tab === "mine" ? (
-          <ResMineSection />
-        ) : items.length === 0 ? (
-          <p className="py-10 text-center text-sub">
-            {dict.resurrect.empty}
-          </p>
-        ) : (
-          <TorrentListViews
-            view={view}
-            items={items as never}
-            dict={dict}
-            sp={sp}
+              items={items as never}
+              dict={dict}
+              sp={sp}
             withParam={(s, k, v) =>
               withParamOn("/resurrections", s, k, v)
             }
-            toggleSort={(cur, key) =>
+              toggleSort={(cur, key) =>
               cur === key
                 ? `${key}_asc`
                 : cur === `${key}_asc`
                   ? undefined
                   : key
-            }
-            catIcons={catIcons}
-            colors={catColors}
-            hiddenCols={hiddenCols}
-            rowExtra={(t) => <ResClaimExtra torrentId={t.id} />}
-            extraHead={dict.resurrect.claimBtn}
-          />
+              }
+              catIcons={catIcons}
+              colors={catColors}
+              hiddenCols={hiddenCols}
+              rowExtra={(t) => <ResClaimExtra torrentId={t.id} />}
+              extraHead={dict.resurrect.claimBtn}
+            />
+            )}
+            <LibraryPager
+              dict={dict}
+              basePath="/resurrections"
+              sp={sp}
+              total={total}
+              pageSize={pageSize}
+            />
+          </>
         )}
-        <LibraryPager
-          dict={dict}
-          basePath="/resurrections"
-          sp={sp}
-          total={total}
-          pageSize={pageSize}
-        />
       </section>
     </div>
   );
