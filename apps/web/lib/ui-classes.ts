@@ -177,3 +177,13 @@ export const CHIP_POND_BADGE =
 export const STAGE_STAT_LINE =
   "flex w-full flex-wrap items-center justify-center gap-x-5 gap-y-1 "
   + "text-xs text-sub";
+
+/** 拯救区认领钮（claim 橙描边胶囊；色类真源在此，组件层零直写） */
+export const RES_CLAIM_BTN =
+  "min-h-11 rounded-full border " +
+  "border-[var(--compat-orange-dark)] px-3 " +
+  "text-xs font-bold text-[var(--compat-orange-dark)] " +
+  "disabled:opacity-50";
+
+/** 拯救区已认领文案（成功绿；同上） */
+export const RES_CLAIMED_TXT = "text-xs font-bold text-mint";

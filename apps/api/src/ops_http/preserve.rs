@@ -7,6 +7,9 @@ use serde::Deserialize;
 use crate::dto::ok;
 mod preserve_choice;
 use self::preserve_choice::{norm_choice, SCOPES, STATUSES};
+mod preserve_row;
+mod preserve_stats;
+pub(super) use self::preserve_row::PreserveRow;
 mod claim;
 pub use self::claim::preserve_claim;
 
@@ -61,7 +64,12 @@ pub(super) async fn preserve_list(
     // 客户端照惯例传 page=1 时翻到的是第二页——保种区首页整页空白，
     // 而 total 明明 >0。
     let page = q.page.unwrap_or(1).max(1);
-    let per = 50i64;
+    // 每页条数白名单（资源库同款 20/50/100；异常值回落 50）
+    let per = match q.limit.unwrap_or(50).clamp(1, 100) {
+        20 => 20i64,
+        100 => 100i64,
+        _ => 50i64,
+    };
     let offset = crate::dto::page_offset(page, per);
     let kw = q
         .keyword
@@ -87,17 +95,20 @@ pub(super) async fn preserve_list(
         Some("expired") => "out",
         _ => "in",
     };
+    // 表头排序（2026-11-29 站长口径：与资源库完全同款）——用户串只用来
+    // 查白名单，永不内插；缺省维持「在区按做种升序优先救最缺人的」旧口径。
+    let sort = sort_of(q.sort.as_deref());
 
     // 促销角标：与前台列表/详情、worker 计费共用「逐维合并」片段（P-120 配套，
     // 旧写法在此内联两份按强度取最强档的子查询，多条促销并存时会与计费漂移）
     let ekind = crate::torrents::promo::effective_kind();
     let eends = crate::torrents::promo::effective_ends();
-    let rows = sqlx::query_as::<_, PreserveRow>(
-        &format!(
-            "SELECT sp.torrent_id, t.id AS id, t.info_hash, t.name, t.size, \
+    let rows = sqlx::query_as::<_, PreserveRow>(&format!(
+        "SELECT sp.torrent_id, t.id AS id, t.info_hash, t.name, t.size, \
          t.seeders, t.leechers, t.times_completed, \
          t.small_descr, t.category_id, t.medium_id, t.grade_id, t.edition_id, \
-         (SELECT count(*) FROM comments c WHERE c.torrent_id = t.id) AS comments, \
+         (SELECT count(*) FROM comments c \
+          WHERE c.torrent_id = t.id) AS comments, \
          t.official_tag, t.sticky, t.anonymous, t.approval_status, \
          {ekind} AS promotion, \
          {eends} AS promotion_ends_at, \
@@ -107,7 +118,8 @@ pub(super) async fn preserve_list(
          CASE WHEN t.anonymous THEN NULL ELSE o.username END AS owner_name, \
          COALESCE(t.approved_at, t.created_at) AS created_at, \
          u.username AS claimed_by, \
-         (SELECT COALESCE(json_agg(json_build_object('id', d.id, 'name', d.name, \
+         (SELECT COALESCE(json_agg(json_build_object( \
+              'id', d.id, 'name', d.name, \
               'kind', d.kind, 'bg_color', d.bg_color, 'color', d.color) \
               ORDER BY d.sort DESC, d.id), '[]'::json) \
           FROM tags tg JOIN tag_dict d ON d.id = tg.tag_id \
@@ -123,14 +135,13 @@ pub(super) async fn preserve_list(
                AND ($1::int IS NULL OR t.category_id = $1) \
                AND t.name ILIKE $2 \
                AND {view} \
-             ORDER BY CASE WHEN sp.exited_at IS NULL \
-                       THEN t.seeders ELSE 0 END ASC, \
+             ORDER BY {sort}, \
                       COALESCE(sp.exited_at, t.created_at) DESC, sp.torrent_id \
              LIMIT $3 OFFSET $4",
-            grace = GRACE_JOIN,
-            view = VIEW_FILTER.replace("{m}", "$7"),
-        ),
-    )
+        grace = GRACE_JOIN,
+        view = VIEW_FILTER.replace("{m}", "$7"),
+        sort = sort,
+    ))
     .bind(q.category)
     .bind(kw.as_str())
     .bind(per)
@@ -165,46 +176,9 @@ pub(super) async fn preserve_list(
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
 
-    // 统计六格（同类站保种区口径：保种中/延续中/官方保种/普通保种/今日新增/今日移出）
-    // 六格一律 `map_err` 出声：这里是插值拼出来的 SQL，写错不许演成「0 个要救的种」
-    let (preserving, _exited, today_in, today_out): (i64, i64, i64, i64) =
-        sqlx::query_as(&format!(
-            "SELECT \
-                (SELECT count(*) FROM seed_preserve sp {l1} \
-                   WHERE sp.exited_at IS NULL), \
-                (SELECT count(*) FROM seed_preserve sp {l2} \
-                   WHERE sp.exited_at IS NOT NULL), \
-                (SELECT count(*) FROM seed_preserve sp {l3} \
-                   WHERE sp.claimed_at > {t1}), \
-                (SELECT count(*) FROM seed_preserve sp {l4} \
-                   WHERE sp.exited_at > {t2})",
-            l1 = LISTED,
-            l2 = LISTED,
-            l3 = LISTED,
-            t1 = SITE_TODAY,
-            l4 = LISTED,
-            t2 = SITE_TODAY
-        ))
-        .fetch_one(&state.repo.db)
+    let stats = self::preserve_stats::stats(&state.repo.db)
         .await
         .map_err(|e| DomainError::Internal(e.into()))?;
-    let official = sqlx::query_scalar::<_, i64>(&format!(
-        "SELECT count(*) FROM seed_preserve sp {l} \
-         WHERE sp.exited_at IS NULL AND t.official_tag",
-        l = LISTED
-    ))
-    .fetch_one(&state.repo.db)
-    .await
-    .map_err(|e| DomainError::Internal(e.into()))?;
-    // 延续中 = 已被认领且仍在保种区（此前硬编码 0 永远显示 0）
-    let continued: i64 = sqlx::query_scalar::<_, i64>(&format!(
-        "SELECT count(*) FROM seed_preserve sp {l} \
-         WHERE sp.exited_at IS NULL AND sp.claimed_by IS NOT NULL",
-        l = LISTED
-    ))
-    .fetch_one(&state.repo.db)
-    .await
-    .map_err(|e| DomainError::Internal(e.into()))?;
 
     // 利益前置（2026-11-15）：认领按钮直接标「每保满一天 +N」。
     // 与 worker 结算（preserve_settle）同一把尺、同一条 COALESCE——
@@ -221,9 +195,10 @@ pub(super) async fn preserve_list(
         "items": rows,
         "total": total,
         "stats": {
-            "preserving": preserving, "continued": continued,
-            "official": official, "general": (preserving - official).max(0),
-            "today_in": today_in, "today_out": today_out,
+            "preserving": stats.preserving, "continued": stats.continued,
+            "official": stats.official,
+            "general": (stats.preserving - stats.official).max(0),
+            "today_in": stats.today_in, "today_out": stats.today_out,
         },
         "bonus_per_day": bonus_per_day,
         "page": page, "per_page": per,
@@ -253,40 +228,6 @@ pub(super) async fn plugins_overview(
 
 // ============ 复活任务（0073，U3D Graveyard 口径） ============
 
-#[derive(sqlx::FromRow, serde::Serialize)]
-struct PreserveRow {
-    torrent_id: i64,
-    #[serde(rename = "id")]
-    id: i64,
-    info_hash: String,
-    name: String,
-    size: i64,
-    seeders: i32,
-    claimed_by: Option<String>,
-    // 资源库行同构字段（保种区列表复用 TorrentTr / TorrentListViews 渲染）
-    small_descr: Option<String>,
-    category_id: i32,
-    medium_id: Option<i32>,
-    grade_id: Option<i32>,
-    edition_id: Option<i32>,
-    leechers: i32,
-    times_completed: i32,
-    comments: i64,
-    #[serde(rename = "official")]
-    official_tag: bool,
-    sticky: bool,
-    anonymous: bool,
-    approval_status: i16,
-    promotion: Option<String>,
-    promotion_ends_at: Option<chrono::DateTime<chrono::Utc>>,
-    rating: Option<String>,
-    poster: Option<String>,
-    imdb_id: Option<String>,
-    owner_name: Option<String>,
-    created_at: chrono::DateTime<chrono::Utc>,
-    tags: Option<serde_json::Value>,
-}
-
 #[derive(Deserialize)]
 struct PreserveQuery {
     /// scope: all/official/general；status: current/active/grace/expired
@@ -300,4 +241,36 @@ struct PreserveQuery {
     keyword: Option<String>,
     #[serde(default)]
     page: Option<i64>,
+    /// 表头排序键（资源库同款 `_asc` 后缀反转）；缺省 = 救人优先旧口径
+    #[serde(default)]
+    sort: Option<String>,
+    /// 每页条数（资源库同款白名单 20/50/100）
+    #[serde(default)]
+    limit: Option<i64>,
+}
+
+/// 保种区排序白名单（用户串只用来查表，永不内插；2026-11-29 与资源库
+/// 表头排序同款：`_asc` 后缀反转，缺省维持「在区做种少者优先」旧口径）。
+fn sort_of(sort: Option<&str>) -> String {
+    let (key, asc) = match sort.map(str::trim) {
+        Some(s) if s.ends_with("_asc") => (&s[..s.len() - 4], true),
+        other => (other.unwrap_or(""), false),
+    };
+    let d = if asc { "ASC" } else { "DESC" };
+    match key {
+        "seeders" => "CASE WHEN sp.exited_at IS NULL \
+                      THEN t.seeders ELSE 0 END ASC"
+            .to_string(),
+        "leechers" => format!("t.leechers {d}"),
+        "size" => format!("t.size {d}"),
+        "completed" => format!("t.times_completed {d}"),
+        "name" => format!("t.name {d}"),
+        "comments" => format!(
+            "(SELECT count(*) FROM comments c WHERE c.torrent_id = t.id) {d}"
+        ),
+        "created" => "COALESCE(t.approved_at, t.created_at)".to_string(),
+        _ => "CASE WHEN sp.exited_at IS NULL \
+              THEN t.seeders ELSE 0 END ASC"
+            .to_string(),
+    }
 }

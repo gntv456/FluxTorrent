@@ -9,86 +9,69 @@ use crate::errors::{DomainError, DomainResult};
 use crate::http::require_auth;
 use crate::state::AppState;
 
+mod res_list_sql;
+use self::res_list_sql::{count_sql, list_sql, sort_of};
+
 /// 死种口径（列表、单人领取共用）：没有做种者，且近 30 天无人从本站
 /// snatch 过该种。领取口必须与列表同一把尺——否则界面上看不到的活种
 /// 也能直接打接口认领（P-483 实测：seeders=2 的种 claim 回 200），还会
 /// 占掉 `resurrections_torrent_id_key` 的唯一槽位，让真正的抢救排不进来。
 /// 组队入口**不**用这把尺：它服务的是濒危页（seeders 1..阈值），队长下载
 /// 后再发起协作，必然有近期 snatch 活动（见 social_http/team.rs）。
-pub(crate) const DEAD_TORRENT_CLAUSE: &str =
+pub(super) const DEAD_TORRENT_CLAUSE: &str =
     "t.seeders = 0 AND NOT EXISTS (SELECT 1 FROM snatches s \
      WHERE s.torrent_id = t.id \
        AND s.last_seen_at > now() - interval '30 days')";
 
+/// 拯救区列表（登录可见）。
+/// 审计修复（P2）：旧版恒取最老 50 条——新死种排不进列表，已改「最近
+/// 有活动」倒序。0284 P1-5：契约前置可见（行内带 required_hours/
+/// reward_sparks）。2026-11-29 站长口径：行字段拉齐 TorrentListItem、
+/// promotion 走 promo::effective_kind()（旧版填了 ends_at 时间戳，
+/// 前端 promotionBadge 认不出来 ⇒ 促销角签从不显示）；排序/分页与
+/// /preserve、/torrents 同款白名单（用户串只查表，永不内插）。
 #[get("/resurrections")]
 pub(super) async fn resurrection_list(
     req: HttpRequest,
     state: web::Data<std::sync::Arc<AppState>>,
+    q: crate::http::Q<ResListQuery>,
 ) -> DomainResult<impl Responder> {
     let _auth = require_auth(&req, &state).await?; // 登录可见
-    // 审计修复（P2）：旧版 ORDER BY t.created_at ASC 恒取最老的 50 条——新死种永远
-    // 排不进列表（30 天活动排除口径下"最老"几乎全是无人问津的陈种）。改为按
-    // "最近一次有人活跃的时间"倒序：新鲜死种（刚断种、还有救的价值）优先露出。
-    // 0284 P1-5：契约前置可见——行内直接带 required_hours/reward_sparks，
-    // 认领前用户就能看到「要做多久、给多少」（此前只在 claim 响应里才揭晓）。
-    // promo 合成子查询与保种区列表/promo.rs 同一份聚合口径；主查询与 ends_at
-    // 各引一次（PROMO_AGG 常量），防两份漂移。
-    // promo 合成子查询同上（第二个出口给 promotion_ends_at）。
-    const PROMO_AGG: &str = "(SELECT max(CASE p.kind::text WHEN 'x2' THEN 2 \
-         WHEN 'x2free' THEN 2 WHEN 'x2half' THEN 2 ELSE 1 END) AS mu, \
-         min(CASE p.kind::text WHEN 'free' THEN 0 WHEN 'x2free' THEN 0 \
-         WHEN 'half' THEN 5 WHEN 'x2half' THEN 5 WHEN 'p30' THEN 3 \
-         ELSE 10 END) AS du, min(p.ends_at) AS ends_at FROM promotions p \
-         WHERE p.starts_at <= now() AND p.ends_at > now() \
-         AND (p.torrent_id = t.id OR (p.torrent_id IS NULL AND ( \
-         p.scope = 'global' OR (p.scope = 'official' AND t.official_tag) \
-         OR (p.scope = 'non_official' AND NOT t.official_tag) \
-         OR (p.scope = 'category' AND t.category_id = p.category_id))))) x";
-    let rows: Vec<ResRow> = sqlx::query_as(&format!(
-        "SELECT t.id AS torrent_id, t.name, t.small_descr, t.size, t.seeders, \
-         t.leechers, t.times_completed, t.category_id, t.medium_id, \
-         t.grade_id, t.edition_id, t.official_tag, t.anonymous, t.sticky, \
-         (SELECT count(*) FROM comments c WHERE c.torrent_id = t.id) \
-           AS comments, \
-         (SELECT COALESCE(json_agg(json_build_object( \
-              'id', d.id, 'name', d.name, 'kind', d.kind, \
-              'bg_color', d.bg_color, 'color', d.color) \
-              ORDER BY d.sort DESC, d.id), '[]'::json) \
-          FROM tags tg JOIN tag_dict d ON d.id = tg.tag_id \
-          WHERE tg.torrent_id = t.id) AS tags, \
-         t.media_info->>'poster' AS poster, \
-         CASE WHEN t.anonymous THEN NULL ELSE u.username END AS owner_name, \
-         COALESCE(t.approved_at, t.created_at) AS created_at, \
-         (SELECT x.ends_at FROM {promo_agg} WHERE x.mu > 1 OR x.du < 10) \
-           AS promotion, \
-         (SELECT x.ends_at FROM {promo_agg} WHERE x.mu > 1 OR x.du < 10) \
-           AS promotion_ends_at, \
-         COALESCE((SELECT value::int FROM site_settings WHERE \
-           name = 'resurrection_hours'), 240) AS required_hours, \
-         COALESCE((SELECT value::bigint FROM site_settings WHERE \
-           name = 'resurrection_reward'), 5000) AS reward_sparks \
-         FROM torrents t \
-         LEFT JOIN users u ON u.id = t.owner_id \
-         WHERE t.approval_status = 1 AND {dead} \
-           AND NOT EXISTS (SELECT 1 FROM resurrections r \
-                WHERE r.torrent_id = t.id) \
-         ORDER BY COALESCE((SELECT max(s.last_seen_at) FROM snatches s \
-              WHERE s.torrent_id = t.id), t.created_at) DESC, t.id DESC \
-         LIMIT 50",
-        dead = DEAD_TORRENT_CLAUSE,
-        promo_agg = PROMO_AGG
-    ))
-    .fetch_all(&state.repo.db)
-    .await
-    .map_err(|e| DomainError::Internal(e.into()))?;
-    Ok(ok(rows))
+    let ekind = crate::torrents::promo::effective_kind();
+    let eends = crate::torrents::promo::effective_ends();
+    let page = q.page.unwrap_or(1).max(1);
+    // 每页条数白名单（资源库同款 20/50/100；异常值回落 50）
+    let per = match q.limit.unwrap_or(50).clamp(1, 100) {
+        20 => 20i64,
+        100 => 100i64,
+        _ => 50i64,
+    };
+    let offset = crate::dto::page_offset(page, per);
+    let sort = sort_of(q.sort.as_deref());
+    let rows: Vec<ResRow> = sqlx::query_as(&list_sql(&ekind, &eends, &sort))
+        .bind(per)
+        .bind(offset)
+        .fetch_all(&state.repo.db)
+        .await
+        .map_err(|e| DomainError::Internal(e.into()))?;
+    let total: i64 = sqlx::query_scalar(&count_sql())
+        .fetch_one(&state.repo.db)
+        .await
+        .map_err(|e| DomainError::Internal(e.into()))?;
+    Ok(ok(serde_json::json!({
+        "items": rows, "total": total, "page": page, "per_page": per,
+    })))
 }
 
 /// 列表行（0284 P1-5 起为对象形态；旧元组 [id,name,size] 消费方为前端
-/// resurrection-panel.tsx，同步升级）
+/// resurrection-panel.tsx，同步升级）。2026-11-29 与 TorrentListItem 拉齐：
+/// 前端按资源库同款 TorrentListViews 渲染（id/info_hash/approval_status/
+/// rating/imdb_id 补齐；PromotionKind 走 promo::effective_kind）。
 #[derive(sqlx::FromRow, serde::Serialize)]
 pub(super) struct ResRow {
     torrent_id: i64,
+    id: i64,
+    info_hash: String,
     name: String,
     small_descr: Option<String>,
     size: i64,
@@ -104,14 +87,29 @@ pub(super) struct ResRow {
     official_tag: bool,
     anonymous: bool,
     sticky: bool,
+    approval_status: i16,
     tags: Option<serde_json::Value>,
-    promotion: Option<String>,
-    promotion_ends_at: Option<chrono::DateTime<chrono::Utc>>,
+    rating: Option<String>,
     poster: Option<String>,
+    imdb_id: Option<String>,
     owner_name: Option<String>,
     created_at: chrono::DateTime<chrono::Utc>,
+    promotion: Option<String>,
+    promotion_ends_at: Option<chrono::DateTime<chrono::Utc>>,
     required_hours: i32,
     reward_sparks: i64,
+}
+
+/// 拯救区列表查询参数（sort/分页/条数，与 /preserve、/torrents 同口径）
+#[derive(Deserialize)]
+pub(super) struct ResListQuery {
+    #[serde(default)]
+    sort: Option<String>,
+    #[serde(default)]
+    page: Option<i64>,
+    /// 每页条数（资源库同款白名单 20/50/100）
+    #[serde(default)]
+    limit: Option<i64>,
 }
 
 #[derive(Deserialize)]
@@ -154,30 +152,27 @@ pub(super) async fn resurrection_claim(
     }
     // value::int 得到的是 INT4，必须读 i32。原为 i64：解码期报 mismatched types，
     // 又被随后的 unwrap_or(240) 静默吞掉 —— 表现为 resurrection_hours 配置永远不生效、恒为 240。
-    let hours: i32 = sqlx::query_scalar(
-        "SELECT COALESCE((SELECT value::int FROM site_settings WHERE \
-         name = 'resurrection_hours'), 240)",
-    )
-    .fetch_one(&state.repo.db)
-    .await
-    .unwrap_or(240);
-    let inserted = sqlx::query(
+    // 2026-11-29：hours 快照并入 INSERT 的 COALESCE（与 reward 同款）——
+    // 2026-11-29：hours 快照并入 INSERT 的 COALESCE（与 reward 同款），
+    // RETURNING 带回实际生效的小时数给响应——省独立查询，语义不变。
+    let inserted: Option<i32> = sqlx::query_scalar(
         "INSERT INTO resurrections (torrent_id, user_id, required_hours, \
          reward_sparks, seed_base_seconds) \
-         VALUES ($1, $2, $3,
+         VALUES ($1, $2,
+           COALESCE((SELECT value::int FROM site_settings WHERE \
+            name = 'resurrection_hours'), 240),
            COALESCE((SELECT value::bigint FROM site_settings WHERE \
-            name = 'resurrection_reward'), 5000), $4)
-         ON CONFLICT (torrent_id) DO NOTHING",
+            name = 'resurrection_reward'), 5000), $3)
+         ON CONFLICT (torrent_id) DO NOTHING \
+         RETURNING required_hours",
     )
     .bind(body.torrent_id)
     .bind(auth.id)
-    .bind(hours)
     .bind(seed_base)
-    .execute(&state.repo.db)
+    .fetch_optional(&state.repo.db)
     .await
-    .map_err(|e| DomainError::Internal(e.into()))?
-    .rows_affected();
-    if inserted == 0 {
+    .map_err(|e| DomainError::Internal(e.into()))?;
+    let Some(hours) = inserted else {
         // P-457：`resurrections_torrent_id_key` 是全表 UNIQUE(torrent_id)，
         // 一个种只能有一条任务行——`done` / `expired` 这些**终态行**照样
         // 占位。旧文案统一回「已有进行中的复活任务」对终态行是谎话：根本
@@ -213,7 +208,7 @@ pub(super) async fn resurrection_claim(
             None => "该种子已有进行中的复活任务".to_string(),
         };
         return Err(DomainError::Validation(msg));
-    }
+    };
     state
         .repo
         .audit(Some(auth.id), "resurrection.claim", Some(body.torrent_id))
@@ -235,16 +230,20 @@ pub(super) async fn resurrection_my(
     let auth = require_auth(&req, &state).await?;
     // P-483 起验收按「领取后新增」判定，进度必须同口径：旧版回累计
     // seeded_seconds，老会员看到「已做种 500h / 要求 240h」却永远不达标。
-    let rows: Vec<(i64, i64, i32, chrono::DateTime<chrono::Utc>, String, i64)> = sqlx::query_as(
-        "SELECT r.torrent_id, r.reward_sparks, r.required_hours, r.claimed_at, r.status, \
-                GREATEST(COALESCE(s.seeded_seconds, 0)::bigint - r.seed_base_seconds, 0) \
+    let rows: Vec<(i64, i64, i32, chrono::DateTime<chrono::Utc>, String, i64)> =
+        sqlx::query_as(
+            "SELECT r.torrent_id, r.reward_sparks, r.required_hours, \
+                r.claimed_at, r.status, \
+                GREATEST(COALESCE(s.seeded_seconds, 0)::bigint \
+                         - r.seed_base_seconds, 0) \
          FROM resurrections r \
-         LEFT JOIN snatches s ON s.user_id = r.user_id AND s.torrent_id = r.torrent_id \
+         LEFT JOIN snatches s ON s.user_id = r.user_id \
+                AND s.torrent_id = r.torrent_id \
          WHERE r.user_id = $1 ORDER BY r.claimed_at DESC LIMIT 50",
-    )
-    .bind(auth.id)
-    .fetch_all(&state.repo.db)
-    .await
-    .map_err(|e| DomainError::Internal(e.into()))?;
+        )
+        .bind(auth.id)
+        .fetch_all(&state.repo.db)
+        .await
+        .map_err(|e| DomainError::Internal(e.into()))?;
     Ok(ok(rows))
 }

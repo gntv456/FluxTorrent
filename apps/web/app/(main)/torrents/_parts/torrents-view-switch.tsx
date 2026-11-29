@@ -31,6 +31,8 @@ export function TorrentsViewSwitch({
   grouped,
   pageSize,
   withParam,
+  allowGroup = true,
+  allowOfficial = true,
 }: {
   dict: Dict;
   sp: TorrentsSP;
@@ -38,6 +40,10 @@ export function TorrentsViewSwitch({
   grouped: boolean;
   pageSize: number;
   withParam: (sp: TorrentsSP, key: string, value: string | undefined) => string;
+  /** 复用方隐藏编排轴（保种区/拯救区无作品聚合端点 → 不渲染该组） */
+  allowGroup?: boolean;
+  /** 官种开关：资源库默认开；复用方（保种区有自己的官种 scope）可关 */
+  allowOfficial?: boolean;
 }) {
   const t = dict.torrents;
   // 官种开关的文案沿用高级筛选里的那一份（三语已同步）
@@ -59,6 +65,7 @@ export function TorrentsViewSwitch({
       {/* 桌面/平板：两组药丸直选（编排 × 展示） */}
       <div className="hidden flex-wrap items-center justify-between gap-2 md:flex">
         <div className="flex flex-wrap items-center gap-2">
+          {allowGroup && (
           <div
             className={GROUP_CLS}
             role="group"
@@ -77,6 +84,7 @@ export function TorrentsViewSwitch({
               </a>
             ))}
           </div>
+          )}
           <div
             className={GROUP_CLS}
             role="group"
@@ -101,6 +109,7 @@ export function TorrentsViewSwitch({
           {/* 官种独立筛选（0449）：与「编排 × 展示」同一排的一等开关，
               谓词就是既有的 official=1（list_noclamp_as 的 $5 三态）。
               它不属于形态轴，所以单独一组、点了只换筛选不丢当前形态。 */}
+          {allowOfficial && (
           <div className={GROUP_CLS} role="group" aria-label={officialOnly}>
             <a
               href={href("official", sp.official === "1" ? undefined : "1")}
@@ -112,6 +121,7 @@ export function TorrentsViewSwitch({
               {officialOnly}
             </a>
           </div>
+          )}
         </div>
         <div className="flex items-center gap-1 text-xs text-sub">
           {PAGE_SIZES.map((n) => {
@@ -134,6 +144,7 @@ export function TorrentsViewSwitch({
       </div>
       {/* 手机：药丸收成三个下拉（首屏优先给内容，窄屏允许换行） */}
       <div className="flex flex-wrap items-center gap-1.5 md:hidden">
+        {allowOfficial && (
         <a
           href={href("official", sp.official === "1" ? undefined : "1")}
           aria-pressed={sp.official === "1"}
@@ -143,6 +154,8 @@ export function TorrentsViewSwitch({
         >
           {officialOnly}
         </a>
+        )}
+        {allowGroup && (
         <TorrentsViewSelect
           label={t.groupLabel}
           current={groupHref(grouped)}
@@ -151,6 +164,7 @@ export function TorrentsViewSwitch({
             label: on ? dict.works.viewGroup : t.groupOff,
           }))}
         />
+        )}
         <TorrentsViewSelect
           label={t.viewLabel}
           current={href("view", view)}

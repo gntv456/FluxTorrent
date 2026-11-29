@@ -28,7 +28,12 @@ const CAPTCHA_CONNECT_SRC = [
 ];
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  // standalone 走环境开关：GHCR 容器构建必须开（web.Dockerfile ENV），
+  // Win 本地默认关（symlink 权限 EPERM）。
+  output:
+    process.env.NEXT_OUTPUT === "standalone"
+      ? "standalone"
+      : undefined,
   // 加速批四期（2026-11-26）：客户端路由缓存窗口。Next 默认 dynamic: 0——
   // 全站 61 个 force-dynamic 页面每次 Back/Forward 都完整重取重渲染，
   // 后退/前进转一圈加载态。30s 窗口内客户端段缓存直接回显（秒开），

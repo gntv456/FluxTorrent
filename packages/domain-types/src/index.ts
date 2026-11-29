@@ -822,6 +822,21 @@ export interface PreserveEnvelope {
   per_page: number;
 }
 
+/** 拯救区行（2026-11-29 与资源库行拉齐）：PreserveItem 同构字段 +
+ *  复活契约两字段（required_hours/reward_sparks）。前端按资源库同款
+ *  TorrentListViews/TorrentTr/TorrentCards 渲染。 */
+export interface ResurrectionItem extends PreserveItem {
+  required_hours: number;
+  reward_sparks: number;
+}
+
+export interface ResurrectionEnvelope {
+  items: ResurrectionItem[];
+  total: number;
+  page: number;
+  per_page: number;
+}
+
 export interface Pool {
   month: string;
   donated: number;

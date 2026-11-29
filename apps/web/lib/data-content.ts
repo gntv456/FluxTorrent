@@ -10,6 +10,7 @@ import type {
   PreserveItem,
   PreserveStats,
   PreserveEnvelope,
+  ResurrectionEnvelope,
   Pool,
   TaskItem,
   BankDeposit,
@@ -45,6 +46,19 @@ export async function getPreserve(
   }
   const suffix = qs.toString() ? `?${qs.toString()}` : "";
   return await api.get<PreserveEnvelope>(`/api/v1/preserve${suffix}`);
+}
+
+/** 拯救区列表（2026-11-29 与资源库同款骨架：分页/排序参数随 URL 进）。
+ *  同 getPreserve 直接抛错——「加载失败」不许演成「暂无待救的种」。 */
+export async function getResurrections(
+  params?: Record<string, string | undefined>,
+): Promise<ResurrectionEnvelope> {
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(params ?? {})) {
+    if (v) qs.set(k, v);
+  }
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  return await api.get<ResurrectionEnvelope>(`/api/v1/resurrections${suffix}`);
 }
 
 export async function getPool(): Promise<Pool | null> {

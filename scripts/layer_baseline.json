@@ -119,6 +119,8 @@
   "apps/api/src/ops_http/task_overview.rs": 9,
   "apps/api/src/ops_http/task_records.rs": 3,
   "apps/api/src/ops_http/preserve/claim.rs": 2,
+  "apps/api/src/ops_http/preserve/preserve_row.rs": 1,
+  "apps/api/src/ops_http/preserve/preserve_stats.rs": 6,
   "apps/api/src/openapi_http/detail_open.rs": 1,
   "apps/api/src/openapi_http/me.rs": 3,
   "apps/api/src/openapi_http/me_torrents.rs": 1,

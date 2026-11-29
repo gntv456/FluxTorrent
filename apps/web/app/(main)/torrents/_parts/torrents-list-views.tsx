@@ -21,6 +21,7 @@ export function TorrentListViews({
   catIcons,
   colors,
   hiddenCols,
+  rowExtra,
 }: {
   /** 种子粒度视图（作品聚合不在这里，它走 TorrentWorks） */
   view: TorrentView;
@@ -32,6 +33,8 @@ export function TorrentListViews({
   catIcons: Record<number, string>;
   colors: Record<number, string>;
   hiddenCols: Set<string>;
+  /** 复用方行尾附加列（保种区/拯救区认领按钮等；仅 table 视图） */
+  rowExtra?: (t: TorrentListItem) => React.ReactNode;
 }) {
   if (view === "card") {
     return <TorrentCards items={items} dict={dict} colors={colors} />;
@@ -52,6 +55,7 @@ export function TorrentListViews({
       catIcons={catIcons}
       catColors={colors}
       hiddenCols={hiddenCols}
+      rowExtra={rowExtra}
     />
   );
 }

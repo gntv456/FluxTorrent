@@ -1,20 +1,171 @@
-import { ResurrectionPanel } from "@/components/resurrection-panel";
+import { getResurrections } from "@/lib/data";
+import { ErrorPanel } from "@/components/ui/error-panel";
+import { normalizeError } from "@/lib/render-error";
 import { getDict } from "@/i18n/server";
+import {
+  getSiteProfile,
+  colorMap,
+} from "@/lib/site-profile";
+import { fmt } from "@/i18n/config";
+import type {
+  TorrentsSP,
+  TorrentView,
+} from "@/app/(main)/torrents/_parts/torrents-utils";
+import { parseView } from "@/app/(main)/torrents/_parts/torrents-utils";
+import { TorrentListViews } from "../torrents/_parts/llv";
+import { TorrentsColSettings } from "../torrents/_parts/tcs";
+import {
+  LibraryViewSwitch,
+  LibraryPager,
+  libraryPageSize,
+} from "@/app/(main)/torrents/_parts/library-page-shell";
+import { ResClaimExtra } from "@/components/res-claim-extra";
+import { ResMineLazy } from "@/components/res-mine-lazy";
 import { requireModule } from "@/components/module-gate";
 
 export const dynamic = "force-dynamic";
 
-/** 复活任务独立页（0073）：面板复用（/preserve 内嵌同款），对标 U3D Graveyard */
-export default async function ResurrectionsPage() {
-  // U1 模块页守卫：关闭时渲染统一空态
+/** 拯救区（0073 Graveyard 口径，2026-11-29 站长口径定稿）：
+ *  列表与资源库完全同款——视图切换药丸 + 批量勾选表格/卡片/海报墙 +
+ *  翻页 + 列设置全部走 /torrents 原装件；认领列由 rowExtra 槽注入，
+ *  「我的复活任务」折叠岛收在列表下方。 */
+type SP = Promise<Record<string, string | string[] | undefined>>;
+
+export default async function ResurrectionsPage({
+  searchParams,
+}: {
+  searchParams: SP;
+}) {
   const gate = await requireModule("resurrections");
   if (gate) return gate;
-
-  const { dict } = await getDict();
+  const spRaw = await searchParams;
+  const sp: TorrentsSP = Object.fromEntries(
+    Object.entries(spRaw).map(([k, v]) => [
+      k,
+      Array.isArray(v) ? v.join(",") : v,
+    ]),
+  );
+  const [dictPack, profile, dataOrErr] = await Promise.all([
+    getDict(),
+    getSiteProfile().catch(() => null),
+    getResurrections({
+      sort: sp.sort,
+      page: sp.p,
+      limit: sp.limit,
+    }).then(
+      (v) => v,
+      (e: unknown) => e,
+    ),
+  ]);
+  const { dict, currency } = dictPack;
+  const view: TorrentView = parseView(sp.view);
+  const pageSize = libraryPageSize(sp);
+  const catIcons = Object.fromEntries(
+    (profile?.categories ?? [])
+      .filter((c) => c.icon_key)
+      .map((c) => [c.id, c.icon_key]),
+  ) as Record<number, string>;
+  const catColors = colorMap(profile?.categories ?? []);
+  const isErr =
+    dataOrErr instanceof Error ||
+    !(dataOrErr as { items?: unknown } | null)?.items;
+  if (isErr) {
+    return (
+      <ErrorPanel
+        error={normalizeError(dataOrErr)}
+        retryHref="/resurrections"
+      />
+    );
+  }
+  const data = dataOrErr as Awaited<ReturnType<typeof getResurrections>>;
+  const { items, total } = data;
+  const hiddenCols = new Set([
+    ...(profile?.view_hidden?.columns ?? []),
+  ]);
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="font-display text-2xl">{dict.resPage.title}</h1>
-      <ResurrectionPanel />
+    <div className="preserve-page">
+      {/* Hero：与保种区同族版式（拯救区配色沿用保种绿） */}
+      <section className="brand-utility-hero preserve-hero">
+        <span className="preserve-hero__mark" aria-hidden="true">
+          🌱
+        </span>
+        <span className="preserve-hero__copy">
+          <small>RESCUE · REVIVE · REWARD</small>
+          <strong>{dict.resurrect.title}</strong>
+          <span>{dict.resurrect.note.replaceAll("{magic}", currency)}</span>
+        </span>
+      </section>
+
+      <section className="brand-panel preserve-list-card">
+        <div className="preserve-list-card__heading">
+          <h1>🌱 {dict.resurrect.title}</h1>
+        </div>
+        <div
+          className="flex flex-wrap items-center
+                     justify-between gap-2 px-4 pb-2"
+        >
+          <span className="num text-xs text-sub">
+            {fmt(dict.torrents.total, { n: total })}
+          </span>
+          <div className="flex items-center gap-3">
+            {view === "table" && (
+              <TorrentsColSettings
+                initialHidden={[]}
+                siteHidden={[...hiddenCols]}
+              />
+            )}
+            <LibraryViewSwitch
+              dict={dict}
+              basePath="/resurrections"
+              sp={sp}
+              view={view}
+              pageSize={pageSize}
+            />
+          </div>
+        </div>
+        {items.length === 0 ? (
+          <p className="py-10 text-center text-sub">
+            {dict.resurrect.empty}
+          </p>
+        ) : (
+          <TorrentListViews
+            view={view}
+            items={items as never}
+            dict={dict}
+            sp={sp}
+            withParam={(s, k, v) => {
+              const qs = new URLSearchParams();
+              for (const [kk, vv] of Object.entries(s)) {
+                if (vv !== undefined && vv !== "" && kk !== k)
+                  qs.set(kk, vv);
+              }
+              if (v !== undefined && v !== "") qs.set(k, v);
+              const str = qs.toString();
+              return str ? `/resurrections?${str}` : "/resurrections";
+            }}
+            toggleSort={(cur, key) =>
+              cur === key
+                ? `${key}_asc`
+                : cur === `${key}_asc`
+                  ? undefined
+                  : key
+            }
+            catIcons={catIcons}
+            colors={catColors}
+            hiddenCols={hiddenCols}
+            rowExtra={(t) => <ResClaimExtra torrentId={t.id} />}
+          />
+        )}
+        <LibraryPager
+          dict={dict}
+          basePath="/resurrections"
+          sp={sp}
+          total={total}
+          pageSize={pageSize}
+        />
+        {/* 我的复活任务折叠岛（client 懒取，RSC 壳零取数） */}
+        <ResMineLazy />
+      </section>
     </div>
   );
 }

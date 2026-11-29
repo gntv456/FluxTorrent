@@ -22,6 +22,7 @@ export function TorrentsTable({
   toggleSort,
   catIcons,
   hiddenCols,
+  rowExtra,
 }: {
   dict: Dict;
   sp: TorrentsSP;
@@ -31,6 +32,8 @@ export function TorrentsTable({
   toggleSort: (cur: string | undefined, key: string) => string | undefined;
   /** E6：站点级隐藏列集合（空集=全显示） */
   hiddenCols?: Set<string>;
+  /** 复用方行尾附加列（保种区认领人等）：渲染在数字列后、行为列前 */
+  rowExtra?: (t: TorrentListItem) => React.ReactNode;
 }) {
   const t = dict.torrents;
   const hd = hiddenCols ?? new Set<string>();
@@ -182,6 +185,7 @@ export function TorrentsTable({
                 selectable
                 catIcons={catIcons}
                 hiddenCols={hiddenCols}
+                extra={rowExtra?.(t)}
               />
             ))}
           </tbody>

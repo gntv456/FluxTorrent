@@ -29,6 +29,8 @@ ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 # rewrites 在 build 时求值并固化 —— 构建期就要给出容器内可达的 API 地址
 ARG API_SERVER_URL=http://api:8080
 ENV API_SERVER_URL=$API_SERVER_URL
+# standalone 输出走环境开关（Win 本地默认关——symlink 权限；容器构建必须开）
+ENV NEXT_OUTPUT=standalone
 WORKDIR /build/apps/web
 RUN pnpm exec next build
 # 字典 chunk 清单（layout 的 preload 依赖；失败不阻断构建——preload 静默退化）

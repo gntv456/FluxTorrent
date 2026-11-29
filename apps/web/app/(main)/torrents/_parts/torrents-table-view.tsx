@@ -18,6 +18,7 @@ export function TorrentsTableView({
   catIcons,
   catColors,
   hiddenCols,
+  rowExtra,
 }: {
   dict: Dict;
   sp: TorrentsSP;
@@ -28,6 +29,8 @@ export function TorrentsTableView({
   toggleSort: (cur: string | undefined, key: string) => string | undefined;
   /** E6：站点级列隐藏（空集=全显示） */
   hiddenCols?: Set<string>;
+  /** 复用方行尾附加列（保种区/拯救区认领按钮等） */
+  rowExtra?: (t: TorrentListItem) => React.ReactNode;
 }) {
   return (
     <>
@@ -40,6 +43,7 @@ export function TorrentsTableView({
           toggleSort={toggleSort}
           catIcons={catIcons}
           hiddenCols={hiddenCols}
+          rowExtra={rowExtra}
         />
       </div>
       <div className="md:hidden">

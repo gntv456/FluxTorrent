@@ -380,8 +380,8 @@
   "h1": [],
   "h1First": null,
   "palette": [
-   29,
-   31
+   31,
+   33
   ],
   "color": []
  },
@@ -4125,8 +4125,7 @@
   "h1": [],
   "h1First": null,
   "palette": [
-   135,
-   245
+   143
   ],
   "color": []
  },
@@ -6573,5 +6572,21 @@
   "color": [
    196
   ]
+ },
+ "components/resurrection-alt-views.tsx": {
+  "h1": [],
+  "h1First": null,
+  "palette": [
+   114
+  ],
+  "color": []
+ },
+ "components/resurrection-card-view.tsx": {
+  "h1": [],
+  "h1First": null,
+  "palette": [
+   43
+  ],
+  "color": []
  }
 }
