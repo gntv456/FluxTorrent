@@ -418,3 +418,10 @@ variant 仅支持 classic/wild/nolook	variant 僅支援 classic/wild/nolook	vari
 房间不存在	房間不存在	Room not found
 房间已结束	房間已結束	Room already ended
 观战房间不存在	觀戰房間不存在	Spectated room not found
+art_asset 置空请显式传 null	art_asset 置空請顯式傳 null	To clear art_asset, pass explicit null
+art_asset 需 http(s) 直链且 ≤300 字符	art_asset 需 http(s) 直鏈且 ≤300 字元	art_asset must be an http(s) direct link, up to 300 characters
+name 需 1~80 字	name 需 1~80 字	name must be 1-80 characters
+name_i18n 值需为字符串	name_i18n 值需為字串	name_i18n values must be strings
+name_i18n 键仅支持 zh-CN/zh-TW/en/ja	name_i18n 鍵僅支援 zh-CN/zh-TW/en/ja	name_i18n keys support zh-CN/zh-TW/en/ja only
+name_i18n 需为 JSON 对象	name_i18n 需為 JSON 物件	name_i18n must be a JSON object
+sort 需 0~9999	sort 需 0~9999	sort must be 0-9999
