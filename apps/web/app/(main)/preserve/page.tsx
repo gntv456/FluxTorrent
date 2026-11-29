@@ -28,9 +28,10 @@ import { requireModule } from "@/components/module-gate";
 export const dynamic = "force-dynamic";
 
 /** 保种区（参考站 requireseed.php 复刻）：
- *  Hero（内嵌统计一行）→ 资源库同款列表（主位：视图切换药丸 + 批量勾选
- *  表格/卡片/海报墙 + 翻页 + 列设置，与 /torrents 零差异）→ 工具抽屉
- *  （筛选+RSS+复活引导）→ 保种统计卡（权限折叠）。 */
+ *  Hero（内嵌统计一行）→ 工具抽屉（筛选+RSS+复活引导）→ 保种统计卡
+ *  （权限折叠）→ 资源库同款列表（视图切换药丸 + 批量勾选表格/卡片/海报墙
+ *  + 翻页 + 列设置，与 /torrents 零差异；2026-11-29 站长口径：筛选与
+ *  统计两板块上移到种子列表之前）。 */
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function PreservePage({
@@ -138,82 +139,6 @@ export default async function PreservePage({
         </span>
       </section>
 
-      {/* 资源库同款列表：视图切换 + 总数 + 列设置 + 三视图 + 翻页 */}
-      <section className="brand-panel preserve-list-card">
-        <div className="preserve-list-card__heading">
-          <h2>{dict.preserve.listTitle}</h2>
-          <span>
-            {data.bonus_per_day
-              ? `${dict.preserve.bonusPerDay.replace(
-                  "{n}",
-                  String(data.bonus_per_day),
-                )} · `
-              : ""}
-            {fmt(dict.preserve.totalResults, { n: total.toLocaleString() })}
-          </span>
-        </div>
-        <div
-          className="flex flex-wrap items-center
-                     justify-between gap-2 px-4 pb-2"
-        >
-          <span className="num text-xs text-sub">
-            {fmt(dict.torrents.total, { n: total })}
-          </span>
-          <div className="flex items-center gap-3">
-            {view === "table" && (
-              <TorrentsColSettings
-                initialHidden={[]}
-                siteHidden={[...hiddenCols]}
-              />
-            )}
-            <LibraryViewSwitch
-              dict={dict}
-              basePath="/preserve"
-              sp={sp}
-              view={view}
-              pageSize={pageSize}
-            />
-          </div>
-        </div>
-        {items.length === 0 ? (
-          <p className="py-10 text-center text-sub">{dict.preserve.empty}</p>
-        ) : (
-          <TorrentListViews
-            view={view}
-            items={items as never}
-            dict={dict}
-            sp={sp}
-            withParam={(s, k, v) => {
-              const qs = new URLSearchParams();
-              for (const [kk, vv] of Object.entries(s)) {
-                if (vv !== undefined && vv !== "" && kk !== k)
-                  qs.set(kk, vv);
-              }
-              if (v !== undefined && v !== "") qs.set(k, v);
-              const str = qs.toString();
-              return str ? `/preserve?${str}` : "/preserve";
-            }}
-            toggleSort={(cur, key) =>
-              cur === key
-                ? `${key}_asc`
-                : cur === `${key}_asc`
-                  ? undefined
-                  : key
-            }
-            catIcons={catIcons}
-            colors={catColors}
-            hiddenCols={hiddenCols}
-          />
-        )}
-        <LibraryPager
-          dict={dict}
-          basePath="/preserve"
-          sp={sp}
-          total={total}
-          pageSize={pageSize}
-        />
-      </section>
-
       {/* 工具抽屉：筛选 + RSS + 复活引导 */}
       <details
         className="brand-panel preserve-tools"
@@ -292,6 +217,83 @@ export default async function PreservePage({
 
       {/* 保种统计：持 seed.stats.view 权限者可见 */}
       <SeedStatsCard />
-    </div>
+
+      {/* 资源库同款列表：视图切换 + 总数 + 列设置 + 三视图 + 翻页 */}
+      <section className="brand-panel preserve-list-card">
+        <div className="preserve-list-card__heading">
+          <h2>{dict.preserve.listTitle}</h2>
+          <span>
+            {data.bonus_per_day
+              ? `${dict.preserve.bonusPerDay.replace(
+                  "{n}",
+                  String(data.bonus_per_day),
+                )} · `
+              : ""}
+            {fmt(dict.preserve.totalResults, { n: total.toLocaleString() })}
+          </span>
+        </div>
+        <div
+          className="flex flex-wrap items-center
+                     justify-between gap-2 px-4 pb-2"
+        >
+          <span className="num text-xs text-sub">
+            {fmt(dict.torrents.total, { n: total })}
+          </span>
+          <div className="flex items-center gap-3">
+            {view === "table" && (
+              <TorrentsColSettings
+                initialHidden={[]}
+                siteHidden={[...hiddenCols]}
+              />
+            )}
+            <LibraryViewSwitch
+              dict={dict}
+              basePath="/preserve"
+              sp={sp}
+              view={view}
+              pageSize={pageSize}
+            />
+          </div>
+        </div>
+        {items.length === 0 ? (
+          <p className="py-10 text-center text-sub">{dict.preserve.empty}</p>
+        ) : (
+          <TorrentListViews
+            view={view}
+            items={items as never}
+            dict={dict}
+            sp={sp}
+            withParam={(s, k, v) => {
+              const qs = new URLSearchParams();
+              for (const [kk, vv] of Object.entries(s)) {
+                if (vv !== undefined && vv !== "" && kk !== k)
+                  qs.set(kk, vv);
+              }
+              if (v !== undefined && v !== "") qs.set(k, v);
+              const str = qs.toString();
+              return str ? `/preserve?${str}` : "/preserve";
+            }}
+            toggleSort={(cur, key) =>
+              cur === key
+                ? `${key}_asc`
+                : cur === `${key}_asc`
+                  ? undefined
+                  : key
+            }
+            catIcons={catIcons}
+            colors={catColors}
+            hiddenCols={hiddenCols}
+          />
+        )}
+        <LibraryPager
+          dict={dict}
+          basePath="/preserve"
+          sp={sp}
+          total={total}
+          pageSize={pageSize}
+        />
+      </section>
+
+</div>
   );
 }

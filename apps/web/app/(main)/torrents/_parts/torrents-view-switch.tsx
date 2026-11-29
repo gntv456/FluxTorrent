@@ -17,12 +17,12 @@ import {
 } from "./torrents-utils";
 import { TorrentsViewSelect } from "./torrents-view-select";
 
-const GROUP_CLS =
+export const GROUP_CLS =
   "flex items-center gap-0.5 rounded-full border border-line " +
   "bg-[var(--surface-card)] p-0.5";
-const PILL_CLS = "rounded-full px-3 py-1 text-xs transition-colors";
-const ON_CLS = "bg-[var(--sky-soft)] font-semibold text-sky-deep";
-const OFF_CLS = "text-sub hover:text-ink";
+export const PILL_CLS = "rounded-full px-3 py-1 text-xs transition-colors";
+export const ON_CLS = "bg-[var(--sky-soft)] font-semibold text-sky-deep";
+export const OFF_CLS = "text-sub hover:text-ink";
 
 export function TorrentsViewSwitch({
   dict,
