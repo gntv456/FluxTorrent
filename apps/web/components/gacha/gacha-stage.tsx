@@ -885,7 +885,7 @@ export function GachaStage({
                   ))
                 ) : (
                   <div className="extra-row">
-                    <span>—</span>
+                    <span>{t.missDraw}</span>
                     <em>{t.albumEmpty}</em>
                   </div>
                 )}
@@ -1169,12 +1169,9 @@ export function GachaStage({
                             <span className="card-gem" aria-hidden="true" />
                             <div className="card-art">
                               <svg
-                                viewBox="0 0 100 100"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="1.5"
-                                strokeLinecap="round"
-                                aria-hidden="true"
+                                viewBox="0 0 100 100" fill="none"
+                                stroke="currentColor" strokeWidth="1.5"
+                                strokeLinecap="round" aria-hidden="true"
                                 dangerouslySetInnerHTML={{ __html: SIGS.crest }}
                               />
                             </div>
@@ -1182,14 +1179,16 @@ export function GachaStage({
                               <span className="card-name">
                                 {r.type === "shard"
                                   ? `+${r.shards} ${t.shards}`
-                                  : "—"}
+                                  : t.missDraw}
                               </span>
                               <div className="card-sub">
                                 <span
                                   className="card-stars"
                                   aria-hidden="true"
                                 />
-                                <span className="card-lv">{t.shards}</span>
+                                <span className="card-lv">
+                                  {r.type === "shard" ? t.shards : t.missDraw}
+                                </span>
                               </div>
                             </div>
                           </div>

@@ -9,6 +9,7 @@ export const en: StageCopy = {
   records: "History",
   tickets: "Tickets",
   shards: "Shards",
+  missDraw: "No luck",
   periods: "periods",
   live: "Live",
   past: "Ended",

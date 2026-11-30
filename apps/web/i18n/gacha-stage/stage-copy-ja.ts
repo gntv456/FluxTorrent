@@ -11,6 +11,7 @@ export const ja: StageCopy = {
   records: "抽選履歴",
   tickets: "抽選券",
   shards: "欠片",
+  missDraw: "はずれ",
   live: "開催中",
   past: "終了",
   daysLeft: "残り {n} 日",

@@ -9,6 +9,7 @@ export const zhCN: StageCopy = {
   records: "抽卡记录",
   tickets: "抽卡券",
   shards: "碎片",
+  missDraw: "未中奖",
   periods: "期",
   live: "进行中",
   past: "已结束",

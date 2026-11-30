@@ -10,6 +10,7 @@ export const zhTW: StageCopy = {
   records: "抽卡紀錄",
   tickets: "抽卡券",
   shards: "碎片",
+  missDraw: "未中獎",
   live: "進行中",
   past: "已結束",
   limited: "限定卡池",

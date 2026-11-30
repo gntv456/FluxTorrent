@@ -13,6 +13,8 @@ export type StageCopy = {
   records: string;
   tickets: string;
   shards: string;
+  /** 空奖（miss）卡面文案：明确「未中奖」语义，替代空白「—」 */
+  missDraw: string;
   periods: string;
   live: string;
   past: string;
