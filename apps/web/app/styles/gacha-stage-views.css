@@ -625,7 +625,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 52px;
+  height: 28px;
   pointer-events: none;
   background: linear-gradient(180deg, rgba(5, 8, 15, 0), rgba(5, 8, 15, 0.92));
   z-index: var(--z-raised);
@@ -633,7 +633,7 @@
 .gx .alb-more {
   position: absolute;
   right: 22px;
-  bottom: 14px;
+  bottom: 8px;
   z-index: var(--z-raised);
   display: flex;
   align-items: center;

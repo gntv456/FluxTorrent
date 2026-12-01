@@ -1858,7 +1858,9 @@
 /* ---------- 11. 我的卡册 ---------- */
 .gx .v-album {
   min-height: 860px;
-  padding: 22px 24px 40px;
+  /* 一屏策略：固定区（HUD+标题+合成+筛选）曾把网格压到不足一行（2026-12-02
+     实测 720 视口网格仅 199px）。整体收紧纵向节奏，把高度还给卡牌网格。 */
+  padding: 14px 24px 16px;
   background: linear-gradient(180deg, #080f1a, #05080f);
 }
 .gx .alb-head {
@@ -1867,7 +1869,7 @@
   justify-content: space-between;
   gap: 18px;
   flex-wrap: wrap;
-  margin-bottom: 16px;
+  margin-bottom: 10px;
 }
 .gx .alb-t {
   min-width: 0;
@@ -1881,15 +1883,15 @@
 }
 .gx .alb-t h2 {
   font-family: var(--serif);
-  font-size: 28px;
+  font-size: 20px;
   font-weight: 900;
   letter-spacing: 0.04em;
-  margin-top: 6px;
+  margin-top: 4px;
 }
 .gx .alb-t p {
   font-size: 11.5px;
   color: var(--t3);
-  margin-top: 6px;
+  margin-top: 3px;
 }
 .gx .alb-stats {
   display: flex;
@@ -1901,7 +1903,7 @@
 .gx .alb-stat b {
   display: block;
   font-family: var(--serif);
-  font-size: 22px;
+  font-size: 17px;
   font-weight: 900;
   color: var(--t1);
   line-height: 1.1;
@@ -1915,7 +1917,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 18px;
+  margin-bottom: 10px;
   flex-wrap: wrap;
 }
 .gx .chip {
@@ -1963,8 +1965,9 @@
 }
 .gx .alb-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(178px, 1fr));
-  gap: 16px;
+  /* 卡册一屏多行：列下限 178→138，行数更多；卡面随列宽等比缩小 */
+  grid-template-columns: repeat(auto-fit, minmax(138px, 1fr));
+  gap: 14px;
 }
 .gx .acard {
   position: relative;
@@ -2072,8 +2075,8 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 13px 16px;
-  margin-bottom: 18px;
+  padding: 9px 16px;
+  margin-bottom: 10px;
   border: 1px solid rgba(224, 189, 134, 0.26);
   border-radius: 12px;
   background: linear-gradient(
