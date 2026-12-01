@@ -15,6 +15,8 @@ export type StageCopy = {
   shards: string;
   /** 空奖（miss）卡面文案：明确「未中奖」语义，替代空白「—」 */
   missDraw: string;
+  /** 本期收获空态：引导去抽卡而非报错感 */
+  gainEmpty: string;
   periods: string;
   live: string;
   past: string;

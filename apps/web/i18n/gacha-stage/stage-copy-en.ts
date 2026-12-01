@@ -27,6 +27,7 @@ export const en: StageCopy = {
   hardProgress: "Hard pity {a} / {b}",
   toHard: "{n} draws to a guaranteed SSR",
   seasonGain: "This season",
+  gainEmpty: "Nothing yet — pull your first card",
   gainToAlbum: "Album",
   promoTitle: "Ten-pull deal",
   promoSub: "Ten pulls for {n} tickets, saving {m}",

@@ -21,6 +21,7 @@ export const zhTW: StageCopy = {
   hardProgress: "硬保底 {a} / {b}",
   toHard: "再 {n} 抽必得 SSR",
   seasonGain: "本期收穫",
+  gainEmpty: "還沒有收穫，先來一發",
   ticketSource: "取得抽卡券",
   poolRules: "卡池與保底規則",
   daily: "每日任務",

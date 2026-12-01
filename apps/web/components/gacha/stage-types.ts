@@ -43,6 +43,8 @@ export interface StageRateRow {
   value: number;
   shards: number;
   synth: number;
+  /** 该档代表卡 id（当期池行内该档第一张，「本期收录」展示位用） */
+  cardId?: number | null;
 }
 
 export interface StageRates {

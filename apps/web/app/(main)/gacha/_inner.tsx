@@ -48,6 +48,8 @@ export interface GachaBannerRates {
     shards: number;
     /** 卡档的合成需求（gacha_cards.synth_shards，非卡档为 0） */
     synth: number;
+    /** 该档代表卡 id（当期池行内该档第一张，展示位用） */
+    cardId?: number | null;
   }>;
   goldBase: number;
   goldComp: number;
@@ -83,6 +85,7 @@ interface CardRow {
   dupeShards: number;
   lvMax: number;
   lvCostEach?: number;
+  artAsset?: string | null;
 }
 
 /**
@@ -138,6 +141,7 @@ export default async function GachaDisclosurePage() {
     dupeShards: c.dupeShards,
     lvMax: c.lvMax,
     lvCostEach: c.lvCostEach,
+    artAsset: c.artAsset ?? null,
   }));
 
   const stageRates: StageRates | null = rates

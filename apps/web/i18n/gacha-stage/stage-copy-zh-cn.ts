@@ -27,6 +27,7 @@ export const zhCN: StageCopy = {
   hardProgress: "硬保底 {a} / {b}",
   toHard: "再 {n} 抽必得 SSR",
   seasonGain: "本期收获",
+  gainEmpty: "还没有收获，先来一发",
   gainToAlbum: "卡册",
   promoTitle: "十连优惠",
   promoSub: "十连价 {n} 券，比单抽省 {m} 券",

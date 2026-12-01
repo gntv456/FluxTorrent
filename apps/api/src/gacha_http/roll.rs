@@ -102,6 +102,57 @@ pub(super) fn pity_at(since_after: i32, gold: bool) -> i32 {
     }
 }
 
+/// 十连保底（规则卡承诺「每次十连至少 1 张 SR 以上」）：一批无 SR 以上时
+/// 返回需要强制的池行下标（末位 SR 档），有则返回 None。SR 以上 = SR 档
+/// 或金档（is_gold 是 SSR+）。池无 SR 行（如纯样例池改造态）则放弃强制。
+pub(super) fn force_sr_pick(
+    cfg: &gacha_math::PoolConfig,
+    picks: &[usize],
+) -> Option<usize> {
+    let has_sr_plus = picks.iter().any(|&i| {
+        let r = &cfg.rates[i];
+        r.kind == "card" && (gacha_math::is_gold(&r.r) || r.r == "SR")
+    });
+    if has_sr_plus {
+        return None;
+    }
+    cfg.rates
+        .iter()
+        .rposition(|x| x.kind == "card" && x.r == "SR")
+}
+
+/// 十连强制的落库口径：被替换行视作 SR 档自然命中（非金档续计数），
+/// is_new 由 upsert 分支照常判定；was_pity 不标（非硬保底）。
+
+/// 整批预 roll（含 pity 演算）+ 十连 SR 保底强制。draw 的落库循环以本批
+/// picks 为准逐行写库；行种子 = 批种子 ⊕ 序号（落库可复核口径不变）。
+pub(super) fn roll_batch_with_ten_sr(
+    cfg: &gacha_math::PoolConfig,
+    since_start: i32,
+    seed: u64,
+    count: i32,
+) -> Vec<usize> {
+    let mut picks: Vec<usize> = Vec::with_capacity(count as usize);
+    let mut since_probe = since_start;
+    for seq in 1..=count {
+        since_probe += 1;
+        let row_seed = (seed as i64).wrapping_add(seq as i64) as i64;
+        let mut rnd = gacha_math::rng(row_seed);
+        let pick = roll(cfg, since_probe, &mut rnd);
+        if gacha_math::is_gold(&cfg.rates[pick].r) {
+            since_probe = 0;
+        }
+        picks.push(pick);
+    }
+    if count >= 10 {
+        if let Some(sr_idx) = force_sr_pick(cfg, &picks) {
+            let last = picks.len() - 1;
+            picks[last] = sr_idx;
+        }
+    }
+    picks
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -211,5 +262,34 @@ mod tests {
     fn pity_at_semantics() {
         assert_eq!(pity_at(0, true), 0);
         assert_eq!(pity_at(17, false), 17);
+    }
+
+    /// 十连 SR 保底：全 <SR 批次触发强制，含 SR/金档批次放行。
+    #[test]
+    fn force_sr_pick_semantics() {
+        fn rate(r: &str, w: f64) -> RateRow {
+            RateRow {
+                r: r.into(),
+                kind: "card".into(),
+                w,
+                ..Default::default()
+            }
+        }
+        let cfg = demo_cfg(); // MISS/SHARD/R/SSR——无 SR 行
+        let mut cfg_sr = cfg.clone();
+        cfg_sr.rates.insert(3, rate("SR", 22.0));
+        // 十连全 R：必须强制
+        let picks: Vec<usize> = vec![2; 10];
+        let idx = force_sr_pick(&cfg_sr, &picks).expect("must force");
+        assert_eq!(cfg_sr.rates[idx].r, "SR");
+        // 含 SR：放行；含金档（SSR）：放行
+        let mut with_sr = picks.clone();
+        with_sr[4] = 3;
+        assert_eq!(force_sr_pick(&cfg_sr, &with_sr), None);
+        let mut with_gold = picks.clone();
+        with_gold[9] = 4;
+        assert_eq!(force_sr_pick(&cfg_sr, &with_gold), None);
+        // 无 SR 行的池（样例态）：放弃强制不炸
+        assert_eq!(force_sr_pick(&cfg, &picks), None);
     }
 }

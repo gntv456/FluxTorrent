@@ -15,6 +15,7 @@ use crate::errors::{DomainError, DomainResult};
 use crate::gacha_math;
 use crate::games_http::helpers::check_minclass;
 use crate::http::require_auth;
+use crate::repo::gacha_draw as draw_repo;
 use crate::state::AppState;
 
 use super::{pool, roll};
@@ -160,14 +161,15 @@ pub(super) async fn gacha_draw(
     };
     let hard = bundle.meta.pity_hard.max(1);
     let seed = roll::batch_seed(user_id);
+    // 十连保底（规则卡承诺「每次十连至少 1 张 SR 以上」）在 roll 批内
+    // 兑现：全 <SR 时末位替换成 SR 档行（roll::roll_batch_with_ten_sr）。
+    let picks = roll::roll_batch_with_ten_sr(&bundle.cfg, since, seed, count);
     let mut results: Vec<serde_json::Value> =
         Vec::with_capacity(count as usize);
     let mut shard_total: i32 = 0;
-    for seq in 1..=count {
+    for (off, &pick) in picks.iter().enumerate() {
+        let seq = off as i32 + 1;
         since += 1;
-        let row_seed = (seed as i64).wrapping_add(seq as i64) as i64;
-        let mut rnd = gacha_math::rng(row_seed);
-        let pick = roll::roll(&bundle.cfg, since, &mut rnd);
         let row = &bundle.cfg.rates[pick];
         let gold_row = gacha_math::is_gold(&row.r);
         let was_pity = since >= hard;
@@ -175,72 +177,65 @@ pub(super) async fn gacha_draw(
         if gold_row {
             since = 0;
         }
-        let mut item = serde_json::json!({
-            "seq": seq, "type": row.kind, "r": row.r,
-            "shards": row.shards as i32,
-            "pityAt": pity_at, "wasPity": was_pity,
-        });
+        // 与预 roll 同源：行种子 = 批种子 ⊕ 序号（落库可复核口径不变）
+        let row_seed = (seed as i64).wrapping_add(seq as i64) as i64;
         let mut card_id_out: Option<i64> = None;
         let mut is_new = false;
+        let mut dupe_gain: i32 = 0;
         if row.kind == "shard" {
             shard_total += row.shards as i32;
         } else if row.kind == "card" {
             let card_id = bundle.card_ids[pick].unwrap_or(0);
             if card_id > 0 {
-                let lit: Option<chrono::DateTime<chrono::Utc>> =
-                    sqlx::query_scalar(
-                        "SELECT lit_at FROM gacha_user_cards \
-                         WHERE user_id = $1 AND card_id = $2",
-                    )
-                    .bind(user_id)
-                    .bind(card_id)
-                    .fetch_optional(&mut *tx)
-                    .await
-                    .map_err(|e| DomainError::Internal(e.into()))?;
+                // 重复卡自动分解（概率页承诺口径）：lit_at 与 dupe_shards
+                // 一查两得——已点亮卡再抽到即发碎片（首抽 0），行上
+                // shards 字段同步留痕（记录页可查）。SQL 在 repo 层。
+                let (lit, dupe_shards) =
+                    draw_repo::card_hit_tx(&mut tx, user_id, card_id).await?;
                 is_new = lit.is_none();
-                sqlx::query(
-                    "INSERT INTO gacha_user_cards \
-                     (user_id, card_id, held, lit_at, first_source) \
-                     VALUES ($1, $2, 1, now(), $3) \
-                     ON CONFLICT (user_id, card_id) \
-                     DO UPDATE SET held = gacha_user_cards.held + 1",
+                dupe_gain = if is_new { 0 } else { dupe_shards };
+                shard_total += dupe_gain;
+                draw_repo::upsert_user_card(
+                    &mut tx,
+                    user_id,
+                    card_id,
+                    &format!("draw:{idem}"),
                 )
-                .bind(user_id)
-                .bind(card_id)
-                .bind(format!("draw:{idem}"))
-                .execute(&mut *tx)
-                .await
-                .map_err(|e| DomainError::Internal(e.into()))?;
+                .await?;
                 card_id_out = Some(card_id);
-                item["isNew"] = serde_json::json!(is_new);
-                item["cardId"] = serde_json::json!(card_id);
             }
         }
-        sqlx::query(
-            "INSERT INTO gacha_draws (user_id, banner_id, seq, \
-             output_type, rarity, card_id, shards, pity_at, was_pity, \
-             is_new, seed, idempotency_key) \
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)",
+        // 响应行（前端演出消费）：seq/type/r 基础三键 + shards 含 dupe 结算
+        let mut item = serde_json::json!({
+            "seq": seq, "type": row.kind, "r": row.r,
+            "shards": row.shards as i32 + dupe_gain,
+            "pityAt": pity_at, "wasPity": was_pity,
+            "dupeShards": dupe_gain,
+            "isNew": is_new,
+        });
+        if let Some(cid) = card_id_out {
+            item["cardId"] = serde_json::json!(cid);
+        }
+        draw_repo::insert_draw_row(
+            &mut *tx,
+            user_id,
+            body.banner_id,
+            seq,
+            &row.kind,
+            if row.kind == "card" {
+                Some(&row.r)
+            } else {
+                None
+            },
+            card_id_out,
+            row.shards as i32 + dupe_gain,
+            pity_at,
+            was_pity,
+            is_new,
+            row_seed,
+            &idem,
         )
-        .bind(user_id)
-        .bind(body.banner_id)
-        .bind(seq)
-        .bind(row.kind.clone())
-        .bind(if row.kind == "card" {
-            Some(row.r.clone())
-        } else {
-            None
-        })
-        .bind(card_id_out)
-        .bind(row.shards as i32)
-        .bind(pity_at)
-        .bind(was_pity)
-        .bind(is_new)
-        .bind(row_seed)
-        .bind(&idem)
-        .execute(&mut *tx)
-        .await
-        .map_err(|e| DomainError::Internal(e.into()))?;
+        .await?;
         results.push(item);
     }
     // 券流水（扣减一行，balance_after 连续可核）+ 余额更新。

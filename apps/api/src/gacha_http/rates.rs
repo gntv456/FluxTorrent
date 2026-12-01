@@ -25,6 +25,9 @@ struct RateOut {
     shards: i32,
     dupe: f64,
     synth: f64,
+    /** 该档代表卡 id（当期池行内该档第一张；卡池「本期收录」展示用） */
+    #[serde(rename = "cardId")]
+    card_id: Option<i64>,
     lv_max: f64,
     lv_step: f64,
     lv_gain: f64,
@@ -205,6 +208,8 @@ pub(super) async fn gacha_banner_rates(
     // 公示行按 (kind, rarity) 聚合：水浒池（0533）是「一将一行」展开，池行
     // 110 条，公示页仍保七行口径。档内各行 value/dupe/synth 全同（内容种子
     // 按档给值），概率直接求和；抽卡侧仍按池行逐卡发放，两边互不影响。
+    // 代表卡取当期池行内该档第一张（card_ids 与池行平行）——不再让前端拿
+    // rarity 在全卡表碰运气（样例卡 sort 靠前曾混进水浒展示位）。
     // 若站长改出档内异值，首行元数据代表该档展示，概率求和不受影响。
     let mut rows: Vec<RateOut> = Vec::new();
     let mut pos: std::collections::HashMap<(String, String), usize> =
@@ -228,6 +233,8 @@ pub(super) async fn gacha_banner_rates(
                     shards: r.shards as i32,
                     dupe: r.dupe,
                     synth: r.synth,
+                    // 当期池行内该档第一张卡（card_ids 与池行平行同序）
+                    card_id: bundle.card_ids[i],
                     lv_max: r.lv_max,
                     lv_step: r.lv_step,
                     lv_gain: r.lv_gain,

@@ -20,6 +20,7 @@ export const ja: StageCopy = {
   detail: "詳細",
   pityUnit: "抽で SSR 確定",
   seasonGain: "今回の獲得",
+  gainEmpty: "まだ獲得なし — 最初の1枚を引こう",
   ticketSource: "抽選券の入手",
   poolRules: "パックと天井ルール",
   daily: "デイリー",

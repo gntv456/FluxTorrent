@@ -1972,6 +1972,27 @@
   flex-direction: column;
   gap: 7px;
 }
+/* 兑换目标切换器（P2：当期最高档多张时任选） */
+.gx .synth-pick {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+/* 满级金框（P2：等级系统给外观反馈——lv 到顶的卡带金边微光） */
+.gx .acard[data-max="1"] .card {
+  outline: 1px solid rgba(224, 189, 134, 0.55);
+  box-shadow:
+    0 0 0 1px rgba(224, 189, 134, 0.2),
+    0 0 18px -6px rgba(224, 189, 134, 0.35);
+}
+.gx .acard[data-max="1"] .acard-meta b::after {
+  content: "MAX";
+  margin-left: 4px;
+  font-size: 9px;
+  color: var(--gold-l);
+  letter-spacing: 0.08em;
+}
 .gx .acard .card {
   transition:
     transform var(--motion-normal) var(--ease-out),

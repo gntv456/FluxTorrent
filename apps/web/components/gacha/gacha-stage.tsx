@@ -22,8 +22,13 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "@/components/ui/toast";
 import { CardFace, familyOf, SIGS } from "@/components/gacha/gacha-card";
 import { AlbumFilterBar } from "@/components/gacha/gacha-album-filters";
+import {
+  copyCsv as copyCsvRows,
+  downloadCsv as downloadCsvRows,
+} from "@/components/gacha/gacha-records-export";
 import { stageCopy, fill } from "@/i18n/gacha-stage/stage-copy";
 import { Modal } from "@/components/gacha/gacha-modal";
+import { RatesView } from "@/components/gacha/gacha-rates-view";
 import {
   Astro,
   AstroDot,
@@ -152,11 +157,22 @@ export function GachaStage({
     const sorted = [...cardTiers].sort((a, b) => starsOf(b.r) - starsOf(a.r));
     return sorted[0]?.r ?? null;
   }, [rates, starsOf]);
+  /* 兑换候选：当期最高档全部卡（兑换目标可选，不再锁死第一张） */
+  const exchangeCandidates = useMemo(
+    () => cards.filter((c) => c.rarity === (topRarity ?? c.rarity)),
+    [cards, topRarity],
+  );
+  const [targetId, setTargetId] = useState(0);
   const targetCard = useMemo(() => {
-    const pool = cards.filter((c) => c.rarity === (topRarity ?? c.rarity));
-    const t2 = pool.filter((c) => !ownedById.get(c.id)?.exchanged);
-    return t2[0] ?? pool[0] ?? cards[0] ?? null;
-  }, [cards, topRarity, ownedById]);
+    if (targetId) {
+      const picked = exchangeCandidates.find((c) => c.id === targetId);
+      if (picked) return picked;
+    }
+    const t2 = exchangeCandidates.filter(
+      (c) => !ownedById.get(c.id)?.exchanged,
+    );
+    return t2[0] ?? exchangeCandidates[0] ?? cards[0] ?? null;
+  }, [exchangeCandidates, targetId, ownedById, cards]);
 
   const reloadMe = useCallback(async () => {
     try {
@@ -269,6 +285,17 @@ export function GachaStage({
     return () => window.clearTimeout(id);
   }, [rows, view, skip]);
 
+  /* 卡面缩略图预载：me 已点亮卡的图进浏览器缓存后，卡册/演出首次展示
+   * 不再逐张 1.8s 渐现（lazy 图在 display:none 容器里不会被触发，实测
+   * 首开卡册 8 张全部 pending）。只预载已持有的卡，未点亮的锁定壳无图。 */
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    for (const c of me?.cards ?? []) {
+      const art = cardById.get(c.id)?.artAsset;
+      if (art) new Image().src = art;
+    }
+  }, [me, cardById]);
+
   /* 卡册动作（幂等同键重试） */
   const act = useCallback(
     async (
@@ -331,30 +358,7 @@ export function GachaStage({
     setModal("card");
   };
 
-  const copyCsv = async () => {
-    const head = "seq,type,rarity,shards,wasPity,pityAt,drawnAt";
-    const body = recent
-      .slice()
-      .reverse()
-      .map((r) =>
-        [
-          r.seq,
-          r.type,
-          r.r ?? "",
-          r.shards,
-          r.wasPity ? 1 : 0,
-          r.pityAt ?? "",
-          r.drawnAt ?? "",
-        ].join(","),
-      )
-      .join("\n");
-    try {
-      await navigator.clipboard.writeText(`${head}\n${body}`);
-      setNote(t.copied);
-    } catch {
-      setNote(t.loadFailed);
-    }
-  };
+  /* 导出拆件（gacha-records-export.ts）：复制/下载共用一份 CSV 序列化 */
 
   /* 视图内统计 */
   const held = useMemo(() => {
@@ -774,7 +778,12 @@ export function GachaStage({
                     )
                     .slice(0, 3)
                     .map((r) => {
-                      const card = cards.find((c) => c.rarity === r.r);
+                      // 代表卡优先取当期池行下发的 cardId（rates 聚合时从
+                      // 池行 card_ids 里选的该档第一张）——不再拿 rarity 在
+                      // 全卡表碰运气（样例卡 sort 靠前曾混进当期展示位）
+                      const card =
+                        (r.cardId != null && cardById.get(r.cardId)) ||
+                        cards.find((c) => c.rarity === r.r);
                       return (
                         <div className="feat-card" key={r.r}>
                           <CardFace
@@ -833,7 +842,7 @@ export function GachaStage({
                   </a>
                 </div>
                 <div className="extra-prog">
-                  <b>{hardLeft}</b>
+                  <b>{pity}</b>
                   <span>{t.pityUnit}</span>
                 </div>
                 <div className="bar" aria-hidden="true">
@@ -886,7 +895,7 @@ export function GachaStage({
                 ) : (
                   <div className="extra-row">
                     <span>{t.missDraw}</span>
-                    <em>{t.albumEmpty}</em>
+                    <em>{t.gainEmpty}</em>
                   </div>
                 )}
               </div>
@@ -982,7 +991,7 @@ export function GachaStage({
                 ))
               ) : (
                 <div className="drop-row">
-                  <span className="drop-nm">{t.albumEmpty}</span>
+                  <span className="drop-nm">{t.gainEmpty}</span>
                 </div>
               )}
             </div>
@@ -1313,6 +1322,21 @@ export function GachaStage({
                 <b>
                   {t.synthTarget} · {targetCard.rarity} {targetCard.name}
                 </b>
+                {/* 兑换目标可选：当期最高档多张时出切换器（3 张 LR 原本锁死第一张） */}
+                {exchangeCandidates.length > 1 && (
+                  <div className="synth-pick">
+                    {exchangeCandidates.map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        className={`chip${c.id === targetCard.id ? " on" : ""}`}
+                        onClick={() => setTargetId(c.id)}
+                      >
+                        {c.name.split(" · ")[0]}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <div className="bar gold" aria-hidden="true">
                   <i style={{ width: `${synthPct}%` }} />
                 </div>
@@ -1358,7 +1382,11 @@ export function GachaStage({
 
           <div className="alb-grid">
             {filteredAlbum.map(({ card, held: h, lv, lvMax, locked }) => (
-              <div className={`acard${locked ? " locked" : ""}`} key={card.id}>
+              <div
+                className={`acard${locked ? " locked" : ""}`}
+                data-max={lv >= lvMax ? "1" : undefined}
+                key={card.id}
+              >
                 <button
                   type="button"
                   className="acard-hit"
@@ -1431,160 +1459,23 @@ export function GachaStage({
           </div>
         </div>
 
-        {/* ===== 概率 ===== */}
-        <div className="view v-rates">
-          <div className="alb-head" style={{ marginBottom: 18 }}>
-            <div className="alb-t">
-              <em>Disclosure</em>
-              <h2>{t.rates}</h2>
-              <p>{t.ratesSub.replace("{id}", String(banner?.id ?? 0))}</p>
-            </div>
-            <div className="alb-stats">
-              <div className="alb-stat">
-                <b>{hard}</b>
-                <span>{t.hardCap}</span>
-              </div>
-              <div className="alb-stat">
-                <b>{soft}</b>
-                <span>{t.softStart}</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="rate-ladder">
-            <div className="rl-head">
-              <b>{t.ladder}</b>
-              <span>{fill(t.ladderNow, { n: pity, m: hardLeft })}</span>
-            </div>
-            <div className="rl-track" aria-hidden="true">
-              <span
-                className="rl-fill"
-                style={{ width: `${Math.min(100, (pity / hard) * 100)}%` }}
-              />
-              <span
-                className="rl-now"
-                style={{ left: `${Math.min(98, (pity / hard) * 100)}%` }}
-              >
-                {pity}
-              </span>
-            </div>
-            <div className="rl-axis">
-              <span>0</span>
-              <span>
-                {soft} · {t.softStart}
-              </span>
-              <span>
-                {hard} · {t.hardCap}
-              </span>
-            </div>
-          </div>
-          <div className="rate-wrap">
-            <div className="rate-main">
-              <div className="rate-head">
-                <h3>
-                  {banner?.name ?? ""} · {t.dropTitle}
-                </h3>
-                <span>
-                  {ratesLoading
-                    ? t.loadFailed
-                    : `${litTotal} 张 · 单抽 ${
-                        banner?.ticketCost ?? 25
-                      } ${t.tickets}`}
-                </span>
-              </div>
-              <table className="rate-table">
-                <colgroup>
-                  <col style={{ width: "16%" }} />
-                  <col style={{ width: "14%" }} />
-                  <col style={{ width: "34%" }} />
-                  <col style={{ width: "18%" }} />
-                  <col style={{ width: "18%" }} />
-                </colgroup>
-                <thead>
-                  <tr>
-                    <th>{t.thRarity}</th>
-                    <th>{t.thStars}</th>
-                    <th>{t.thComp}</th>
-                    <th>{t.thBase}</th>
-                    <th>{t.thShards}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(rates?.rows ?? [])
-                    .filter((r) => r.type === "card")
-                    .map((r) => (
-                      <tr key={r.r}>
-                        <td>
-                          <b
-                            style={{
-                              color: rarVar(r.r),
-                            }}
-                          >
-                            {r.r}
-                          </b>
-                        </td>
-                        <td className="num">{starsOf(r.r)} ★</td>
-                        <td>
-                          <div className="num">{pct(r.comp)}</div>
-                          <div className="rate-bar">
-                            <i
-                              style={{
-                                width: `${Math.min(100, r.comp * 100)}%`,
-                                background: rarVar(r.r),
-                              }}
-                            />
-                          </div>
-                        </td>
-                        <td className="num">{pct(r.base)}</td>
-                        <td className="num">{dupeOf(r.r) || "—"}</td>
-                      </tr>
-                    ))}
-                  {(rates?.rows ?? [])
-                    .filter((r) => r.type !== "card")
-                    .map((r) => (
-                      <tr key={`x-${r.r}`}>
-                        <td>
-                          <b style={{ color: "var(--t3)" }}>{r.r}</b>
-                        </td>
-                        <td className="num">—</td>
-                        <td>
-                          <div className="num">{pct(r.comp)}</div>
-                        </td>
-                        <td className="num">{pct(r.base)}</td>
-                        <td className="num">{r.shards || "—"}</td>
-                      </tr>
-                    ))}
-                </tbody>
-              </table>
-              <div className="rate-note">
-                <p className="note-line">{t.rateNote}</p>
-                <button
-                  type="button"
-                  className="mini-btn"
-                  onClick={() => setModal("rateSpec")}
-                >
-                  {t.specBtn}
-                  <Icon name="arrow" size={11} />
-                </button>
-              </div>
-            </div>
-            <div className="rate-side">
-              <div className="rule-card">
-                <h4>{t.poolRules}</h4>
-                {ruleSteps}
-              </div>
-              <div className="rule-card">
-                <h4>{t.exchangeRule}</h4>
-                {exchangeSteps}
-              </div>
-            </div>
-          </div>
-
-          <div className="rate-foot">
-            <span>GET /api/v1/gacha/banner/{banner?.id ?? 0}/rates</span>
-            <span>{rates?.banner.key ?? ""}</span>
-          </div>
-        </div>
+        {/* ===== 概率（拆件 gacha-rates-view.tsx） ===== */}
+        <RatesView
+          t={t}
+          banner={banner}
+          rates={rates}
+          hard={hard}
+          soft={soft}
+          pity={pity}
+          hardLeft={hardLeft}
+          litTotal={litTotal}
+          ratesLoading={ratesLoading}
+          starsOf={starsOf}
+          dupeOf={dupeOf}
+          ruleSteps={ruleSteps}
+          exchangeSteps={exchangeSteps}
+          setModal={setModal}
+        />
 
         {/* ===== 记录 ===== */}
         <div className="view v-records">
@@ -1940,8 +1831,19 @@ export function GachaStage({
               </button>
               <button
                 type="button"
+                className="btn ft-go"
+                onClick={() => downloadCsvRows(recent)}
+              >
+                CSV
+              </button>
+              <button
+                type="button"
                 className="btn btn-gold ft-go"
-                onClick={() => void copyCsv()}
+                onClick={() =>
+                  void copyCsvRows(recent, () => setNote(t.copied), () =>
+                    setNote(t.loadFailed),
+                  )
+                }
               >
                 {t.copyCsv}
               </button>
