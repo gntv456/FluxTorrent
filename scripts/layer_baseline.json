@@ -110,7 +110,7 @@
   "apps/api/src/publish_http/work_meta.rs": 5,
   "apps/api/src/ops_http/exams.rs": 3,
   "apps/api/src/ops_http/jixiao.rs": 9,
-  "apps/api/src/ops_http/jixiao_claim.rs": 7,
+  "apps/api/src/ops_http/jixiao_claim.rs": 9,
   "apps/api/src/ops_http/jixiao_compute.rs": 12,
   "apps/api/src/ops_http/onboarding.rs": 8,
   "apps/api/src/ops_http/preserve.rs": 7,
