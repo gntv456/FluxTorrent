@@ -1000,12 +1000,12 @@
   "h1": [],
   "h1First": null,
   "palette": [
-   125,
-   127,
-   129,
+   150,
    152,
-   159,
-   254
+   154,
+   177,
+   184,
+   212
   ],
   "color": []
  },
@@ -2482,7 +2482,8 @@
   "h1": [],
   "h1First": null,
   "palette": [
-   55
+   46,
+   70
   ],
   "color": []
  },
@@ -2490,10 +2491,10 @@
   "h1": [],
   "h1First": null,
   "palette": [
-   113,
-   121,
-   137,
-   202
+   110,
+   118,
+   134,
+   151
   ],
   "color": []
  },
@@ -6586,6 +6587,14 @@
   "h1First": null,
   "palette": [
    43
+  ],
+  "color": []
+ },
+ "components/admin-jixiao-overview.tsx": {
+  "h1": [],
+  "h1First": null,
+  "palette": [
+   87
   ],
   "color": []
  }
