@@ -2,6 +2,7 @@
 
 import { useI18n } from "@/i18n/client";
 import { OverviewMember, MemberRowActions } from "./admin-jixiao-members";
+import { EmptyState } from "@/components/ui/empty-state";
 
 /** 考核总览双表（绩效完善批拆件，守 admin-jixiao 行数门）。
  *  从 admin-jixiao.tsx 按域外移：岗位聚合表 + 成员明细表。
@@ -57,8 +58,8 @@ export function OverviewTables({
           ))}
           {types.length === 0 && (
             <tr>
-              <td colSpan={7} className="py-6 text-center text-sub">
-                {at.typesEmpty}
+              <td colSpan={7} className="py-2">
+                <EmptyState title={at.typesEmpty} compact />
               </td>
             </tr>
           )}
@@ -113,8 +114,8 @@ export function OverviewTables({
           ))}
           {members.length === 0 && (
             <tr>
-              <td colSpan={7} className="py-6 text-center text-sub">
-                {at.membersEmpty}
+              <td colSpan={7} className="py-2">
+                <EmptyState title={at.membersEmpty} compact />
               </td>
             </tr>
           )}

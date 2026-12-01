@@ -3,6 +3,7 @@
 import { useI18n } from "@/i18n/client";
 import { dateLocale } from "@/i18n/config";
 import { useIsCompact } from "@/lib/hooks/use-media";
+import { EmptyState } from "@/components/ui/empty-state";
 
 /** 领取记录表（绩效完善批拆件，守 _inner 行数门）。
  *  从 _inner.tsx 按域外移：desktop 表格 + compact 行卡片双档，
@@ -60,8 +61,8 @@ export function JixiaoClaimTable({
           <tbody>
             {compact && (
               <tr>
-                <td colSpan={5} className="py-6 text-center text-sub">
-                  {emptyLabel}
+                <td colSpan={5} className="py-2">
+                  <EmptyState title={emptyLabel} compact />
                 </td>
               </tr>
             )}
@@ -97,8 +98,8 @@ export function JixiaoClaimTable({
                 ))}
                 {claims.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="py-6 text-center text-sub">
-                      {emptyLabel}
+                    <td colSpan={5} className="py-2">
+                      <EmptyState title={emptyLabel} compact />
                     </td>
                   </tr>
                 )}
