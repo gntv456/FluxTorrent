@@ -6877,6 +6877,10 @@ const enBase: Omit<
     thWay: "Method",
     thPayTime: "Time",
     payrollEmpty: "No payroll this period",
+    paidByWorker: "Auto (month end)",
+    paidBySelf: "Claimed",
+    exportCsv: "Export CSV",
+    periodSelect: "Period",
     // 0482f member management: remove + manual settle
     thActions: "Actions",
     removeBtn: "Remove",
@@ -8327,6 +8331,11 @@ const enBase: Omit<
     colPaidBy: "Paid by",
     paidByWorker: "Auto (month end)",
     paidBySelf: "Self-claimed",
+    mAvgSeedHours: "Avg seed hours",
+    mSeedPoints: "Seed points",
+    mSparkDelta: "Spark gained",
+    kpiTotal12m: "Paid (12 mo)",
+    kpiQualified: "Qualified months",
   },
   push2: {
     title: "Push Notifications",

@@ -6678,6 +6678,10 @@ const zhCnBase = {
     thWay: "方式",
     thPayTime: "时间",
     payrollEmpty: "本期暂无发薪",
+    paidByWorker: "月末自动",
+    paidBySelf: "本人领取",
+    exportCsv: "导出 CSV",
+    periodSelect: "考核期",
     // 0482f 成员管理：移除 + 手动结算
     thActions: "操作",
     removeBtn: "移除",
@@ -8102,6 +8106,11 @@ const zhCnBase = {
     colPaidBy: "发放方式",
     paidByWorker: "月末自动",
     paidBySelf: "本人领取",
+    mAvgSeedHours: "平均做种时长",
+    mSeedPoints: "做种积分",
+    mSparkDelta: "火花增量",
+    kpiTotal12m: "近12月实发",
+    kpiQualified: "累计达标月",
   },
   push2: {
     title: "推送通知",

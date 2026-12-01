@@ -743,6 +743,11 @@ export const jaPart7 = {
     colPaidBy: "支払い方法",
     paidByWorker: "月末自動",
     paidBySelf: "本人受取",
+    mAvgSeedHours: "平均シード時間",
+    mSeedPoints: "シードポイント",
+    mSparkDelta: "スパーク増分",
+    kpiTotal12m: "直近12ヶ月実支払",
+    kpiQualified: "累計達標月",
   },
   push2: {
     title: "プッシュ通知",

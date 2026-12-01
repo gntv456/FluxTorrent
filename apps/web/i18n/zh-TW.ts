@@ -6637,6 +6637,10 @@ const zhTwBase: Omit<
     thWay: "方式",
     thPayTime: "時間",
     payrollEmpty: "本期暫無發薪",
+    paidByWorker: "月末自動",
+    paidBySelf: "本人領取",
+    exportCsv: "匯出 CSV",
+    periodSelect: "考核期",
     // 0482f 成員管理：移除 + 手動結算
     thActions: "操作",
     removeBtn: "移除",
@@ -8056,6 +8060,11 @@ const zhTwBase: Omit<
     colPaidBy: "發放方式",
     paidByWorker: "月末自動",
     paidBySelf: "本人領取",
+    mAvgSeedHours: "平均做種時長",
+    mSeedPoints: "做種積分",
+    mSparkDelta: "火花增量",
+    kpiTotal12m: "近12月實發",
+    kpiQualified: "累計達標月",
   },
   push2: {
     title: "推送通知",

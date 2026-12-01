@@ -116,10 +116,17 @@ pub async fn compute_metrics(
     .fetch_one(db)
     .await
     .unwrap_or(0);
-    // ops 修复：按月过滤（旧实现全历史计数，与「当月操作数」考核口径不符）
+    // ops 修复：按月过滤（旧实现全历史计数，与「当月操作数」考核口径不符）。
+    // 归档补查（0357 遗留账销账，与 worker jixiao_loop 同口径）：audit_log
+    // 超期行被 audit_retain 移入 audit_log_archive（同构 LIKE 表），
+    // UNION 合并后跨保留期的历史月 ops 不再恒 0。
     let ops: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM audit_log WHERE actor_id = $1 AND \
-         to_char(created_at, 'YYYY-MM') = $2",
+        "SELECT count(*) FROM (\
+         SELECT created_at FROM audit_log WHERE actor_id = $1 \
+           AND to_char(created_at, 'YYYY-MM') = $2 \
+         UNION ALL \
+         SELECT created_at FROM audit_log_archive WHERE actor_id = $1 \
+           AND to_char(created_at, 'YYYY-MM') = $2) t",
     )
     .bind(user_id)
     .bind(period)

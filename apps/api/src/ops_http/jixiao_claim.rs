@@ -158,9 +158,13 @@ pub(super) async fn jixiao_claim(
         .repo
         .audit(Some(auth.id), "jixiao_claim", Some(claim_id))
         .await;
-    Ok(ok(
-        serde_json::json!({ "claim_id": claim_id, "type": name, "base": base_pay, "bonus": bonus, "total": total }),
-    ))
+    Ok(ok(serde_json::json!({
+        "claim_id": claim_id,
+        "type": name,
+        "base": base_pay,
+        "bonus": bonus,
+        "total": total,
+    })))
 }
 
 #[derive(sqlx::FromRow, serde::Serialize)]
@@ -196,7 +200,47 @@ pub(super) async fn jixiao_my(
     .fetch_all(&state.repo.db)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
-    Ok(ok(rows))
+    // 年史汇总（近 12 个月实发合计 + 累计达标月数）：KPI 格展示用。
+    // period CHAR(7) 字符串比较即时间序；达标月数跨全部历史（加成档位口径）。
+    let twelve_ago = {
+        let now = chrono::Utc::now() + chrono::Duration::hours(8);
+        let y = now.format("%Y").to_string().parse::<i32>().unwrap_or(2026);
+        let m = now.format("%m").to_string().parse::<i32>().unwrap_or(1);
+        let back = |mut y: i32, mut m: i32, n: i32| {
+            for _ in 0..n {
+                m -= 1;
+                if m == 0 {
+                    y -= 1;
+                    m = 12;
+                }
+            }
+            (y, m)
+        };
+        let (y, m) = back(y, m, 11);
+        format!("{y:04}-{m:02}")
+    };
+    let total_12m: i64 = sqlx::query_scalar(
+        "SELECT COALESCE(sum(amount),0)::bigint FROM jixiao_claims \
+         WHERE user_id = $1 AND status = 1 AND period >= $2",
+    )
+    .bind(auth.id)
+    .bind(&twelve_ago)
+    .fetch_one(&state.repo.db)
+    .await
+    .unwrap_or(0);
+    let qualified_total: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM jixiao_claims \
+         WHERE user_id = $1 AND status = 1",
+    )
+    .bind(auth.id)
+    .fetch_one(&state.repo.db)
+    .await
+    .unwrap_or(0);
+    Ok(ok(serde_json::json!({
+        "rows": rows,
+        "total_12m": total_12m,
+        "qualified_total": qualified_total,
+    })))
 }
 
 // ============ M22 任务中心 ============

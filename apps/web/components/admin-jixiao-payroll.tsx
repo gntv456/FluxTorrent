@@ -2,9 +2,11 @@
 
 import { useI18n } from "@/i18n/client";
 import { dateLocale } from "@/i18n/config";
+import { downloadPayrollCsv } from "./admin-jixiao-csv";
 
 /** 0106 绩效考核管理端·发薪记录（从 components/admin-jixiao.tsx 按域拆出）：
- *  status=1 行 + 发放方式 worker/self（月末自动结算 / 本人领取）。 */
+ *  status=1 行 + 发放方式 worker/self（月末自动结算 / 本人领取）。
+ *  绩效完善批：paid_by 出标签不出原始枚举 + CSV 导出钮。 */
 
 interface PayrollRow {
   claim_id: number;
@@ -26,15 +28,28 @@ export interface Payroll {
 export function PayrollTab({ pay }: { pay: Payroll }) {
   const { currency, dict, locale } = useI18n();
   const at = dict.adminJixiao;
+  const paidBy = (raw: string) =>
+    raw === "worker" ? at.paidByWorker : at.paidBySelf;
   return (
     <>
-      <p className="text-xs text-sub">
-        {at.payrollTotalLabel}
-        <strong className="text-ink">
-          {pay.total.toLocaleString()} {currency}
-        </strong>
-        {at.paidNote}
-      </p>
+      <div className="flex items-center gap-3">
+        <p className="text-xs text-sub">
+          {at.payrollTotalLabel}
+          <strong className="text-ink">
+            {pay.total.toLocaleString()} {currency}
+          </strong>
+          {at.paidNote}
+        </p>
+        {pay.list.length > 0 && (
+          <button
+            className="ml-auto rounded-full border border-line px-3 py-1.5
+              text-xs font-bold hover:bg-cloud"
+            onClick={() => downloadPayrollCsv(pay)}
+          >
+            {at.exportCsv}
+          </button>
+        )}
+      </div>
       <table className="nexus-table text-xs">
         <thead>
           <tr>
@@ -59,7 +74,7 @@ export function PayrollTab({ pay }: { pay: Payroll }) {
               <td>{r.type_name}</td>
               <td className="num">{r.amount.toLocaleString()}</td>
               <td className="num">{r.bonus.toLocaleString()}</td>
-              <td>{r.paid_by}</td>
+              <td>{paidBy(r.paid_by)}</td>
               <td className="text-sub">
                 {new Date(r.settled_at).toLocaleString(dateLocale(locale))}
               </td>

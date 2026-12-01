@@ -50,6 +50,9 @@ mod iyuu_orphan_sweep;
 mod iyuu_refresh;
 mod jixiao;
 mod jixiao_loop;
+#[cfg(test)]
+mod jixiao_metrics_contract;
+mod jixiao_pay;
 mod jixiao_snap;
 mod ledger_guard;
 mod locks;

@@ -20,7 +20,8 @@ pub(crate) async fn jixiao_settle_loop(
         // 且结算时快照表写的是「下期」，本期基线只能来自登记行/上期快照）
         let cur_vals: Option<(i64, i64, i64)> = sqlx::query_as(
             "SELECT u.uploaded, u.uploaded, \
-                    (SELECT count(*) FROM torrents tr WHERE tr.owner_id = u.id AND tr.approval_status = 1) \
+                    (SELECT count(*) FROM torrents tr \
+                     WHERE tr.owner_id = u.id AND tr.approval_status = 1) \
              FROM users u WHERE u.id = $1",
         )
         .bind(p.user_id)
@@ -51,8 +52,10 @@ pub(crate) async fn jixiao_settle_loop(
         let uploads_delta = (uploads_now - p.base_uploads).max(0);
         let uploaded_delta = (uploaded_now - p.base_uploaded).max(0);
         let seed_days: i64 = sqlx::query_scalar(
-            "SELECT count(DISTINCT date_trunc('day', s.last_seen_at)) FROM snatches s \
-             WHERE s.user_id = $1 AND to_char(s.last_seen_at, 'YYYY-MM') = $2 AND s.seeding",
+            "SELECT count(DISTINCT date_trunc('day', s.last_seen_at)) \
+             FROM snatches s \
+             WHERE s.user_id = $1 \
+               AND to_char(s.last_seen_at, 'YYYY-MM') = $2 AND s.seeding",
         )
         .bind(p.user_id)
         .bind(&prev)
@@ -68,7 +71,8 @@ pub(crate) async fn jixiao_settle_loop(
         .await
         .unwrap_or(0);
         let seed_size: i64 = sqlx::query_scalar(
-            "SELECT COALESCE(sum(t.size),0)::bigint FROM snatches s JOIN torrents t ON t.id = s.torrent_id \
+            "SELECT COALESCE(sum(t.size),0)::bigint \
+             FROM snatches s JOIN torrents t ON t.id = s.torrent_id \
              WHERE s.user_id = $1 AND s.seeding",
         )
         .bind(p.user_id)
@@ -76,8 +80,10 @@ pub(crate) async fn jixiao_settle_loop(
         .await
         .unwrap_or(0);
         let (up_month, down_month): (i64, i64) = sqlx::query_as(
-            "SELECT COALESCE(sum(delta_up),0)::bigint, COALESCE(sum(delta_down),0)::bigint \
-             FROM traffic_ledger WHERE user_id = $1 AND to_char(window_start, 'YYYY-MM') = $2",
+            "SELECT COALESCE(sum(delta_up),0)::bigint, \
+                    COALESCE(sum(delta_down),0)::bigint \
+             FROM traffic_ledger \
+             WHERE user_id = $1 AND to_char(window_start, 'YYYY-MM') = $2",
         )
         .bind(p.user_id)
         .bind(&prev)
@@ -86,11 +92,40 @@ pub(crate) async fn jixiao_settle_loop(
         .unwrap_or((0, 0));
         let ops: i64 = sqlx::query_scalar(
             // 口径提示（0357 审计归档）：audit_log 超期行会被
-            // audit_retain 移入 audit_log_archive——归档后的历史月此处
-            // count 变 0（只查活表）。当月/近期月不受影响（保留期 180 天
-            // 缺省远大于结算窗口）；按归档表补查历史绩效属后续工作，本批不做。
-            "SELECT count(*) FROM audit_log WHERE actor_id = $1 \
-             AND to_char(created_at, 'YYYY-MM') = $2",
+            // audit_retain 移入 audit_log_archive（同构 LIKE 表，列全同）。
+            // 历史月结算走 UNION 补查（本批销账：原只查活表，跨保留期
+            // 的历史月 ops 恒 0）；活表 + 归档表合并（同一行只会
+            // 在其中一张表，UNION ALL 即可）。
+            "SELECT count(*) FROM (\
+             SELECT created_at FROM audit_log WHERE actor_id = $1 \
+               AND to_char(created_at, 'YYYY-MM') = $2 \
+             UNION ALL \
+             SELECT created_at FROM audit_log_archive WHERE actor_id = $1 \
+               AND to_char(created_at, 'YYYY-MM') = $2) t",
+        )
+        .bind(p.user_id)
+        .bind(&prev)
+        .fetch_one(&mut *tx)
+        .await
+        .unwrap_or(0);
+        // 平均做种时长（NP Exam 口径）：时长差值 ÷ 期内有做种活动的
+        // 种子数（无则 1）——与 API compute_metrics 逐字同口径
+        let active_seed_torrents: i64 = sqlx::query_scalar(
+            "SELECT count(DISTINCT torrent_id) FROM snatches \
+             WHERE user_id = $1 AND to_char(last_seen_at, 'YYYY-MM') = $2 \
+               AND seeding",
+        )
+        .bind(p.user_id)
+        .bind(&prev)
+        .fetch_one(&mut *tx)
+        .await
+        .unwrap_or(0);
+        let avg_seed_hours = seed_hours / active_seed_torrents.max(1);
+        // 火花增量（当月正向流水合计）——与 API compute_metrics 同构
+        let spark_delta: i64 = sqlx::query_scalar(
+            "SELECT COALESCE(sum(amount),0)::bigint FROM spark_ledger \
+             WHERE user_id = $1 AND amount > 0 \
+               AND to_char(created_at, 'YYYY-MM') = $2",
         )
         .bind(p.user_id)
         .bind(&prev)
@@ -98,12 +133,18 @@ pub(crate) async fn jixiao_settle_loop(
         .await
         .unwrap_or(0);
 
-        // 与 API compute_metrics 同键集合（结算快照留全量，判定只读 min_requirements）
+        // 与 API compute_metrics 同键集合（结算快照留全量，判定只读 min_requirements）。
+        // 契约：本 json! 的键集 ⊇ JIXIAO_METRIC_KEYS 白名单（tests 侧锁定），
+        // 否则配了白名单键的岗位在结算时永远判不达标（三键缺失事故的防复发闸）。
         let metrics = serde_json::json!({
-            "uploaded": up_month.max(uploaded_delta), "downloaded": down_month, "uploads": uploads_delta,
+            "uploaded": up_month.max(uploaded_delta),
+            "downloaded": down_month, "uploads": uploads_delta,
             "seeding_count": seeding_count, "seed_size": seed_size,
             "seed_size_tb": seed_size / 1_099_511_627_776,
             "seed_hours": seed_hours, "seed_days": seed_days, "ops": ops,
+            "avg_seed_hours": avg_seed_hours,
+            "seed_points_delta": seed_hours, // 1 积分 = 1 小时做种
+            "spark_delta": spark_delta,
         });
 
         // 达标判定：min_requirements 全部满足（与 /jixiao/claim 同口径）
@@ -122,97 +163,16 @@ pub(crate) async fn jixiao_settle_loop(
         }
 
         if all_ok {
-            // 达标月数（含本期）：历史 status=1 行数 + 1
-            let months_before: i64 = sqlx::query_scalar(
-                "SELECT count(*) FROM jixiao_claims WHERE \
-                 user_id = $1 AND type_id = $2 AND status = 1",
+            // 发薪分支外移（jixiao_pay，绩效完善批拆件）：
+            // 加成 → CAS 推进 → 幂等入账 → PM，全部跑在本事务上
+            let paid = super::jixiao_pay::pay_qualified(
+                &mut tx, db, p, &metrics, site_step, site_pct, &prev,
             )
-            .bind(p.user_id)
-            .bind(p.type_id)
-            .fetch_one(&mut *tx)
-            .await
-            .unwrap_or(0);
-            // 岗位级加成优先（jixiao_types.bonus_rules：admin 表单「每 N 月 +M%」），
-            // 未配置/非法回落全站 site_settings——与 API 侧 jixiao_bonus 同口径
-            let (step, pct) = match p.bonus_rules.as_object().map(|r| {
-                (
-                    r.get("months_per_step").and_then(|v| v.as_i64()),
-                    r.get("percent_per_step").and_then(|v| v.as_i64()),
-                )
-            }) {
-                Some((Some(s), Some(pc))) if s > 0 && pc >= 0 => (s, pc),
-                _ => (site_step, site_pct),
-            };
-            let bonus = p.base_pay * pct / 100 * ((months_before + 1) / step);
-            let total = p.base_pay + bonus;
-
-            // CAS：与用户补领互斥（先到先得）
-            let upd = sqlx::query(
-                "UPDATE jixiao_claims SET status = 1, settled_at = now(), amount = $2, bonus_paid = $3, \
-                        metrics_at_settle = $4, \
-                        metrics_snapshot = metrics_snapshot || '{\"settle_by\":\"worker\"}'::jsonb \
-                 WHERE id = $1 AND settled_at IS NULL AND status = 0",
-            )
-            .bind(p.id)
-            .bind(total)
-            .bind(bonus)
-            .bind(&metrics)
-            .execute(&mut *tx)
-            .await?
-            .rows_affected();
-            if upd == 0 {
+            .await?;
+            if !paid {
                 tx.rollback().await?;
                 continue;
             }
-            if total > 0 {
-                let idem = format!("jixiao:settle:{}", p.id);
-                let exists: bool = sqlx::query_scalar(
-                    "SELECT EXISTS(SELECT 1 FROM \
-                     spark_ledger WHERE idempotency_key = $1)",
-                )
-                .bind(&idem)
-                .fetch_one(&mut *tx)
-                .await?;
-                if !exists {
-                    let balance: i64 = sqlx::query_scalar(
-                        "SELECT spark_balance FROM \
-                         users WHERE id = $1 FOR UPDATE",
-                    )
-                    .bind(p.user_id)
-                    .fetch_one(&mut *tx)
-                    .await?;
-                    sqlx::query(
-                        "INSERT INTO spark_ledger (id, user_id, amount, kind, idempotency_key, balance_after) \
-                         VALUES (nextval('spark_ledger_id_seq'), $1, $2, 'jixiao_reward', $3, $4)",
-                    )
-                    .bind(p.user_id)
-                    .bind(total)
-                    .bind(&idem)
-                    .bind(crate::balance_guard::checked_balance(balance, total)?)
-                    .execute(&mut *tx)
-                    .await?;
-                    sqlx::query(
-                        "UPDATE users SET \
-                         spark_balance = spark_balance + $2 WHERE id = $1",
-                    )
-                    .bind(p.user_id)
-                    .bind(total)
-                    .execute(&mut *tx)
-                    .await?;
-                }
-            }
-            let _ = sqlx::query(
-                                "INSERT INTO messages (sender_id, receiver_id, \
-                 subject, body) VALUES (NULL, $1, $2, $3)",
-            )
-            .bind(p.user_id)
-            .bind("绩效考核工资已发放")
-            .bind(format!(
-                "你本期（{}）的「{}」考核已达标，工资 {} 魔力（含连续达标加成 {}）已自动发放到账。",
-                prev, p.name, total, bonus
-            ))
-            .execute(&mut *tx)
-            .await;
         } else {
             let upd = sqlx::query(
                 "UPDATE jixiao_claims SET status = 2, settled_at = now(), metrics_at_settle = $2, \
@@ -253,16 +213,16 @@ pub(crate) async fn jixiao_settle_loop(
 
 #[derive(sqlx::FromRow)]
 pub(crate) struct PendingClaim {
-    id: i64,
-    user_id: i64,
-    type_id: i64,
-    name: String,
-    base_pay: i64,
-    min_requirements: serde_json::Value,
+    pub(crate) id: i64,
+    pub(crate) user_id: i64,
+    pub(crate) type_id: i64,
+    pub(crate) name: String,
+    pub(crate) base_pay: i64,
+    pub(crate) min_requirements: serde_json::Value,
     /// 岗位级加成配置（0106：admin 表单写入；缺省回落全站配置）
     #[sqlx(default)]
-    bonus_rules: serde_json::Value,
-    base_seed_seconds: i64,
-    base_uploaded: i64,
-    base_uploads: i64,
+    pub(crate) bonus_rules: serde_json::Value,
+    pub(crate) base_seed_seconds: i64,
+    pub(crate) base_uploaded: i64,
+    pub(crate) base_uploads: i64,
 }

@@ -89,19 +89,43 @@ export function JixiaoPostCard({
           </dd>
         </div>
         {p.checks.map((c) => (
-          <div
-            key={c.key}
-            className="flex items-center justify-between gap-2"
-          >
-            <dt className="text-xs text-sub">{reqLabel[c.key] ?? c.key}</dt>
-            <dd
-              className={`num text-sm ${
-                c.ok ? "text-emerald-600" : "text-sub"
-              }`}
-            >
-              {fmtVal(c.key, c.current)} / {fmtVal(c.key, c.required)}
-              <span className="ml-1">{c.ok ? "✓" : "✗"}</span>
-            </dd>
+          <div key={c.key} className="flex flex-col gap-1">
+            <div className="flex items-center justify-between gap-2">
+              <dt className="text-xs text-sub">{reqLabel[c.key] ?? c.key}</dt>
+              <dd
+                className={`num text-sm ${
+                  c.ok ? "text-emerald-600" : "text-sub"
+                }`}
+              >
+                {fmtVal(c.key, c.current)} / {fmtVal(c.key, c.required)}
+                <span className="ml-1">{c.ok ? "✓" : "✗"}</span>
+              </dd>
+            </div>
+            {/* 达成率细进度条（绩效完善批）：min(current/required,1)，
+                达标绿 / 未达橙——与 exam-capsule 最短板 ratio 同语义 */}
+            {(() => {
+              const pct = Math.round(
+                Math.min(1, c.required > 0 ? c.current / c.required : 0) * 100,
+              );
+              return (
+                <div
+                  className="h-1.5 w-full overflow-hidden rounded-full
+                    bg-[var(--compat-line-soft)]"
+                  role="progressbar"
+                  aria-valuenow={pct}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label={reqLabel[c.key] ?? c.key}
+                >
+                  <div
+                    className={`h-full rounded-full ${
+                      c.ok ? "bg-[var(--success)]" : "bg-[var(--sun)]"
+                    }`}
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+              );
+            })()}
           </div>
         ))}
         {p.qualified_months > 0 && (
