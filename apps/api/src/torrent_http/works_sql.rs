@@ -80,7 +80,7 @@ WITH matched AS (
 src AS (
   SELECT t.id, t.name, t.category_id, t.size, t.seeders, t.leechers,
          t.times_completed, t.created_at, t.small_descr, t.descr,
-         t.media_info, t.group_id, t.imdb_id, {wk} AS wk
+         t.media_info, t.group_id, t.imdb_id, t.rating, {wk} AS wk
     FROM torrents t
    WHERE t.approval_status = 1
      AND {wk} IN (SELECT wk FROM matched)
@@ -177,7 +177,7 @@ pub(super) fn one_sql() -> String {
 WITH src AS (
   SELECT t.id, t.name, t.category_id, t.size, t.seeders, t.leechers,
          t.created_at, t.small_descr, t.descr, t.media_info, t.group_id,
-         t.imdb_id, {wk} AS wk
+         t.imdb_id, t.rating, {wk} AS wk
     FROM torrents t
    WHERE t.approval_status = 1
      AND {wk} = $1
