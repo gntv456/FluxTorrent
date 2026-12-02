@@ -194,3 +194,20 @@ fn demand_gate_keeps_real_ghost_detection() {
     assert!(v.ghost_note);
     assert!(!v.seeding);
 }
+
+/// 2026-12-02 误报治理：需求口径收窄为「活需求」+ 发布者豁免。
+/// 判据本体不变（has_demand 是取数侧的口径），这里守纯函数面的语义：
+/// 需求位为 false 时绝不留痕——收窄的边界在 prove.rs 的 SQL，线上
+/// 104 行未结 ghost 里 98 行靠终身口径撑着（历史导入 snatch）。
+#[test]
+fn stale_or_no_demand_never_notes_ghost() {
+    // 陈年导入需求（取数侧判 false）→ 与冷种同一路径，不留痕
+    let mut e = x(0, None);
+    e.has_demand = false;
+    e.mature = true;
+    assert!(!verdict(&e, SIZE).ghost_note);
+    // 发布者豁免同走 has_demand=false 通道
+    let mut p = x(0, None);
+    p.has_demand = false;
+    assert!(!verdict(&p, SIZE).ghost_note);
+}

@@ -122,7 +122,9 @@ pub(crate) async fn cheat_enforce(db: &PgPool) -> anyhow::Result<u64> {
     // （nearcap:{torrent_id} / deal:{hash8} / ghost:{hash8}），等值永不
     // 命中——nearcap 首版就写成了等值，过期口对它是死代码（L2 过滤器
     // 用的 LIKE 'nearcap:%' 才是对的）。deal 断流即过期；ghost 用 hash8
-    // 回链验证（有活跃下载者才保留）。
+    // 回链验证（仍有**活需求**才保留：在场下载者或近 7 天有完成——
+    // 2026-12-02 与判据 has_demand 同口径，历史导入的陈年 snatch 不再
+    // 撑着事件永不过期）。
     let expired = sqlx::query(
         "UPDATE cheat_events c SET resolved_at = now() \
          WHERE c.resolved_at IS NULL AND c.false_positive IS NOT TRUE \
@@ -132,8 +134,10 @@ pub(crate) async fn cheat_enforce(db: &PgPool) -> anyhow::Result<u64> {
              OR c.agent LIKE 'deal:%' \
              OR ( c.agent LIKE 'ghost:%' AND NOT EXISTS ( \
                   SELECT 1 FROM torrents t \
-                    JOIN snatches o ON o.torrent_id = t.id AND o.leeching \
-                       AND o.last_seen_at > now() - interval '7 days' \
+                    JOIN snatches o ON o.torrent_id = t.id \
+                      AND ( (o.leeching \
+                             AND o.last_seen_at > now() - interval '7 days') \
+                         OR o.completed_at > now() - interval '7 days') \
                   WHERE left(t.info_hash::text, 8) = right(c.agent, 8))))",
     )
     .execute(db)
