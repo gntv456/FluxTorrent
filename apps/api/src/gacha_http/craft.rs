@@ -1,8 +1,8 @@
 //! G31-C 碎片消费三动作（方案 §5）：分解重复卡 / 定向兑换 / 升级。
-//! 共同纪律：账本行锁 + 幂等键 + balance_after 连续；分解**只减 held 不动
-//! lit_at**（「图鉴只增不减」落在列上，0232）；兑换限次走 `gacha_exchanges`
-//! 唯一键（冲突 → 409），归属当前赛季（0540）；升级满级拒 400；升级只改
-//! 卡面与图鉴权重，不给任何站点经济加成——这是红线。
+//! 共同纪律：账本行锁 + 幂等键 + balance_after 连续；分解只减 held 不动
+//! lit_at（0232「图鉴只增不减」）；兑换限次走 gacha_exchanges 唯一键
+//! （冲突→409），归属当前赛季（0540）；升级满级拒 400，只改卡面与图鉴
+//! 权重、不给任何站点经济加成——红线。
 
 use actix_web::{post, web, HttpRequest, HttpResponse};
 use serde::Deserialize;
@@ -15,9 +15,8 @@ use crate::state::AppState;
 type Db = web::Data<std::sync::Arc<AppState>>;
 
 #[derive(Deserialize)]
-// 会员面「花火花」写口：多带键不静默忽略（P-314 一族，普查见
-// scripts/pt_audit_write_unknown_field.py）。三口共用本结构，多发一个键
-// （如 `count`）旧写法照样化一张，玩家以为化了一叠。
+// 会员面「花火花」写口：多带键不静默忽略（P-314 一族）。三口共用本
+// 结构，多发一个键旧写法照样化一张（普查见 pt_audit_write_unknown_field）。
 #[serde(deny_unknown_fields)]
 struct CardReq {
     card_id: i64,
@@ -42,12 +41,26 @@ async fn not_held_or_gone(
     .fetch_one(&mut **tx)
     .await;
     match exists {
-        Ok(true) => {
-            DomainError::Validation(format!("未持有该卡，无法{action}"))
-        }
+        // 校验串门禁：detail 必须可查表静态句（format! 拼句无法入 tsv）。
+        // action 只有三值（调用点写死），映射三条已译句。
+        Ok(true) => DomainError::Validation(
+            match action {
+                "分解" => "未持有该卡，无法分解",
+                "兑换" => "未持有该卡，无法兑换",
+                _ => "未持有该卡，无法升级",
+            }
+            .into(),
+        ),
         Ok(false) => DomainError::NotFound(card_id),
         Err(e) => DomainError::Internal(e.into()),
     }
+}
+
+/// 三动作共用的开事务样板（错误映射一致；clone Arc 换 'static）。
+async fn begin_tx(
+    state: &Db,
+) -> anyhow::Result<sqlx::Transaction<'static, sqlx::Postgres>> {
+    Ok(state.repo.db.clone().begin().await?)
 }
 
 /// 碎片行锁 + 流水一行 + 余额更新（负 delta 由调用方校验充足）。
@@ -69,10 +82,11 @@ async fn shard_move(
         .checked_add(delta)
         .ok_or_else(|| DomainError::Validation("碎片余额溢出".into()))?;
     if after < 0 {
-        return Err(DomainError::Validation(format!(
-            "碎片不足：需要 {}，持有 {bal}",
-            -delta
-        )));
+        // 校验串门禁：数值细节走 tracing（响应 detail 保持可查表静态句）
+        tracing::warn!(user_id, need = -delta, bal, "碎片不足");
+        return Err(DomainError::Validation(
+            "碎片不足：碎片余额不够本次操作".into(),
+        ));
     }
     sqlx::query(
         "INSERT INTO gacha_shard_ledger (user_id, delta, kind, ref_type, \
@@ -112,12 +126,7 @@ pub(super) async fn gacha_dismantle(
     let uid = auth.id;
     let raw = check_idem(&body.idempotency_key)?;
     let idem = format!("gacha:dis:{uid}:{raw}");
-    let mut tx = state
-        .repo
-        .db
-        .begin()
-        .await
-        .map_err(|e| DomainError::Internal(e.into()))?;
+    let mut tx = begin_tx(&state).await?;
     // 分解不支持重放语义，防连点双化。
     reject_replayed(&mut tx, &idem, "分解").await?;
     let row: Option<(i32, i32)> = sqlx::query_as(
@@ -181,12 +190,7 @@ pub(super) async fn gacha_exchange(
     let uid = auth.id;
     let raw = check_idem(&body.idempotency_key)?;
     let idem = format!("gacha:exc:{uid}:{raw}");
-    let mut tx = state
-        .repo
-        .db
-        .begin()
-        .await
-        .map_err(|e| DomainError::Internal(e.into()))?;
+    let mut tx = begin_tx(&state).await?;
     reject_replayed(&mut tx, &idem, "兑换").await?;
     let card: Option<(i32, i32)> = sqlx::query_as(
         "SELECT synth_shards, 1 FROM gacha_cards c \
@@ -254,12 +258,7 @@ pub(super) async fn gacha_levelup(
     let uid = auth.id;
     let raw = check_idem(&body.idempotency_key)?;
     let idem = format!("gacha:lv:{uid}:{raw}");
-    let mut tx = state
-        .repo
-        .db
-        .begin()
-        .await
-        .map_err(|e| DomainError::Internal(e.into()))?;
+    let mut tx = begin_tx(&state).await?;
     reject_replayed(&mut tx, &idem, "升级").await?;
     let row: Option<(i32, i32, i32)> = sqlx::query_as(
         "SELECT c.lv_max::int, uc.lv::int, c.lv_cost_each \

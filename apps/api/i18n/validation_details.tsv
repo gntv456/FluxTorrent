@@ -425,3 +425,10 @@ name_i18n 值需为字符串	name_i18n 值需為字串	name_i18n values must be 
 name_i18n 键仅支持 zh-CN/zh-TW/en/ja	name_i18n 鍵僅支援 zh-CN/zh-TW/en/ja	name_i18n keys support zh-CN/zh-TW/en/ja only
 name_i18n 需为 JSON 对象	name_i18n 需為 JSON 物件	name_i18n must be a JSON object
 sort 需 0~9999	sort 需 0~9999	sort must be 0-9999
+碎片余额溢出	碎片餘額溢出	Shard balance would overflow
+发放后余额溢出	發放後餘額溢出	Balance would overflow after grant
+未持有该卡，无法分解	未持有該卡，無法分解	Card not held: cannot dismantle
+未持有该卡，无法兑换	未持有該卡，無法兌換	Card not held: cannot exchange
+未持有该卡，无法升级	未持有該卡，無法升級	Card not held: cannot level up
+碎片不足：碎片余额不够本次操作	碎片不足：碎片餘額不夠本次操作	Not enough shards for this action
+卡池未配置任何奖池行，请先在后台添加池行	卡池未配置任何獎池行，請先在後台添加池行	Banner has no pool rows configured; add rows in admin

@@ -79,9 +79,11 @@ pub(super) async fn load_pool(
         // 空池属配置不完整（非经济守卫触发）：Validation 会透传 detail
         // 到响应 message，站长能直接看到「未配置奖池行」而不是「返还率超限」。
         // 用 PoolGuard 会把文案吞成固定经济守卫句，误导排障。
-        return Err(DomainError::Validation(format!(
-            "卡池 {banner_id} 未配置任何奖池行，请先在后台添加池行"
-        )));
+        // 校验串门禁：banner_id 细节走 tracing，detail 保持可查表静态句。
+        tracing::warn!(banner_id, "空池拒绝抽卡与公示");
+        return Err(DomainError::Validation(
+            "卡池未配置任何奖池行，请先在后台添加池行".into(),
+        ));
     }
     let mut card_ids: Vec<Option<i64>> = Vec::with_capacity(rows.len());
     let rates: Vec<gacha_math::RateRow> = rows
