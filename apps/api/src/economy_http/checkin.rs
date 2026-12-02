@@ -132,14 +132,8 @@ async fn checkin(
         .await
         .map_err(|e| DomainError::Internal(e.into()))?;
         if df_seen.is_none() {
-            sqlx::query(
-                "INSERT INTO gacha_ticket_balance (user_id, balance) \
-                 VALUES ($1, 0) ON CONFLICT (user_id) DO NOTHING",
-            )
-            .bind(auth.id)
-            .execute(&mut *tx)
-            .await
-            .map_err(|e| DomainError::Internal(e.into()))?;
+            crate::gacha_http::shards::ensure_ticket_row(&mut tx, auth.id)
+                .await?;
             let tb: i32 = sqlx::query_scalar(
                 "SELECT balance FROM gacha_ticket_balance \
                  WHERE user_id = $1 FOR UPDATE",
@@ -184,14 +178,10 @@ async fn checkin(
             .await
             .map_err(|e| DomainError::Internal(e.into()))?;
             if ms_seen.is_none() {
-                sqlx::query(
-                    "INSERT INTO gacha_ticket_balance (user_id, balance) \
-                     VALUES ($1, 0) ON CONFLICT (user_id) DO NOTHING",
-                )
-                .bind(auth.id)
-                .execute(&mut *tx)
-                .await
-                .map_err(|e| DomainError::Internal(e.into()))?;
+                // 建行按流水净额播种（与碎片侧同口径）：硬编码 0 会把
+                // 「只在流水里有券」的会员清零。见 gacha_http/shards.rs
+                crate::gacha_http::shards::ensure_ticket_row(&mut tx, auth.id)
+                    .await?;
                 let tb: i32 = sqlx::query_scalar(
                     "SELECT balance FROM gacha_ticket_balance \
                      WHERE user_id = $1 FOR UPDATE",

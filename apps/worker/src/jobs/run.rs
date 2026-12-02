@@ -255,8 +255,7 @@ pub async fn run_all(
         }
         _ = tick6h.tick() => {
             // 首轮不跳过：两支都幂等，且进程相对计时器每次重启都归零——
-            // worker 比 6h 更频繁地重建时对账永远不跑（实测 last_started
-            // 停在 08:40，快照漂移只能手工收敛）。重启即补一轮。
+            // worker 重建比 6h 频繁时对账永远不跑，重启即补一轮。
             let (db2, shard2) = (db.clone(), shard.clone());
             tokio::spawn(async move {
                 // 对账告警必须先于 reconcile_snapshots：收敛会抹掉差异证据
@@ -264,6 +263,8 @@ pub async fn run_all(
                             reconcile_diff_alert(&db2)).await;
                 run_sharded(&db2, &shard2, "job:reconcile_snapshots",
                             reconcile_snapshots(&db2)).await;
+                run_sharded(&db2, &shard2, "job:reconcile_gacha",
+                            reconcile_gacha(&db2)).await;
             });
         }
         _ = tick1d.tick() => {

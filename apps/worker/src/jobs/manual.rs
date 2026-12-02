@@ -125,6 +125,7 @@ pub(crate) async fn run_named(
         "leak_scan" => n(leak_scan(db).await?),
         "reconcile_diff_alert" => d(reconcile_diff_alert(db).await?),
         "reconcile_snapshots" => d(reconcile_snapshots(db).await?),
+        "reconcile_gacha" => d(reconcile_gacha(db).await?),
         "ensure_partitions" => d(ensure_partitions(db).await?),
         // 0400/0404：自动审种与邮件 outbox 此前只在 run.rs 的定时 tick 里，
         // 目录/手触两边都缺——面板看不见积压、站长也无法手动补跑。

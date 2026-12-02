@@ -17,5 +17,6 @@ pub mod detail;
 pub mod download;
 
 pub use download::{
-    extra_trackers, raw_torrent_file, torrent_exists, torrent_name,
+    extra_trackers, own_pending_raw, raw_torrent_file, torrent_exists,
+    torrent_name,
 };

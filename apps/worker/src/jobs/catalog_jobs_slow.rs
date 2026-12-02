@@ -193,6 +193,10 @@ pub const JOBS_SLOW: &[JobDef] = &[
         cadence: "6h",
     },
     JobDef {
+        name: "reconcile_gacha",
+        cadence: "6h",
+    },
+    JobDef {
         name: "ensure_partitions",
         cadence: "24h",
     },

@@ -9,6 +9,8 @@ mod collections;
 mod descr_image;
 mod douban_client;
 mod download;
+// announce / fallback tier 组装（自 download.rs 拆出，2026-12-02 行数门禁）
+mod download_tiers;
 mod group;
 mod ptgen;
 mod ptgen_html;

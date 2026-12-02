@@ -46,6 +46,27 @@ pub async fn torrent_exists(repo: &Repo, id: i64) -> bool {
         .unwrap_or(false)
 }
 
+/// ⑤ 发种人取回自己「审核中」种子的原文（tracker 白名单口对 status IN (0,1)
+/// 放行——审核者要先把种挂上做种验证；网页下载口此前只认 1，发种人点
+/// 「下载种子」直接 404「资源不存在」（论坛11 #169）。仅限本人 + 待审，
+/// 他人 / 被拒 / 下架一律不放。
+pub async fn own_pending_raw(
+    repo: &Repo,
+    id: i64,
+    user_id: i64,
+) -> Result<Option<Vec<u8>>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT f.raw FROM torrent_files f \
+         JOIN torrents t ON t.id = f.torrent_id \
+         WHERE f.torrent_id = $1 AND t.approval_status = 0 \
+           AND t.owner_id = $2",
+    )
+    .bind(id)
+    .bind(user_id)
+    .fetch_optional(&repo.db)
+    .await
+}
+
 /// ④ 附加 tracker：`(url, with_passkey)`，enabled 且按 priority, id 排序。
 /// 读失败给空列表（少几个 tier 不该让整个下载 500）。
 pub async fn extra_trackers(repo: &Repo) -> Vec<(String, bool)> {

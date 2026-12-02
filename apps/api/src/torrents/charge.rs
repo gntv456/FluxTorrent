@@ -60,11 +60,17 @@ pub async fn charge_for_download(
     user_id: i64,
     torrent_id: i64,
 ) -> DomainResult<()> {
+    // 审核中种子对发种人本人放行（论坛11 #169）：此前这里 approval_status = 1
+    // 硬闸把待审种连同发种人一起 404——请求根本到不了 build_torrent_bytes
+    // 的本人豁免。放行条件与 RAW 读取同一口径（owner + 待审）；扣费逻辑
+    // 本就对 owner 免扣，待审种也无人可买，风险面为零。
     let row: Option<(i64, Option<i64>)> = sqlx::query_as(
         "SELECT price, \
-         owner_id FROM torrents WHERE id = $1 AND approval_status = 1",
+         owner_id FROM torrents WHERE id = $1 AND \
+         (approval_status = 1 OR (approval_status = 0 AND owner_id = $2))",
     )
     .bind(torrent_id)
+    .bind(user_id)
     .fetch_optional(db)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;

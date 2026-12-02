@@ -194,3 +194,104 @@ pub async fn reconcile_snapshots(db: &PgPool) -> anyhow::Result<()> {
     super::peer_counts::refresh_all_peer_counts(db).await?;
     Ok(())
 }
+
+/// 抽卡两本账（券 / 碎片）的快照收敛。
+///
+/// 与流量的 [`reconcile_snapshots`] 同一纪律（2026-12-01 双向审计 P2-8）：
+/// **权威在流水，快照只是读侧缓存**。此前抽卡没有任何对账任务，直连改库、
+/// 事务外的补偿脚本、异常中断留下的漂移会永久留在快照里——而 `/gacha/me`
+/// 与后台统计都读快照，玩家看到的就是错数。
+///
+/// 先告警后收敛：告警里带「漂移用户数 + 净差」，收敛会抹掉证据，所以必须
+/// 先留痕（同 reconcile_diff_alert 与 reconcile_snapshots 的先后关系）。
+/// 缺失行按流水净额补建（与 `shards::ensure_shard_row` 同口径）：只在流水里
+/// 有券的会员不该因为没快照行就被当成 0。
+pub async fn reconcile_gacha(db: &PgPool) -> anyhow::Result<()> {
+    // 净额为负的账户（有支出、无对应发放流水）不能参与归位：快照表有
+    // CHECK(balance >= 0)，一条负账就让整批 UPDATE 撞约束回滚，整个对账
+    // 等于没跑（本地实测：root 一句 -211 直接把任务打死）。这类账户本身
+    // 就是「绕过流水的动账」证据，只报不动，交人工核查。
+    let (t_neg, s_neg): (i64, i64) = sqlx::query_as(
+        "SELECT \
+         (SELECT count(*) FROM (SELECT user_id FROM gacha_ticket_ledger \
+            GROUP BY user_id HAVING sum(delta) < 0) t), \
+         (SELECT count(*) FROM (SELECT user_id FROM gacha_shard_ledger \
+            GROUP BY user_id HAVING sum(delta) < 0) s)",
+    )
+    .fetch_one(db)
+    .await?;
+    if t_neg > 0 || s_neg > 0 {
+        tracing::error!(
+            ticket_users = t_neg,
+            shard_users = s_neg,
+            "抽卡账本净额为负：快照保持不动，需人工核查（对账只收敛\
+             净额 >= 0 的账户；负账=有支出却没有对应发放流水）"
+        );
+    }
+    let (t_users, s_users): (i64, i64) = sqlx::query_as(
+        "SELECT \
+         (SELECT count(*) FROM gacha_ticket_balance b \
+           WHERE b.balance <> COALESCE((SELECT sum(delta) FROM \
+             gacha_ticket_ledger l WHERE l.user_id = b.user_id), 0) \
+             AND COALESCE((SELECT sum(delta) FROM gacha_ticket_ledger l \
+               WHERE l.user_id = b.user_id), 0) >= 0), \
+         (SELECT count(*) FROM gacha_shard_balance b \
+           WHERE b.balance <> COALESCE((SELECT sum(delta) FROM \
+             gacha_shard_ledger l WHERE l.user_id = b.user_id), 0) \
+             AND COALESCE((SELECT sum(delta) FROM gacha_shard_ledger l \
+               WHERE l.user_id = b.user_id), 0) >= 0)",
+    )
+    .fetch_one(db)
+    .await?;
+    if t_users > 0 || s_users > 0 {
+        tracing::warn!(
+            ticket_drift_users = t_users,
+            shard_drift_users = s_users,
+            "抽卡快照漂移：按流水净额收敛（权威在流水；站方直改库的余额\
+             会被归位到流水口径）"
+        );
+    }
+    // 补缺失行（只补净额 > 0 的：既避免给全站灌空行，也躲开负额）
+    sqlx::query(
+        "INSERT INTO gacha_ticket_balance (user_id, balance) \
+         SELECT user_id, sum(delta)::int FROM gacha_ticket_ledger \
+         GROUP BY user_id HAVING sum(delta) > 0 \
+         ON CONFLICT (user_id) DO NOTHING",
+    )
+    .execute(db)
+    .await?;
+    sqlx::query(
+        "INSERT INTO gacha_shard_balance (user_id, balance) \
+         SELECT user_id, sum(delta)::int FROM gacha_shard_ledger \
+         GROUP BY user_id HAVING sum(delta) > 0 \
+         ON CONFLICT (user_id) DO NOTHING",
+    )
+    .execute(db)
+    .await?;
+    // 归位（净额为零也写回 0：留着旧值就是漂移本身）
+    sqlx::query(
+        "UPDATE gacha_ticket_balance b SET balance = COALESCE(( \
+           SELECT sum(delta)::int FROM gacha_ticket_ledger l \
+           WHERE l.user_id = b.user_id), 0) \
+         WHERE b.balance IS DISTINCT FROM COALESCE(( \
+           SELECT sum(delta)::int FROM gacha_ticket_ledger l \
+           WHERE l.user_id = b.user_id), 0) \
+           AND COALESCE((SELECT sum(delta)::int FROM gacha_ticket_ledger l \
+             WHERE l.user_id = b.user_id), 0) >= 0",
+    )
+    .execute(db)
+    .await?;
+    sqlx::query(
+        "UPDATE gacha_shard_balance b SET balance = COALESCE(( \
+           SELECT sum(delta)::int FROM gacha_shard_ledger l \
+           WHERE l.user_id = b.user_id), 0) \
+         WHERE b.balance IS DISTINCT FROM COALESCE(( \
+           SELECT sum(delta)::int FROM gacha_shard_ledger l \
+           WHERE l.user_id = b.user_id), 0) \
+           AND COALESCE((SELECT sum(delta)::int FROM gacha_shard_ledger l \
+             WHERE l.user_id = b.user_id), 0) >= 0",
+    )
+    .execute(db)
+    .await?;
+    Ok(())
+}
