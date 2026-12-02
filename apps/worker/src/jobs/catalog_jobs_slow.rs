@@ -125,6 +125,10 @@ pub const JOBS_SLOW: &[JobDef] = &[
         cadence: "1h",
     },
     JobDef {
+        name: "medal_expiry_notice",
+        cadence: "1h",
+    },
+    JobDef {
         name: "expire_medals",
         cadence: "1h",
     },
