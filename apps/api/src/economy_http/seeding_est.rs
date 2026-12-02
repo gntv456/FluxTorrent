@@ -178,16 +178,30 @@ const EST_SQL: &str = r#"
                    -- class_id 单用户恒定，max 即取值
                    COALESCE(max(class_id), 0) AS class_id
             FROM per_torrent
+        ),
+        -- 0540 勋章加成镜像：与 worker/seeding.rs 同一聚合——佩戴未过期
+        -- 勋章 bonus_addition_factor 求和，clamp +50%；零佩戴 = 1.0。
+        medal_mult AS (
+            SELECT 1.0 + LEAST(COALESCE(sum(m.bonus_addition_factor), 0.0),
+                               0.50) AS mult
+            FROM user_medals um
+            JOIN medals m ON m.id = um.medal_id
+            WHERE um.user_id = $1
+              AND um.wearing
+              AND (um.expires_at IS NULL OR um.expires_at > now())
         )
         -- 没有任何一颗种子通过结算过滤时，worker 侧根本不会为该用户开
         -- 流水（per_user 取不到行），预估必须同步回 0。若直接算
         -- seeding_hourly(0, ...) 会得到 base（默认 10），页面显示「每小时
         -- +10」而实际一分不到账 —— 这正是核对要堵的口子。
         -- 0525 等级加成：×(1+class_rate)，与 worker/seeding.rs 同源镜像。
+        -- 0540 勋章加成：×medal_mult，同源镜像。
         SELECT CASE WHEN n = 0 THEN 0::bigint
                     ELSE (seeding_hourly(bonus_raw, p.base, p.cap, p.curve_k,
                                          p.donor_mult, donor)::double precision
-                          * (1.0 + seeding_class_rate(class_id)))::bigint END
+                          * (1.0 + seeding_class_rate(class_id))
+                          * COALESCE((SELECT mult FROM medal_mult), 1.0)
+                          )::bigint END
         FROM s2 CROSS JOIN p
         "#;
 

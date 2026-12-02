@@ -133,15 +133,34 @@ pub async fn seeding_reward(
             per_user AS (
                 SELECT user_id, donor, class_id, sum(b) AS bonus_raw
                 FROM per_torrent GROUP BY user_id, donor, class_id
+            ),
+            medal_mult AS (
+                -- 0540 勋章加成接线（2026-12-01 站长拍板 A）：佩戴中的勋章
+                -- bonus_addition_factor 求和为收益率（每枚 +N%），上线 clamp
+                -- +50% 防叠爆。口径与商店展示一致（medal-hall 排序同源）；
+                -- 未过期（expires_at NULL=永久）；过期勋章不参与。零佩戴
+                -- = 1.0（COALESCE），绝不因「没戴」变 0 收益。
+                SELECT um.user_id,
+                       1.0 + LEAST(COALESCE(sum(m.bonus_addition_factor), 0.0),
+                                   0.50) AS mult
+                FROM user_medals um
+                JOIN medals m ON m.id = um.medal_id
+                WHERE um.wearing
+                  AND (um.expires_at IS NULL OR um.expires_at > now())
+                GROUP BY um.user_id
             )
             SELECT pu.user_id AS id,
                    -- 0525 等级加成：class 越高收益越厚（+0..22% / 贵宾10%），
                    -- 与 API 预估同源调用 seeding_class_rate()。
+                   -- 0540 勋章加成：×(1+Σ佩戴加成)，clamp +50%，与 API 预估
+                   -- 同源（seeding_est 同一聚合）。
                    (seeding_hourly(pu.bonus_raw, p.base, p.cap, p.curve_k,
                                    p.donor_mult, pu.donor)::double precision
-                    * (1.0 + seeding_class_rate(pu.class_id)))::bigint AS amount,
+                    * (1.0 + seeding_class_rate(pu.class_id))
+                    * COALESCE(mm.mult, 1.0))::bigint AS amount,
                    'seeding:' || pu.user_id || ':' || $1 AS idem
             FROM per_user pu CROSS JOIN p
+            LEFT JOIN medal_mult mm ON mm.user_id = pu.user_id
         ) d JOIN users u ON u.id = d.id
         WHERE NOT EXISTS (
             SELECT 1 FROM spark_ledger l WHERE l.idempotency_key = d.idem

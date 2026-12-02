@@ -146,6 +146,14 @@ pub(super) async fn hour_jobs(
     run_sharded(&db, &shard, "job:subreq_sweep", subreq_sweep(&db)).await;
     run_sharded(&db, &shard, "job:subawards", subawards_build(&db)).await;
     run_sharded(&db, &shard, "job:subcert_sweep", subcert_sweep(&db)).await;
+    // 0541 到期提醒先跑（先提醒后摘牌，同一 tick 顺序保证）
+    run_sharded(
+        &db,
+        &shard,
+        "job:medal_expiry_notice",
+        notify_expiring_medals(&db),
+    )
+    .await;
     run_sharded(&db, &shard, "job:expire_medals", expire_medals(&db)).await;
     run_sharded(&db, &shard, "job:expire_invites", expire_invites(&db)).await;
     run_sharded(

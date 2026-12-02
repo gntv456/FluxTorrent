@@ -171,6 +171,47 @@ pub(crate) async fn expire_medals(db: &PgPool) -> anyhow::Result<u64> {
     Ok(res.rows_affected())
 }
 
+/// 限时勋章到期前 PM 提醒（0541）：72 小时窗口内将到期的、佩戴中或未佩戴
+/// 的限时件都提醒一次。幂等靠 messages 唯一语义：同 (receiver, kind, subject)
+/// 中 subject 内嵌勋章名 + 到期时间——天然一行一提醒，重跑 job 不重发。
+/// 挂在 expire_medals **之前**（先提醒后摘牌，同 hourly tick 顺序执行）。
+/// sender_id = NULL（系统通知身份：前端 🔔 徽标、不可回复，message.rs:80 口径）。
+pub(crate) async fn notify_expiring_medals(db: &PgPool) -> anyhow::Result<u64> {
+    // 唯一性：messages 无唯一约束，用 NOT EXISTS 做原子防重（并发 tick 由
+    // run_sharded 分片锁互斥，双保险）。
+    let res = sqlx::query(
+        "INSERT INTO messages (sender_id, receiver_id, subject, body, kind) \
+         SELECT NULL, um.user_id, \
+                '勋章即将到期：' || m.name || '（' || \
+                to_char(um.expires_at AT TIME ZONE 'Asia/Shanghai', \
+                        'MM-DD HH24:MI') || '）', \
+                '您' || CASE WHEN um.wearing THEN '佩戴中的' ELSE '持有的' END || \
+                '限时勋章「' || m.name || '」将于 ' || \
+                to_char(um.expires_at AT TIME ZONE 'Asia/Shanghai', \
+                        'YYYY-MM-DD HH24:MI') || ' 到期。' || \
+                CASE WHEN m.duration_days IS NOT NULL \
+                     THEN '如需保留可在勋章馆重新购买续期。' \
+                     ELSE '' END, \
+                'medal_expiry' \
+         FROM user_medals um \
+         JOIN medals m ON m.id = um.medal_id \
+         WHERE um.expires_at IS NOT NULL \
+           AND um.expires_at > now() \
+           AND um.expires_at <= now() + interval '72 hours' \
+           AND NOT EXISTS ( \
+               SELECT 1 FROM messages ms \
+               WHERE ms.receiver_id = um.user_id \
+                 AND ms.kind = 'medal_expiry' \
+                 AND ms.subject LIKE '勋章即将到期：' || m.name || '（%')",
+    )
+    .execute(db)
+    .await?;
+    if res.rows_affected() > 0 {
+        tracing::info!(n = res.rows_affected(), "medal expiry notices sent");
+    }
+    Ok(res.rows_affected())
+}
+
 pub(crate) async fn purge_expired_tokens(db: &PgPool) -> anyhow::Result<u64> {
     let a = sqlx::query("DELETE FROM download_keys WHERE expires_at < now()")
         .execute(db)
