@@ -29,6 +29,7 @@ import {
 import { stageCopy, fill } from "@/i18n/gacha-stage/stage-copy";
 import { Modal } from "@/components/gacha/gacha-modal";
 import { RatesView } from "@/components/gacha/gacha-rates-view";
+import { BuyButton } from "@/components/buy-button";
 import {
   Astro,
   AstroDot,
@@ -60,6 +61,24 @@ import type {
 
 
 const HARD_FALLBACK = 90;
+
+/** 抽卡券直购 SKU（/shop/items 里 kind=gacha_ticket 的行，口径 0418） */
+interface TicketSku {
+  id: number;
+  name: string;
+  price: number;
+  qty: number;
+  stackable: boolean;
+  stockLeft: number | null;
+}
+interface TicketSkuRaw {
+  id: number;
+  name: string;
+  kind: string;
+  price: number;
+  config?: { qty?: number; stackable?: boolean } | null;
+  stock_left?: number | null;
+}
 
 /** 长 SVG path 折行拼接，避免单行超宽 */
 const j = (...p: string[]) => p.join("");
@@ -107,6 +126,36 @@ export function GachaStage({
   const [busyCard, setBusyCard] = useState<number | null>(null);
   const [unknownKey, setUnknownKey] = useState<string | null>(null);
   const [ratesLoading, setRatesLoading] = useState(false);
+  /* 抽卡券直购（0418 SKU 前装）：商店两张 gacha_ticket SKU + 火花余额。
+   * 打开购买弹窗才拉（HUD 每次进屋不多打请求）；余额取 /me/spark 轻口。 */
+  const [ticketSkus, setTicketSkus] = useState<TicketSku[] | null>(null);
+  const [sparkBal, setSparkBal] = useState<number | null>(null);
+  useEffect(() => {
+    if (modal !== "buyTicket" || ticketSkus) return;
+    api
+      .get<TicketSkuRaw[]>("/api/v1/shop/items")
+      .then((rows) =>
+        setTicketSkus(
+          rows
+            .filter((r) => r.kind === "gacha_ticket")
+            .map((r) => ({
+              id: r.id,
+              name: r.name,
+              price: r.price,
+              qty: Number(r.config?.qty ?? 1),
+              stackable: Boolean(r.config?.stackable),
+              stockLeft: r.stock_left ?? null,
+            })),
+        ),
+      )
+      .catch(() => setTicketSkus([]));
+    api
+      .get<{ balance?: number }>("/api/v1/me/spark")
+      .then((r) =>
+        setSparkBal(typeof r.balance === "number" ? r.balance : null),
+      )
+      .catch(() => setSparkBal(null));
+  }, [modal, ticketSkus]);
 
   const idem = useRef<Record<string, string>>({});
   const drawKey = useRef("");
@@ -421,6 +470,7 @@ export function GachaStage({
     export: t.modalExport,
     confirm: t.modalConfirm,
     card: t.modalCard,
+    buyTicket: t.buyTicketTitle,
   };
 
   const gainRows = recent
@@ -564,7 +614,7 @@ export function GachaStage({
             </button>
             <button
               className="icon-btn"
-              onClick={() => setModal("wallet")}
+              onClick={() => setModal("buyTicket")}
               aria-label={t.ticketSource}
             >
               <Icon name="plus" size={14} />
@@ -1013,11 +1063,11 @@ export function GachaStage({
                 <a
                   className="gain-row"
                   href="#"
-                  onClick={(e) => (e.preventDefault(), setModal("wallet"))}
+                  onClick={(e) => (e.preventDefault(), setModal("buyTicket"))}
                 >
                   <Icon name="bag" size={13} />
                   {t.shop}
-                  <span className="arr">+1</span>
+                  <span className="arr">{t.buyTicketGo}</span>
                 </a>
                 <a
                   className="gain-row"
@@ -1678,6 +1728,64 @@ export function GachaStage({
               span="每季每张限兑 1 次。"
             />
           </div>
+          <a
+            className="rail-link"
+            href="#"
+            onClick={(e) => (e.preventDefault(), setModal("buyTicket"))}
+          >
+            {t.buyTicketCta}
+            <Icon name="arrow" size={12} />
+          </a>
+        </Modal>
+
+        {/* 抽卡券直购（0418 SKU 前装）：复用商店 /shop/buy 全链（幂等/
+            余额预判/toast 均在 BuyButton 内），成功回刷 /gacha/me 券余额 */}
+        <Modal
+          open={modal === "buyTicket"}
+          kind="wallet"
+          title={modalTitle.buyTicket}
+          onClose={() => setModal(null)}
+          closeLabel={t.closeAria}
+          closeText={t.close}
+        >
+          {ticketSkus === null ? (
+            <p className="modal-note">{t.buyTicketLoading}</p>
+          ) : ticketSkus.length === 0 ? (
+            <p className="modal-note">{t.buyTicketEmpty}</p>
+          ) : (
+            ticketSkus.map((sku) => (
+              <div className="rule-card" key={sku.id}>
+                <h4>
+                  {sku.name}
+                  <span className="arr" style={{ marginLeft: 8 }}>
+                    {sku.price.toLocaleString()} {t.buyTicketUnit}
+                  </span>
+                </h4>
+                <BuyButton
+                  itemId={sku.id}
+                  unitPrice={sku.price}
+                  stackable={sku.stackable}
+                  balance={sparkBal}
+                  affordable={sparkBal === null || sparkBal >= sku.price}
+                  shortBy={
+                    sparkBal !== null && sparkBal < sku.price
+                      ? fill(t.buyTicketShort, {
+                          n: (sku.price - sparkBal).toLocaleString(),
+                        })
+                      : null
+                  }
+                  onBought={() => {
+                    void reloadMe();
+                    setSparkBal((b) => (b === null ? null : b - sku.price));
+                    toast.success(t.buyTicketDone, {
+                      desc: fill(t.buyTicketDoneSub, { n: sku.qty }),
+                    });
+                  }}
+                />
+              </div>
+            ))
+          )}
+          <p className="modal-note">{t.buyTicketNote}</p>
         </Modal>
 
         <Modal

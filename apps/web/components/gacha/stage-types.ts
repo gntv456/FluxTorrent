@@ -143,6 +143,7 @@ export interface DrawRow {
 
 export type StageView = "pool" | "reveal" | "album" | "rates" | "records";
 
-/** 七类弹窗种类（原 gacha-stage.tsx 内部类型，拆 Modal 时随迁） */
+/** 八类弹窗种类（原 gacha-stage.tsx 内部类型，拆 Modal 时随迁） */
 export type ModalKind =
-  "rules" | "wallet" | "progress" | "rateSpec" | "export" | "confirm" | "card";
+  "rules" | "wallet" | "progress" | "rateSpec" | "export" | "confirm" | "card"
+  | "buyTicket";
