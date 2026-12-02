@@ -45,20 +45,8 @@ pub(super) async fn gacha_draw(
         return Err(DomainError::Validation("count 需在 1~10".into()));
     }
     // 幂等键来源（体字段必填，头兜底）：体的 8..=120 校验对头来源同样适用
-    // ——头兜底值不满足长度视同未提供（缺键 400 由下方 ok_or 兜住）。
-    let body_key: Option<String> = {
-        let k = body.idempotency_key.trim().to_string();
-        if (8..=120).contains(&k.len()) {
-            Some(k)
-        } else {
-            None
-        }
-    };
-    let idem = crate::http::idempotency::body_or_header(&body_key)
-        .filter(|k| (8..=120).contains(&k.len()))
-        .ok_or(DomainError::Validation(
-            "idempotency_key 需 8~120 字符".into(),
-        ))?;
+    // ——头兜底值不满足长度视同未提供（缺键 400）。口径唯一实现在 idem.rs。
+    let idem = super::idem::draw_key(&body.idempotency_key)?;
     let bundle = pool::load_pool(&state.repo.db, body.banner_id).await?;
     // 运行时经济守卫：含保底综合返还率 >100% 直接 409（直改库也拦）
     let ec = gacha_math::economics(&bundle.cfg, bundle.meta.ticket_cost as f64);
@@ -74,10 +62,13 @@ pub(super) async fn gacha_draw(
             ec.ratio_worst * 100.0
         )));
     }
-    let cost = bundle.meta.ticket_cost;
-    let total = cost * count;
-    let ticket_idem = format!("gacha:draw:{idem}");
-    let shard_idem = format!("gacha:shard:{idem}");
+    // 十连打包价（审计 P1-6）：ten_cost 旧版后端不读、前端却拿它做余额
+    // 预检，配折扣价时界面 220 / 实扣 250 分叉。取 min 防误配反向打包价。
+    let total = pool::bundle_cost(&bundle.meta, count);
+    // 三个幂等键都带 uid（审计 P1-2/P2-3）：账本键是全局 UNIQUE、留痕键
+    // (idempotency_key, seq) 也无用户维度，不带 uid 会让 B 复用 A 的键命中
+    // A 的流水 / 撞留痕唯一键 500。口径唯一实现在 idem.rs。
+    let k = super::idem::draw_keys(user_id, &idem);
 
     let mut tx = state
         .repo
@@ -85,14 +76,8 @@ pub(super) async fn gacha_draw(
         .begin()
         .await
         .map_err(|e| DomainError::Internal(e.into()))?;
-    sqlx::query(
-        "INSERT INTO gacha_ticket_balance (user_id, balance) \
-         VALUES ($1, 0) ON CONFLICT (user_id) DO NOTHING",
-    )
-    .bind(user_id)
-    .execute(&mut *tx)
-    .await
-    .map_err(|e| DomainError::Internal(e.into()))?;
+    // 建行按流水净额播种（不是硬编码 0）：只在流水里有券的会员不该被清空
+    super::shards::ensure_ticket_row(&mut tx, user_id).await?;
     let bal: i32 = sqlx::query_scalar(
         "SELECT balance FROM gacha_ticket_balance \
          WHERE user_id = $1 FOR UPDATE",
@@ -101,17 +86,21 @@ pub(super) async fn gacha_draw(
     .fetch_one(&mut *tx)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
-    // 幂等重放：同 key 已扣过券 → 返回同批结果，不再扣（P2 审计同 tx 口径）
+    // 幂等重放：同 key 已扣过券 → 返回同批结果，不再扣（P2 审计同 tx 口径）。
+    // 带 user_id 条件双重保险：即使历史遗留的无 uid 前缀键也不会跨用户命中。
     let replay: Option<i64> = sqlx::query_scalar(
-        "SELECT ref_id FROM gacha_ticket_ledger WHERE idempotency_key = $1",
+        "SELECT ref_id FROM gacha_ticket_ledger \
+         WHERE idempotency_key = $1 AND user_id = $2",
     )
-    .bind(&ticket_idem)
+    .bind(&k.ticket)
+    .bind(user_id)
     .fetch_optional(&mut *tx)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
     if let Some(seen_banner) = replay {
         let (prior, shard_balance) =
-            pool::prior_draw_rows(&mut tx, user_id, seen_banner, &idem).await?;
+            pool::prior_draw_rows(&mut tx, user_id, seen_banner, &k.draw)
+                .await?;
         tx.commit()
             .await
             .map_err(|e| DomainError::Internal(e.into()))?;
@@ -182,8 +171,10 @@ pub(super) async fn gacha_draw(
         let mut card_id_out: Option<i64> = None;
         let mut is_new = false;
         let mut dupe_gain: i32 = 0;
+        // 累加一律饱和：`shards` 是池行上的站长可写 int，裸 `+=` 在 release
+        // 下回绕成负值会变成「抽卡倒扣碎片」（同族守卫见 craft::shard_move）。
         if row.kind == "shard" {
-            shard_total += row.shards as i32;
+            shard_total = shard_total.saturating_add(row.shards as i32);
         } else if row.kind == "card" {
             let card_id = bundle.card_ids[pick].unwrap_or(0);
             if card_id > 0 {
@@ -194,21 +185,16 @@ pub(super) async fn gacha_draw(
                     draw_repo::card_hit_tx(&mut tx, user_id, card_id).await?;
                 is_new = lit.is_none();
                 dupe_gain = if is_new { 0 } else { dupe_shards };
-                shard_total += dupe_gain;
-                draw_repo::upsert_user_card(
-                    &mut tx,
-                    user_id,
-                    card_id,
-                    &format!("draw:{idem}"),
-                )
-                .await?;
+                shard_total = shard_total.saturating_add(dupe_gain);
+                draw_repo::upsert_user_card(&mut tx, user_id, card_id, &k.draw)
+                    .await?;
                 card_id_out = Some(card_id);
             }
         }
         // 响应行（前端演出消费）：seq/type/r 基础三键 + shards 含 dupe 结算
         let mut item = serde_json::json!({
             "seq": seq, "type": row.kind, "r": row.r,
-            "shards": row.shards as i32 + dupe_gain,
+            "shards": (row.shards as i32).saturating_add(dupe_gain),
             "pityAt": pity_at, "wasPity": was_pity,
             "dupeShards": dupe_gain,
             "isNew": is_new,
@@ -228,12 +214,12 @@ pub(super) async fn gacha_draw(
                 None
             },
             card_id_out,
-            row.shards as i32 + dupe_gain,
+            (row.shards as i32).saturating_add(dupe_gain),
             pity_at,
             was_pity,
             is_new,
             row_seed,
-            &idem,
+            &k.draw,
         )
         .await?;
         results.push(item);
@@ -246,7 +232,7 @@ pub(super) async fn gacha_draw(
           WHERE user_id = $1 AND idempotency_key IS DISTINCT FROM $2)",
     )
     .bind(user_id)
-    .bind(&idem)
+    .bind(&k.draw)
     .fetch_one(&mut *tx)
     .await
     .map_err(|e: sqlx::Error| DomainError::Internal(e.into()))?;
@@ -264,7 +250,7 @@ pub(super) async fn gacha_draw(
     .bind(user_id)
     .bind(-charged)
     .bind(body.banner_id)
-    .bind(&ticket_idem)
+    .bind(&k.ticket)
     .bind(after)
     .execute(&mut *tx)
     .await
@@ -280,7 +266,9 @@ pub(super) async fn gacha_draw(
     // 碎片聚合入账（一批一行）；快照行自愈按流水净额播种（P-353，
     // 形状见 gacha_http/shards.rs）
     let sbal = super::shards::lock_shard_balance(&mut tx, user_id).await?;
-    let s_after = sbal + shard_total;
+    let s_after = sbal
+        .checked_add(shard_total)
+        .ok_or_else(|| DomainError::Validation("碎片余额溢出".into()))?;
     sqlx::query(
         "INSERT INTO gacha_shard_ledger (user_id, delta, kind, ref_type, \
          ref_id, idempotency_key, balance_after) \
@@ -289,7 +277,7 @@ pub(super) async fn gacha_draw(
     .bind(user_id)
     .bind(shard_total)
     .bind(body.banner_id)
-    .bind(&shard_idem)
+    .bind(&k.shard)
     .bind(s_after)
     .execute(&mut *tx)
     .await

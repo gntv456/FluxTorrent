@@ -246,7 +246,11 @@ pub(super) async fn gacha_banner_rates(
     let body = serde_json::json!({
         "banner": {
             "id": m.id, "key": m.key, "kind": m.kind,
-            "ticketCost": m.ticket_cost, "pitySoft": m.pity_soft,
+            // 单池公示也要带 tenCost（审计 2026-12-01）：列表端点一直有，
+            // 详情端点没有，只拿 rates 渲染的页面会按「单抽×10」显示十连价，
+            // 配了折扣的池子就显示错价，余额预检也会拦下付得起的人。
+            "ticketCost": m.ticket_cost, "tenCost": m.ten_cost,
+            "pitySoft": m.pity_soft,
             "pityHard": m.pity_hard, "pityRamp": m.pity_ramp,
         },
         "rows": rows,

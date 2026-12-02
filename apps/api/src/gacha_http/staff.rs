@@ -91,7 +91,11 @@ async fn grant_tx(
             "该 idempotency_key 已发放过".into(),
         ));
     }
-    let after = bal + body.amount as i32;
+    // 余额列是 int：快照贴着 i32::MAX 时裸加会在 release 回绕成负数，
+    // 由 `CHECK(balance >= 0)` 兜成 500（同族：craft::shard_move）。
+    let after = bal
+        .checked_add(body.amount as i32)
+        .ok_or_else(|| DomainError::Validation("发放后余额溢出".into()))?;
     sqlx::query(&format!(
         "INSERT INTO {ledger} (user_id, delta, kind, ref_type, \
          idempotency_key, balance_after) \
@@ -145,9 +149,19 @@ pub(crate) async fn gacha_grant_tickets(
     );
     // 三轮审计 P1-2（2026-10-07）：发放必须落审计链——此前只有 tracing
     // 应用日志，audit_log 哈希链里无痕，事后追责无据。
+    // 2026-12-01 审计 P1-4：原来只记 action+目标，哈希链里查不出「发了多少、
+    // 为什么发」，交接/纠纷时仍要回头扒应用日志。改用 audit_detail 把
+    // 数量与站长填写的备注一起写进 ref（note 截断由 repo 负责）。
+    let extra = serde_json::json!({ "amount": body.amount });
     state
         .repo
-        .audit(Some(auth.id), "gacha_grant_tickets", Some(body.user_id))
+        .audit_detail(
+            Some(auth.id),
+            "gacha_grant_tickets",
+            Some(body.user_id),
+            Some(body.note.trim()),
+            Some(extra),
+        )
         .await;
     Ok(ok(serde_json::json!({
         "userId": body.user_id, "ticketBalance": after,
@@ -179,9 +193,17 @@ pub(crate) async fn gacha_grant_shards(
         note = body.note.trim(),
         "gacha shards granted"
     );
+    // 同上（P1-4）：碎片发放同样把数量与备注写进审计链
+    let extra = serde_json::json!({ "amount": body.amount });
     state
         .repo
-        .audit(Some(auth.id), "gacha_grant_shards", Some(body.user_id))
+        .audit_detail(
+            Some(auth.id),
+            "gacha_grant_shards",
+            Some(body.user_id),
+            Some(body.note.trim()),
+            Some(extra),
+        )
         .await;
     Ok(ok(serde_json::json!({
         "userId": body.user_id, "shardBalance": after,

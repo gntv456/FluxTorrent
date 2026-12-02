@@ -22,9 +22,13 @@ pub(super) async fn gacha_me(
     crate::games_http::helpers::check_minclass(&state, "gacha", auth.class_id)
         .await?;
     let uid = auth.id;
+    // 券读数与碎片同一把尺（审计 P-361 同族）：快照行缺失时回落流水净额。
+    // 旧写法 COALESCE(…, 0) 会让「只在流水里有券」的会员看到 0，而消费口
+    // 建行也已改成按流水净额播种，读侧不该比写侧更早宣称清零。
     let ticket: i32 = sqlx::query_scalar(
         "SELECT COALESCE((SELECT balance FROM gacha_ticket_balance \
-         WHERE user_id = $1), 0)",
+         WHERE user_id = $1), (SELECT COALESCE(sum(delta), 0)::int \
+         FROM gacha_ticket_ledger WHERE user_id = $1))",
     )
     .bind(uid)
     .fetch_optional(&state.repo.db)
@@ -51,16 +55,21 @@ pub(super) async fn gacha_me(
          uc.lv::int, c.lv_max::int, c.dupe_shards, c.synth_shards, \
          to_char(uc.lit_at, 'YYYY-MM-DD\"T\"HH24:MI:SS'), c.art_asset \
          FROM gacha_user_cards uc JOIN gacha_cards c ON c.id = uc.card_id \
-         WHERE uc.user_id = $1 ORDER BY c.sort, c.id",
+         WHERE uc.user_id = $1 AND c.enabled ORDER BY c.sort, c.id",
     )
     .bind(uid)
     .fetch_all(&state.repo.db)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
+    // 兑换限次按**当前赛季**判（0540）：不按赛季过滤的话，换赛季后前端
+    // 仍把旧赛季的兑换记录算成「本季已兑换」，玩家看到按钮灰着却查不到原因。
+    let season = super::season::current(&state.repo.db).await?;
     let exchanged: Vec<i64> = sqlx::query_scalar(
-        "SELECT card_id FROM gacha_exchanges WHERE user_id = $1",
+        "SELECT card_id FROM gacha_exchanges \
+         WHERE user_id = $1 AND season_key = $2",
     )
     .bind(uid)
+    .bind(&season)
     .fetch_all(&state.repo.db)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
@@ -91,6 +100,10 @@ pub(super) async fn gacha_me(
     .fetch_all(&state.repo.db)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
+    // 分母与上面 cards 查询同口径（2026-12-01 审计 P1-3b）：两边都只看
+    // enabled 卡。此前 cards 不带 enabled 过滤而分母只数 enabled，站长下架
+    // 一张玩家已持有的卡后，分子仍含它 → 进度出现 101/100 的倒挂。
+    // 下架卡本就不可分解/升级（craft.rs 要求 c.enabled），图鉴一并不再计入。
     let lit_total: i64 =
         sqlx::query_scalar("SELECT count(*) FROM gacha_cards WHERE enabled")
             .fetch_one(&state.repo.db)
@@ -99,6 +112,7 @@ pub(super) async fn gacha_me(
     Ok(ok(serde_json::json!({
         "ticketBalance": ticket,
         "shardBalance": shard,
+        "season": season,
         "cards": cards
             .iter()
             .map(|(id, key, name, rar, sv, held, lv, lv_max, dupe, synth,

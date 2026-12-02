@@ -39,11 +39,19 @@ export function AdminGacha() {
     shards: number;
   } | null>(null);
 
+  const [noEconomy, setNoEconomy] = useState(false);
+
   const load = useCallback(async () => {
     try {
       setStats(await api.get("/api/v1/admin/gacha/stats"));
-    } catch {
+      setNoEconomy(false);
+    } catch (e) {
       setStats(null);
+      // 权限模型是两把尺（2026-12-01 审计 P2-7）：卡定义/CURD 走
+      // FUN_MANAGE（内容管理员），发放与巡检统计走 USER_ADJUST（经济）。
+      // 只有内容权限的人打开本页时，旧版静默把统计显示成「—」、点发放
+      // 才弹 403——看上去像故障。这里把「缺哪把尺」明说出来并禁用表单。
+      if (e instanceof ApiError && e.status === 403) setNoEconomy(true);
     }
   }, []);
   useEffect(() => {
@@ -80,6 +88,7 @@ export function AdminGacha() {
         });
         await load();
       } catch (e) {
+        if (e instanceof ApiError && e.status === 403) setNoEconomy(true);
         setMsg({
           ok: false,
           text: e instanceof ApiError ? e.message : String(e),
@@ -133,7 +142,7 @@ export function AdminGacha() {
       <button
         className="btn btn-primary text-sm"
         type="submit"
-        disabled={busy}
+        disabled={busy || noEconomy}
       >
         发放
       </button>
@@ -147,6 +156,13 @@ export function AdminGacha() {
           className={`card p-3 text-sm ${msg.ok ? "" : "text-destructive"}`}
         >
           {msg.text}
+        </div>
+      )}
+      {noEconomy && (
+        <div className="card p-3 text-sm text-muted">
+          当前账号只有内容管理权限：可以编辑卡牌文案与上架位，
+          但发放券/碎片与运营统计需要「调整用户资产」权限（USER_ADJUST）。
+          表单已禁用，请找有该权限的管理员操作。
         </div>
       )}
       <div className="grid gap-4 sm:grid-cols-2">

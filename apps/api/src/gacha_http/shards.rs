@@ -55,6 +55,30 @@ where
     Ok(v.unwrap_or(0))
 }
 
+/// 保证该会员有券快照行，并按**流水净额**播种（2026-12-01 审计）。
+///
+/// 与 [`ensure_shard_row`] 同因：抽卡口与签到口原先都是
+/// `INSERT … VALUES (uid, 0) ON CONFLICT DO NOTHING`，于是「只在
+/// `gacha_ticket_ledger` 里有券、没有快照行」的会员一进消费口，
+/// 行被建成 0 —— 券在眼皮底下蒸发，之后 balance_after 也整条断链
+/// （碎片侧 P-353 已修过同一形状，券侧漏改）。
+pub(crate) async fn ensure_ticket_row(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    user_id: i64,
+) -> DomainResult<()> {
+    sqlx::query(
+        "INSERT INTO gacha_ticket_balance (user_id, balance) \
+         SELECT $1, COALESCE((SELECT sum(delta) FROM gacha_ticket_ledger \
+                              WHERE user_id = $1), 0)::int \
+         ON CONFLICT (user_id) DO NOTHING",
+    )
+    .bind(user_id)
+    .execute(&mut **tx)
+    .await
+    .map_err(|e| DomainError::Internal(e.into()))?;
+    Ok(())
+}
+
 /// 读快照（行必须已存在；调用前先 `ensure_shard_row`），并加行锁防并发。
 pub(super) async fn lock_shard_balance(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,

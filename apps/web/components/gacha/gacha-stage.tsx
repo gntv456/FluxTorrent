@@ -26,10 +26,14 @@ import {
   copyCsv as copyCsvRows,
   downloadCsv as downloadCsvRows,
 } from "@/components/gacha/gacha-records-export";
+import { tenPrice } from "@/components/gacha/stage-pricing";
 import { stageCopy, fill } from "@/i18n/gacha-stage/stage-copy";
 import { Modal } from "@/components/gacha/gacha-modal";
 import { RatesView } from "@/components/gacha/gacha-rates-view";
-import { BuyButton } from "@/components/buy-button";
+import { TicketBuyModal } from "@/components/gacha/gacha-ticket-buy";
+import { StageModals } from "@/components/gacha/gacha-stage-modals";
+import { StageModalsB } from "@/components/gacha/gacha-stage-modals-b";
+import { StageModalsC } from "@/components/gacha/gacha-stage-modals-c";
 import {
   Astro,
   AstroDot,
@@ -59,30 +63,10 @@ import type {
   StageView,
 } from "@/components/gacha/stage-types";
 
-
 const HARD_FALLBACK = 90;
-
-/** 抽卡券直购 SKU（/shop/items 里 kind=gacha_ticket 的行，口径 0418） */
-interface TicketSku {
-  id: number;
-  name: string;
-  price: number;
-  qty: number;
-  stackable: boolean;
-  stockLeft: number | null;
-}
-interface TicketSkuRaw {
-  id: number;
-  name: string;
-  kind: string;
-  price: number;
-  config?: { qty?: number; stackable?: boolean } | null;
-  stock_left?: number | null;
-}
 
 /** 长 SVG path 折行拼接，避免单行超宽 */
 const j = (...p: string[]) => p.join("");
-
 
 /* ---------- 主组件 ---------- */
 export function GachaStage({
@@ -126,39 +110,9 @@ export function GachaStage({
   const [busyCard, setBusyCard] = useState<number | null>(null);
   const [unknownKey, setUnknownKey] = useState<string | null>(null);
   const [ratesLoading, setRatesLoading] = useState(false);
-  /* 抽卡券直购（0418 SKU 前装）：商店两张 gacha_ticket SKU + 火花余额。
-   * 打开购买弹窗才拉（HUD 每次进屋不多打请求）；余额取 /me/spark 轻口。 */
-  const [ticketSkus, setTicketSkus] = useState<TicketSku[] | null>(null);
-  const [sparkBal, setSparkBal] = useState<number | null>(null);
-  useEffect(() => {
-    if (modal !== "buyTicket" || ticketSkus) return;
-    api
-      .get<TicketSkuRaw[]>("/api/v1/shop/items")
-      .then((rows) =>
-        setTicketSkus(
-          rows
-            .filter((r) => r.kind === "gacha_ticket")
-            .map((r) => ({
-              id: r.id,
-              name: r.name,
-              price: r.price,
-              qty: Number(r.config?.qty ?? 1),
-              stackable: Boolean(r.config?.stackable),
-              stockLeft: r.stock_left ?? null,
-            })),
-        ),
-      )
-      .catch(() => setTicketSkus([]));
-    api
-      .get<{ balance?: number }>("/api/v1/me/spark")
-      .then((r) =>
-        setSparkBal(typeof r.balance === "number" ? r.balance : null),
-      )
-      .catch(() => setSparkBal(null));
-  }, [modal, ticketSkus]);
 
   const idem = useRef<Record<string, string>>({});
-  const drawKey = useRef("");
+  const drawKey = useRef<{ k: string; n: 1 | 10 }>({ k: "", n: 1 });
 
   const banner = banners.find((b) => b.id === bannerId) ?? banners[0] ?? null;
   const hard = banner?.pityHard || rates?.banner.pityHard || HARD_FALLBACK;
@@ -269,20 +223,19 @@ export function GachaStage({
         setNote(t.loginFirst);
         return;
       }
-      const cost =
-        count === 10
-          ? (banner.tenCost ?? banner.ticketCost * 10)
-          : banner.ticketCost;
+      const tc = banner.ticketCost;
+      const cost = count === 10 ? tenPrice(banner) : tc;
       if (me.ticketBalance < cost) {
-        setNote(fill(t.noTickets, { n: cost }));
+        setNote(fill(t.noTickets, { n: cost, have: me.ticketBalance }));
         return;
       }
       setDrawing(true);
       setNote(null);
       setUnknownKey(null);
-      if (!reuse || !drawKey.current) {
+      if (!reuse || !drawKey.current.k) {
         const rand = Math.floor(Math.random() * 1e6);
-        drawKey.current = `ui-gacha-${Date.now()}-${rand}`;
+        // 前缀必须是 draw:（retryUnknown 靠 startsWith 分发重试）
+        drawKey.current = { k: `draw:${Date.now()}-${rand}`, n: count };
       }
       try {
         const resp = await api.post<{
@@ -292,7 +245,7 @@ export function GachaStage({
         }>("/api/v1/gacha/draw", {
           banner_id: banner.id,
           count,
-          idempotency_key: drawKey.current,
+          idempotency_key: drawKey.current.k,
         });
         setRows(resp.rows);
         setMe((prev) =>
@@ -308,14 +261,14 @@ export function GachaStage({
         setFlipped(false);
         window.dispatchEvent(new CustomEvent("flux:gacha-drawn"));
         void reloadMe();
-        drawKey.current = "";
+        drawKey.current = { k: "", n: 1 };
         const gold = resp.rows.some((r) => starsOf(r.r) >= 5);
         toast.success(gold ? "SSR" : t.gained, {
           desc: gold ? t.gained : undefined,
         });
       } catch (e) {
         setNote(e instanceof ApiError ? e.message : String(e));
-        if (isRetryableNetError(e)) setUnknownKey(drawKey.current);
+        if (isRetryableNetError(e)) setUnknownKey(drawKey.current.k);
       } finally {
         setDrawing(false);
       }
@@ -389,7 +342,7 @@ export function GachaStage({
   const retryUnknown = () => {
     if (!unknownKey) return;
     if (unknownKey.startsWith("draw")) {
-      void draw(rows?.length === 10 ? 10 : 1, true);
+      void draw(drawKey.current.n, true);
       return;
     }
     const [path, id] = unknownKey.split(":");
@@ -837,7 +790,8 @@ export function GachaStage({
                       return (
                         <div className="feat-card" key={r.r}>
                           <CardFace
-                            name={card?.name ?? r.r} rarity={r.r}
+                            name={card?.name ?? r.r}
+                            rarity={r.r}
                             stars={starsOf(r.r)}
                             art={card?.artAsset ?? null}
                           />
@@ -861,7 +815,8 @@ export function GachaStage({
                       aria-label={targetCard.name}
                     >
                       <CardFace
-                        name={targetCard.name} rarity={targetCard.rarity}
+                        name={targetCard.name}
+                        rarity={targetCard.rarity}
                         stars={starsOf(targetCard.rarity)}
                         art={targetCard.artAsset ?? null}
                       />
@@ -1005,8 +960,7 @@ export function GachaStage({
                 <b>{t.promoTitle}</b>
                 <span>
                   {(() => {
-                    const ten =
-                      banner?.tenCost ?? (banner?.ticketCost ?? 25) * 10;
+                    const ten = tenPrice(banner);
                     const save = (banner?.ticketCost ?? 25) * 10 - ten;
                     return save > 0
                       ? fill(t.promoSub, { n: ten, m: save })
@@ -1123,7 +1077,7 @@ export function GachaStage({
                 <span>{drawing ? t.drawing : t.ten}</span>
                 <span className="cost">
                   <Icon name="ticket" size={11} />
-                  {banner?.tenCost ?? (banner?.ticketCost ?? 25) * 10}
+                  {tenPrice(banner)}
                 </span>
               </button>
             </div>
@@ -1142,7 +1096,7 @@ export function GachaStage({
                 {fill(t.costText, {
                   n:
                     rows?.length === 10
-                      ? (banner?.tenCost ?? (banner?.ticketCost ?? 25) * 10)
+                      ? tenPrice(banner)
                       : (banner?.ticketCost ?? 25),
                 })}
               </span>
@@ -1228,9 +1182,12 @@ export function GachaStage({
                             <span className="card-gem" aria-hidden="true" />
                             <div className="card-art">
                               <svg
-                                viewBox="0 0 100 100" fill="none"
-                                stroke="currentColor" strokeWidth="1.5"
-                                strokeLinecap="round" aria-hidden="true"
+                                viewBox="0 0 100 100"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.5"
+                                strokeLinecap="round"
+                                aria-hidden="true"
                                 dangerouslySetInnerHTML={{ __html: SIGS.crest }}
                               />
                             </div>
@@ -1328,7 +1285,7 @@ export function GachaStage({
                   <span>{t.again}</span>
                   <span className="cost">
                     <Icon name="ticket" size={11} />
-                    {banner?.tenCost ?? (banner?.ticketCost ?? 25) * 10}
+                    {tenPrice(banner)}
                   </span>
                 </button>
               </div>
@@ -1444,7 +1401,8 @@ export function GachaStage({
                   aria-label={locked ? t.locked : card.name}
                 >
                   <CardFace
-                    name={card.name} rarity={card.rarity}
+                    name={card.name}
+                    rarity={card.rarity}
                     stars={starsOf(card.rarity)}
                     locked={locked}
                     dim={!!ownedById.get(card.id)?.exchanged}
@@ -1665,484 +1623,71 @@ export function GachaStage({
           </div>
         )}
 
-        {/* ===== 弹窗内容 ===== */}
-        <Modal
-          open={modal === "rules"}
-          kind="rules"
-          title={modalTitle.rules}
-          onClose={() => setModal(null)}
-          closeLabel={t.closeAria}
-          closeText={t.close}
-        >
-          <div className="rule-card">
-            <h4>{t.poolRules}</h4>
-            {ruleSteps}
-          </div>
-          <div className="rule-card">
-            <h4>{t.exchangeRule}</h4>
-            {exchangeSteps}
-          </div>
-          <p className="modal-note">
-            规则随卡池切换生效；已抽结果与保底计数不回改。
-          </p>
-        </Modal>
-
-        <Modal
-          open={modal === "wallet"}
-          kind="wallet"
-          title={modalTitle.wallet}
-          onClose={() => setModal(null)}
-          closeLabel={t.closeAria}
-          closeText={t.close}
-        >
-          <div className="rule-card">
-            <h4>{t.tickets}</h4>
-            <RuleStep
-              no="01"
-              b={t.daily}
-              span="完成 3 项当日任务 +1 券，每日 04:00 刷新。"
-            />
-            <RuleStep
-              no="02"
-              b={t.shop}
-              span="1200 魔力兑换 1 券，每周限 5 次。"
-            />
-            <RuleStep
-              no="03"
-              b={t.bank}
-              span="每 5000 魔力利息结算 1 券，上限 10 券 / 月。"
-            />
-          </div>
-          <div className="rule-card">
-            <h4>{t.shards}</h4>
-            <RuleStep
-              no="01"
-              b="重复卡分解"
-              span="抽出已持有卡自动折算碎片，无需手动操作。"
-            />
-            <RuleStep
-              no="02"
-              b={`${targetSynth || 520} 碎片兑换当期 ${
-                targetCard?.rarity ?? ""
-              }`.trimEnd()}
-              span="每季每张限兑 1 次。"
-            />
-          </div>
-          <a
-            className="rail-link"
-            href="#"
-            onClick={(e) => (e.preventDefault(), setModal("buyTicket"))}
-          >
-            {t.buyTicketCta}
-            <Icon name="arrow" size={12} />
-          </a>
-        </Modal>
-
-        {/* 抽卡券直购（0418 SKU 前装）：复用商店 /shop/buy 全链（幂等/
-            余额预判/toast 均在 BuyButton 内），成功回刷 /gacha/me 券余额 */}
-        <Modal
-          open={modal === "buyTicket"}
-          kind="wallet"
-          title={modalTitle.buyTicket}
-          onClose={() => setModal(null)}
-          closeLabel={t.closeAria}
-          closeText={t.close}
-        >
-          {ticketSkus === null ? (
-            <p className="modal-note">{t.buyTicketLoading}</p>
-          ) : ticketSkus.length === 0 ? (
-            <p className="modal-note">{t.buyTicketEmpty}</p>
-          ) : (
-            ticketSkus.map((sku) => (
-              <div className="rule-card" key={sku.id}>
-                <h4>
-                  {sku.name}
-                  <span className="arr" style={{ marginLeft: 8 }}>
-                    {sku.price.toLocaleString()} {t.buyTicketUnit}
-                  </span>
-                </h4>
-                <BuyButton
-                  itemId={sku.id}
-                  unitPrice={sku.price}
-                  stackable={sku.stackable}
-                  balance={sparkBal}
-                  affordable={sparkBal === null || sparkBal >= sku.price}
-                  shortBy={
-                    sparkBal !== null && sparkBal < sku.price
-                      ? fill(t.buyTicketShort, {
-                          n: (sku.price - sparkBal).toLocaleString(),
-                        })
-                      : null
-                  }
-                  onBought={() => {
-                    void reloadMe();
-                    setSparkBal((b) => (b === null ? null : b - sku.price));
-                    toast.success(t.buyTicketDone, {
-                      desc: fill(t.buyTicketDoneSub, { n: sku.qty }),
-                    });
-                  }}
-                />
-              </div>
-            ))
-          )}
-          <p className="modal-note">{t.buyTicketNote}</p>
-        </Modal>
-
-        <Modal
-          open={modal === "progress"}
-          kind="progress"
-          title={modalTitle.progress}
-          onClose={() => setModal(null)}
-          closeLabel={t.closeAria}
-          closeText={t.close}
-        >
-          <div className="m-prog">
-            <b>{hardLeft}</b>
-            <span>{t.pityUnit}</span>
-            <i>
-              {t.hardProgress
-                .replace("{a}", String(pity))
-                .replace("{b}", String(hard))}
-            </i>
-          </div>
-          <div className="bar" aria-hidden="true">
-            <i style={{ width: `${Math.min(100, (pity / hard) * 100)}%` }} />
-          </div>
-          <div className="bar-lb">
-            <span>
-              {t.hardProgress
-                .replace("{a}", String(pity))
-                .replace("{b}", String(hard))}
-            </span>
-            <span>{fill(t.toHard, { n: hardLeft })}</span>
-          </div>
-          <div className="m-split">
-            <b>
-              图鉴点亮{" "}
-              <b>
-                {litCount} / {litTotal}
-              </b>
-            </b>
-            <DotMatrix lit={litCount} total={litTotal} />
-          </div>
-          <div className="rule-card">
-            <h4>{t.seasonGain}</h4>
-            {gainRows.length ? (
-              gainRows.map((r, i) => (
-                <RuleStep
-                  key={r.seq}
-                  no={String(i + 1).padStart(2, "0")}
-                  b={`${nameOfRow(r as DrawRow)}${r.isNew ? " · NEW" : ""}`}
-                  span={
-                    `${r.r ?? ""} · ${ago(r.drawnAt)}` +
-                    (r.wasPity ? " · 硬保底触发" : "")
-                  }
-                />
-              ))
-            ) : (
-              <p className="modal-note">{t.albumEmpty}</p>
-            )}
-          </div>
-        </Modal>
-
-        <Modal
-          open={modal === "rateSpec"}
-          kind="rateSpec"
-          title={modalTitle.rateSpec}
-          onClose={() => setModal(null)}
-          closeLabel={t.closeAria}
-          closeText={t.close}
-        >
-          <div className="spec-card">
-            <div className="spec-hd">
-              <h4>{t.modalSpec}</h4>
-              <span>
-                <i />
-                {rates?.banner.key ?? ""}
-              </span>
-            </div>
-            <div className="spec-row">
-              <b>{t.thBase}</b>
-              <span>单抽独立概率，未含任何保底补正</span>
-            </div>
-            <div className="spec-row">
-              <b>{t.thComp}</b>
-              <span>含软保底爬升与硬保底的长期期望值</span>
-            </div>
-            <div className="spec-row">
-              <b>周期</b>
-              <span>
-                {rates ? rates.cycle : "—"} · 硬保底单抽命中{" "}
-                {pct(rates?.hardProb ?? 0)}
-              </span>
-            </div>
-            <div className="spec-row">
-              <b>复核接口</b>
-              <span>
-                <code>GET /api/v1/gacha/banner/{banner?.id ?? 0}/rates</code> ·
-                只读公开
-              </span>
-            </div>
-          </div>
-          <div className="spec-card">
-            <div className="spec-hd">
-              <h4>实测对照</h4>
-              <span>{recent.length} 抽样本</span>
-            </div>
-            <div className="spec-row">
-              <b>SSR 出货</b>
-              <span>
-                {ssrRows.length} 张 · 实测{" "}
-                {recent.length ? pct(ssrRows.length / recent.length) : "—"}
-                （综合 {pct(rates?.rows.find((r) => r.r === "SSR")?.comp ?? 0)}
-                ）
-              </span>
-            </div>
-            <div className="spec-row">
-              <b>保底触发</b>
-              <span>
-                {recent.filter((r) => r.wasPity).length} 次 · 平均 {avg} 抽
-              </span>
-            </div>
-          </div>
-          <div className="spec-card">
-            <div className="spec-hd">
-              <h4>公示承诺</h4>
-              <span>只读留痕</span>
-            </div>
-            <div className="spec-row">
-              <b>同源</b>
-              <span>前端口径与 GET /rates 逐项一致，不额外推算</span>
-            </div>
-            <div className="spec-row">
-              <b>不改写</b>
-              <span>概率调整仅在卡池切换时生效，记录不可回溯</span>
-            </div>
-          </div>
-        </Modal>
-
-        <Modal
-          open={modal === "export"}
-          kind="export"
-          title={modalTitle.export}
-          onClose={() => setModal(null)}
-          closeLabel={t.closeAria}
-          closeText={t.close}
-          footer={
-            <>
-              <button
-                type="button"
-                className="btn btn-ghost ft-know"
-                onClick={() => setModal(null)}
-              >
-                {t.close}
-              </button>
-              <button
-                type="button"
-                className="btn ft-go"
-                onClick={() => downloadCsvRows(recent)}
-              >
-                CSV
-              </button>
-              <button
-                type="button"
-                className="btn btn-gold ft-go"
-                onClick={() =>
-                  void copyCsvRows(recent, () => setNote(t.copied), () =>
-                    setNote(t.loadFailed),
-                  )
-                }
-              >
-                {t.copyCsv}
-              </button>
-            </>
-          }
-        >
-          <p className="modal-note">
-            导出近 30 抽原始行，字段与 <code>POST /gacha/draw</code> 的{" "}
-            <code>rows[]</code> 一致，不做二次加工。
-          </p>
-          <div className="spec-card">
-            <div className="spec-row">
-              <b>seq</b>
-              <span>本池内抽序号，自 1 递增</span>
-            </div>
-            <div className="spec-row">
-              <b>type / r</b>
-              <span>档位与稀有度，取自 rarities 表</span>
-            </div>
-            <div className="spec-row">
-              <b>wasPity / isNew</b>
-              <span>是否保底触发 / 是否首次点亮</span>
-            </div>
-            <div className="spec-row">
-              <b>shards</b>
-              <span>本次结算碎片，重复卡才有值</span>
-            </div>
-          </div>
-        </Modal>
-
-        <Modal
-          open={modal === "confirm"}
-          kind="confirm"
-          title={modalTitle.confirm}
-          onClose={() => setModal(null)}
-          closeLabel={t.closeAria}
-          closeText={t.close}
-          footer={
-            <>
-              <button
-                type="button"
-                className="btn btn-ghost ft-know"
-                onClick={() => setModal(null)}
-              >
-                {t.cancel}
-              </button>
-              <button
-                type="button"
-                className="btn btn-gold ft-go"
-                disabled={!!busyCard}
-                onClick={() => {
-                  if (!confirm) return;
-                  void act("exchange", confirm.card);
-                  setModal(null);
-                }}
-              >
-                {t.confirmExchange}
-              </button>
-            </>
-          }
-        >
-          <p className="modal-note">
-            兑换后本季该卡不可再兑，碎片立即扣除且不可退回。
-          </p>
-          <div className="spec-card">
-            <div className="spec-row">
-              <b>目标</b>
-              <span>
-                {confirm
-                  ? `${confirm.card.rarity} · ${confirm.card.name}`
-                  : "—"}
-              </span>
-            </div>
-            <div className="spec-row">
-              <b>消耗</b>
-              <span>
-                {confirm?.cost ?? 0} {t.shards}（当前 {shards}）
-              </span>
-            </div>
-            <div className="spec-row">
-              <b>结果</b>
-              <span>图鉴点亮 +1 · 卡面标记「本季已兑换」</span>
-            </div>
-          </div>
-        </Modal>
-
-        <Modal
-          open={modal === "card"}
-          kind="card"
-          title={modalTitle.card}
-          onClose={() => setModal(null)}
-          closeLabel={t.closeAria}
-          closeText={t.close}
-          footer={
-            modalCard ? (
-              <>
-                <button
-                  type="button"
-                  className="btn btn-ghost ft-know"
-                  disabled={
-                    !ownedById.get(modalCard.id) || busyCard === modalCard.id
-                  }
-                  onClick={() => void act("dismantle", modalCard)}
-                >
-                  {t.dismantle}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost ft-know"
-                  disabled={
-                    !ownedById.get(modalCard.id) ||
-                    busyCard === modalCard.id ||
-                    (ownedById.get(modalCard.id)?.lv ?? 0) >=
-                      (ownedById.get(modalCard.id)?.lvMax ?? 1)
-                  }
-                  onClick={() => void act("levelup", modalCard)}
-                >
-                  {t.levelup}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-gold ft-go"
-                  disabled={
-                    !ownedById.get(modalCard.id) ||
-                    !!ownedById.get(modalCard.id)?.exchanged ||
-                    shards < modalCard.synthShards
-                  }
-                  onClick={() => {
-                    setConfirm({
-                      card: modalCard,
-                      cost: modalCard.synthShards,
-                    });
-                    setModal("confirm");
-                  }}
-                >
-                  {t.exchange}
-                </button>
-              </>
-            ) : null
-          }
-        >
-          {modalCard && (
-            <>
-              <div className="m-card">
-                <CardFace
-                  name={modalCard.name} rarity={modalCard.rarity}
-                  stars={starsOf(modalCard.rarity)}
-                  tag={
-                    ownedById.get(modalCard.id)?.exchanged
-                      ? t.exchangedTag
-                      : undefined
-                  }
-                  art={modalCard.artAsset ?? null}
-                />
-              </div>
-              <div className="spec-card">
-                <div className="spec-row">
-                  <b>档位</b>
-                  <span>
-                    {modalCard.rarity} · {starsOf(modalCard.rarity)} 星
-                  </span>
-                </div>
-                <div className="spec-row">
-                  <b>持有</b>
-                  <span>
-                    ×{ownedById.get(modalCard.id)?.held ?? 0} · Lv.
-                    {ownedById.get(modalCard.id)?.lv ?? 0}/
-                    {ownedById.get(modalCard.id)?.lvMax ?? modalCard.lvMax}
-                  </span>
-                </div>
-                <div className="spec-row">
-                  <b>分解</b>
-                  <span>重复卡可拆 +{modalCard.dupeShards} 碎片</span>
-                </div>
-                <div className="spec-row">
-                  <b>兑换</b>
-                  <span>
-                    {modalCard.synthShards} 碎片 ·{" "}
-                    {ownedById.get(modalCard.id)?.exchanged
-                      ? "本季已兑换"
-                      : "本季可兑 1 次"}
-                  </span>
-                </div>
-                <div className="spec-row">
-                  <b>来源</b>
-                  <span>{banner?.name ?? ""}</span>
-                </div>
-              </div>
-            </>
-          )}
-        </Modal>
+        {/* ===== 弹窗内容（七 Modal 拆件：gacha-stage-modals.tsx）===== */}
+        <StageModals
+          modal={modal}
+          setModal={setModal}
+          modalTitle={modalTitle}
+          ruleSteps={ruleSteps}
+          exchangeSteps={exchangeSteps}
+          targetSynth={targetSynth}
+          targetCard={targetCard}
+          pity={pity}
+          hard={hard}
+          hardLeft={hardLeft}
+          litCount={litCount}
+          litTotal={litTotal}
+          gainRows={gainRows}
+          nameOfRow={nameOfRow}
+          recent={recent}
+          ssrRows={ssrRows}
+          avg={avg}
+          rates={rates}
+          banner={banner}
+          shards={shards}
+          confirm={confirm}
+          setConfirm={setConfirm}
+          busyCard={busyCard}
+          modalCard={modalCard}
+          ownedById={ownedById}
+          starsOf={starsOf}
+          act={act}
+          setNote={setNote}
+        />
+        <StageModalsB
+          modal={modal}
+          setModal={setModal}
+          modalTitle={modalTitle}
+          recent={recent}
+          ssrRows={ssrRows}
+          avg={avg}
+          rates={rates}
+          banner={banner}
+          shards={shards}
+          confirm={confirm}
+          setConfirm={setConfirm}
+          busyCard={busyCard}
+          modalCard={modalCard}
+          ownedById={ownedById}
+          starsOf={starsOf}
+          act={act}
+          setNote={setNote}
+        />
+        <StageModalsC
+          modal={modal}
+          setModal={setModal}
+          modalTitle={modalTitle}
+          banner={banner}
+          shards={shards}
+          recent={recent}
+          confirm={confirm}
+          setConfirm={setConfirm}
+          busyCard={busyCard}
+          modalCard={modalCard}
+          ownedById={ownedById}
+          starsOf={starsOf}
+          act={act}
+        />
       </div>
     </section>
   );

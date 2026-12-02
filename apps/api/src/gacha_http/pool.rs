@@ -15,6 +15,8 @@ pub(super) struct BannerMeta {
     pub key: String,
     pub kind: String,
     pub ticket_cost: i32,
+    /// 十连打包价（十连字段此前后端只写不读，前端按它预检余额 → 错价）。
+    pub ten_cost: i32,
     pub pity_soft: i32,
     pub pity_hard: i32,
     pub pity_ramp: f64,
@@ -31,15 +33,16 @@ pub(super) async fn load_pool(
     db: &sqlx::PgPool,
     banner_id: i64,
 ) -> DomainResult<PoolBundle> {
-    let banner: Option<(String, String, i32, i32, i32, f64)> = sqlx::query_as(
-        "SELECT key, kind, ticket_cost, pity_soft, pity_hard, \
+    type Row = (String, String, i32, i32, i32, i32, f64);
+    let banner: Option<Row> = sqlx::query_as(
+        "SELECT key, kind, ticket_cost, ten_cost, pity_soft, pity_hard, \
          pity_ramp::float8 FROM gacha_banners WHERE id = $1 AND enabled",
     )
     .bind(banner_id)
     .fetch_optional(db)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
-    let Some((key, kind, cost, soft, hard, ramp)) = banner else {
+    let Some((key, kind, cost, ten_cost, soft, hard, ramp)) = banner else {
         return Err(DomainError::NotFound(banner_id));
     };
     let rows: Vec<(
@@ -68,6 +71,18 @@ pub(super) async fn load_pool(
     .fetch_all(db)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
+    // 空池守卫（2026-12-01 审计）：banner 启用但一行池配置都没有时，
+    // gacha_math::economics 对空 rates 返回 0 放过守卫，随后 roll 的
+    // `cfg.rates.len()-1` 下溢 → panic / 越界 500。公示页同样无概率可展示。
+    // 在本单源最源头拦住，draw 与 rates 两条调用链都拿到明确 400+文案。
+    if rows.is_empty() {
+        // 空池属配置不完整（非经济守卫触发）：Validation 会透传 detail
+        // 到响应 message，站长能直接看到「未配置奖池行」而不是「返还率超限」。
+        // 用 PoolGuard 会把文案吞成固定经济守卫句，误导排障。
+        return Err(DomainError::Validation(format!(
+            "卡池 {banner_id} 未配置任何奖池行，请先在后台添加池行"
+        )));
+    }
     let mut card_ids: Vec<Option<i64>> = Vec::with_capacity(rows.len());
     let rates: Vec<gacha_math::RateRow> = rows
         .iter()
@@ -123,11 +138,30 @@ pub(super) async fn load_pool(
             key,
             kind,
             ticket_cost: cost,
+            ten_cost,
             pity_soft: soft,
             pity_hard: hard,
             pity_ramp: ramp,
         },
     })
+}
+
+/// 一次抽取的券价：十连走打包价 `ten_cost`，但取 min 防站长把打包价配得
+/// 比单抽总额还贵（`rates` 端点把 ten_cost 下发给前端做余额预检，两端口径
+/// 必须同一句，否则出现「界面说够、服务端说不够」）。
+///
+/// 乘法在 i64 里做再夹回 i32（2026-12-01 安全审计）：`ticket_cost` 是库里的
+/// 站长可写 int，配到 5 亿以上时 `× 10` 在 release 下会静默回绕成负数，
+/// 于是「券不足」判定被绕过、还写出负价流水；debug 下直接 panic 打掉 worker。
+/// 夹到 i32::MAX 后必然付不起 → 走 400 券不足，不会产生越界计费。
+pub(super) fn bundle_cost(meta: &BannerMeta, count: i32) -> i32 {
+    let single = meta.ticket_cost as i64;
+    let raw = if count == 10 {
+        (meta.ten_cost as i64).min(single.saturating_mul(10))
+    } else {
+        single.saturating_mul(count as i64)
+    };
+    raw.clamp(0, i32::MAX as i64) as i32
 }
 
 /// 幂等重放取回同批抽取行 + 当前碎片余额（pity_at 口径与首写一致）。

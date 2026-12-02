@@ -117,7 +117,12 @@ export function AdminGachaCards() {
             className={`flex items-center gap-3 rounded border px-3 py-1.5 ${
               edit?.id === c.id ? "border-primary" : ""
             }`}
-            onClick={() => setEdit({ ...c })}
+            onClick={() => {
+              // 切到另一张卡时清掉上一张的保存提示，否则「已保存 A」
+              // 会跟着 B 的面板一起显示，看起来像 B 也存过了。
+              setMsg(null);
+              setEdit({ ...c });
+            }}
           >
             <span className="text-xs text-muted w-24 shrink-0">{c.key}</span>
             <span className="text-xs w-10 shrink-0">{c.rarity}</span>
@@ -169,6 +174,10 @@ export function AdminGachaCards() {
           <label className="flex flex-col gap-1 text-xs">
             多语名 JSON（键 zh-CN/zh-TW/en/ja，值为字符串）
             <textarea
+              // key 必须绑卡 id（2026-12-01 审计）：defaultValue 只在挂载时
+              // 生效，不重挂的话切到另一张卡仍显示上一张的多语 JSON，
+              // 一次 onBlur 就把 A 的译文写进 B。
+              key={edit.id}
               className={input + " font-mono"}
               rows={2}
               defaultValue={i18nText}
@@ -185,7 +194,7 @@ export function AdminGachaCards() {
               }}
             />
           </label>
-          <div className="flex items-center gap-4 text-sm">
+          <div className="flex flex-wrap items-center gap-4 text-sm">
             <label className="flex items-center gap-1">
               <input
                 type="checkbox"

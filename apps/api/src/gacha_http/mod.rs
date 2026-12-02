@@ -15,12 +15,16 @@ mod admin_cards;
 mod admin_stats;
 mod craft;
 mod draw;
+mod idem;
 mod me;
 mod pool;
 mod rates;
 mod roll;
+mod season;
 mod series;
-mod shards;
+// pub(crate)：券快照自愈建行被 economy_http/checkin 复用（同一形状
+// 在两边各写一份正是 P-353 的病根）
+pub(crate) mod shards;
 mod staff;
 
 use actix_web::Scope;

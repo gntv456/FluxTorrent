@@ -54,7 +54,7 @@ export const ja: StageCopy = {
   held: "所持 ×{n} · Lv.{lv}/{max}",
   dismantle: "分解",
   levelup: "レベルアップ",
-  exchangedTag: "今季交換済み",
+  exchangedTag: "交換済み（今シーズン）",
   hardCap: "天井抽数",
   softStart: "ソフト天井開始",
   thComp: "総合確率",

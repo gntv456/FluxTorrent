@@ -182,6 +182,25 @@ pub(super) fn validate_field(m: &MetaRow, raw: &str) -> Result<String, String> {
                             return Err("须为逗号分隔的数字 ID".into());
                         }
                     }
+                    // 赛季 key（0540 gacha_season_key）：它直接进
+                    // `gacha_exchanges.season_key` 拼唯一键，也是读侧
+                    // 归一化的输入。带空格 / 中文 / 引号的值能让「换赛季」
+                    // 静默失效（读侧回落 'all'），站长只会看到「改了没反应」。
+                    // 接受集与 gacha_http/season.rs 的 sanitize 同尺。
+                    "season_key" => {
+                        let ok = v.len() <= 16
+                            && v.chars().all(|c| {
+                                c.is_ascii_alphanumeric()
+                                    || c == '_'
+                                    || c == '-'
+                            });
+                        if !ok {
+                            return Err(
+                                "只收字母数字与 _-（1~16 字符），如 S1 / 2026s3"
+                                    .into(),
+                            );
+                        }
+                    }
                     // 坏正则的代价不对称：存进去那一刻毫无信号，之后**每一次**
                     // 会员发种都被「站点命名正则非法，请联系站长」挡住
                     // （publish_http/upload_precheck.rs 的 check_quality 在真实

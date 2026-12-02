@@ -53,7 +53,7 @@ export const zhTW: StageCopy = {
   unlockHint: "本季抽卡可解鎖",
   dismantle: "分解",
   levelup: "升級",
-  exchangedTag: "本季已兌換",
+  exchangedTag: "已兌換（本賽季）",
   ratesSub:
     "表定機率與含保底綜合機率雙列公開 · 資料由 /gacha/banner/{id}/rates 即時下發",
   hardCap: "硬保底抽數",
@@ -93,7 +93,8 @@ export const zhTW: StageCopy = {
   confirmExchange: "確認兌換",
   cancel: "取消",
   loginFirst: "請先登入後再抽卡",
-  noTickets: "抽卡券不足：本次需要 {n} 券",
+  noTickets:
+    "抽卡券不足：本次需要 {n} 券，目前 {have}。每日簽到送 1 券，也可在商店購買",
   drawing: "抽卡中…",
   loadFailed: "載入失敗",
   doneDismantle: "已分解重複卡，獲得 {n} 碎片",

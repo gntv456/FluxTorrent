@@ -75,7 +75,7 @@ export const zhCN: StageCopy = {
   held: "持有 ×{n} · Lv.{lv}/{max}",
   dismantle: "分解",
   levelup: "升级",
-  exchangedTag: "本季已兑换",
+  exchangedTag: "已兑换（本赛季）",
   ratesSub:
     "表定概率与含保底综合概率双列公开 · 数据由 /gacha/banner/{id}/rates 实时下发",
   hardCap: "硬保底抽数",
@@ -120,7 +120,8 @@ export const zhCN: StageCopy = {
   confirmExchange: "确认兑换",
   cancel: "取消",
   loginFirst: "请先登录后再抽卡",
-  noTickets: "抽卡券不足：本次需要 {n} 券",
+  noTickets:
+    "抽卡券不足：本次需要 {n} 券，当前 {have}。每日签到送 1 券，也可在商店购买",
   drawing: "抽卡中…",
   loadFailed: "加载失败",
   retry: "重试",

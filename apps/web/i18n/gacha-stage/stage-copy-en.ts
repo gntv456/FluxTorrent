@@ -77,7 +77,7 @@ export const en: StageCopy = {
   held: "Owned ×{n} · Lv.{lv}/{max}",
   dismantle: "Dismantle",
   levelup: "Level up",
-  exchangedTag: "Exchanged this season",
+  exchangedTag: "Already exchanged (this season)",
   ratesSub:
     "Base and comprehensive rates side by side · " +
     "served live by /gacha/banner/{id}/rates",
@@ -127,7 +127,9 @@ export const en: StageCopy = {
   confirmExchange: "Confirm exchange",
   cancel: "Cancel",
   loginFirst: "Sign in before pulling",
-  noTickets: "Not enough tickets: {n} required",
+  noTickets:
+    "Not enough tickets: {n} needed, you have {have}. " +
+    "Daily sign-in grants 1 ticket, or buy them in the shop",
   drawing: "Pulling…",
   loadFailed: "Failed to load",
   retry: "Retry",

@@ -40,7 +40,10 @@ pub(super) async fn gacha_admin_cards(
 }
 
 #[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+// deny_unknown_fields（2026-12-01 审计 A17）：可编辑面只有这五项，稀有度与
+// 经济参数联动奖池权重、不在编辑范围。旧写法多带的键被静默忽略——站长
+// 在面板里改了 `rarity` 看到 200 会以为改成功了，实际一个字没落地。
 struct CardPatch {
     name: String,
     name_i18n: serde_json::Value,
@@ -120,5 +123,22 @@ pub(super) async fn gacha_admin_card_update(
     if n == 0 {
         return Err(DomainError::NotFound(id));
     }
+    // 上架位/文案改动必须留痕（2026-12-01 管理员视角审计）：`enabled=false`
+    // 等于把卡从池子里撤掉，玩家手里的卡随之不可分解/升级，此前审计链
+    // 里留不下任何记录，事后问「谁下架的」无从查起。
+    state
+        .repo
+        .audit_detail(
+            Some(auth.id),
+            "gacha.card.update",
+            Some(id),
+            None,
+            Some(serde_json::json!({
+                "enabled": body.enabled,
+                "sort": body.sort,
+                "name": body.name.trim(),
+            })),
+        )
+        .await;
     Ok(ok(json!({ "updated": n, "id": id })))
 }
