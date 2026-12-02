@@ -264,12 +264,12 @@
  "components/admin-exams.tsx": [],
  "components/admin-fundings.tsx": [],
  "components/admin-gacha.tsx": [
-  79,
-  112,
-  120,
-  128,
-  153,
-  154
+  87,
+  121,
+  129,
+  137,
+  169,
+  170
  ],
  "components/admin-hr.tsx": [],
  "components/admin-invites.tsx": [],
@@ -15321,10 +15321,10 @@
   72,
   91,
   94,
-  126,
-  129,
   131,
-  183
+  134,
+  136,
+  192
  ],
  "components/gacha/gacha-stage-modals.tsx": [
   101,
