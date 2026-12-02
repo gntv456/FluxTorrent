@@ -422,6 +422,7 @@ export const jaPart8 = {
     stOpen: "進行中",
     stSettled: "達成済み",
     stBreached: "未達成",
+    stCancelled: "取り消し済み",
   },
 
   pubboard: {

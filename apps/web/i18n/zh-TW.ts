@@ -8751,6 +8751,7 @@ export const zhTW: Dict = {
     stOpen: "進行中",
     stSettled: "已達標",
     stBreached: "未達標",
+    stCancelled: "已撤銷",
   },
 
   pubboard: {

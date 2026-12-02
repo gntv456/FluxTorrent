@@ -80,6 +80,8 @@ export function ContractHistory({
 function statusLabel(s: string, t: Dict["contracts"]): string {
   if (s === "settled") return t.stSettled;
   if (s === "breached") return t.stBreached;
+  // cancelled=管理组/误签撤销：不结算不扣罚，绝不落回「进行中」吓人
+  if (s === "cancelled") return t.stCancelled;
   return t.stOpen;
 }
 

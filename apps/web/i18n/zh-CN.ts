@@ -8833,6 +8833,7 @@ export const zhCN = {
     stOpen: "进行中",
     stSettled: "已达标",
     stBreached: "未达标",
+    stCancelled: "已撤销",
   },
 
   pubboard: {

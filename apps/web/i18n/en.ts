@@ -9035,6 +9035,7 @@ export const en: Dict = {
     stOpen: "Open",
     stSettled: "Met",
     stBreached: "Missed",
+    stCancelled: "Withdrawn",
   },
 
   pubboard: {
