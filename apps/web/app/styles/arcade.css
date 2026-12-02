@@ -6,6 +6,27 @@
 
 .arc { display: flex; flex-direction: column; gap: 16px; }
 
+/* ── 运营面板页签（2026-12-02）：八件器件平铺 2337px 改五签收纳；
+   沿用 theme-tide 的 .tide-tabs 原语，签内面板最小高度防切换跳动 ── */
+.arc > .tide-tabs { margin-top: -2px; }
+.arc > [role="tabpanel"] { display: flex; flex-direction: column; gap: 16px; }
+.arc > [role="tabpanel"]:not([hidden]) { min-height: 260px; }
+/* 门禁自检折叠盒 */
+.arc-gatebox {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  padding: 10px 14px;
+}
+.arc-gatebox > summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-muted);
+  user-select: none;
+}
+.arc-gatebox[open] > summary { margin-bottom: 10px; }
+
 .arc-hd {
   display: flex; align-items: center; justify-content: space-between;
   gap: 12px; flex-wrap: wrap;

@@ -3453,6 +3453,9 @@ const enBase: Omit<
       boardNote:
         "Ranked by collection and plays only, never by net result — ranking losses would be nudging people to bet more.",
       title: "Hall · Sinks & Item Pools",
+      tabOverview: "Overview",
+      tabRank: "Ranks · Backpack",
+      tabShop: "Shelf · Feed",
       gateOk: "All gates green",
       gateBlocked: "{n} blocked",
       crestRibbon: "Season {s} · stubs {n}/{m}",

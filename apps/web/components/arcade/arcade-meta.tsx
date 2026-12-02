@@ -2,8 +2,14 @@
 
 /**
  * 娱乐屋「大厅游戏表面」面板（数据由 RSC 预取后传入，SSR 直出首屏）。
- * 五件器件：纹章预算环 / 周常任务条 / 票根册 / 赛季星轨 / 外观货架 + 门禁自检。
- * 领取按钮走 POST → router.refresh() 回读真值（乐观更新留给后续优化）。
+ *
+ * 2026-12-02 页签化改造：原先八件器件（纹章环/周常/票根册/星轨/周榜/
+ * 背包/货架/公示/门禁）纵向平铺 2337px，大厅被运营内容淹没——改五页签，
+ * 首屏只露纹章环概要条，其余进签内。领取按钮走 POST → router.refresh()
+ * 回读真值（乐观更新留给后续优化）。
+ *
+ * 五签：总览(纹章+周常) / 票根册 / 星轨 / 排行·背包 / 货架·公示·门禁。
+ * 周常/货架/门禁三件纯展示已拆 _parts/arc-ops.tsx 守 300 行门禁。
  */
 
 import { useState, type CSSProperties } from "react";
@@ -12,10 +18,12 @@ import { useI18n, apiErrorMessage } from "@/i18n/client";
 import { dateLocale } from "@/i18n/config";
 import { api } from "@/lib/api-client";
 import { toast } from "@/components/ui/toast";
+import { Tabs, TabPanel } from "@/components/ui/tabs";
 import { ArcadeFeed, type ArcadeFeedItem } from "./arcade-feed";
 import { ArcadeAlbum } from "./arcade-album";
 import { ArcadeBackpack, type ArcadePackData } from "./arcade-backpack";
 import { ArcadeBoard, type ArcadeBoardData } from "./arcade-board";
+import { ArcadeQuests, ArcadeShelf, ArcadeChecks } from "./_parts/arc-ops";
 
 export interface ArcadeLedger {
   magic_back: number;
@@ -85,6 +93,7 @@ export function ArcadeMeta({ initial }: { initial: ArcadeMeta }) {
   const t = dict.games.arcade;
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
+  const [tab, setTab] = useState("overview");
 
   const L = initial.ledger;
   const p = L.budget > 0 ? Math.min(1, L.det_cost / L.budget) : 0;
@@ -93,6 +102,7 @@ export function ArcadeMeta({ initial }: { initial: ArcadeMeta }) {
     q_scratch: t.q_scratch,
     q_bs: t.q_bs,
     q_farm: t.q_farm,
+    q_farm_fert: t.q_farm_fert,
     q_week: t.q_week,
   };
   const mText: Record<string, string> = {
@@ -106,10 +116,7 @@ export function ArcadeMeta({ initial }: { initial: ArcadeMeta }) {
     const key = kind + ":" + code;
     setBusy(key);
     try {
-      await api.post(
-        `/api/v1/games/arcade/${kind}/${code}/claim`,
-        {},
-      );
+      await api.post(`/api/v1/games/arcade/${kind}/${code}/claim`, {});
       router.refresh();
     } catch (e) {
       toast.error(apiErrorMessage(dict, e));
@@ -127,6 +134,14 @@ export function ArcadeMeta({ initial }: { initial: ArcadeMeta }) {
     return parts.join(" · ");
   };
 
+  const tabs = [
+    { key: "overview", label: t.tabOverview },
+    { key: "album", label: t.albumTitle },
+    { key: "track", label: t.trackTitle },
+    { key: "rank", label: t.tabRank },
+    { key: "shop", label: t.tabShop },
+  ];
+
   return (
     <div className="arc">
       <div className="arc-hd">
@@ -138,7 +153,7 @@ export function ArcadeMeta({ initial }: { initial: ArcadeMeta }) {
         </span>
       </div>
 
-      {/* 纹章面板：确定侧发放预算环（EV 闸只管随机侧，这是第二道闸） */}
+      {/* 纹章概要条恒露：预算环是运营面板的「健康度」一眼值 */}
       <section className="arc-crest crest-frame">
         <span className="arc-ribbon">
           {t.crestRibbon
@@ -168,126 +183,93 @@ export function ArcadeMeta({ initial }: { initial: ArcadeMeta }) {
           <div className="arc-qsub">{t.crestBudget}</div>
         </div>
       </section>
-      <p className="arc-note">{t.crestNote.replace("{magic}", currency)}</p>
 
-      {/* 周常任务条 */}
-      <section className="arc-sec">
-        <h3>
-          {t.questsTitle} <span className="num">{initial.quests.period}</span>
-        </h3>
-        {initial.quests.items.map((q) => (
-          <div key={q.code} className={`arc-q${q.ready ? " ready" : ""}`}>
-            <div>
-              <div>{qText[q.code] ?? q.code}</div>
-              <div className="arc-qsub">
-                {award(q.reward, q.item_name, q.item_qty)}
-              </div>
-              <div className="bar">
-                <i
-                  style={{
-                    width: `${Math.min(100, (q.done / q.target) * 100)}%`,
-                  }}
-                />
-              </div>
-            </div>
-            <span className="val">
-              {q.done}/{q.target}
-            </span>
-            <button
-              className={`arc-btn${q.ready ? " primary" : ""}`}
-              disabled={!q.ready || busy === "quest:" + q.code}
-              onClick={() => claim("quest", q.code)}
-            >
-              {q.claimed ? t.claimed : t.claim}
-            </button>
-          </div>
-        ))}
-      </section>
+      <Tabs
+        items={tabs}
+        value={tab}
+        onChange={setTab}
+        label={t.title}
+        idPrefix="arc"
+      />
 
-      {/* 票根册（拆给 arcade-album：这一件有自己的材质与「未获得怎么画」的口径）*/}
-      <ArcadeAlbum stubs={initial.stubs} />
+      {/* 总览：周常任务 + 门禁折叠（纹章环已恒露在签外） */}
+      <TabPanel idPrefix="arc" tabKey="overview" hidden={tab !== "overview"}>
+        <p className="arc-note">{t.crestNote.replace("{magic}", currency)}</p>
+        <ArcadeQuests
+          quests={initial.quests}
+          title={`${t.questsTitle} ${initial.quests.period}`}
+          texts={qText}
+          busy={busy}
+          onClaim={(code) => void claim("quest", code)}
+          claimLabel={t.claim}
+          claimedLabel={t.claimed}
+          award={award}
+        />
+        <ArcadeChecks checks={initial.checks} title={t.gateTitle} />
+      </TabPanel>
+
+      {/* 票根册（拆给 arcade-album：这一件有自己的材质与「未获得怎么画」的口径） */}
+      <TabPanel idPrefix="arc" tabKey="album" hidden={tab !== "album"}>
+        <ArcadeAlbum stubs={initial.stubs} />
+      </TabPanel>
 
       {/* 赛季星轨 */}
-      <section className="arc-sec">
-        <h3>
-          {t.trackTitle} <span className="num">{initial.season.key}</span>
-        </h3>
-        <div className="arc-track">
-          {initial.season.items.map((m, i) => (
-            <div key={m.code} className="arc-track-cell">
-              {i > 0 && <span className="arc-link" />}
-              <button
-                className={
-                  "arc-node " +
-                  (m.claimed
-                    ? "reached"
-                    : m.ready
-                      ? "ready"
-                      : m.reached
-                        ? "reached"
-                        : "lock")
-                }
-                disabled={!m.ready || busy === "season:" + m.code}
-                onClick={() => claim("season", m.code)}
-                title={`${mText[m.code] ?? m.code} · ${award(
-                  m.reward,
-                  m.item_name,
-                  m.item_qty,
-                )}`}
-              >
-                {m.claimed ? "✓" : m.ready ? "★" : m.reached ? "★" : "🔒"}
-              </button>
-              <div className="arc-lab">
-                {mText[m.code] ?? m.code} · {m.need}
+      <TabPanel idPrefix="arc" tabKey="track" hidden={tab !== "track"}>
+        <section className="arc-sec">
+          <h3>
+            {t.trackTitle} <span className="num">{initial.season.key}</span>
+          </h3>
+          <div className="arc-track">
+            {initial.season.items.map((m, i) => (
+              <div key={m.code} className="arc-track-cell">
+                {i > 0 && <span className="arc-link" />}
+                <button
+                  className={
+                    "arc-node " +
+                    (m.claimed
+                      ? "reached"
+                      : m.ready
+                        ? "ready"
+                        : m.reached
+                          ? "reached"
+                          : "lock")
+                  }
+                  disabled={!m.ready || busy === "season:" + m.code}
+                  onClick={() => void claim("season", m.code)}
+                  title={`${mText[m.code] ?? m.code} · ${award(
+                    m.reward,
+                    m.item_name,
+                    m.item_qty,
+                  )}`}
+                >
+                  {m.claimed ? "✓" : m.ready ? "★" : m.reached ? "★" : "🔒"}
+                </button>
+                <div className="arc-lab">
+                  {mText[m.code] ?? m.code} · {m.need}
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
+      </TabPanel>
 
-      {/* 我的背包：奖池发出的物品要回到玩家眼前，否则「发奖」只是账面上的一行 */}
-      <ArcadeBoard board={initial.board} />
+      {/* 排行 + 背包：周榜与「我抽到了什么」同属玩家侧账本 */}
+      <TabPanel idPrefix="arc" tabKey="rank" hidden={tab !== "rank"}>
+        <ArcadeBoard board={initial.board} />
+        <ArcadeBackpack pack={initial.backpack} />
+      </TabPanel>
 
-      <ArcadeBackpack pack={initial.backpack} />
-
-      {/* 外观货架 */}
-      <section className="arc-sec">
-        <h3>{t.shelfTitle}</h3>
-        <div className="arc-shelf">
-          {initial.shelf.map((g) => (
-            <div key={g.id} className="arc-goods">
-              {g.zero_debt && <span className="zero">{t.zeroDebt}</span>}
-              <div className="gn">{g.name}</div>
-              <div className="gv">
-                {fmt(g.price)} {currency}
-                {g.owned ? ` · ${t.owned}` : ""}
-              </div>
-            </div>
-          ))}
-          {initial.shelf.length === 0 && (
-            <div className="arc-note">{t.shelfEmpty}</div>
-          )}
-        </div>
-      </section>
-
-      {/* 全服公示：谁点亮了票根 / 领了奖励（社交钩子） */}
-      <ArcadeFeed items={initial.feed} />
-
-      {/* 门禁自检 */}
-      <section className="arc-sec">
-        <h3>{t.gateTitle}</h3>
-        <div className="arc-checks">
-          {initial.checks.map((c) => (
-            <div key={c.name} className="arc-chk">
-              <span className={`dot${c.pass === false ? " r" : ""}`} />
-              <span>
-                {c.name}
-                {c.why && <span className="why"> · {c.why}</span>}
-              </span>
-            </div>
-          ))}
-        </div>
-      </section>
+      {/* 货架 + 全服公示：商店面与社交钩子同签 */}
+      <TabPanel idPrefix="arc" tabKey="shop" hidden={tab !== "shop"}>
+        <ArcadeShelf
+          shelf={initial.shelf}
+          currency={currency}
+          ownedLabel={t.owned}
+          emptyLabel={t.shelfEmpty}
+          zeroDebtLabel={t.zeroDebt}
+        />
+        <ArcadeFeed items={initial.feed} />
+      </TabPanel>
     </div>
   );
 }
