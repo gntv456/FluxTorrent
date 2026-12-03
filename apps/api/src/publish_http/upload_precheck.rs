@@ -301,76 +301,8 @@ async fn check_title_only(
     Ok(())
 }
 
-/// 重复发布判定结果。
-pub(super) enum DupVerdict {
-    /// 放行（默认口径：只回 same_source 提示，不拦）
-    Allow,
-    /// 自动并入既有聚合组
-    AutoGroup(i64),
-}
-
-/// `upload_dup_policy`：`suggest`（默认，等于现状）/ `block` / `group`。
-/// 判据用 `pieces_hash`（同内容不同分片大小的重打包也能命中），不用标题。
-pub(super) async fn dup_policy(
-    db: &PgPool,
-    pieces_hash: &str,
-) -> DomainResult<DupVerdict> {
-    if pieces_hash.is_empty() {
-        return Ok(DupVerdict::Allow);
-    }
-    let policy = setting_str(db, "upload_dup_policy", "suggest").await;
-    // 未登记档位不得静默升到最严档（P-510）：库里一旦落成代码不认的值
-    // （现网就被探针写进过 'warn'），旧写法会一路走到兜底分支按「拦下」拒绝
-    // 全站同内容重发，而面板显示的仍是那个不存在的档——行为与设置两本账。
-    if !matches!(policy.as_str(), "suggest" | "block" | "group") {
-        tracing::warn!(
-            policy = %policy,
-            "upload_dup_policy 档位未登记，按出厂档 suggest 放行"
-        );
-        return Ok(DupVerdict::Allow);
-    }
-    if policy == "suggest" {
-        return Ok(DupVerdict::Allow);
-    }
-    let hit: Option<(i64, String, Option<i64>)> = sqlx::query_as(
-        "SELECT id, name, group_id FROM torrents WHERE pieces_hash = $1 \
-         AND pieces_hash <> '' AND approval_status <> 3 ORDER BY id LIMIT 1",
-    )
-    .bind(pieces_hash)
-    .fetch_optional(db)
-    .await
-    .map_err(|e| DomainError::Internal(e.into()))?;
-    let Some((id, name, gid)) = hit else {
-        return Ok(DupVerdict::Allow);
-    };
-    if policy == "group" {
-        // 命中已有组就锁进去；没组的旧种就地建组，避免「策略要求并组但无处可并」
-        let gid = match gid {
-            Some(g) => g,
-            None => {
-                let id64: i64 = sqlx::query_scalar(
-                    r#"INSERT INTO torrent_groups (name, created_at)
-                    VALUES ($1, now()) RETURNING id"#,
-                )
-                .bind(&name)
-                .fetch_one(db)
-                .await
-                .map_err(|e| DomainError::Internal(e.into()))?;
-                sqlx::query("UPDATE torrents SET group_id = $2 WHERE id = $1")
-                    .bind(id)
-                    .bind(id64)
-                    .execute(db)
-                    .await
-                    .map_err(|e| DomainError::Internal(e.into()))?;
-                id64
-            }
-        };
-        return Ok(DupVerdict::AutoGroup(gid));
-    }
-    Err(DomainError::Validation(format!(
-        "同内容种子已存在（#{id} {name}）：本站重复发布策略为「拦下」，请改做种或并组，不要重发"
-    )))
-}
+/// 重复发布判定已拆至 `upload_dup_policy`（0541 出厂档 block；0541 起行数
+/// 门只许瘦，整段搬家不加行）。upload.rs 经 `upload_dup_policy_pub` 引用。
 
 /// 免审连击门槛：连击数只由**审核员过审**累加（`review_decide`），
 /// 发种侧的免审通道不再给自己加分（P1-8 自激根因：免审也 +1 ⇒ 一旦过 5 就事实永久免审）。

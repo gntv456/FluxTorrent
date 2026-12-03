@@ -8,7 +8,8 @@
 
 use sqlx::PgPool;
 
-/// 站长可用 `upload_dup_policy=group` 把 a) 从「建议」升级为「自动并组」，
+/// 站长可用 `upload_dup_policy=group` 把 a) 从「建议」升级为「自动并组」
+/// （出厂档是 block，0541 起同内容重发在入库前就被拦，走不到这里的提示），
 /// 那条判定在 `upload_precheck::dup_policy`（入库前），与此处提示不冲突。
 pub(super) async fn group_suggest(
     db: &PgPool,

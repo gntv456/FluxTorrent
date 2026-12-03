@@ -9,7 +9,8 @@ use crate::state::AppState;
 use super::descr_image::descr_images;
 use super::ptgen::{build_media_info, decode_nfo};
 use super::{
-    upload_credits as credits, upload_precheck as precheck, upload_revive,
+    upload_credits as credits, upload_dup_policy as dup,
+    upload_precheck as precheck, upload_revive,
 };
 
 /// 发种结果。Token 化发种（`/open/torrents`）要把「重复」当成功返回（幂等：
@@ -255,10 +256,8 @@ async fn upload_core(
     .await?;
     // 重复发布策略（suggest/block/group）：pieces_hash 命中同内容时的处置
     let dup_group: Option<i64> =
-        match precheck::dup_policy(&state.repo.db, &parsed.pieces_hash_hex)
-            .await?
-        {
-            precheck::DupVerdict::AutoGroup(gid) => Some(gid),
+        match dup::dup_policy(&state.repo.db, &parsed.pieces_hash_hex).await? {
+            dup::DupVerdict::AutoGroup(gid) => Some(gid),
             _ => None,
         };
     let group_id = form.group_id.or(dup_group);

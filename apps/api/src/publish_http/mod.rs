@@ -46,6 +46,11 @@ mod upload_precheck;
 pub(crate) mod upload_precheck_pub {
     pub(crate) use super::upload_precheck::{price_gate, PriceGate};
 }
+// 同内容重复发布处置（0541 出厂档 block；自 precheck 拆出行数门）
+mod upload_dup_policy;
+pub(crate) mod upload_dup_policy_pub {
+    pub(crate) use super::upload_dup_policy::{dup_policy, DupVerdict};
+}
 // 0355 信用分免审（第五条）：阈值读取与口径锁定单测
 mod upload_credits;
 // 墓碑复活（0288）：同作者删除后重发同一 .torrent 走 UPDATE 复用原 id
