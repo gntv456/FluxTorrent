@@ -209,7 +209,7 @@ mod tests {
     /// 合计 17 + 38 + 87 = **142 个操作**；C1（2026-10-16）+1
     /// download-link = **143**。
     #[test]
-    fn open_api_domain_covers_142_paths() {
+    fn open_api_domain_covers_core_paths() {
         let paths = super::paths();
         let obj = paths.as_object().expect("utoipa 聚合产物应为 paths 对象");
         let expected = [
@@ -248,7 +248,7 @@ mod tests {
             "/api/v1/torrents/suggest",
             "/api/v1/torrents/{id}/download-link",
             "/api/v1/admin/trumps",
-            // 社区域（F4 新增 85 条的路径键，抽锚点）
+            // 社区域路径键锚点（F4 起）
             "/api/v1/forums",
             "/api/v1/forums/search",
             "/api/v1/forums/{id}/topics",
@@ -288,14 +288,8 @@ mod tests {
             .values()
             .map(|v| v.as_object().map(|o| o.len()).unwrap_or(0))
             .sum();
-        // 开放域 19 操作（18 键，/me/tokens 双方法）+ 种子域 38 操作
-        // + 社区域 85 操作（76 键，同键多方法；/torrents/{id} 三方法等
-        // 故键数少于操作数）。
-        // 沿革：144→146（forums/mine+side）→147（forums/recent）→
-        // 149（shoutbox_clear+site_activity）→150（0417 bookmark 对称口）
-        // →152（0491 +GET /me/badges）→153（1b80bfbc +POST /me/rename）
-        // →155（2026-11-17 +GET /open/me/classes +GET /open/me/spark）
-        // →157（0542 +POST+DELETE /forums/posts/{id}/pin）
+        // 开放 19 + 种子 41 + 社区 97 操作（同键多方法故键数少于操作数）；
+        // 沿革见 git（0542 +POST+DELETE /forums/posts/{id}/pin 收 157）。
         assert_eq!(
             ops, 157,
             "聚合应有 157 个操作（开放 19 + 种子 41 + 社区 97）"
