@@ -1,6 +1,6 @@
 {
   "name": "@fluxtorrent/web",
-  "version": "0.5.19-dev.23",
+  "version": "0.5.20",
   "private": true,
   "scripts": {
     "dev": "next dev -p 3000",
