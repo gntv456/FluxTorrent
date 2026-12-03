@@ -12,6 +12,7 @@ import { PollWidget } from "@/components/forum-poll";
 import { LotteryWidget } from "@/components/forum-lottery";
 import { ReportTopicButton } from "@/components/forum-report";
 import { FollowButton } from "@/components/forum-follow";
+import { TopicSolvedToggle } from "@/components/forum-post-pin";
 import { PostRow } from "./_parts/post-row";
 import { TopicHeadMenu } from "./_parts/topic-head-menu";
 import { TopicSideActions } from "./_parts/topic-side";
@@ -106,7 +107,12 @@ export default async function TopicPage({
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="font-display text-2xl">
-          {/* 标记=文字徽章（公告/置顶/精华）；锁定用锁图标（是状态） */}
+          {/* 标记=文字徽章（公告/置顶/精华/已解决0542）；锁定用锁图标 */}
+          {detail.solved && (
+            <span className="mr-2 inline-block align-[2px]">
+              <MarkBadge kind="solved" label={dict.forumsPin.solved} />
+            </span>
+          )}
           {detail.notice && (
             <span className="mr-2 inline-block align-[2px]">
               <MarkBadge kind="notice" label={dict.forums.markNotice} />
@@ -169,9 +175,7 @@ export default async function TopicPage({
               : "border-line bg-[var(--surface-card)]"
           }`}
         >
-          <span aria-hidden className="text-lg">
-            💰
-          </span>
+          <span aria-hidden className="text-lg">💰</span>
           <span className="font-bold text-ink">
             {detail.bounty_status === "open"
               ? dict.forums.bountyOpen
@@ -183,14 +187,16 @@ export default async function TopicPage({
             {detail.bounty_spark} {currency}
           </span>
           {detail.bounty_status === "awarded" && detail.bounty_post_id && (
-            <a
-              href={`#p${detail.bounty_post_id}`}
-              className="text-xs text-sky hover:underline"
-            >
+            <a href={`#p${detail.bounty_post_id}`}
+              className="text-xs text-sky hover:underline">
               {dict.forums.bountyGoto}
             </a>
           )}
         </div>
+      )}
+      {/* 已解决切换（0542）：楼主/版主；并入版主工具行省独立块 */}
+      {(detail.is_op || detail.can_mod) && (
+        <TopicSolvedToggle topicId={topicId} solved={!!detail.solved} />
       )}
       {detail.can_mod && (
         <TopicModActions
@@ -235,7 +241,7 @@ export default async function TopicPage({
       {/* 主体/评论分离：首楼=楼主正文独立卡；其余楼层归「回复」段 */}
       <section className="tp-op-card">
         {detail.posts[0] && (
-          <PostRow p={detail.posts[0]} i={0} detail={detail}
+          <PostRow p={detail.posts[0]} i={0} detail={detail} op
             authId={authId} dict={dict} locale={locale}
             currency={currency} embedRules={embedRules} />
         )}
@@ -250,14 +256,15 @@ export default async function TopicPage({
           <ol className="nexus-table">
             {detail.posts.slice(1).map((p, j) => (
               <li key={p.id}>
-                <PostRow p={p} i={j + 1} detail={detail}
-                  authId={authId} dict={dict} locale={locale}
-                  currency={currency} embedRules={embedRules} />
+                <PostRow p={p} i={j + 1} detail={detail} authId={authId}
+                  dict={dict} locale={locale} currency={currency}
+                  embedRules={embedRules} />
               </li>
             ))}
           </ol>
         </section>
       )}
+      {/* 回复框（锁定≠版主 / 无写权 → 提示条；reply_to 定向徽标在件内） */}
       {detail.locked && !detail.can_mod ? (
         <p className="rounded-[var(--r-md)] bg-sky-soft p-3 text-center text-sm text-sub">
           {dict.forums.lockedNoReply}
@@ -282,15 +289,10 @@ export default async function TopicPage({
       {/* 右栏：赞/藏/回 + 本文目录（交互在件内） */}
       <div className="fh-side">
         {firstPost && (
-          <TopicSideActions
-            firstPostId={firstPost.id}
-            likes={firstPost.likes ?? 0}
-            liked={firstPost.liked_by_me ?? false}
-            canLike={authId > 0}
-            favHref="#tp-reply-anchor"
-            replyHref="#tp-reply-anchor"
-            toc={toc} labels={dict.forums3}
-          />
+          <TopicSideActions firstPostId={firstPost.id} toc={toc}
+            likes={firstPost.likes ?? 0} liked={firstPost.liked_by_me ?? false}
+            canLike={authId > 0} favHref="#tp-reply-anchor"
+            replyHref="#tp-reply-anchor" labels={dict.forums3} />
         )}
       </div>
     </div>

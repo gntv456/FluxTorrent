@@ -65,12 +65,13 @@ export function TagChip({
  *  样式（底色/字色/圆角）在 forums-home.css 的 .fh-badge 系。
  *
  *  2026-10-19：星形/图钉图标已按用户要求下线（只用文字徽章），
- *  原 StarMark 组件一并删除——标记一律用本组件表达。 */
+ *  原 StarMark 组件一并删除——标记一律用本组件表达。
+ *  0542（2026-12-03）：新增 solved——主题「已解决」绿徽章。 */
 export function MarkBadge({
   kind,
   label,
 }: {
-  kind: "notice" | "pin" | "ess";
+  kind: "notice" | "pin" | "ess" | "solved";
   label: string;
 }) {
   return <span className={`fh-badge fh-badge--${kind}`}>{label}</span>;

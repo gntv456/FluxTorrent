@@ -2047,6 +2047,25 @@ const enBase: Omit<
     emptyAll: "The forum has no boards yet",
     hiddenTag: "Hidden",
   },
+
+  /** Post pin + topic solved (0542): OP/mod actions & badges */
+  forumsPin: {
+    pin: "Pin",
+    unpin: "Unpin",
+    pinTitle: "Pin this reply (one per topic)",
+    unpinTitle: "Unpin this reply",
+    pinned: "Pinned",
+    unpinned: "Unpinned",
+    pinnedFloor: "Pinned reply",
+    solved: "Solved",
+    markSolved: "Mark solved",
+    markUnsolved: "Mark unsolved",
+    solvedTitle: "Mark this topic as solved",
+    unsolvedTitle: "Reopen this topic",
+    solvedDone: "Marked as solved",
+    unsolvedDone: "Reopened",
+  },
+
   forums3: {
     userAria: "My forum overview",
     anonUserHint: "Sign in to see your ratio and {magic}",

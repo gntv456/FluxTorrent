@@ -916,6 +916,48 @@
   border-radius: var(--r-lg);
   background: var(--surface-card);
 }
+/* ===== 楼层区分（0542 降噪改版 2026-12-03） =====
+   此前楼层间只有 1px 分隔线，长帖里「哪楼到哪楼」分不清；
+   操作行一排彩色胶囊抢正文视线。三层区分：
+   ① 偶数楼浅底斑马纹（surface-sunken 4% 透明度漂移太淡，用实底 token）；
+   ② 楼层号升右上角常驻小字，扫读锚点；
+   ③ 操作钮统一静音小钮（见 post-row QUIET），悬停才显色。 */
+.tp-replies .nexus-table > li:nth-child(even) > article {
+  background: var(--surface-sunken);
+}
+.tp-post {
+  position: relative;
+}
+.tp-post__floor {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  opacity: 0.75;
+  user-select: none;
+}
+/* 置顶楼（0542）：浮出高亮 + 左侧主色描边 + 徽章行 */
+.tp-post--pinned {
+  position: relative;
+  background: var(--sky-soft);
+  box-shadow: var(--shadow-card);
+  border-left: 3px solid var(--sky);
+  border-radius: var(--r-md);
+}
+.tp-post__pinbadge {
+  margin: 0;
+  padding: 6px 12px 0;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--sky);
+}
+/* 已解决徽章（0542）：绿系，与公告 coral / 置顶 indigo / 精华 sun 区分 */
+.fh-badge--solved {
+  background: var(--success-soft);
+  color: var(--success);
+}
 
 /* ---------- 编辑器工具栏（2026-11-12 弹窗内） ---------- */
 .tp-ed__bar {

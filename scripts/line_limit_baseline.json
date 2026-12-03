@@ -97,7 +97,7 @@
  "apps/web/components/forum-lottery.tsx::wide": 6,
  "apps/web/components/forum-markdown.tsx::wide": 4,
  "apps/web/components/forum-poll.tsx::wide": 6,
- "apps/web/components/forum-post-actions.tsx::wide": 7,
+ "apps/web/components/forum-post-actions.tsx::wide": 6,
  "apps/web/components/forum-report.tsx::wide": 3,
  "apps/web/components/forum-search.tsx::wide": 4,
  "apps/web/components/friends-actions.tsx::wide": 7,

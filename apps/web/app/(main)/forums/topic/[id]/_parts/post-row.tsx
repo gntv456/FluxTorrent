@@ -15,6 +15,8 @@ import { Icon } from "@/components/icons";
 import { MarkdownRenderer } from "@/components/forum-markdown";
 import { hasBBCode, renderBBCode } from "@/lib/bbcode";
 import { PostActions } from "@/components/forum-post-actions";
+import { PostPinToggle } from "@/components/forum-post-pin";
+import { PostReplies } from "./post-replies";
 import {
   PostVoteBar,
   BountyAcceptButton,
@@ -43,19 +45,20 @@ function PostBody({
   return <MarkdownRenderer source={body} embedRules={embedRules} />;
 }
 
-/** 长类名提常量（行宽门禁 ≤80） */
+/** 长类名提常量（行宽门禁 ≤80）。
+ *  2026-12-03 降噪改版：操作钮统一图标化静音小钮（QUIET），文本进 title，
+ *  悬停才显色——此前一排彩色胶囊（回复/编辑/打赏/点赞）抢过正文。
+ *  楼层号升到右上角常驻（楼层区分主锚点），底部条只留作者+时间+徽章。 */
 const FOOT =
   "mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 " +
   "border-t border-line pt-2 text-xs text-sub";
-const REPLY_BTN =
-  "inline-flex min-h-11 items-center rounded-full border border-line " +
-  "px-3 text-xs font-bold text-sub hover:border-sky";
-const REPLIES_BOX =
-  "mt-2 flex flex-col gap-2 rounded-[var(--r-md)] " +
-  "bg-[var(--surface-sunken)] p-3";
-const MINI_AVATAR =
-  "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center " +
-  "rounded-[var(--r-sm)] border border-line bg-[var(--surface-card)]";
+/** 静音操作钮：灰描边小圆钮，hover 显主色（点赞激活态由组件内部覆盖） */
+const QUIET =
+  "inline-flex min-h-9 items-center justify-center rounded-full " +
+  "border border-transparent px-1.5 text-sub/70 transition " +
+  "hover:border-line hover:bg-[var(--surface-sunken)] " +
+  "hover:text-[var(--tone-brand)]";
+const REPLY_BTN = QUIET;
 /** 底部条里的作者头像（比原左栏 56px 收小，横排不吃高度） */
 const FOOT_AVATAR =
   "flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden " +
@@ -70,6 +73,7 @@ export function PostRow({
   locale,
   currency,
   embedRules = null,
+  op = false,
 }: {
   p: Post;
   i: number;
@@ -80,9 +84,29 @@ export function PostRow({
   currency: string;
   /** 视频内嵌白名单规则（0189）：null = 未启用 */
   embedRules?: import("@/lib/data-forum").EmbedRule[] | null;
+  /** 首楼（楼主正文卡）：不渲染置顶钮/置顶徽章 */
+  op?: boolean;
 }) {
+  const canPin =
+    !op && p.user_id !== null &&
+    (detail.is_op || detail.can_mod);
   return (
-    <article id={`p${p.id}`} className="align-top">
+    <article
+      id={`p${p.id}`}
+      className={
+        "align-top" +
+        (p.pinned
+          ? " tp-post--pinned"
+          : op
+            ? ""
+            : " tp-post")
+      }
+    >
+      {p.pinned && (
+        <p className="tp-post__pinbadge" aria-label={dict.forumsPin.pinned}>
+          📌 {dict.forumsPin.pinnedFloor}
+        </p>
+      )}
       <div className="p-3">
         {/* 正文（独占整行宽） */}
         <PostBody body={p.body} embedRules={embedRules} />
@@ -112,12 +136,12 @@ export function PostRow({
             {p.user_id ? (
               <Link
                 href={`/users/${p.user_id}`}
-                className="font-bold text-sky hover:underline"
+                className="font-bold text-[var(--tone-brand)] hover:underline"
               >
                 {p.username}
               </Link>
             ) : (
-              <span className="font-bold text-sky">
+              <span className="font-bold text-[var(--tone-brand)]">
                 {p.username ?? dict.torrent.anonymous}
               </span>
             )}
@@ -161,7 +185,7 @@ export function PostRow({
             <span
               className={
                 "rounded-full bg-[var(--coral-soft)] " +
-                "px-2 py-0.5 font-bold text-coral"
+                "px-2 py-0.5 font-bold text-[var(--coral)]"
               }
             >
               ✓ {dict.forums.bountyPicked}
@@ -185,9 +209,16 @@ export function PostRow({
             <Link
               href={`/forums/topic/${detail.topic_id}?reply_to=${p.id}`}
               className={REPLY_BTN}
+              title={dict.forums.submitReply}
+              aria-label={dict.forums.submitReply}
             >
-              回复
+              <span aria-hidden="true">↩</span>
+              <span className="sm:hidden">{dict.forums.submitReply}</span>
             </Link>
+          )}
+          {/* 置顶（0542）：楼主/版主；首楼不渲染 */}
+          {canPin && (
+            <PostPinToggle postId={p.id} pinned={!!p.pinned} canPin={canPin} />
           )}
           {/* 编辑/删除（2026-09-23 用户要求：编辑放在赞前面）：
               PostActions 用 display:contents 融入本操作行 */}
@@ -200,7 +231,7 @@ export function PostRow({
             />
           )}
           {authId > 0 && (
-            <span className="flex items-center gap-2">
+            <span className="flex items-center gap-1">
               {/* 打赏（0127）：非本人的楼都可打赏（匿名楼 user_id 为空不渲染） */}
               {p.user_id && p.user_id !== authId && (
                 <PostTipButton
@@ -217,61 +248,19 @@ export function PostRow({
               />
             </span>
           )}
-          {/* 楼层号（2026-09-23 用户要求：右下角 + 第 n 层文案） */}
-          <span className="ml-auto font-bold">
-            {fmt(dict.forums.floor, { n: i + 1 })}
-          </span>
         </div>
-        {/* 楼中楼（0163）：挂在所属顶层楼下的回复，缩进浅底展示 */}
-        {p.replies && p.replies.length > 0 && (
-          <div className={REPLIES_BOX}>
-            {p.replies.map((r) => (
-              <div
-                key={r.id}
-                id={`p${r.id}`}
-                className="flex items-start gap-2"
-              >
-                <span className={MINI_AVATAR}>
-                  {r.avatar_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={r.avatar_url}
-                      alt={r.username ?? ""}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <span className="text-xs font-bold text-deep">
-                      {(r.username ?? "?").slice(0, 1)}
-                    </span>
-                  )}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs leading-5">
-                    {r.user_id ? (
-                      <Link
-                        href={`/users/${r.user_id}`}
-                        className="font-bold text-sky hover:underline"
-                      >
-                        {r.username}
-                      </Link>
-                    ) : (
-                      <b>{r.username ?? dict.torrent.anonymous}</b>
-                    )}
-                    {r.reply_to_name && (
-                      <span className="text-sub"> 回复 @{r.reply_to_name}</span>
-                    )}
-                  </p>
-                  <PostBody body={r.body} embedRules={embedRules} />
-                  <p className="text-xs text-fainter">
-                    {new Date(r.created_at).toLocaleString(dateLocale(locale))}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+        {/* 楼层号（2026-12-03）：右上角常驻，楼层区分主锚点 */}
+        <span className="tp-post__floor num" aria-hidden="true">
+          {fmt(dict.forums.floor, { n: i + 1 })}
+        </span>
+        {/* 楼中楼（0163）：挂在所属顶层楼下的回复，缩进浅底展示
+            （2026-12-03 渲染拆 post-replies.tsx，本件守行数门禁） */}
+        <PostReplies
+          replies={p.replies ?? null}
+          dict={dict}
+          locale={locale}
+          embedRules={embedRules}
+        />
       </div>
     </article>
   );

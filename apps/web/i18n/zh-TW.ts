@@ -1980,6 +1980,25 @@ const zhTwBase: Omit<
     emptyAll: "論壇還沒有任何版塊",
     hiddenTag: "已隱藏",
   },
+
+  /** 回帖置頂+主題已解決（0542）：樓主/版主兩權操作與徽章文案 */
+  forumsPin: {
+    pin: "置頂",
+    unpin: "取消置頂",
+    pinTitle: "置頂該回帖（單主題互斥）",
+    unpinTitle: "取消該回帖置頂",
+    pinned: "已置頂",
+    unpinned: "已取消置頂",
+    pinnedFloor: "置頂回覆",
+    solved: "已解決",
+    markSolved: "標記已解決",
+    markUnsolved: "取消已解決",
+    solvedTitle: "把主題標記為已解決",
+    unsolvedTitle: "重新打開該主題",
+    solvedDone: "已標記為已解決",
+    unsolvedDone: "已重新打開",
+  },
+
   forums3: {
     userAria: "我的論壇概覽",
     anonUserHint: "登入後可見你的分享率與{magic}",

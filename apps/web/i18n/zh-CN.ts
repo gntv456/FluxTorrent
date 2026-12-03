@@ -1977,6 +1977,24 @@ const zhCnBase = {
     emptyClear: "清空筛选看全部",
   },
 
+  /** 回帖置顶+主题已解决（0542）：楼主/版主两权操作与徽章文案 */
+  forumsPin: {
+    pin: "置顶",
+    unpin: "取消置顶",
+    pinTitle: "置顶该回帖（单主题互斥）",
+    unpinTitle: "取消该回帖置顶",
+    pinned: "已置顶",
+    unpinned: "已取消置顶",
+    pinnedFloor: "置顶回复",
+    solved: "已解决",
+    markSolved: "标记已解决",
+    markUnsolved: "取消已解决",
+    solvedTitle: "把主题标记为已解决",
+    unsolvedTitle: "重新打开该主题",
+    solvedDone: "已标记为已解决",
+    unsolvedDone: "已重新打开",
+  },
+
   forums3: {
     userAria: "我的论坛概览",
     anonUserHint: "登录后查看你的分享率与{magic}",

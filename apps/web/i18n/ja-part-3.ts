@@ -162,6 +162,25 @@ export const jaPart3 = {
     openWork: "作品を見る",
     empty: "まとめられる作品がまだありません",
   },
+
+  /** 返信ピン留め＋トピック解決済み（0542）：投稿者/モデレーター操作 */
+  forumsPin: {
+    pin: "ピン留め",
+    unpin: "ピン解除",
+    pinTitle: "この返信をピン留め（トピック内で1件）",
+    unpinTitle: "この返信のピン留めを解除",
+    pinned: "ピン留めしました",
+    unpinned: "ピン留めを解除しました",
+    pinnedFloor: "ピン留めされた返信",
+    solved: "解決済み",
+    markSolved: "解決済みにする",
+    markUnsolved: "未解決に戻す",
+    solvedTitle: "このトピックを解決済みにする",
+    unsolvedTitle: "このトピックを再オープン",
+    solvedDone: "解決済みにしました",
+    unsolvedDone: "再オープンしました",
+  },
+
   forums3: {
     userAria: "マイフォーラム概要",
     anonUserHint: "ログインするとシェア率と{magic}を確認できます",

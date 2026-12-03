@@ -164,8 +164,13 @@ export function PostActions({
 
   if (!canMod && !isSelf) return null;
 
+  // 降噪改版（2026-12-03）：小号静音钮（文本保留，去胶囊描边与加粗），
+  // 悬停才显色——与 post-row QUIET 口径一致，不再抢正文视线
   const btn =
-    "min-h-11 rounded-full border border-line px-3 text-xs font-bold text-sub active:scale-[0.97] disabled:opacity-50";
+    "inline-flex min-h-9 items-center justify-center rounded-full " +
+    "border border-transparent px-1.5 text-xs text-sub/70 transition " +
+    "hover:border-line hover:bg-[var(--surface-sunken)] " +
+    "hover:text-[var(--tone-brand)] active:scale-[0.97] disabled:opacity-50";
 
   async function save() {
     setBusy(true);
@@ -201,7 +206,7 @@ export function PostActions({
       </button>
       {canMod && !isSelf && (
         <button
-          className="min-h-11 rounded-full border border-line px-3 text-xs font-bold text-[var(--danger-text)] disabled:opacity-50"
+          className="inline-flex min-h-9 items-center justify-center rounded-full border border-transparent px-1.5 text-xs text-sub/70 transition hover:border-line hover:bg-[var(--surface-sunken)] hover:text-[var(--danger-text)] disabled:opacity-50"
           disabled={busy}
           onClick={() => setAskDel(true)}
         >

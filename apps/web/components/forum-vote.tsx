@@ -59,15 +59,16 @@ export function PostVoteBar({
       disabled={busy}
       aria-pressed={on}
       title={dict.forums.like}
-      className={`inline-flex min-h-11 items-center gap-1 rounded-full border
-        px-2.5 text-xs font-bold transition disabled:opacity-50 ${
+      className={`inline-flex min-h-9 items-center gap-1 rounded-full border
+        px-2 text-xs font-bold transition disabled:opacity-50 ${
         on
-          ? "border-transparent bg-[var(--coral-soft)] text-coral"
-          : "border-line text-sub hover:border-coral hover:text-coral"
+          ? "border-transparent bg-[var(--coral-soft)] text-[var(--coral)]"
+          : "border-transparent text-sub/70 hover:bg-[var(--surface-sunken)]" +
+            " hover:text-[var(--coral)]"
       }`}
     >
       <span aria-hidden="true">{on ? "❤️" : "🤍"}</span>
-      <span className="num">{n > 0 ? n : dict.forums.like}</span>
+      <span className="num">{n > 0 ? n : ""}</span>
     </button>
   );
 }
@@ -126,8 +127,9 @@ export function TopicFavoriteButton({
       className={`inline-flex min-h-11 items-center gap-1 rounded-full border
         px-3 text-xs font-bold transition disabled:opacity-50 ${
         on
-          ? "border-transparent bg-[var(--coral-soft)] text-coral"
-          : "border-line text-sub hover:border-coral hover:text-coral"
+          ? "border-transparent bg-[var(--coral-soft)] text-[var(--coral)]"
+          : "border-line text-sub hover:border-[var(--coral)]" +
+            " hover:text-[var(--coral)]"
       }`}
     >
       <span aria-hidden="true">{on ? "⭐" : "☆"}</span>
@@ -195,13 +197,13 @@ export function PostTipButton({
         }
         disabled={busy}
         title={dict.forums.tipTitle}
-        className="inline-flex min-h-11 items-center gap-1 rounded-full border
-                   px-2.5 text-xs font-bold transition disabled:opacity-50
-                   border-line text-sub hover:border-[var(--compat-orange)]
-                   hover:text-[var(--compat-orange-dark)]"
+        className="inline-flex min-h-9 items-center gap-1 rounded-full border
+                   border-transparent px-2 text-xs text-sub/70 transition
+                   disabled:opacity-50 hover:bg-[var(--surface-sunken)]
+                   hover:text-[var(--compat-orange)]"
       >
         <span aria-hidden="true">☕</span>
-        {dict.forums.tipTitle}
+        <span className="sm:hidden">{dict.forums.tipTitle}</span>
         {n > 0 && (
           <span className="num opacity-80">
             {total} {currency} · {n}
@@ -261,8 +263,8 @@ export function BountyAcceptButton({
         disabled={busy}
         title={dict.forums.bountyAccept}
         className="inline-flex min-h-11 items-center gap-1 rounded-full border
-                   border-coral bg-transparent px-3 text-xs font-bold
-                   text-coral transition hover:bg-[var(--coral-soft)]
+                   border-[var(--coral)] bg-transparent px-3 text-xs font-bold
+                   text-[var(--coral)] transition hover:bg-[var(--coral-soft)]
                    disabled:opacity-50"
       >
         <span aria-hidden="true">💰</span>
