@@ -8862,6 +8862,8 @@ export const en: Dict = {
       lucky_draw: "Lucky Draw",
       links: "Disclaimer & Links",
       latest: "Latest Posters",
+      promos: "Sticky Promos",
+      recent_views: "Recently Viewed",
     },
     spanLabel: "Width",
     spanAuto: "Auto",

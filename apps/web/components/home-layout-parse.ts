@@ -37,7 +37,11 @@ export function defaultLayout(
 /** 解析后端 home_layout。规则（单源化后）：
  *  - 空/非法 JSON/空数组 → 默认排版
  *  - 未知键、重复键 → **跳过该条**（旧行为是整份回退默认，等于站长配的全部作废）
- *  - span 只认 0..3，其余按 0（= 推荐档） */
+ *  - span 只认 0..3，其余按 0（= 推荐档）
+ *  - 0542 兜底：清单里 in_default 且**未出现在配置中的板块自动追加到末尾**——
+ *    排版是白名单式渲染（没键就不渲染），旧配置（如 latest 进清单前保存的
+ *    8 键版）会让新板块静默消失；有兜底后「隐藏板块」只剩面板显式移除并
+ *    保存这一条路。显式传 `["-"]`（占位键）= 站长坚持极简空首页的逃生门。 */
 export function parseHomeLayout(
   raw: string | undefined | null,
   sections: HomeSectionMeta[],
@@ -46,15 +50,23 @@ export function parseHomeLayout(
   // 此时信任后端已强校验过的键，而不是把首页渲染成空白
   const known =
     sections.length > 0 ? new Set(sections.map((s) => s.key)) : null;
-  if (!raw || !raw.trim()) return defaultLayout(sections);
+  const fallback = () => defaultLayout(sections);
+  if (!raw || !raw.trim()) return fallback();
   let arr: unknown;
   try {
     arr = JSON.parse(raw);
   } catch {
-    return defaultLayout(sections);
+    return fallback();
   }
-  if (!Array.isArray(arr) || arr.length === 0)
-    return defaultLayout(sections);
+  if (!Array.isArray(arr)) return fallback();
+  // 逃生门：站长显式保存 ["-"] = 关闭全部板块的极简首页，不做兜底
+  if (
+    arr.length === 1 &&
+    typeof (arr[0] as { key?: unknown })?.key === "string" &&
+    (arr[0] as { key: string }).key === "-"
+  )
+    return [];
+  if (arr.length === 0) return fallback();
   const items: HomeLayoutItem[] = [];
   const seen = new Set<string>();
   for (const it of arr as { key?: unknown; span?: unknown }[]) {
@@ -66,7 +78,14 @@ export function parseHomeLayout(
       : 0;
     items.push({ key, span });
   }
-  return items.length > 0 ? items : defaultLayout(sections);
+  // 0542 兜底：in_default 且未配置的板块按清单顺序追加末尾（旧配置升级无痛）
+  for (const s of sections) {
+    if (s.in_default && !seen.has(s.key)) {
+      seen.add(s.key);
+      items.push({ key: s.key, span: 0 });
+    }
+  }
+  return items.length > 0 ? items : fallback();
 }
 
 /** 板块实际宽度档：显式 span 优先，0 = 清单推荐档；认不出的键落到整行 */

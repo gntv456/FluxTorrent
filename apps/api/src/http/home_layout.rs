@@ -34,6 +34,20 @@ pub struct HomeSection {
 }
 
 pub const HOME_SECTIONS: &[HomeSection] = &[
+    // 置顶促销条（0542 进排版）：管理后台「置顶促销」配置的生效条目，
+    // 此前硬渲染在页面最顶、站长无法排序/隐藏。
+    HomeSection {
+        key: "promos",
+        span: 3,
+        in_default: true,
+    },
+    // 最近浏览续接条（0542 进排版）：纯本地记录有内容才渲染，
+    // 此前恒渲染在板块区之前。
+    HomeSection {
+        key: "recent_views",
+        span: 3,
+        in_default: true,
+    },
     HomeSection {
         key: "news",
         span: 2,
@@ -140,6 +154,17 @@ pub async fn admin_home_layout_put(
     let mut seen: std::collections::HashSet<&str> =
         std::collections::HashSet::new();
     for it in body.iter() {
+        // `-` 占位键（0542）：站长显式保存 ["-"] = 极简空首页逃生门，
+        // 前端解析器见它不做默认板块兜底；只能单独使用，透传不落清单
+        if it.key == "-" {
+            if body.len() > 1 {
+                return Err(DomainError::Validation(
+                    "占位键 - 只能单独使用（表示极简空首页）".into(),
+                ));
+            }
+            norm.push(serde_json::json!({ "key": it.key, "span": 0 }));
+            continue;
+        }
         if !is_known_key(&it.key) {
             return Err(DomainError::Validation(format!(
                 "未知板块键 {}（可用：{}）",
@@ -223,6 +248,18 @@ mod tests {
             assert_eq!(it["key"].as_str(), Some(HOME_SECTIONS[i].key));
             assert!(it["span"].is_number());
             assert!(it["in_default"].is_boolean());
+        }
+    }
+
+    /// 0542 新键：promos/recent_views 必须在清单且属默认排版（兜底追加的数据源）
+    #[test]
+    fn promos_and_recent_views_in_default() {
+        for k in ["promos", "recent_views"] {
+            let s = HOME_SECTIONS
+                .iter()
+                .find(|s| s.key == k)
+                .unwrap_or_else(|| panic!("{k} 必须在清单里"));
+            assert!(s.in_default, "{k} 必须属默认排版");
         }
     }
 }

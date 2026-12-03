@@ -8653,6 +8653,8 @@ export const zhCN = {
       lucky_draw: "幸运大转盘",
       links: "免责与友链",
       latest: "最新资源海报墙",
+      promos: "置顶促销",
+      recent_views: "最近浏览",
     },
     spanLabel: "宽度",
     spanAuto: "自动",

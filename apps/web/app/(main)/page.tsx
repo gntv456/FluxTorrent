@@ -121,41 +121,14 @@ export default async function HomePage() {
 
   return (
     <div className="home-shell--mobile flex flex-col gap-4">
-      {/* 置顶促销公告条：管理后台「置顶促销」配置的生效条目（标题可带链接/徽标） */}
-      {promos.length > 0 && (
-        <ul
-      className="flex flex-col gap-1 rounded-[var(--r-md)] border
-                 border-[var(--tone-line)] bg-[var(--surface-sunken)]
-                 px-3 py-2"
-    >
-          {promos.map((p) => (
-            <li key={p.id} className="flex items-center gap-2 text-sm">
-              {p.badge && <Badge tone="warn">{p.badge}</Badge>}
-              {p.url ? (
-                <a
-                  href={p.url}
-                  className="font-bold text-link hover:underline"
-                  target={p.url.startsWith("http") ? "_blank" : undefined}
-                  rel="noreferrer"
-                >
-                  {p.title}
-                </a>
-              ) : (
-                <span className="font-bold">{p.title}</span>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      {/* 板块顺序/占宽由 HomeSections 按排版清单统一决定；海报墙内容在这里
-          服务端取好（首屏不退化成客户端取数），只把节点交出去占位。 */}
+      {/* 板块顺序/占宽由 HomeSections 按排版清单统一决定；促销条/最近浏览/
+          海报墙内容在这里服务端取好（首屏不退化成客户端取数），只把节点
+          交出去占位（0542：promos/recent_views 也进排版体系）。 */}
       {/* S1 语义修复：首页模块化布局无自然主标题——补唯一 sr-only h1
           （各区块头已由 h1 降为 h2），供 SEO 与读屏器锚定页面主题。 */}
       <h1 className="sr-only">{brandName}</h1>
-      {/* PM3-1：最近浏览续接条（有记录才渲染；纯本地，零请求） */}
-      <RecentViewsStrip />
       {/* 山海经 Hero「山海图卷」：恒渲染、CSS 控显隐（其余三主题 display:none
-          零布局影响）。玉牌数据与「站点数据」区块同源（home.site_data） */}
+          零布局影响）。主题皮肤不是板块，不进排版；玉牌数据与「站点数据」同源 */}
       <ShjHero
         brand={brandName}
         themeName={dict.common.themeShanhaijing}
@@ -184,13 +157,42 @@ export default async function HomePage() {
             : []
         }
       />
-      {/* 首屏视觉带：有真实封面铺封面；空数据改分类引导卡，不再摆生成式假海报 */}
+      {/* 首屏视觉带：latest 板块的伴生首屏带（共用同一份海报投影），
+          与海报墙联动不独立排序；空数据改分类引导卡 */}
       {posterItems.length > 0 ? (
         <PosterRibbon items={posterItems} />
       ) : (
         <HomeCategoryGuide categories={topCategories} />
       )}
       <HomeSections
+        promos={
+          promos.length > 0 ? (
+            <ul
+              className="flex flex-col gap-1 rounded-[var(--r-md)] border
+                         border-[var(--tone-line)] bg-[var(--surface-sunken)]
+                         px-3 py-2"
+            >
+              {promos.map((p) => (
+                <li key={p.id} className="flex items-center gap-2 text-sm">
+                  {p.badge && <Badge tone="warn">{p.badge}</Badge>}
+                  {p.url ? (
+                    <a
+                      href={p.url}
+                      className="font-bold text-link hover:underline"
+                      target={p.url.startsWith("http") ? "_blank" : undefined}
+                      rel="noreferrer"
+                    >
+                      {p.title}
+                    </a>
+                  ) : (
+                    <span className="font-bold">{p.title}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : null
+        }
+        recentViews={<RecentViewsStrip />}
         initialData={homeData}
         initialMods={profile?.modules ?? {}}
         me={meView}

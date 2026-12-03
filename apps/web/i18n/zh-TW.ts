@@ -8578,6 +8578,8 @@ export const zhTW: Dict = {
       lucky_draw: "幸運大轉盤",
       links: "免責與友鏈",
       latest: "最新資源海報牆",
+      promos: "置頂促銷",
+      recent_views: "最近瀏覽",
     },
     spanLabel: "寬度",
     spanAuto: "自動",

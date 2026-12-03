@@ -22,26 +22,28 @@ import { MobileQuickGrid } from "@/components/mobile-home-quick-grid";
 import { effectiveSpan, parseHomeLayout } from "@/components/home-layout";
 import type { HomeData } from "@/components/home-data";
 
-/** 首页板块（复刻参考站 index.php）：新鲜事 · 签到 · 资源统计 · 站点数据 · 转盘 · 友链。
- *  拆出（300 门禁）：排版解析 home-layout.tsx、数据契约 home-data.ts、签到三件套
- *  home-attendance*.tsx、站点数据、资源统计、转盘/友链、公告面板。
- *  2026-11-18：桌面签到改紧凑带 + 日历抽屉；新增驾驶舱与新手引导（均在排版前）。
- *  手机端单一 DOM + CSS order 重排；桌面板块窄屏由 CSS 隐去，水合不分支。 */
+/** 首页板块（复刻参考站 index.php）：排版驱动渲染（0089），键集单源在后端
+ *  HOME_SECTIONS（guard 防漂移）；拆件史见 git。手机端单一 DOM + CSS order。 */
 
 export function HomeSections({
+  promos,
+  recentViews,
   latest,
   initialData = null,
   initialMods = {},
   me = null,
   brand = "",
 }: {
+  /** 促销条/最近浏览条节点（0542 进排版）：RSC 取好，位置由排版清单决定 */
+  promos?: React.ReactNode;
+  recentViews?: React.ReactNode;
   /** 海报墙节点：RSC 取好数据，位置/占宽由排版清单决定 */
   latest?: React.ReactNode;
   /** 首页数据（SSR 直出）：RSC 预取避免"加载中"壳；客户端仍刷新交互态 */
   initialData?: HomeData | null;
-  /** 模块开关（SSR 直出）：同样由 RSC 预取，避免首屏板块可见性抖动 */
+  /** 模块开关（SSR 直出）：避免首屏板块可见性抖动 */
   initialMods?: Record<string, boolean>;
-  /** 个人数据（/me/overview 摘要，由 RSC 注入；驾驶舱多读 username/seeding/hr） */
+  /** 个人数据（/me/overview 摘要；驾驶舱多读 username/seeding/hr） */
   me?: CockpitMe | null;
   /** 品牌名（问候语用） */
   brand?: string;
@@ -49,7 +51,7 @@ export function HomeSections({
   const { dict, currency } = useI18n();
   const t = dict.home2;
   const compact = useIsCompact();
-  // 模块开关：按 games/attendance/shoutbox 过滤，缺键视为开；SSR 初值由 RSC 传入。
+  // 模块开关：缺键视为开；SSR 初值由 RSC 传入。
   const [mods, setMods] = useState<Record<string, boolean>>(initialMods);
   useEffect(() => {
     if (Object.keys(initialMods).length > 0) return;
@@ -76,7 +78,7 @@ export function HomeSections({
     api
       .get<HomeData>("/api/v1/home")
       .then(setData)
-      // SSR 数据在时后台刷新失败不替换首屏
+      // 后台刷新失败不替换首屏
       .catch(() => setErr((prev) => (data === null ? true : prev)));
   };
   useEffect(load, []);
@@ -137,12 +139,15 @@ export function HomeSections({
     if (i.key === "funbox" || i.key === "lucky_draw") return mod("games");
     return true;
   });
-  // 闭包内 TS 判窄失效：固化非空引用供 renderSection 使用
-  const home = data;
+  const home = data; // 固化非空引用（闭包内 TS 判窄失效）
 
   /** 单板块渲染（0089 排版）：key 与后端 HOME_SECTION_KEYS 一一对应 */
   function renderSection(key: string): React.ReactNode {
     switch (key) {
+      case "promos":
+        return promos ?? null;
+      case "recent_views":
+        return recentViews ?? null;
       case "news":
         return (
           <HomeNewsPanel
@@ -198,8 +203,7 @@ export function HomeSections({
           />
         );
       case "latest":
-        // 海报墙：内容由首页 RSC 取好传入，这里只决定它在排版中的位置与占宽
-        return latest ?? null;
+        return latest ?? null; // 海报墙内容由首页 RSC 取好传入
       default:
         return null;
     }
@@ -231,8 +235,7 @@ export function HomeSections({
         onOpenCalendar={() => setCalOpen(true)}
       />
       <MobileQuickGrid onChat={() => setChatOpen(true)} />
-
-      {/* ==== 个人驾驶舱 + 新手引导：恒在排版板块之前 ==== */}
+      {/* 个人驾驶舱+新手引导：恒在排版板块之前 */}
       <HomeCockpit
         me={me}
         home={home}

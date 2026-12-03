@@ -248,6 +248,8 @@ export const jaPart8 = {
       lucky_draw: "ラッキードロー",
       links: "免責とリンク集",
       latest: "最新リソースのポスターウォール",
+      promos: "ピン留めプロモ",
+      recent_views: "最近見た項目",
     },
     spanLabel: "幅",
     spanAuto: "自動",
