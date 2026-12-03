@@ -158,9 +158,33 @@ pub(crate) async fn process_event(
     if ghost_note {
         audit_hold::note_ghost(&mut *tx, ev, g.raw_down, g.raw_up).await;
     }
-    // stopped = 客户端退出：与 tracker 侧 remove(peer) 对齐，DB 也不应继续标记在做种/下载
+    // stopped = 客户端退出：与 tracker 侧 remove(peer) 对齐，DB 也不应继续标记在做种/下载。
+    // 0542 边界补：stopped 且 snatches 无既有行时**跳过写入**——客户端删种后
+    // 的最后一条 stopped 没有任何可结算的量（增量锚点都无从谈起），首插一行
+    // 纯占位还会在「种子排队期间被删」时撞 snatches_torrent_id_fkey（百灵
+    // DLQ 两条实证：qBittorrent stopped 事件无限重试 6 次进死信）。
     let stopped = ev.event == "stopped";
-    sqlx::query(
+    if stopped {
+        let existing: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM snatches WHERE user_id = $1 AND torrent_id = $2",
+        )
+        .bind(ev.user)
+        .bind(torrent_id)
+        .fetch_one(&mut *tx)
+        .await?;
+        if existing == 0 {
+            tracing::debug!(
+                user = ev.user,
+                torrent = torrent_id,
+                "stopped 无既有行：跳过计费与占位写入"
+            );
+            tx.commit().await?; // announce_seen 幂等行照记（防 PEL 重放）
+            return Ok(None);
+        }
+    }
+    // 0542 FK 兜底：种子在事件排队期间被删（回收 job/站长删种）是确定性
+    // 终态，重试不可能成功——转 None 让调用方 ACK 跳过，不进 DLQ。
+    let snatches_res = sqlx::query(
         r#"
         INSERT INTO snatches (user_id, torrent_id, uploaded, downloaded, last_up, last_down, leeching, seeding, completed_at, last_seen_at, connectable, agent, progress, last_port, total_announces, near_cap_announces)
         VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $11 THEN FALSE ELSE $7 END, CASE WHEN $11 THEN FALSE ELSE $8 END, CASE WHEN $9 THEN now() ELSE NULL END, now(), COALESCE($12, 1), $13, $14, $15, $16, $17)
@@ -261,7 +285,27 @@ pub(crate) async fn process_event(
     // $20：频次窗游标（六轮 P0-1）：认可重置 ⇒ reset_last_at=now / reset_count+1
     .bind(g.reset_accepted)
     .execute(&mut *tx)
-    .await?;
+    .await;
+    // 0542 FK 终态兜底：种子在事件排队期间被删（回收 job/站长删种）后
+    // INSERT snatches 撞 snatches_torrent_id_fkey——确定性失败，重试 6 次
+    // 只会把事件送进 DLQ（百灵 DLQ 两条 stopped 实证）。转为 ACK 跳过：
+    // 提交已写入的 announce_seen 幂等行（防 PEL 重放再炸一次），返回 None。
+    if let Err(e) = snatches_res {
+        let fk_dead = e
+            .as_database_error()
+            .and_then(|d| d.constraint())
+            .is_some_and(|c| c.contains("snatches_torrent_id_fkey"));
+        if !fk_dead {
+            return Err(e.into());
+        }
+        tracing::warn!(
+            user = ev.user,
+            torrent = torrent_id,
+            "事件排队期间种子已删：ACK 跳过计费（FK 终态）"
+        );
+        tx.commit().await?;
+        return Ok(None);
+    }
 
     // 0073 券核销（Gazelle slop 口径）：绑定券的下载量一旦超过种子大小 4% 即消耗该券。
     // 放在事务内——核销与流量同落，杜绝"下完 5% 券还在"的窗口。
