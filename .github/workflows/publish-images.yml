@@ -50,9 +50,12 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.ref }}
 
-      - name: 计算版本号（v 前缀去除）
+      - name: 计算版本号（v 前缀去除；dispatch 带 ref 时以 ref 为准——
+          GITHUB_REF_NAME 是触发分支名，直接用会把镜像推成 master tag）
         id: tags
-        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+        run: |
+          VER="${{ inputs.ref || github.ref_name }}"
+          echo "version=${VER#v}" >> "$GITHUB_OUTPUT"
 
       - name: 提取镜像名（ghcr 要求全小写）
         id: repo
@@ -111,9 +114,12 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.ref }}
 
-      - name: 计算版本号（v 前缀去除）
+      - name: 计算版本号（v 前缀去除；dispatch 带 ref 时以 ref 为准——
+          GITHUB_REF_NAME 是触发分支名，直接用会把镜像推成 master tag）
         id: tags
-        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+        run: |
+          VER="${{ inputs.ref || github.ref_name }}"
+          echo "version=${VER#v}" >> "$GITHUB_OUTPUT"
 
       - name: 提取镜像名（ghcr 要求全小写）
         id: repo
