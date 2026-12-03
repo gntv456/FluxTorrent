@@ -21,6 +21,12 @@ on:
       ref:
         description: '构建的 git ref（默认当前分支头）'
         default: ''
+      cargo_registry:
+        description: 'cargo 源（rsproxy 挂时用海外官方源 sparse+https://index.crates.io/）'
+        default: ''
+      rustup_server:
+        description: 'rustup dist 源（同上场景用 https://static.rust-lang.org）'
+        default: ''
 
 env:
   REGISTRY: ghcr.io
@@ -74,6 +80,9 @@ jobs:
             ${{ steps.repo.outputs.name }}:latest
           build-args: |
             BUILD_VERSION=${{ steps.tags.outputs.version }}
+            ${{ inputs.cargo_registry && format('CARGO_REGISTRY={0}', inputs.cargo_registry) || 'CARGO_REGISTRY=' }}
+            ${{ inputs.rustup_server && format('RUSTUP_DIST_SERVER={0}', inputs.rustup_server) || 'RUSTUP_DIST_SERVER=' }}
+            ${{ inputs.rustup_server && format('RUSTUP_UPDATE_ROOT={0}/rustup', inputs.rustup_server) || 'RUSTUP_UPDATE_ROOT=' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
