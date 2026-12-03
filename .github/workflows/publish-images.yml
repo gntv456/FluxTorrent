@@ -22,10 +22,10 @@ on:
         description: '构建的 git ref（默认当前分支头）'
         default: ''
       cargo_registry:
-        description: 'cargo 源（rsproxy 挂时用海外官方源 sparse+https://index.crates.io/）'
+        description: 'cargo 源反向覆盖（默认官方 crates.io；国内机用 sparse+https://rsproxy.cn/index/）'
         default: ''
       rustup_server:
-        description: 'rustup dist 源（同上场景用 https://static.rust-lang.org）'
+        description: 'rustup dist 源反向覆盖（默认官方 static.rust-lang.org；国内机用 https://rsproxy.cn）'
         default: ''
 
 env:

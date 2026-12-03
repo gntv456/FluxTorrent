@@ -3,11 +3,11 @@ ARG BASE_REGISTRY=docker.io
 FROM ${BASE_REGISTRY}/library/rust:1.97-slim-bookworm AS chef
 WORKDIR /build
 RUN cargo install cargo-chef --locked
-# cargo 源可覆盖：默认 rsproxy 国内镜像；海外构建
-# --build-arg CARGO_REGISTRY=sparse+https://index.crates.io/
-# 覆盖为官方源时须同时删掉 replace-with 行——否则 crates-io→rsproxy-sparse
-# →crates-io 自引用，cargo 报「source already defined」（dev.73 首发实测）。
-ARG CARGO_REGISTRY=sparse+https://rsproxy.cn/index/
+# cargo 源可覆盖：默认官方 crates.io（CI 海外直连最稳；rsproxy 三连 504
+# 拖垮三次发版后翻转，0520）。国内自建机反向覆盖：
+# --build-arg CARGO_REGISTRY=sparse+https://rsproxy.cn/index/
+# 覆盖为非官方源时走 sed 替换 replace-with 行（自引用炸构建，dev.73 实测）。
+ARG CARGO_REGISTRY=sparse+https://index.crates.io/
 COPY docker/cargo-config.toml /tmp/cargo-config.toml
 RUN case "$CARGO_REGISTRY" in \
       *index.crates.io*) \

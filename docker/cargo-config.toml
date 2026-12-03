@@ -1,9 +1,5 @@
-# 构建期 cargo 源覆盖（Dockerfile COPY 进 ~/.cargo/config.toml）。
-# 默认走 rsproxy 国内镜像加速；海外构建/CI 可用 build-arg 覆盖：
-#   --build-arg CARGO_REGISTRY=sparse+https://index.crates.io/
-# （Dockerfile 侧 sed 替换本文件的 registry 行。）
-[source.crates-io]
-replace-with = "rsproxy-sparse"
-
-[source.rsproxy-sparse]
-registry = "sparse+https://rsproxy.cn/index/"
+# 构建期 cargo 源（0520 起）：默认**官方 crates.io**（sparse 索引）——
+# CI（GitHub runner）在海外直连最快最稳，rsproxy 国内镜像三连 504 拖垮
+# dev.73/74/v0.5.20 三次发版后本末倒置。国内自建机本地构建用 build-arg
+# 反向覆盖：--build-arg CARGO_REGISTRY=sparse+https://rsproxy.cn/index/
+# （Dockerfile 侧 case 分支：官方源删 replace-with 行，其它值走 sed 替换。）

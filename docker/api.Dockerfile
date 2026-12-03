@@ -6,10 +6,11 @@ ARG BASE_REGISTRY=docker.io
 FROM ${BASE_REGISTRY}/library/rust:1.97-slim-bookworm AS chef
 WORKDIR /build
 RUN cargo install cargo-chef --locked
-# cargo 源可覆盖：默认 rsproxy 国内镜像；海外构建
-# --build-arg CARGO_REGISTRY=sparse+https://index.crates.io/
-# 覆盖为官方源时须同时删掉 replace-with 行（dev.73 首发实测自引用炸构建）。
-ARG CARGO_REGISTRY=sparse+https://rsproxy.cn/index/
+# cargo 源可覆盖：默认官方 crates.io（CI 海外直连最稳；rsproxy 三连 504
+# 拖垮三次发版后翻转，0520）。国内自建机反向覆盖：
+# --build-arg CARGO_REGISTRY=sparse+https://rsproxy.cn/index/
+# 覆盖为非官方源时走 sed 替换 replace-with 行（dev.73 实测自引用炸构建）。
+ARG CARGO_REGISTRY=sparse+https://index.crates.io/
 COPY docker/cargo-config.toml /tmp/cargo-config.toml
 RUN case "$CARGO_REGISTRY" in \
       *index.crates.io*) \
@@ -25,11 +26,12 @@ FROM chef AS planner
 # 而它落在 **/target/（被 .dockerignore 排除、也没入库）——不在这里构建，
 # 干净克隆的 api 镜像必然编不过（四审 A 批复验空库首启时踩实）。
 # 放在 `COPY apps` 之前，业务代码改动不再连带重付这 29 分钟的 wasm 编译。
-# rustup 走 rsproxy 国内镜像（与下方 cargo 的 rsproxy 同源）：
-# static.rust-lang.org 直连被 GFW 限速掐断过——rustup 内部重试 80 分钟后
-# stream error 回滚整次构建（2026-10-14 实测），容器无代理改走镜像。
-ARG RUSTUP_DIST_SERVER=https://rsproxy.cn
-ARG RUSTUP_UPDATE_ROOT=https://rsproxy.cn/rustup
+# rustup 默认官方 static.rust-lang.org（CI 海外直连；与 cargo 源同批翻转）。
+# 国内自建机遇 GFW 限速时反向覆盖：
+# --build-arg RUSTUP_DIST_SERVER=https://rsproxy.cn RUSTUP_UPDATE_ROOT=https://rsproxy.cn/rustup
+# （2026-10-14 曾被掐断 80 分钟 stream error——那是国内环境，CI 不受影响。）
+ARG RUSTUP_DIST_SERVER=https://static.rust-lang.org
+ARG RUSTUP_UPDATE_ROOT=https://static.rust-lang.org/rustup
 COPY apps/api/adapters ./apps/api/adapters
 RUN rustup target add wasm32-unknown-unknown \
     && cd apps/api/adapters/douban \
