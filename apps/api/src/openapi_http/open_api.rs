@@ -113,6 +113,8 @@ use utoipa::OpenApi;
         crate::community_http::topic_unfavorite,
         crate::community_http::topic_manage,
         crate::community_http::post_reply,
+        crate::community_http::post_pin,
+        crate::community_http::post_unpin,
         crate::community_http::topic_list,
         crate::community_http::friend_add,
         crate::community_http::friend_list,

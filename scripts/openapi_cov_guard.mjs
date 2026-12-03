@@ -131,7 +131,7 @@ for (const [method, p] of DOMAIN_ROUTES) {
 }
 
 
-// ---------- 3.5 社区域对拍（F4：社区 93 条必须全部注解化） ----------
+// ---------- 3.5 社区域对拍（F4：社区 95 条必须全部注解化） ----------
 section("社区域 93 条路由 ↔ 注解对拍");
 fails += checkCommunityCoverage(read, manifest);
 
