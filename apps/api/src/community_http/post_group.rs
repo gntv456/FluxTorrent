@@ -48,6 +48,9 @@ pub(crate) struct PostRow {
     /// 被回复楼层作者名（渲染「回复 @xxx」；目标楼不存在/匿名时为 NULL）
     #[sqlx(default)]
     pub(crate) reply_to_name: Option<String>,
+    /// 楼主/版主置顶（0542）：单主题互斥，最多一 true
+    #[sqlx(default)]
+    pub(crate) pinned: bool,
     #[serde(skip)]
     pub(crate) hidden: bool,
 }
@@ -77,4 +80,13 @@ pub(crate) fn group_by_root(posts: Vec<PostRow>) -> Vec<PostWithReplies> {
             PostWithReplies { post: t, replies }
         })
         .collect()
+}
+
+/// 置顶回帖（0542）：升序后把置顶楼提到回帖段最前。
+/// 调用方保证只在首窗调用（带 before 游标的历史窗口保持时间序）。
+pub(crate) fn float_pinned_first(posts: &mut Vec<PostRow>) {
+    if let Some(idx) = posts.iter().position(|p| p.pinned) {
+        let pinned_post = posts.remove(idx);
+        posts.insert(0, pinned_post);
+    }
 }

@@ -27,6 +27,9 @@ struct TopicManageReq {
     /// 公告（0396）：版主标记，列表/详情加公告徽标 + 珊瑚行底
     #[serde(default)]
     notice: Option<bool>,
+    /// 已解决（0542）：楼主/版主标记，详情头「已解决」徽章
+    #[serde(default)]
+    solved: Option<bool>,
     #[serde(default)]
     move_to_forum_id: Option<i64>,
 }
@@ -64,7 +67,26 @@ pub(crate) async fn topic_manage(
     };
     let perm =
         forum_access(&state.repo.db, auth.id, auth.class_id, fid).await?;
-    if !perm.can_mod {
+    // 已解决（0542）：楼主与本版版主都可标记；其余管理键仍版主专属
+    let is_op: bool = sqlx::query_scalar(
+        "SELECT COALESCE(user_id = $2, FALSE) FROM topics WHERE id = $1",
+    )
+    .bind(tid)
+    .bind(auth.id)
+    .fetch_one(&state.repo.db)
+    .await
+    .map_err(|e| DomainError::Internal(e.into()))?;
+    let manage_solved_only = body.solved.is_some()
+        && body.sticky.is_none()
+        && body.locked.is_none()
+        && body.digest.is_none()
+        && body.notice.is_none()
+        && body.move_to_forum_id.is_none();
+    if manage_solved_only {
+        if !is_op && !perm.can_mod {
+            return Err(DomainError::Forbidden);
+        }
+    } else if !perm.can_mod {
         return Err(DomainError::Forbidden);
     }
     let mut moved = false;
@@ -120,6 +142,14 @@ pub(crate) async fn topic_manage(
             .await
             .map_err(|e| DomainError::Internal(e.into()))?;
     }
+    if let Some(solved) = body.solved {
+        sqlx::query("UPDATE topics SET solved = $1 WHERE id = $2")
+            .bind(solved)
+            .bind(tid)
+            .execute(&state.repo.db)
+            .await
+            .map_err(|e| DomainError::Internal(e.into()))?;
+    }
     state
         .repo
         .audit(Some(auth.id), "forum.topic_manage", Some(tid))
@@ -148,6 +178,9 @@ struct TopicManageBatchReq {
     /// 公告（0396）
     #[serde(default)]
     notice: Option<bool>,
+    /// 已解决（0542）
+    #[serde(default)]
+    solved: Option<bool>,
     #[serde(default)]
     move_to_forum_id: Option<i64>,
 }
@@ -184,6 +217,7 @@ pub(crate) async fn topic_manage_batch(
         && body.locked.is_none()
         && body.digest.is_none()
         && body.notice.is_none()
+        && body.solved.is_none()
         && body.move_to_forum_id.is_none()
     {
         return Err(DomainError::Validation("没有要执行的操作".into()));
@@ -227,6 +261,7 @@ pub(crate) async fn topic_manage_batch(
             locked = COALESCE($3::boolean, locked), \
             digest = COALESCE($4::boolean, digest), \
             notice = COALESCE($6::boolean, notice), \
+            solved = COALESCE($7::boolean, solved), \
             forum_id = COALESCE($5::bigint, forum_id) \
          WHERE id = ANY($1::bigint[])",
     )
@@ -236,6 +271,7 @@ pub(crate) async fn topic_manage_batch(
     .bind(body.digest)
     .bind(body.move_to_forum_id)
     .bind(body.notice)
+    .bind(body.solved)
     .execute(&state.repo.db)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?

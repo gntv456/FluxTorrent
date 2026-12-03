@@ -643,6 +643,8 @@ export interface Post {
   reply_to_name?: string | null;
   /** 该顶层楼的楼中楼（随主楼返回，时间正序；仅顶层楼非空） */
   replies?: Post[] | null;
+  /** 楼主/版主置顶（0542）：单主题互斥，回帖段置顶楼浮出+徽章 */
+  pinned?: boolean;
 }
 
 export interface TopicDetail {
@@ -662,6 +664,8 @@ export interface TopicDetail {
   bounty_spark?: number;
   bounty_status?: string;
   bounty_post_id?: number | null;
+  /** 已解决（0542）：楼主/版主标记，详情头「已解决」徽章 */
+  solved?: boolean;
   /** 投票（0125）：topic_type=poll 时非空 */
   poll?: {
     options: string[];

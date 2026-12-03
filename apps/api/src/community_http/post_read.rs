@@ -5,7 +5,7 @@ use actix_web::{get, web, HttpRequest, Responder};
 use serde::Deserialize;
 
 use super::forum_util::viewer_privacy;
-use super::post_group::{group_by_root, PostRow};
+use super::post_group::{float_pinned_first, group_by_root, PostRow};
 use super::*;
 use crate::dto::ok;
 use crate::errors::{DomainError, DomainResult};
@@ -44,23 +44,15 @@ pub(crate) async fn topic_detail(
     // 照涨热度，而 403（存在但无权）与 404（不存在）可区分，等于给
     // 低权号一个「枚举主题 id + 刷热度」的入口。挪到判权之后。
     // NexusPHP 帖子页头部：主题标题 + 所属版块（找不到主题时 404）
+    // 13 元组（0542 尾插 solved）：竖排解构贴行数门禁，kept as-is
     let meta: Option<(
-        String,
-        i64,
-        Option<String>,
-        Option<i64>,
-        bool,
-        bool,
-        bool,
-        bool,
-        String,
-        i64,
-        String,
-        Option<i64>,
+        String, i64, Option<String>, Option<i64>, bool, bool, bool, bool,
+        String, i64, String, Option<i64>, bool,
     )> = sqlx::query_as(
         "SELECT t.title, f.id, f.name, t.user_id, \
                 t.sticky, t.locked, t.digest, t.notice, \
-                t.topic_type, t.bounty_spark, t.bounty_status, t.bounty_post_id \
+                t.topic_type, t.bounty_spark, t.bounty_status, t.bounty_post_id, \
+                t.solved \
          FROM topics t LEFT JOIN forums f ON f.id = t.forum_id WHERE t.id = $1",
     )
     .bind(tid)
@@ -80,6 +72,7 @@ pub(crate) async fn topic_detail(
         bounty_spark,
         bounty_status,
         bounty_post_id,
+        solved,
     )) = meta
     else {
         return Err(DomainError::NotFound(tid));
@@ -112,7 +105,8 @@ pub(crate) async fn topic_detail(
             (SELECT count(*) FROM post_likes pl WHERE pl.post_id = p.id) AS likes, \
             EXISTS(SELECT 1 FROM post_likes pl2 WHERE pl2.post_id = p.id AND pl2.user_id = $3) AS liked_by_me, \
             COALESCE((SELECT sum(t.spark) FROM post_tips t WHERE t.post_id = p.id), 0)::bigint AS tips, \
-            (SELECT count(*) FROM post_tips t2 WHERE t2.post_id = p.id) AS tip_count \
+            (SELECT count(*) FROM post_tips t2 WHERE t2.post_id = p.id) AS tip_count, \
+            p.pinned \
          FROM posts p \
          LEFT JOIN users u ON u.id = p.user_id \
          LEFT JOIN user_classes c ON c.id = u.class_id \
@@ -145,6 +139,12 @@ pub(crate) async fn topic_detail(
     .map_err(|e| DomainError::Internal(e.into()))?;
     // 游标取的是「最新 200 楼倒序」，回正为升序展示（无游标时同样无副作用）
     posts.reverse();
+    // 置顶回帖（0542）：升序后把置顶楼提到回帖段最前（仅首窗；带 before
+    // 游标的历史窗口保持时间序，避免置顶楼在旧页里反复出现）
+    // ——实现沉到 post_group::float_pinned_first（post_read 贴行数门禁顶）
+    if q.before.is_none() {
+        float_pinned_first(&mut posts);
+    }
     // 受保护版块：2 楼起正文替换为提示（class≥90 / 发帖人本人 / 楼主 / 本版版主放行）
     let protected: bool =
         sqlx::query_scalar("SELECT protected FROM forums WHERE id = $1")
@@ -281,6 +281,7 @@ pub(crate) async fn topic_detail(
         "bounty_spark": bounty_spark,
         "bounty_status": bounty_status,
         "bounty_post_id": bounty_post_id,
+        "solved": solved,
         "tags": tags,
         "poll": poll,
         "lottery": lottery,

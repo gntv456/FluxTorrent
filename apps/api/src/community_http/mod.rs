@@ -52,6 +52,7 @@ mod notice;
 mod post_ctx;
 mod post_edit;
 mod post_group;
+mod post_pin;
 mod post_read;
 mod post_topic_delete;
 mod post_write;
@@ -98,6 +99,7 @@ pub use networks::*;
 pub use notice::*;
 pub use post_ctx::*;
 pub use post_edit::*;
+pub use post_pin::*;
 pub use post_read::*;
 pub use post_write::*;
 pub use seasonal::*;
@@ -165,6 +167,8 @@ pub fn mount_community(scope: actix_web::Scope) -> actix_web::Scope {
         .service(topic_detail)
         .service(post_reply)
         .service(post_edit)
+        .service(post_pin)
+        .service(post_unpin)
         .service(post_delete)
         .service(topic_delete)
         .service(topic_manage)
