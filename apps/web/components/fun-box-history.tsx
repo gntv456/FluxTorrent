@@ -42,6 +42,20 @@ export function FunHistory({
             >
               <div className="funbox__history-main">
                 <strong>{h.title}</strong>
+                {/* 配图缩略（0543）：有图时标题旁小图预览 */}
+                {h.image_url && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={h.image_url}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="funbox__thumb"
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
+                  />
+                )}
                 <span className="funbox__history-meta">
                   {h.username ?? "—"} ·{" "}
                   {new Date(h.added).toLocaleDateString(dateLocale(i18n.locale))} · 😂{" "}

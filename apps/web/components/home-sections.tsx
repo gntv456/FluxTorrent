@@ -141,9 +141,23 @@ export function HomeSections({
   });
   const home = data; // 固化非空引用（闭包内 TS 判窄失效）
 
-  /** 单板块渲染（0089 排版）：key 与后端 HOME_SECTION_KEYS 一一对应 */
+  /** 单板块渲染（0089 排版）：key 与后端 HOME_SECTIONS 一一对应 */
   function renderSection(key: string): React.ReactNode {
     switch (key) {
+      case "cockpit":
+        // 个人驾驶舱（2026-12-03 报障收编）：此前恒渲染在排版之前站长无法
+        // 排序/隐藏；引导卡（按钮触发的 reopening）伴生渲染
+        return (
+          <>
+            <HomeCockpit me={me} home={home} brand={brand}
+              threshold={home.ratio_watch_threshold} currency={currency}
+              checkin={checkin} checkinBusy={checkinBusy}
+              checkinMsg={checkinMsg}
+              onOpenCalendar={() => setCalOpen(true)}
+              onReopenOnboarding={() => setOnboardingSignal((n) => n + 1)} />
+            <OnboardingCard me={me} openSignal={onboardingSignal} />
+          </>
+        );
       case "promos":
         return promos ?? null;
       case "recent_views":
@@ -219,9 +233,7 @@ export function HomeSections({
       }
     >
       {/* ==== 手机端首屏构件（桌面由 md:hidden 隐去；次序靠 CSS order） ==== */}
-      <MobileHomeHeader
-        brand={brand}
-        me={me}
+      <MobileHomeHeader brand={brand} me={me}
         streak={home.attendance?.streak}
         totalDays={home.attendance?.total_days}
         threshold={home.ratio_watch_threshold ?? null}
@@ -235,20 +247,7 @@ export function HomeSections({
         onOpenCalendar={() => setCalOpen(true)}
       />
       <MobileQuickGrid onChat={() => setChatOpen(true)} />
-      {/* 个人驾驶舱+新手引导：恒在排版板块之前 */}
-      <HomeCockpit
-        me={me}
-        home={home}
-        threshold={home.ratio_watch_threshold}
-        currency={currency}
-        brand={brand}
-        checkin={checkin}
-        checkinBusy={checkinBusy}
-        checkinMsg={checkinMsg}
-        onOpenCalendar={() => setCalOpen(true)}
-        onReopenOnboarding={() => setOnboardingSignal((n) => n + 1)}
-      />
-      <OnboardingCard me={me} openSignal={onboardingSignal} />
+      {/* 驾驶舱已进排版（cockpit 键）：不再恒渲染，排序/隐藏随站长配置 */}
 
       {/* ==== 排版驱动（0089）：按站长配置顺序/宽度渲染；空配置 = 默认布局 ==== */}
       {layout.map((item) => {

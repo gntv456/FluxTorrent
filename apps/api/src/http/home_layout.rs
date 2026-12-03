@@ -34,6 +34,14 @@ pub struct HomeSection {
 }
 
 pub const HOME_SECTIONS: &[HomeSection] = &[
+    // 个人驾驶舱（2026-12-03 报障收编）：此前恒渲染在排版板块之前，
+    // 站长无法排序/隐藏——进排版体系（登录态渲染闸在组件内：me=null
+    // 时组件自渲染引导/问候态，与旧恒渲染口径一致）。
+    HomeSection {
+        key: "cockpit",
+        span: 3,
+        in_default: true,
+    },
     // 置顶促销条（0542 进排版）：管理后台「置顶促销」配置的生效条目，
     // 此前硬渲染在页面最顶、站长无法排序/隐藏。
     HomeSection {

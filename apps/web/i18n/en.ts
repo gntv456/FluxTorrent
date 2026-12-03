@@ -1763,6 +1763,7 @@ const enBase: Omit<
     cooldownNote: "One item per 24 hours; a newer item blocks publishing.",
     fldTitle: "Title",
     fldBody: "Body",
+    fldImage: "Image URL (optional, http/https)",
   },
   linkapply: {
     eyebrow: "Help & API / Friend links",
@@ -8881,6 +8882,7 @@ export const en: Dict = {
       lucky_draw: "Lucky Draw",
       links: "Disclaimer & Links",
       latest: "Latest Posters",
+      cockpit: "PT Cockpit",
       promos: "Sticky Promos",
       recent_views: "Recently Viewed",
     },

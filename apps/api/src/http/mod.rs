@@ -1,7 +1,7 @@
 //! HTTP 接口层：路由 + handlers + 鉴权提取器 + 限流。
 //! 分层约束（§8.3.1）：本层只做协议适配，业务规则在 domain/repo。
-//! 按域拆分（300 行门禁）：鉴权/限流在 auth_infra.rs，me 杂项/统计/
-//! 举报/RSS 在 misc_handlers.rs，插件在 plugins.rs，公告/趣味盒/友链 news_fun.rs，首页在 home.rs。
+//! 按域拆分（300 行门禁）：鉴权/限流 auth_infra.rs，me 杂项/统计/举报/RSS
+//! misc_handlers.rs，插件 plugins.rs，公告/趣味盒/友链 news_fun.rs，首页 home.rs。
 
 pub(crate) mod write_origin;
 pub(crate) use write_origin::write_origin_mw;

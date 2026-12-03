@@ -16,19 +16,34 @@ fn is_staff_of(auth: &crate::http::AuthUser) -> bool {
     auth.class_id >= 90
 }
 
-/// 标题按**字符**判长度（`fun_items.title` 是 varchar(255)）；不判就撞
-/// 22001 变 500（P-331：按字节当字判是另一个方向的错，这里按字符）。
-fn check_fun_title(title: &str) -> DomainResult<()> {
-    if title.trim().is_empty() {
-        return Err(DomainError::Validation("标题不能为空".into()));
+/// 条目作者上下文（三写口共用）：owner 查询 + 「非作者须 FUN_MANAGE」闸。
+/// 404 归 NotFound(pid)、无权归 Forbidden；P-368 系列守卫同尺。
+async fn owner_gate(
+    state: &web::Data<std::sync::Arc<AppState>>,
+    auth: &crate::http::AuthUser,
+    pid: i32,
+) -> DomainResult<i64> {
+    let owner: Option<i64> =
+        sqlx::query_scalar("SELECT user_id FROM fun_items WHERE id = $1")
+            .bind(pid)
+            .fetch_optional(&state.repo.db)
+            .await
+            .map_err(|e| DomainError::Internal(e.into()))?;
+    let Some(owner) = owner else {
+        return Err(DomainError::NotFound(pid as i64));
+    };
+    if owner != auth.id
+        && !crate::authz::can(state, auth, crate::authz::perm::FUN_MANAGE).await
+    {
+        return Err(DomainError::Forbidden);
     }
-    if title.chars().count() > 255 {
-        return Err(DomainError::Validation("标题不能超过 255 字".into()));
-    }
-    Ok(())
+    Ok(owner)
 }
 
 // ===== 趣味盒（fun.php 复刻：浏览/投票/发布/编辑/删除/禁止） =====
+// 字段校验（标题长度 P-331 / 配图协议 0543）在 news_fun.rs（同域省注册行）
+
+use super::news_fun::{check_fun_title, normalize_image_url};
 
 #[derive(serde::Serialize, sqlx::FromRow)]
 struct FunItemRow {
@@ -36,6 +51,9 @@ struct FunItemRow {
     username: Option<String>,
     title: String,
     body: Option<String>,
+    /// 配图外链（0543，可选）
+    #[sqlx(default)]
+    image_url: Option<String>,
     status: String,
     added: chrono::DateTime<chrono::Utc>,
     #[sqlx(default)]
@@ -65,7 +83,8 @@ pub async fn fun_items(
     let can_moderate =
         crate::authz::can(&state, &auth, crate::authz::perm::FUN_MANAGE).await;
     let rows: Vec<FunItemRow> = sqlx::query_as(
-        "SELECT f.id, u.username, f.title, f.body, f.status, f.added, \
+        "SELECT f.id, u.username, f.title, f.body, f.image_url, \
+            f.status, f.added, \
             (SELECT count(*) FROM fun_item_votes v WHERE v.fun_id = f.id AND v.vote = 'fun') AS fun_votes, \
             (SELECT count(*) FROM fun_item_votes v WHERE v.fun_id = f.id AND v.vote = 'dull') AS dull_votes, \
             (SELECT v.vote FROM fun_item_votes v WHERE v.fun_id = f.id AND v.user_id = $2) AS my_vote, \
@@ -136,6 +155,9 @@ struct FunItemBody {
     title: String,
     #[serde(default)]
     body: Option<String>,
+    /// 配图外链（0543，可选；http/https 白名单）
+    #[serde(default)]
+    image_url: Option<String>,
 }
 
 /// 发布趣味内容（24h 冷却：最新一条发布不足 24 小时则拒绝，staff 豁免）
@@ -147,9 +169,10 @@ pub async fn fun_item_create(
 ) -> DomainResult<impl Responder> {
     let auth = require_auth(&req, &state).await?;
     check_fun_title(&body.title)?;
+    let image_url = normalize_image_url(&body.image_url)?;
     let recent: Option<chrono::DateTime<chrono::Utc>> = sqlx::query_scalar(
-        "SELECT max(added) FROM fun_items WHERE status NOT IN \
-         ('banned','dull')",
+        "SELECT max(added) FROM fun_items \
+         WHERE status NOT IN ('banned','dull')",
     )
     .fetch_one(&state.repo.db)
     .await
@@ -166,12 +189,13 @@ pub async fn fun_item_create(
         }
     }
     let id: i32 = sqlx::query_scalar(
-        "INSERT INTO fun_items (user_id, title, body) VALUES ($1, $2, \
-         $3) RETURNING id",
+        "INSERT INTO fun_items (user_id, title, body, image_url) \
+         VALUES ($1, $2, $3, $4) RETURNING id",
     )
     .bind(auth.id)
     .bind(body.title.trim())
     .bind(&body.body)
+    .bind(&image_url)
     .fetch_one(&state.repo.db)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
@@ -186,29 +210,20 @@ pub async fn fun_item_update(
     body: web::Json<FunItemBody>,
 ) -> DomainResult<impl Responder> {
     let auth = require_auth(&req, &state).await?;
-    let owner: Option<i64> =
-        sqlx::query_scalar("SELECT user_id FROM fun_items WHERE id = $1")
-            .bind(*path)
-            .fetch_optional(&state.repo.db)
-            .await
-            .map_err(|e| DomainError::Internal(e.into()))?;
-    let Some(owner) = owner else {
-        return Err(DomainError::NotFound(*path as i64));
-    };
-    if owner != auth.id
-        && !crate::authz::can(&state, &auth, crate::authz::perm::FUN_MANAGE)
-            .await
-    {
-        return Err(DomainError::Forbidden);
-    }
+    let owner = owner_gate(&state, &auth, *path).await?;
     check_fun_title(&body.title)?;
-    sqlx::query("UPDATE fun_items SET title = $2, body = $3 WHERE id = $1")
-        .bind(*path)
-        .bind(body.title.trim())
-        .bind(&body.body)
-        .execute(&state.repo.db)
-        .await
-        .map_err(|e| DomainError::Internal(e.into()))?;
+    let image_url = normalize_image_url(&body.image_url)?;
+    sqlx::query(
+        "UPDATE fun_items SET title = $2, body = $3, image_url = $4 \
+         WHERE id = $1",
+    )
+    .bind(*path)
+    .bind(body.title.trim())
+    .bind(&body.body)
+    .bind(&image_url)
+    .execute(&state.repo.db)
+    .await
+    .map_err(|e| DomainError::Internal(e.into()))?;
     Ok(ok(serde_json::json!({ "ok": true })))
 }
 
@@ -231,26 +246,12 @@ pub async fn fun_item_set_status(
     if !allowed.contains(&body.status.as_str()) {
         return Err(DomainError::Validation("非法状态".into()));
     }
-    let owner: Option<i64> =
-        sqlx::query_scalar("SELECT user_id FROM fun_items WHERE id = $1")
-            .bind(*path)
-            .fetch_optional(&state.repo.db)
-            .await
-            .map_err(|e| DomainError::Internal(e.into()))?;
-    let Some(owner) = owner else {
-        return Err(DomainError::NotFound(*path as i64));
-    };
     // P-368：状态位是 staff 的判决权限，作者不能自判。旧条件把「自己是
     // 作者且不是 banned」整条放开 ⇒ 作者能给自己打 veryfunny/dull，而
     // fun-box.tsx 只提供 staff 的 ban/restore——改漏的是 API 这侧。连带：
     // 24h 冷却只看未 banned/dull 的最新一条，作者把自己刚发的标成 dull
     // 就能移出冷却池再发一条。
-    if owner != auth.id
-        && !crate::authz::can(&state, &auth, crate::authz::perm::FUN_MANAGE)
-            .await
-    {
-        return Err(DomainError::Forbidden);
-    }
+    let owner = owner_gate(&state, &auth, *path).await?;
     if owner == auth.id && !is_staff_of(&auth) {
         return Err(DomainError::Validation(
             "内容状态由管理员判定，作者不能自判".into(),
@@ -276,21 +277,7 @@ pub async fn fun_item_delete(
     path: web::Path<i32>,
 ) -> DomainResult<impl Responder> {
     let auth = require_auth(&req, &state).await?;
-    let owner: Option<i64> =
-        sqlx::query_scalar("SELECT user_id FROM fun_items WHERE id = $1")
-            .bind(*path)
-            .fetch_optional(&state.repo.db)
-            .await
-            .map_err(|e| DomainError::Internal(e.into()))?;
-    let Some(owner) = owner else {
-        return Err(DomainError::NotFound(*path as i64));
-    };
-    if owner != auth.id
-        && !crate::authz::can(&state, &auth, crate::authz::perm::FUN_MANAGE)
-            .await
-    {
-        return Err(DomainError::Forbidden);
-    }
+    owner_gate(&state, &auth, *path).await?;
     sqlx::query("DELETE FROM fun_items WHERE id = $1")
         .bind(*path)
         .execute(&state.repo.db)

@@ -38,10 +38,11 @@ export function defaultLayout(
  *  - 空/非法 JSON/空数组 → 默认排版
  *  - 未知键、重复键 → **跳过该条**（旧行为是整份回退默认，等于站长配的全部作废）
  *  - span 只认 0..3，其余按 0（= 推荐档）
- *  - 0542 兜底：清单里 in_default 且**未出现在配置中的板块自动追加到末尾**——
- *    排版是白名单式渲染（没键就不渲染），旧配置（如 latest 进清单前保存的
- *    8 键版）会让新板块静默消失；有兜底后「隐藏板块」只剩面板显式移除并
- *    保存这一条路。显式传 `["-"]`（占位键）= 站长坚持极简空首页的逃生门。 */
+ *  - 显式配置**完全尊重**：解析成功的非空配置里没有的键＝站长隐藏，**不再
+ *    兜底追回**（0542 曾把 in_default 缺键自动追加末尾，结果「隐藏保存后
+ *    又回来」——隐藏语义被兜底吃掉，2026-12-03 报障根治）。新板块进场的
+ *    提示由编辑器「未展示」区承担（hiddenKeys），不靠解析器偷偷加。
+ *  - 显式传 `["-"]`（占位键）= 站长坚持极简空首页的逃生门。 */
 export function parseHomeLayout(
   raw: string | undefined | null,
   sections: HomeSectionMeta[],
@@ -59,7 +60,7 @@ export function parseHomeLayout(
     return fallback();
   }
   if (!Array.isArray(arr)) return fallback();
-  // 逃生门：站长显式保存 ["-"] = 关闭全部板块的极简首页，不做兜底
+  // 逃生门：站长显式保存 ["-"] = 关闭全部板块的极简首页
   if (
     arr.length === 1 &&
     typeof (arr[0] as { key?: unknown })?.key === "string" &&
@@ -77,13 +78,6 @@ export function parseHomeLayout(
       ? it.span
       : 0;
     items.push({ key, span });
-  }
-  // 0542 兜底：in_default 且未配置的板块按清单顺序追加末尾（旧配置升级无痛）
-  for (const s of sections) {
-    if (s.in_default && !seen.has(s.key)) {
-      seen.add(s.key);
-      items.push({ key: s.key, span: 0 });
-    }
   }
   return items.length > 0 ? items : fallback();
 }

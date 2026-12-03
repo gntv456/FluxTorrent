@@ -192,3 +192,40 @@ pub async fn news_delete(
     super::home::invalidate_home_cache(&state).await;
     Ok(ok(serde_json::json!({ "ok": true })))
 }
+
+// ===== 趣味盒字段校验（2026-12-03 从 fun_fields.rs 并入：省 http/mod.rs 注册行）=====
+
+/// 标题按**字符**判长度（`fun_items.title` 是 varchar(255)）；不判就撞
+/// 22001 变 500（P-331：按字节当字判是另一个方向的错，这里按字符）。
+pub(crate) fn check_fun_title(title: &str) -> DomainResult<()> {
+    if title.trim().is_empty() {
+        return Err(DomainError::Validation("标题不能为空".into()));
+    }
+    if title.chars().count() > 255 {
+        return Err(DomainError::Validation("标题不能超过 255 字".into()));
+    }
+    Ok(())
+}
+
+/// 配图外链校验（0543）：只认 http/https；空串/纯空白规范成 None（不落
+/// 空串双态）。长度 512 封顶（防把正文塞进 URL 字段的滥用）。
+pub(crate) fn normalize_image_url(
+    raw: &Option<String>,
+) -> DomainResult<Option<String>> {
+    let Some(s) = raw else {
+        return Ok(None);
+    };
+    let s = s.trim();
+    if s.is_empty() {
+        return Ok(None);
+    }
+    if s.len() > 512 {
+        return Err(DomainError::Validation("图片链接过长（≤512）".into()));
+    }
+    if !(s.starts_with("http://") || s.starts_with("https://")) {
+        return Err(DomainError::Validation(
+            "图片链接只支持 http/https".into(),
+        ));
+    }
+    Ok(Some(s.to_string()))
+}

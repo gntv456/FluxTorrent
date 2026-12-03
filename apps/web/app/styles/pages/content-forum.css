@@ -133,6 +133,25 @@
   font-size: 13.5px;
   line-height: 1.8;
 }
+/* 配图（0543）：当前条目整宽预览 + 历史列表标题旁小缩略 */
+.funbox__image {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  margin: 0 0 10px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--compat-line);
+  object-fit: contain;
+}
+.funbox__thumb {
+  width: 40px;
+  height: 40px;
+  margin-left: 8px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--compat-line);
+  object-fit: cover;
+  vertical-align: middle;
+}
 .funbox__footer {
   display: flex;
   flex-wrap: wrap;

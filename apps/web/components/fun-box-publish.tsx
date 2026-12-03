@@ -3,7 +3,7 @@
 import { useI18n } from "@/i18n/client";
 
 /** 趣味盒前台·发布表单（从 components/fun-box.tsx 按域拆出）：
- *  标题 + 正文（24h 冷却提示）。 */
+ *  标题 + 正文 + 配图外链（0543，可选；24h 冷却提示）。 */
 
 export function FunPublishForm({
   busy,
@@ -11,6 +11,8 @@ export function FunPublishForm({
   setPTitle,
   pBody,
   setPBody,
+  pImage,
+  setPImage,
   publish,
 }: {
   busy: boolean;
@@ -18,6 +20,9 @@ export function FunPublishForm({
   setPTitle: (v: string) => void;
   pBody: string;
   setPBody: (v: string) => void;
+  /** 配图外链（0543）：http/https，后端白名单校验 */
+  pImage: string;
+  setPImage: (v: string) => void;
   publish: () => void;
 }) {
   const t = useI18n().dict.funbox;
@@ -37,6 +42,16 @@ export function FunPublishForm({
           rows={4}
           value={pBody}
           onChange={(e) => setPBody(e.target.value)}
+        />
+      </label>
+      <label>
+        {t.fldImage}
+        <input
+          value={pImage}
+          onChange={(e) => setPImage(e.target.value)}
+          maxLength={512}
+          placeholder="https://…"
+          inputMode="url"
         />
       </label>
       <p className="funbox__note">{t.cooldownNote}</p>

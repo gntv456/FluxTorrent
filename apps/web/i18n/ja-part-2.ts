@@ -662,6 +662,7 @@ export const jaPart2 = {
     cooldownNote: "24時間ごとに1件しか公開できません。公開から24時間未満は却下されます。",
     fldTitle: "タイトル",
     fldBody: "本文",
+    fldImage: "画像URL（任意、http/https）",
   },
   linkapply: {
     eyebrow: "ヘルプとAPI / 友情リンク",

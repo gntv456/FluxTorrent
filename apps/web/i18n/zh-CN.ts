@@ -1648,6 +1648,7 @@ const zhCnBase = {
     cooldownNote: "每 24 小时只能发布一条；发布不足 24 小时会被拒绝。",
     fldTitle: "标题",
     fldBody: "正文",
+    fldImage: "配图链接（选填，http/https）",
   },
   linkapply: {
     eyebrow: "帮助与接口 / 友情链接",
@@ -8662,6 +8663,7 @@ export const zhCN = {
   homeLayout: {
     hint: "调整首页板块：顺序（↑↓）、宽度（1/3、2/3、整行或自动）、显示/隐藏。保存后首页立即生效；空列表保存或恢复默认 = 官方默认排版。",
     names: {
+      cockpit: "个人驾驶舱",
       news: "社区新鲜事",
       attendance: "签到日历",
       shoutbox: "聊天室",

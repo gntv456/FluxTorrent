@@ -1703,6 +1703,7 @@ const zhTwBase: Omit<
     cooldownNote: "每 24 小時只能發布一條；發布不足 24 小時會被拒絕。",
     fldTitle: "標題",
     fldBody: "正文",
+    fldImage: "配圖連結（選填，http/https）",
   },
   linkapply: {
     eyebrow: "幫助與介面 / 友站連結",
@@ -8597,6 +8598,7 @@ export const zhTW: Dict = {
       lucky_draw: "幸運大轉盤",
       links: "免責與友鏈",
       latest: "最新資源海報牆",
+      cockpit: "個人駕駛艙",
       promos: "置頂促銷",
       recent_views: "最近瀏覽",
     },

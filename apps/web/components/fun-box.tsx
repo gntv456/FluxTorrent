@@ -1,7 +1,5 @@
 "use client";
 
-import { BTN_SM_BOLD } from "@/lib/ui-classes";
-
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
 import { useI18n } from "@/i18n/client";
@@ -10,15 +8,15 @@ import { dateLocale } from "@/i18n/config";
 import { useConfirm, AskDialog } from "@/components/ui/use-confirm";
 import { FunHistory } from "./fun-box-history";
 import { FunPublishForm } from "./fun-box-publish";
-
-// 编辑表单的取消按钮
-const CANCEL_BTN = BTN_SM_BOLD;
+import { FunEditForm, type FunEditState } from "./fun-box-edit";
 
 export interface FunItem {
   id: number;
   username: string | null;
   title: string;
   body: string | null;
+  /** 配图外链（0543，可选） */
+  image_url?: string | null;
   status: string;
   added: string;
   fun_votes: number | null;
@@ -44,11 +42,8 @@ export function FunBox({ embedded = false }: { embedded?: boolean }) {
   const [publishing, setPublishing] = useState(false);
   const [pTitle, setPTitle] = useState("");
   const [pBody, setPBody] = useState("");
-  const [editing, setEditing] = useState<{
-    id: number;
-    title: string;
-    body: string;
-  } | null>(null);
+  const [pImage, setPImage] = useState("");
+  const [editing, setEditing] = useState<FunEditState | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // P2 清偿：删除确认走 ConfirmDialog danger（window.confirm 退役）
@@ -95,9 +90,14 @@ export function FunBox({ embedded = false }: { embedded?: boolean }) {
   async function publish() {
     if (!pTitle.trim()) return;
     await guard(async () => {
-      await api.post("/api/v1/fun/items", { title: pTitle, body: pBody });
+      await api.post("/api/v1/fun/items", {
+        title: pTitle,
+        body: pBody,
+        image_url: pImage,
+      });
       setPTitle("");
       setPBody("");
+      setPImage("");
       setPublishing(false);
       flash(t.published);
       load();
@@ -109,6 +109,7 @@ export function FunBox({ embedded = false }: { embedded?: boolean }) {
       await api.put(`/api/v1/fun/items/${editing.id}`, {
         title: editing.title,
         body: editing.body,
+        image_url: editing.image_url,
       });
       setEditing(null);
       flash(t.updated);
@@ -164,6 +165,8 @@ export function FunBox({ embedded = false }: { embedded?: boolean }) {
           setPTitle={setPTitle}
           pBody={pBody}
           setPBody={setPBody}
+          pImage={pImage}
+          setPImage={setPImage}
           publish={publish}
         />
       )}
@@ -173,48 +176,30 @@ export function FunBox({ embedded = false }: { embedded?: boolean }) {
       {current && (
         <article className="funbox__current">
           {editing?.id === current.id ? (
-            <div className="cmgmt-form">
-              <label>
-                {t.fldTitle}
-                <input
-                  value={editing.title}
-                  onChange={(e) =>
-                    setEditing({ ...editing, title: e.target.value })
-                  }
-                />
-              </label>
-              <label>
-                {t.fldBody}
-                <textarea
-                  rows={4}
-                  value={editing.body}
-                  onChange={(e) =>
-                    setEditing({ ...editing, body: e.target.value })
-                  }
-                />
-              </label>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  className="brand-button"
-                  onClick={saveEdit}
-                  disabled={busy}
-                >
-                  {t.save}
-                </button>
-                <button
-                  type="button"
-                  className={CANCEL_BTN}
-                  onClick={() => setEditing(null)}
-                >
-                  {dict.cmgmt.btnCancel}
-                </button>
-              </div>
-            </div>
+            <FunEditForm
+              editing={editing}
+              setEditing={setEditing}
+              saveEdit={saveEdit}
+              busy={busy}
+            />
           ) : (
             <>
               <h3>{current.title}</h3>
               {current.body && <p>{current.body}</p>}
+              {/* 配图（0543）：外链直出；懒加载 + 失败整块隐去（onError） */}
+              {current.image_url && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={current.image_url}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="funbox__image"
+                  onError={(e) => {
+                    e.currentTarget.style.display = "none";
+                  }}
+                />
+              )}
               <footer className="funbox__footer">
                 <span className="funbox__author">
                   {current.username ?? "—"} ·{" "}
@@ -256,6 +241,7 @@ export function FunBox({ embedded = false }: { embedded?: boolean }) {
                           id: current.id,
                           title: current.title,
                           body: current.body ?? "",
+                          image_url: current.image_url ?? "",
                         })
                       }
                     >
