@@ -63,9 +63,10 @@ pub async fn reconcile_diff_alert(db: &PgPool) -> anyhow::Result<()> {
             diff = spark_diff,
             drift_with_ledger = drift_live,
             drift_zero_ledger = drift_seed,
-            "对账告警：spark 余额与「基线+流水」合计背离超阈值（drift_with_ledger \
-             个账户有流水仍漂＝疑似绕过流水的动账源，drift_zero_ledger 个账户余额\
-             没有任何流水＝演示/种子未登记进 balance_baseline.base_spark，属数据卫生）"
+            "对账告警：spark 总差额（ledger-snapshot）超阈值。diff 是全站汇总差——
+             drift_with_ledger=0 时没有任何账户真漂移，差额通常来自无基线行的
+             账户（未播种 balance_baseline，0520 起注册口已补）或快照时差；
+             drift_with_ledger>0 才是账户级真漂移＝疑似绕过流水的动账源"
         );
     }
     let (ledger_up, snapshot_up, ledger_down, snapshot_down): (

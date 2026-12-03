@@ -71,6 +71,18 @@ impl Repo {
             }
             other => DomainError::Internal(other.into()),
         })?;
+        // 对账基线播种（0520）：与邀请注册口同口径——无行会被对账 job
+        // 判「基线+流水外」打汇总差虚警。
+        sqlx::query(
+            "INSERT INTO balance_baseline (user_id, base_up, base_down, \
+             base_spark, base_seed_secs, through) \
+             VALUES ($1, 0, 0, 0, 0, now()) \
+             ON CONFLICT (user_id) DO NOTHING",
+        )
+        .bind(id)
+        .execute(&self.db)
+        .await
+        .map_err(|e| DomainError::Internal(e.into()))?;
         Ok(id)
     }
 

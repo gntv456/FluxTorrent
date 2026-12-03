@@ -181,6 +181,19 @@ impl AuthRepo {
                 .await
                 .map_err(|e| DomainError::Internal(e.into()))?;
         }
+        // 对账基线播种（0520）：balance_baseline 无行 = 对账 job 把该户
+        // 余额整笔判「基线+流水外」→ 汇总差虚警（12-03 体检：9 个新户漏播，
+        // 67.8 万差额虚警）。出生即登记 0 基线，此后动账走流水。
+        sqlx::query(
+            "INSERT INTO balance_baseline (user_id, base_up, base_down, \
+             base_spark, base_seed_secs, through) \
+             VALUES ($1, 0, 0, 0, 0, now()) \
+             ON CONFLICT (user_id) DO NOTHING",
+        )
+        .bind(user_id)
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| DomainError::Internal(e.into()))?;
         tx.commit()
             .await
             .map_err(|e| DomainError::Internal(e.into()))?;
