@@ -270,6 +270,8 @@ mod tests {
             "/api/v1/stafftickets",
             "/api/v1/staffmessages",
             "/api/v1/seasonal",
+            // 0542 回帖置顶（双方法同键）
+            "/api/v1/forums/posts/{id}/pin",
         ];
         let mut miss = Vec::new();
         for p in expected {
@@ -293,9 +295,10 @@ mod tests {
         // 149（shoutbox_clear+site_activity）→150（0417 bookmark 对称口）
         // →152（0491 +GET /me/badges）→153（1b80bfbc +POST /me/rename）
         // →155（2026-11-17 +GET /open/me/classes +GET /open/me/spark）
+        // →157（0542 +POST+DELETE /forums/posts/{id}/pin）
         assert_eq!(
-            ops, 155,
-            "聚合应有 155 个操作（开放 19 + 种子 41 + 社区 95）"
+            ops, 157,
+            "聚合应有 157 个操作（开放 19 + 种子 41 + 社区 97）"
         );
     }
 }
