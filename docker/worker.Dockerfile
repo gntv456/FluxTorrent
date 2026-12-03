@@ -5,9 +5,17 @@ WORKDIR /build
 RUN cargo install cargo-chef --locked
 # cargo 源可覆盖：默认 rsproxy 国内镜像；海外构建
 # --build-arg CARGO_REGISTRY=sparse+https://index.crates.io/
+# 覆盖为官方源时须同时删掉 replace-with 行（dev.73 首发实测自引用炸构建）。
 ARG CARGO_REGISTRY=sparse+https://rsproxy.cn/index/
 COPY docker/cargo-config.toml /tmp/cargo-config.toml
-RUN sed "s|sparse+https://rsproxy.cn/index/|${CARGO_REGISTRY}|" /tmp/cargo-config.toml > /usr/local/cargo/config.toml && rm /tmp/cargo-config.toml
+RUN case "$CARGO_REGISTRY" in \
+      *index.crates.io*) \
+        sed "/^replace-with/d" /tmp/cargo-config.toml \
+          > /usr/local/cargo/config.toml ;; \
+      *) \
+        sed "s|sparse+https://rsproxy.cn/index/|${CARGO_REGISTRY}|" \
+          /tmp/cargo-config.toml > /usr/local/cargo/config.toml ;; \
+    esac && rm /tmp/cargo-config.toml
 
 FROM chef AS planner
 COPY Cargo.toml Cargo.lock ./
