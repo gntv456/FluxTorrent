@@ -69,6 +69,7 @@ export const ANNOTATED_FILES = [
   "apps/api/src/community_http/networks.rs",
   "apps/api/src/community_http/notice.rs",
   "apps/api/src/community_http/post_edit.rs",
+  "apps/api/src/community_http/post_pin.rs",
   "apps/api/src/community_http/post_read.rs",
   "apps/api/src/community_http/post_topic_delete.rs",
   "apps/api/src/community_http/post_write.rs",
