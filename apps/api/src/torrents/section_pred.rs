@@ -94,13 +94,17 @@ fn legacy_name_match(kind: &str, conds: &[&SectionFilter]) -> String {
 
 /// 旧列筛选（`medium_id=$2` 等）的双路版：给定的 `$param` 是**旧实体表 id**，
 /// 既比列，也按名称去找挂在同名字典项上的 sections 种子。
-/// 返回形如 `($2::int IS NULL OR t.medium_id = $2 OR EXISTS (...))`。
+/// 返回形如 `($2::int IS NULL OR t.medium_id = $2 OR t.id IN (SELECT ...))`。
+/// 0520 性能：EXISTS 相关子查询对外层每行执行一次（section_dict 无
+/// kind+name 索引时全表扫被乘 2.3 万行，实测主列表 0.6-24s/次、日均数万
+/// 次吃掉 130h CPU）——改 `t.id IN (物化集合)` 让 planner 一次算完。
 pub(crate) fn legacy_filter_dual(kind: &str, param: &str) -> Option<String> {
     let (col, tbl) = legacy_of(kind)?;
     Some(format!(
-        "({param}::int IS NULL OR {col} = {param} OR EXISTS (SELECT 1 \
-         FROM torrent_sections ts JOIN section_dict sd ON sd.id = ts.dict_id \
-         WHERE ts.torrent_id = t.id AND ts.kind = '{kind}' \
+        "({param}::int IS NULL OR {col} = {param} OR t.id IN ( \
+         SELECT ts.torrent_id FROM torrent_sections ts \
+         JOIN section_dict sd ON sd.id = ts.dict_id \
+         WHERE ts.kind = '{kind}' \
          AND sd.name = (SELECT name FROM {tbl} WHERE id = {param})))"
     ))
 }
@@ -159,6 +163,7 @@ mod tests {
         assert!(s.contains("t.medium_id = $2"), "{s}");
         assert!(s.contains("ts.kind = 'media'"), "{s}");
         assert!(s.contains("FROM media WHERE id = $2"), "{s}");
+        assert!(s.contains("t.id IN ("), "{s}"); // 0520 IN 物化形态
         assert!(legacy_filter_dual("team", "$9").is_none());
     }
 
