@@ -43,10 +43,10 @@ services:
       -c shared_preload_libraries=pg_stat_statements
       -c pg_stat_statements.track=all
       -c pg_stat_statements.max=5000
-      -c log_min_duration_statement=300ms
-      # 0520：连接水位上调。常驻池 worker 32 + announce×2 16 + api 10 = 74，
-      # 加 PG 自身 ~8 已近百；每小时 job 族（hr/achv/announce 消费）高峰
-      # 临时拉满 100 → "too many clients" 间歇全站抖动。150 给足头寸。
+      # 0520：连接水位上调——常驻池 worker 32 + announce×2 16 + api 10 = 74，
+      # 加 PG 自身 ~8 已近百；每小时 job 族高峰临时拉满 100 → too many
+      # clients 间歇全站抖动。150 给足头寸（⚠ YAML 折叠块内 # 不是注释，
+      # postgres 会把 # 行当参数——注释只能写在列表外）
       -c max_connections=150
     ports:
       - "127.0.0.1:${FLUX_DB_PORT:-5432}:5432"
