@@ -275,18 +275,18 @@ export default async function TorrentDetailPage({
         promotionLabel={promoLabel}
       />
 
-      {/* ===== 右信息栏上段（状态/文件/元信息，随页面滚动） ===== */}
-      <TorrentDetailSide
-        t={t} ext={ext} files={files} category={category} staff={isStaff}
-        inCollections={inCollections} dict={dict} locale={locale}
-        relTime={relTime}
-      />
-
-      {/* ===== 右信息栏下段：相关种子（移动端回落到页面底部） ===== */}
-      <div className="td-side-rel">
-        {sectOn("related") && (
-          <TorrentRelated torrentId={t.id} catMap={catMap} />
-        )}
+      {/* ===== 右信息栏（rail）：同列 flex 紧排——根治网格跨行均摊致 rel 下坠 ===== */}
+      <div className="td-rail">
+        <TorrentDetailSide
+          t={t} ext={ext} files={files} category={category} staff={isStaff}
+          inCollections={inCollections} dict={dict} locale={locale}
+          relTime={relTime}
+        />
+        <div className="td-side-rel">
+          {sectOn("related") && (
+            <TorrentRelated torrentId={t.id} catMap={catMap} />
+          )}
+        </div>
       </div>
       </div>
 
