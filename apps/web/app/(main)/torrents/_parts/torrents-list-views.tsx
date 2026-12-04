@@ -7,7 +7,8 @@
 
 import type { TorrentListItem } from "@fluxtorrent/domain-types";
 import type { Dict } from "@/i18n/zh-CN";
-import { TorrentCards, TorrentPosters } from "./torrents-cards";
+import { TorrentCards } from "./torrents-cards";
+import { TorrentPosters } from "./torrents-posters";
 import { TorrentsTableView } from "./torrents-table-view";
 import type { TorrentsSP, TorrentView } from "./torrents-utils";
 

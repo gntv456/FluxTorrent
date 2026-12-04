@@ -38,13 +38,7 @@ const STATS_CLS =
 // （宽屏每格 220px+，显著大于聚合瀑布墙的 auto-fill 132px——「不聚合时
 // 卡片太大」）。110px 首版被反馈「太密」——对齐聚合瀑布墙 .wk-wall 的
 // 同款密度：minmax(132px) + gap 12px，两视图视觉一致。
-const WALL_CLS =
-  "grid list-none gap-3 p-0 " +
-  "grid-cols-[repeat(auto-fill,minmax(132px,1fr))]";
-const WALL_LI_CLS = "min-w-0";
-const WALL_ITEM_CLS =
-  "group relative block overflow-hidden rounded-xl border border-line " +
-  "bg-[var(--surface-card)]";
+/* WALL 常量随海报墙拆迁 torrents-posters.tsx（2026-12-04） */
 /* 2026-12-04 降噪改版：WALL_BAR/TITLE/STATS 底部信息条三常量随文字条一起退役 */
 
 /** 封面（外链 poster；无图/挂图回退分类色块 + 唱片图标） */
@@ -242,60 +236,5 @@ export function TorrentCards({
     </ul>
   );
 }
-
-/** 海报墙：2/3 网格。2026-12-04 降噪改版（「一堆标签影响观感」）：
- *  只留左上分类 + 右上优惠角标（wk-eyebrow 轻纱口径），底部文字条退役。 */
-export function TorrentPosters({
-  items,
-  dict,
-  colors,
-  catNames,
-}: {
-  items: TorrentListItem[];
-  dict: Dict;
-  colors: Record<number, string>;
-  /** {category_id: 分类名}（page.tsx 从 site-profile 投影） */
-  catNames?: Record<number, string>;
-}) {
-  return (
-    <ul className={WALL_CLS}>
-      {items.map((t) => (
-        <li
-          key={t.id}
-          data-torrent-id={t.id}
-          className={
-            [
-              WALL_LI_CLS,
-              promoSemanticClass(t.promotion),
-              t.seeders === 0 ? "torrent-dead" : undefined,
-              t.official ? "torrent-official" : undefined,
-            ].filter(Boolean).join(" ") || undefined
-          }
-        >
-          <Link
-            href={`/torrent/${t.id}`}
-            className={WALL_ITEM_CLS}
-            title={t.name}
-          >
-            <span className="relative block" style={{ aspectRatio: "2 / 3" }}>
-              <Cover
-                t={t}
-                className="absolute inset-0 h-full w-full"
-                sizes="(max-width: 639px) 30vw, 180px"
-                colors={colors}
-              />
-            </span>
-            {/* 左上：分类角标（wk-eyebrow 轻纱口径，works.css 同款降噪） */}
-            {catNames?.[t.category_id] && (
-              <span className="wk-eyebrow">{catNames[t.category_id]}</span>
-            )}
-            {/* 右上：优惠/官种/新种/审核/标签角标（原左上整组搬右对齐） */}
-            <span className="absolute right-1.5 top-1.5 flex justify-end">
-              <PromoBadges t={t} dict={dict} />
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
+/* 海报墙（TorrentPosters）2026-12-04 拆出 → torrents-posters.tsx
+   （行数门禁 + 卡面三签口径独立演进：左上分类/右上促销/左下官方）。 */

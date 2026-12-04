@@ -10,10 +10,8 @@ import { fmtCur } from "@/i18n/config";
 import Link from "next/link";
 import { useI18n } from "@/i18n/client";
 import { formatBytes } from "@/lib/format";
-import {
-  TorrentCards,
-  TorrentPosters,
-} from "@/app/(main)/torrents/_parts/torrents-cards";
+import { TorrentCards } from "@/app/(main)/torrents/_parts/torrents-cards";
+import { TorrentPosters } from "@/app/(main)/torrents/_parts/torrents-posters";
 import type { Dict } from "@/i18n/zh-CN";
 
 export function ResurrectionAltViews({
