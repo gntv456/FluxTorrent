@@ -67,13 +67,21 @@
   position: absolute;
   top: 7px;
   left: 7px;
-  padding: 1px 6px;
+  padding: 1px 5px;
   border-radius: 4px;
-  background: rgba(0, 0, 0, 0.38);
+  /* 降噪（2026-12-04 用户反馈「海报上的图标文字太抢眼」）：底纱减淡、
+     字号字重降一级、常态七成不透明度，悬停/聚焦恢复——海报本体是主角。 */
+  background: rgba(0, 0, 0, 0.22);
   color: var(--on-dark);
-  font-size: 9.5px;
-  font-weight: 700;
+  font-size: 9px;
+  font-weight: 600;
   letter-spacing: 0.5px;
+  opacity: 0.72;
+  transition: opacity 0.15s ease;
+}
+.wk-wall-a:hover .wk-eyebrow,
+.wk-wall-a:focus-visible .wk-eyebrow {
+  opacity: 1;
 }
 .wk-cover-note {
   color: var(--text-faint);
@@ -325,10 +333,11 @@
   font-weight: 700;
   white-space: nowrap;
 }
-/* 促销倒计时（Free 62D 口径）：贴在徽标文字后，数字等宽 */
+/* 促销倒计时（Free 62D 口径）：贴在徽标文字后，数字等宽；
+   字重随角标降噪同步降（800→650），等宽保留 */
 .wk-chip-left {
   margin-left: 3px;
-  font-weight: 800;
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
 .wk-c4k {
@@ -941,12 +950,20 @@
   position: absolute;
   top: 7px;
   right: 7px;
-  padding: 1px 6px;
+  padding: 1px 5px;
   border-radius: 4px;
-  background: var(--overlay-scrim);
+  /* 同 wk-eyebrow 降噪口径：促销角标从实底粗字降为轻纱半透，悬停恢复
+     （Free/62D 仍可读但不压过封面）；倒计时等宽口径保留。 */
+  background: rgba(0, 0, 0, 0.26);
   color: var(--on-dark);
-  font-size: 9.5px;
-  font-weight: 700;
+  font-size: 9px;
+  font-weight: 600;
+  opacity: 0.78;
+  transition: opacity 0.15s ease;
+}
+.wk-wall-a:hover .wk-wall-promo,
+.wk-wall-a:focus-visible .wk-wall-promo {
+  opacity: 1;
 }
 .wk-wall-bar {
   display: block;
