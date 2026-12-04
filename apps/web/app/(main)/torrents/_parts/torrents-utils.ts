@@ -82,7 +82,6 @@ export function resolveCatFilter(
   return ids.length > 0 ? ids.join(",") : undefined;
 }
 
-
 // ===== 列表形态（方案阶段二：三视图 + 每页条数可选） =====
 // 只影响呈现与单页数量，都不算「筛选条件」，故不进 chips。
 // 编排轴（是否按作品聚合）走 group=1，与下面的展示形态正交：
@@ -196,4 +195,12 @@ export function advAutoOpen(sp: TorrentsSP, nonSearchChips: number): boolean {
       v !== undefined &&
       v !== "",
   );
+}
+
+/** 海报墙左上分类角标的 id→名投影（2026-12-04 降噪改版）：
+ *  从 site-profile 的 categories 一次投出，TorrentPosters 消费。 */
+export function catNameMap(
+  categories: { id: number; name: string }[] | undefined,
+): Record<number, string> {
+  return Object.fromEntries((categories ?? []).map((c) => [c.id, c.name]));
 }

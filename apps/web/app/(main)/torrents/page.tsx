@@ -37,6 +37,7 @@ import {
   toggleSort,
   withParam,
   withoutCursor,
+  catNameMap,
   type CatIds, type ListPrefs,
   type SectionDictRow,
   type SectionKindMeta,
@@ -377,15 +378,10 @@ export default async function TorrentsPage({
         )
       ) : (
         <TorrentListViews
-          view={view}
-          items={page.items}
-          dict={dict}
-          sp={sp}
-          withParam={withParam}
-          toggleSort={toggleSort}
-          catIcons={catIcons}
-          colors={catColors}
-          hiddenCols={hiddenCols}
+          view={view} items={page.items} dict={dict} sp={sp}
+          withParam={withParam} toggleSort={toggleSort}
+          catIcons={catIcons} colors={catColors} hiddenCols={hiddenCols}
+          catNames={catNameMap(profile?.categories)}
         />
       )}
 

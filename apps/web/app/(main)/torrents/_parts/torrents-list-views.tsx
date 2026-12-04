@@ -20,6 +20,7 @@ export function TorrentListViews({
   toggleSort,
   catIcons,
   colors,
+  catNames,
   hiddenCols,
   rowExtra,
   extraHead,
@@ -33,6 +34,8 @@ export function TorrentListViews({
   toggleSort: (cur: string | undefined, key: string) => string | undefined;
   catIcons: Record<number, string>;
   colors: Record<number, string>;
+  /** {category_id: 分类名}（海报墙左上角标用） */
+  catNames?: Record<number, string>;
   hiddenCols: Set<string>;
   /** 复用方行尾附加列（保种区/拯救区认领按钮等；仅 table 视图） */
   rowExtra?: (t: TorrentListItem) => React.ReactNode;
@@ -43,7 +46,14 @@ export function TorrentListViews({
     return <TorrentCards items={items} dict={dict} colors={colors} />;
   }
   if (view === "poster") {
-    return <TorrentPosters items={items} dict={dict} colors={colors} />;
+    return (
+      <TorrentPosters
+        items={items}
+        dict={dict}
+        colors={colors}
+        catNames={catNames}
+      />
+    );
   }
   // M3：<640 表格隐藏、行卡片接管（useIsCompact 客户端分支，
   // URL view 显式指定时上面已分流不会走到这里）。SSR 首帧

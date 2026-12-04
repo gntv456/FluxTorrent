@@ -45,13 +45,7 @@ const WALL_LI_CLS = "min-w-0";
 const WALL_ITEM_CLS =
   "group relative block overflow-hidden rounded-xl border border-line " +
   "bg-[var(--surface-card)]";
-const WALL_BAR_CLS =
-  "absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/78 " +
-  "to-transparent px-2 pb-1.5 pt-6";
-const WALL_TITLE_CLS =
-  "block text-[12px] font-semibold leading-snug text-white";
-const WALL_STATS_CLS =
-  "num mt-0.5 flex items-center gap-2 text-xs text-white/80";
+/* 2026-12-04 降噪改版：WALL_BAR/TITLE/STATS 底部信息条三常量随文字条一起退役 */
 
 /** 封面（外链 poster；无图/挂图回退分类色块 + 唱片图标） */
 function Cover({
@@ -206,12 +200,13 @@ export function TorrentCards({
         <li
           key={t.id}
           data-torrent-id={t.id}
-          className={[promoSemanticClass(t.promotion),
-            t.seeders === 0 ? "torrent-dead" : undefined,
-            t.official ? "torrent-official" : undefined,
-          ]
-            .filter(Boolean)
-            .join(" ") || undefined}
+          className={
+            [
+              promoSemanticClass(t.promotion),
+              t.seeders === 0 ? "torrent-dead" : undefined,
+              t.official ? "torrent-official" : undefined,
+            ].filter(Boolean).join(" ") || undefined
+          }
         >
           <article className={CARD_CLS}>
             <Link href={`/torrent/${t.id}`} className="shrink-0">
@@ -248,15 +243,19 @@ export function TorrentCards({
   );
 }
 
-/** 海报墙：2/3 网格，移动 3 列 → 桌面 6 列；底部信息条压在图上 */
+/** 海报墙：2/3 网格。2026-12-04 降噪改版（「一堆标签影响观感」）：
+ *  只留左上分类 + 右上优惠角标（wk-eyebrow 轻纱口径），底部文字条退役。 */
 export function TorrentPosters({
   items,
   dict,
   colors,
+  catNames,
 }: {
   items: TorrentListItem[];
   dict: Dict;
   colors: Record<number, string>;
+  /** {category_id: 分类名}（page.tsx 从 site-profile 投影） */
+  catNames?: Record<number, string>;
 }) {
   return (
     <ul className={WALL_CLS}>
@@ -264,14 +263,14 @@ export function TorrentPosters({
         <li
           key={t.id}
           data-torrent-id={t.id}
-          className={[
-            WALL_LI_CLS,
-            promoSemanticClass(t.promotion),
-            t.seeders === 0 ? "torrent-dead" : undefined,
-            t.official ? "torrent-official" : undefined,
-          ]
-            .filter(Boolean)
-            .join(" ") || undefined}
+          className={
+            [
+              WALL_LI_CLS,
+              promoSemanticClass(t.promotion),
+              t.seeders === 0 ? "torrent-dead" : undefined,
+              t.official ? "torrent-official" : undefined,
+            ].filter(Boolean).join(" ") || undefined
+          }
         >
           <Link
             href={`/torrent/${t.id}`}
@@ -286,22 +285,13 @@ export function TorrentPosters({
                 colors={colors}
               />
             </span>
-            {/* 顶部促销角标 */}
-            <span className="absolute left-1.5 top-1.5">
+            {/* 左上：分类角标（wk-eyebrow 轻纱口径，works.css 同款降噪） */}
+            {catNames?.[t.category_id] && (
+              <span className="wk-eyebrow">{catNames[t.category_id]}</span>
+            )}
+            {/* 右上：优惠/官种/新种/审核/标签角标（原左上整组搬右对齐） */}
+            <span className="absolute right-1.5 top-1.5 flex justify-end">
               <PromoBadges t={t} dict={dict} />
-            </span>
-            {/* 底部信息条 */}
-            <span className={WALL_BAR_CLS}>
-              <span
-                className={WALL_TITLE_CLS}
-                style={clamp2}
-              >
-                {t.name}
-              </span>
-              <span className={WALL_STATS_CLS}>
-                <span>🌱 {t.seeders}</span>
-                <span>{formatBytes(t.size)}</span>
-              </span>
             </span>
           </Link>
         </li>
