@@ -19,6 +19,7 @@ import {
 import { catColor } from "@/lib/site-profile";
 import { Icon } from "@/components/icons";
 import { PosterImage } from "@/components/poster-image";
+import { Badge } from "@/components/ui/badge";
 import type { Dict } from "@/i18n/zh-CN";
 
 const WALL_CLS =
@@ -132,12 +133,17 @@ export function TorrentPosters({
                 <PromoOnly t={t} dict={dict} />
               </span>
             )}
-            {/* 左下：官方（仅官种） */}
+            {/* 左下：官方（仅官种；Badge 原语叠 torrents-tag 主题皮） */}
             {t.official && (
               <span className="absolute left-1.5 bottom-1.5">
-                <span className="torrents-tag torrents-tag--official">
+                <Badge
+                  tone="brand"
+                  variant="solid"
+                  size="sm"
+                  className="torrents-tag torrents-tag--official"
+                >
                   {dict.torrents.officialTag}
-                </span>
+                </Badge>
               </span>
             )}
           </Link>
