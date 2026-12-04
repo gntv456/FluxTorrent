@@ -17,9 +17,10 @@ pub(super) async fn task_overview(
     let auth = require_auth(&req, &state).await?;
     let uid = auth.id;
 
-    // 商店
+    // 商店（0520 修：id 是 SERIAL=INT4，收 i32——此前收 i64 必撞 sqlx
+    // 类型门，00:39 线上首访即 500 实证；cost NUMERIC 已在 SQL 转 float8）
     let shop: Vec<(
-        i64,
+        i32,
         String,
         String,
         Option<String>,

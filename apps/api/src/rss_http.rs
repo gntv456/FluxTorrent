@@ -143,11 +143,12 @@ pub(crate) async fn rss_feed(
            AND ($1::int[] IS NULL OR t.category_id = ANY($1)) \
            AND ($2::int[] IS NULL OR \
                 t.medium_id = ANY($2) \
-                OR EXISTS (SELECT 1 FROM torrent_sections ts \
-                           JOIN section_dict sd ON sd.id = ts.dict_id \
-                           WHERE ts.torrent_id = t.id AND ts.kind = 'media' \
-                           AND sd.name IN (SELECT name FROM media \
-                                           WHERE id = ANY($2)))) \
+                OR t.id IN (SELECT ts.torrent_id \
+                            FROM torrent_sections ts \
+                            JOIN section_dict sd ON sd.id = ts.dict_id \
+                            JOIN media m ON m.name = sd.name \
+                            WHERE ts.kind = 'media' \
+                            AND m.id = ANY($2))) \
            AND ($3::bool IS NULL OR t.official_tag = $3) \
            AND ($4::text IS NULL OR t.name ILIKE '%' || $4 || '%' \
                 ESCAPE chr(92)) \
