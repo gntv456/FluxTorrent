@@ -6,6 +6,7 @@
 
 mod achv_dormant;
 mod announce;
+mod announce_flush;
 mod announce_handle;
 mod announce_main;
 mod arcade_week_prize;

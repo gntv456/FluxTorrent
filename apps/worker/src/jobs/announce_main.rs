@@ -9,18 +9,7 @@ use super::announce_handle::handle_entry;
 use super::group::{self, ANNOUNCE_GROUP};
 use sqlx::PgPool;
 use std::collections::BTreeSet;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-
-/// 点刷在途标志：保证同一时刻只有一个计数点刷任务在跑（下一轮覆盖即可）。
-static FLUSH_IN_PROGRESS: AtomicBool = AtomicBool::new(false);
-/// 上次点刷的 Unix 时刻（每实例 5 分钟最多一次）。
-static LAST_FLUSH_AT: std::sync::atomic::AtomicI64 =
-    std::sync::atomic::AtomicI64::new(0);
-/// 全局点刷闸（Redis SETNX，60s TTL）——同一时刻只允许一个实例在点刷。
-const FLUSH_LOCK_KEY: &str = "flux:announce:flush-lock";
-/// 点刷的最小间隔（秒）：每实例 5 分钟最多刷一次。
-const FLUSH_MIN_INTERVAL_SECS: i64 = 300;
 
 /// 单实例内 announce 事件的并发处理上限。
 ///
@@ -214,54 +203,9 @@ pub async fn consume_announce(
         .execute(db)
         .await?;
     }
-    if !touched_torrents.is_empty() {
-        let torrents: Vec<i64> = touched_torrents.into_iter().collect();
-        // 2026-11-06：点刷**挪到后台**、**全局单实例**、**5 分钟一次**。
-        //
-        // 为什么挪走：点刷要走 snatches 的部分索引做 index-only scan，而
-        // snatches 是高频 upsert 表 ⇒ 可见性图常脏 ⇒ index-only scan 退化成
-        // 回表 ⇒ 实测单批 1,000 个种子要 30 秒（5,000 个要 104 秒）。放在
-        // 消费循环里 await 等于**把整个 tick 堵死**：事件读不进来 → 积压
-        // 永远消不掉（消费速率 1,667/分 < 生产 4,300/分）。
-        //
-        // 为什么加闸：三个消费实例各自点刷 = 3 条重聚合并发，把 CPU 抢掉
-        // 一半——实测**取消点刷后消费速率从 3,000/分 翻到 6,000/分**，lag
-        // 从"反涨"变成净消 3,186/分。⇒ Redis SETNX 保证同一时刻只有一
-        // 个实例在刷，且每实例 5 分钟最多刷一次；覆盖缺口由下一轮与
-        // 6h 全量对账兜底（计数是展示快照，权威在流水）。
-        let now = chrono::Utc::now().timestamp();
-        let last = LAST_FLUSH_AT.load(Ordering::Relaxed);
-        let due = now - last >= FLUSH_MIN_INTERVAL_SECS;
-        if due && !FLUSH_IN_PROGRESS.swap(true, Ordering::Relaxed) {
-            // 全局锁：抢不到就让别的实例刷（本轮跳过，不排队）。
-            let got: Option<String> = redis::cmd("SET")
-                .arg(FLUSH_LOCK_KEY)
-                .arg("1")
-                .arg("NX")
-                .arg("EX")
-                .arg(60)
-                .query_async(redis)
-                .await
-                .ok();
-            if got.is_some() {
-                LAST_FLUSH_AT.store(now, Ordering::Relaxed);
-                let db2 = db.clone();
-                tokio::spawn(async move {
-                    if let Err(e) =
-                        super::peer_counts::refresh_peer_counts_light(
-                            &db2, &torrents,
-                        )
-                        .await
-                    {
-                        tracing::error!(?e, "做种计数点刷失败");
-                    }
-                    FLUSH_IN_PROGRESS.store(false, Ordering::Relaxed);
-                });
-            } else {
-                FLUSH_IN_PROGRESS.store(false, Ordering::Relaxed);
-            }
-        }
-    }
+    // 点刷挪后台 + 5 分钟节流 + 节流落空暂存集收口：见 announce_flush.rs。
+    super::announce_flush::flush_touched_torrents(db, redis, &touched_torrents)
+        .await;
     Ok(applied)
 }
 
