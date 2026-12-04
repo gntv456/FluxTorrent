@@ -10,8 +10,7 @@ import { fmt, fmtCur } from "@/i18n/config";
 import { formatBytes, promotionBadge } from "@/lib/format";
 import { promoCls, tagStyle } from "@/components/torrent-table-badges";
 import { TorrentCards } from "@/app/(main)/torrents/_parts/torrents-cards";
-import { TorrentPosters } from "@/app/(main)/torrents/_parts/torrents-posters";
-import { Badge } from "@/components/ui/badge";
+import { TorrentPosters } from "@/app/(main)/torrents/_parts/torrents-posters";import { Badge } from "@/components/ui/badge";
 import type {
   TagBadge,
   TorrentListItem,
