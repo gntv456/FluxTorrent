@@ -13,7 +13,7 @@
 #
 # 环境变量（一般不用动）：
 #   FLUX_REPO       默认 gntv456/FluxTorrent，从 GitHub 查最新 Release 用
-#   FLUX_SERVICES   默认 "api worker tracker web"
+#   FLUX_SERVICES   默认 "api worker tracker web worker-announce worker-announce2"
 #   FLUX_PUBLIC_URL 健康检查的站点地址，默认按 .env 的 FLUX_WEB_PORT 拼
 #                   127.0.0.1（没改端口就是 :3000）
 #   FLUX_API_HEALTH 健康检查的 api 地址，默认按 .env 的 FLUX_API_PORT 拼
@@ -85,10 +85,17 @@ current_tag() {
 }
 
 registry_path() { # $1=服务名 → 镜像全名
-  local prefix
+  local prefix name="$1"
   prefix="$(sed -n 's/^FLUX_IMAGE_PREFIX=//p' "$ENVFILE" | head -1)"
   prefix="${prefix:-ghcr.io/gntv456/fluxtorrent}"
-  printf '%s/%s:%s' "$prefix" "$1" "$TAG"
+  # announce 副本是 compose 服务名，不是镜像名：它们复用 worker 镜像
+  # （compose `worker-announce` 的 image 就是 worker:${FLUX_VERSION}）。
+  # 2026-12-05 dev.5 升级实测：SERVICES 纳入副本后这里按服务名拼出
+  # `worker-announce:<tag>` 去拉，GHCR 上不存在该包 → 主站升级在预检
+  # 阶段中止（没有名为 worker-announce 的镜像，报错文案却指向
+  # 「私有包 / 版本不存在」，两头都指错）。服务名→镜像名只在此处换算。
+  case "$name" in worker-announce|worker-announce2) name=worker ;; esac
+  printf '%s/%s:%s' "$prefix" "$name" "$TAG"
 }
 
 img_max_mig() {
