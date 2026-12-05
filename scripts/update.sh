@@ -76,6 +76,58 @@ die() { printf '\n\033[31m✗ %s\033[0m\n' "$*" >&2; exit 1; }
 docker compose version >/dev/null 2>&1 || die "没有 docker compose v2"
 
 dc() { docker compose -f "$COMPOSE" --env-file "$ENVFILE" "$@"; }
+# 把 compose 的三个版本键一起指到 $1 再执行 compose。
+# ⚠️ 三个键必须同动（2026-12-05 dev.5 升级实测）：compose 里 tracker 用
+# ${FLUX_TRACKER_VERSION}、web 用 ${FLUX_WEB_VERSION}，只有这两个键没设时才
+# 回落到 FLUX_VERSION。旧写法只注入 FLUX_VERSION，.env 里若显式写了这两个键
+# （主站就是），tracker/web 被 recreate 却仍是旧镜像，脚本照样报「升级完成」。
+# shell 环境变量优先于 --env-file，所以这里注入即可覆盖 .env 的值。
+ver_env() { # $1=版本, 其余=compose 子命令
+  local v="$1"; shift
+  FLUX_VERSION="$v" FLUX_TRACKER_VERSION="$v" FLUX_WEB_VERSION="$v" \
+    dc "$@"
+}
+# 把 .env 里的三个版本键钉到 $1（文件里没有的键追加在末尾）。
+# 不写回的后果（2026-12-05 实测）：脚本只在切换那一刻临时注入，.env 仍是旧版，
+# 之后任何只读 .env 的 `docker compose up -d`（看门狗/手工）都会把服务回退到
+# 旧版——那次 api 被退回 dev.4 约 2 分钟。写前备份到 .env.bak-pre-<版本>。
+pin_env() {
+  local v="$1" f="$ENVFILE" tmp crlf=0
+  [[ -f "$f" ]] || return 0
+  cp -p "$f" "$f.bak-pre-$v" 2>/dev/null || true
+  tmp="$(mktemp)"
+  # 行尾与平台无关：先把文件规范成 LF 再处理，原文件是 CRLF 则写回前还原。
+  # （Windows 的 awk 在文本模式下会静默剥掉 \r，Linux 的不会——不显式处理，
+  #   同一份脚本在两处写出的行尾不同。）用 od 判定，不用 grep：Git Bash 下
+  # grep -c $'\r' 的 $'\r' 不生效，会把每一行都数进去。
+  if od -An -c "$f" | grep -q '\\r'; then crlf=1; fi
+  # 已有的键原位改写（保注释、保其它行）；缺失的键补在末尾
+  tr -d '\r' < "$f" | awk -v v="$v" '
+    index($0, "FLUX_VERSION=") == 1        { print "FLUX_VERSION=" v;        s1=1; next }
+    index($0, "FLUX_TRACKER_VERSION=") == 1 { print "FLUX_TRACKER_VERSION=" v; s2=1; next }
+    index($0, "FLUX_WEB_VERSION=") == 1    { print "FLUX_WEB_VERSION=" v;    s3=1; next }
+    { print }
+    END {
+      if (!s1) print "FLUX_VERSION=" v
+      if (!s2) print "FLUX_TRACKER_VERSION=" v
+      if (!s3) print "FLUX_WEB_VERSION=" v
+    }' > "$tmp" || { rm -f "$tmp"; warn "写 $f 失败（awk）"; return 1; }
+  # 只在结果完整时才覆盖：三个键各恰好一行
+  if [[ "$(grep -cE '^FLUX_VERSION=' "$tmp")" -eq 1 &&
+        "$(grep -cE '^FLUX_TRACKER_VERSION=' "$tmp")" -eq 1 &&
+        "$(grep -cE '^FLUX_WEB_VERSION=' "$tmp")" -eq 1 ]]; then
+    if [[ $crlf -eq 1 ]]; then
+      sed 's/$/\r/' "$tmp" > "$f"
+    else
+      cat "$tmp" > "$f"
+    fi
+  else
+    rm -f "$tmp"
+    warn "写回结果不是三个键各一行，放弃改写 $f（原文件未动）"
+    return 1
+  fi
+  rm -f "$tmp"
+}
 api_ok() { curl -fsS --max-time 5 "$API_HEALTH" >/dev/null 2>&1; }
 web_ok() { curl -fsS --max-time 5 "$PUBLIC_URL/login" >/dev/null 2>&1; }
 
@@ -221,7 +273,7 @@ if [[ $YES -eq 0 ]]; then
 fi
 
 say "5/6 切换"
-FLUX_VERSION="$TAG" dc up -d --no-build $SERVICES
+ver_env "$TAG" up -d --no-build $SERVICES
 
 say "6/6 健康检查"
 healthy=0
@@ -231,6 +283,28 @@ for _ in $(seq 1 30); do
 done
 
 if [[ $healthy -eq 1 ]]; then
+  # 收尾校验：清单里正在运行的服务必须都跑在目标版本上。缺这一道，版本键
+  # 没对齐时会出现「部分服务仍是旧镜像、脚本却报升级完成」（2026-12-05
+  # dev.5 实测：tracker/web 留在 dev.4 近 5 分钟）。未启用的服务（如单副本
+  # 站点的 announce 副本）容器不存在，自然跳过。
+  local_stale=""
+  for s in $SERVICES; do
+    c="flux-$s"
+    running="$(docker inspect "$c" -f '{{.State.Running}}' 2>/dev/null || true)"
+    [[ "$running" == "true" ]] || continue
+    [[ "$(current_tag "$c")" == "$TAG" ]] || local_stale="$local_stale $c"
+  done
+  if [[ -n "$local_stale" ]]; then
+    warn "健康检查通过，但这些服务仍不是 $TAG：$local_stale"
+    warn "请核对 docker-compose.yml 里这些服务的 image 行用的是哪个版本键。"
+    die "升级未完成：请人工核对后再宣布成功（容器见上）"
+  fi
+  if pin_env "$TAG"; then
+    ok ".env 三个版本键已钉到 $TAG（原文件备份 .env.bak-pre-$TAG）"
+  else
+    warn ".env 版本键未能写回：容器已是 $TAG，但 .env 仍是旧值——"
+    warn "之后任何只读 .env 的 up -d 会把服务回退，请手工对齐三个版本键。"
+  fi
   printf '%s\n' "$TAG" > "$STATE"
   ok "api 健康 + 站点 200"
   say "升级完成：$PREV_API → $TAG"
@@ -241,7 +315,7 @@ warn "健康检查失败（150 秒内 api / 站点未就绪）"
 docker logs --tail 40 flux-api 2>&1 | sed 's/^/    /' || true
 if [[ $WITH_ROLLBACK -eq 1 && -n "$PREV_API" && "$PREV_API" != "$TAG" ]]; then
   say "回滚到 $PREV_API"
-  FLUX_VERSION="$PREV_API" dc up -d --no-build $SERVICES || true
+  ver_env "$PREV_API" up -d --no-build $SERVICES || true
   sleep 20
   if api_ok; then
     ok "已回滚，api 恢复健康"
