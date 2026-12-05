@@ -115,3 +115,65 @@ pub(crate) async fn flush_touched_torrents(
         FLUSH_IN_PROGRESS.store(false, Ordering::Relaxed);
     });
 }
+
+/// 用户快照点刷的串行化锁名（`pg_try_advisory_xact_lock(hashtext($1))`）。
+/// 与 `locks.rs` 的 job 锁共用 `hashtext` 取键方式（key 文本不同）。
+const USER_FLUSH_LOCK: &str = "announce:user_flush";
+
+/// 用户上传/下载快照点刷——仅本轮有事件的用户（P0-1：权威在流水，
+/// 快照仅展示）。`users.uploaded/downloaded` 完全由本语句从流水派生，
+/// 没有逐事件累加。
+///
+/// ⚠️ 必须串行化，且**抢不到锁就跳过**（2026-12-05 dev.4/dev.5 两次实测）：
+/// 主 worker 与两个 announce 副本各自一轮结束后都对「本轮有事件的用户」
+/// 点刷，同一行被多条语句更新。dev.4 用 `WHERE id = ANY($1)`，42 分钟死锁
+/// 4 次；dev.5 改成「各事务内按 id 升序加锁」（`IN (SELECT unnest ORDER BY 1)`，
+/// 升序已实测成立），上线 6 分钟后两条升序写法照样互锁——排序不是充分条件。
+/// 被回滚的一轮不丢数据（幂等重算；两次实测 users 快照与流水派生值偏差
+/// 均为 0 用户），但每小时刷 ERROR。
+///
+/// 为什么是 try-lock 而不是阻塞等锁：本函数在消费循环里同步执行，阻塞 =
+/// 把 tick 堵死（见 [`flush_touched_torrents`] 文档里的实测事故）。跳过是
+/// 安全的——快照是派生值，被跳过的用户里有活跃用户，下一轮必然再被 touch，
+/// 另有 6h 全量对账兜底；与种子点刷「抢不到就让别的实例刷」同一纪律。
+/// 用事务级而非会话级咨询锁：随事务结束自动释放，实例崩溃不留残锁。
+pub(crate) async fn flush_user_snapshots(
+    db: &PgPool,
+    touched_users: &BTreeSet<i64>,
+) -> anyhow::Result<()> {
+    if touched_users.is_empty() {
+        return Ok(());
+    }
+    let users: Vec<i64> = touched_users.iter().copied().collect();
+    let mut tx = db.begin().await?;
+    let locked: bool =
+        sqlx::query_scalar("SELECT pg_try_advisory_xact_lock(hashtext($1))")
+            .bind(USER_FLUSH_LOCK)
+            .fetch_one(&mut *tx)
+            .await?;
+    if !locked {
+        // 他实例正在点刷：本轮让出。未提交的 Transaction 在 drop 时自动
+        // ROLLBACK；没拿到咨询锁，也没有行锁需要释放。
+        return Ok(());
+    }
+    sqlx::query(
+        "UPDATE users SET \
+         uploaded = COALESCE((SELECT base_up FROM balance_baseline \
+             WHERE user_id = users.id), 0) \
+             + COALESCE((SELECT sum(delta_up) FROM traffic_ledger \
+             WHERE user_id = users.id), 0), \
+         downloaded = COALESCE((SELECT base_down FROM \
+             balance_baseline WHERE user_id = users.id), 0) \
+             + COALESCE((SELECT sum(delta_down) FROM \
+             traffic_ledger WHERE user_id = users.id), 0) \
+         WHERE id = ANY($1)",
+    )
+    .bind(&users)
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests;
