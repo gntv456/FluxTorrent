@@ -1,12 +1,10 @@
 //! 对刷与谎报检测（2026-10-07 假种/作弊审计缺口三件套，迁移 0301）。
 //!
 //! 三类只在「数据交叉」后才现形的作弊（单看任何一张表都正常）：
-//!   ① self_deal —— 同 IP 双账号对刷：A 账号做种、B 账号下载，账面全真、
-//!      实为一人对倒。信号 = 同一 IP 在同一 swarm 同时出现两个账号且
-//!      一个在传一个在下（NAT 场景双方同角色，不命中，误伤面小）。
-//!   ② down_under —— 谎报下载量：各 seeder 的 xreport 佐证了「swarm 总共
-//!      传给该 leecher N 字节」，其自报 downloaded 却远小于 N —— 魔改
-//!      客户端压低下载拉高 ratio 的画像特征。
+//!   ① self_deal —— 同 IP 双账号对刷：同一 swarm 同时出现两账号一传一
+//!      下（NAT 双方同角色不命中，误伤面小）。
+//!   ② down_under —— 谎报下载量：xreport 佐证 swarm 共传给该 leecher N
+//!      字节而自报 downloaded 远小于 N（压低下载拉高 ratio 画像）。
 //!   ③ bitthief —— 完成后零上传长期挂机：连通端口正常、swarm 一直有人
 //!      等数据，却从未上传过一个字节（乐观解锁机制的纯索取者）。
 //!   ④ near_cap —— 贴边汇报节奏：网盘临时挂载型假做种（0304），间隔
@@ -27,7 +25,9 @@ pub async fn collusion_check(db: &PgPool) -> anyhow::Result<u64> {
     let _ = prune_leecher_xreports(db).await;
     let total = deals + unders + thieves + near_caps;
     if total > 0 {
-        tracing::warn!(
+        // 2026-12-04 巡检降噪 warn→info：「只记录不处罚」的例行心跳，
+        // 非告警（信箱 24h 去重闸在下游挡重复），WARN 面板回归真异常口径。
+        tracing::info!(
             deals,
             unders,
             thieves,

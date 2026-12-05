@@ -8,7 +8,9 @@ use super::works_sql::WK;
 
 /// 作品下的种子行（`$1` = 作品键）。列与 `/torrents` 列表同形，
 /// 前端直接复用同一套行渲染（chips / 数字列 / 操作列）。
-pub(super) fn rows_sql(promo_lateral: &str) -> String {
+/// 0548：促销列改读物化列 t.promo_kind/promo_until（此前 LATERAL 合成
+/// 子查询是 works 语句 642k blocks/call 的元凶），签名随之去参。
+pub(super) fn rows_sql() -> String {
     format!(
         r#"
 SELECT t.id, t.info_hash, t.pieces_hash, t.name, t.small_descr,
@@ -17,7 +19,7 @@ SELECT t.id, t.info_hash, t.pieces_hash, t.name, t.small_descr,
        (SELECT count(*) FROM comments c WHERE c.torrent_id = t.id) AS comments,
        t.official_tag, t.anonymous, t.approval_status, t.sticky,
        CASE WHEN t.anonymous THEN NULL ELSE u.username END AS owner_name,
-       pr.promotion, pr.promotion_ends_at,
+       t.promo_kind AS promotion, t.promo_until AS promotion_ends_at,
        t.rating::text AS rating,
        t.media_info->>'poster' AS poster,
        t.imdb_id, t.created_at,
@@ -45,10 +47,8 @@ SELECT t.id, t.info_hash, t.pieces_hash, t.name, t.small_descr,
          ELSE 0 END) AS sticky_rank
   FROM torrents t
   LEFT JOIN users u ON u.id = t.owner_id
-  {promo}
  WHERE t.approval_status = 1 AND {wk} = $1
  ORDER BY sticky_rank DESC, t.created_at DESC, t.id DESC"#,
-        promo = promo_lateral,
         wk = WK
     )
 }
@@ -56,7 +56,7 @@ SELECT t.id, t.info_hash, t.pieces_hash, t.name, t.small_descr,
 /// 批量取种子行（`$1` = 作品键数组）：作品聚合视图一页 24 部作品，
 /// 每部给前 8 个种子——单条 SQL 用窗口函数截断，避免 N+1。
 /// 返回行带 `work_key` 列（前端按 key 归堆），列集合与 [`rows_sql`] 同形。
-pub(super) fn batch_sql(promo_lateral: &str) -> String {
+pub(super) fn batch_sql() -> String {
     format!(
         r#"
 WITH src AS (
@@ -76,7 +76,7 @@ SELECT {wk} AS work_key,
        (SELECT count(*) FROM comments c WHERE c.torrent_id = t.id) AS comments,
        t.official_tag, t.anonymous, t.approval_status, t.sticky,
        CASE WHEN t.anonymous THEN NULL ELSE u.username END AS owner_name,
-       pr.promotion, pr.promotion_ends_at,
+       t.promo_kind AS promotion, t.promo_until AS promotion_ends_at,
        t.rating::text AS rating,
        t.media_info->>'poster' AS poster,
        t.imdb_id, t.created_at,
@@ -102,10 +102,8 @@ SELECT {wk} AS work_key,
   FROM pick p
   JOIN torrents t ON t.id = p.id
   LEFT JOIN users u ON u.id = t.owner_id
-  {promo}
  WHERE p.rn <= 8
  ORDER BY t.created_at DESC, t.id DESC"#,
-        promo = promo_lateral,
         wk = WK
     )
 }

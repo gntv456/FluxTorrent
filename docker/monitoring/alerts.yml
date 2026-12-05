@@ -34,22 +34,42 @@ groups:
           summary: "tracker Redis 降级 {{ $value }} 次/10m"
           description: "tracker 连不上 Redis，防护缓存与限流退化为进程内状态。"
 
-      # 消费积压：Stream 长度持续增长（worker 停转/消费慢于生产）
-      - alert: FluxAnnounceStreamBacklog
-        expr: flux_api_announce_stream_len > 100000
-        for: 10m
-        labels:
-          severity: warning
-        annotations:
-          summary: "announce Stream 积压 {{ $value }} 条持续 10 分钟"
-          description: "worker 消费速率落后于 announce 生产速率，检查 worker 是否存活。"
-
-      # 连接池打满（请求排队，接近雪崩前兆）
+      # 连接池吃紧：空闲占比 < 10% 持续 5 分钟（指标 flux_api_pool_idle /
+      # flux_api_pool_connections 由 api /metrics 暴露；旧版二进制未暴露时本条静默）
       - alert: FluxApiPoolSaturated
-        expr: flux_api_pool_idle == 0
+        expr: |
+          flux_api_pool_connections > 0
+            and on ()
+            flux_api_pool_idle / flux_api_pool_connections < 0.1
         for: 5m
         labels:
           severity: warning
         annotations:
-          summary: "PG 连接池空闲为 0 持续 5 分钟"
-          description: "所有连接都在忙，新请求开始排队。考虑调大 DB_POOL_SIZE 或排查慢查询。"
+          summary: "PG 连接池空闲占比 {{ $value | humanizePercentage }} 持续 5 分钟"
+          description: "连接池吃紧，新请求开始排队。排查慢查询或调大 DB_POOL_SIZE。"
+
+      # 请求量断崖：近 30 分钟均速不足 24h 均值的 20%（站点不可达 / 上游断 / 被墙）
+      - alert: FluxApiTrafficCollapse
+        expr: |
+          sum(rate(flux_api_requests_total[30m]))
+            / clamp_min(sum(rate(flux_api_requests_total[24h])), 0.001) < 0.2
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "api 请求量仅为 24h 均值的 {{ $value | humanizePercentage }}"
+          description: "流量断崖通常意味着用户到不了站点（DNS/证书/上游/被墙），而非站内问题。"
+
+      # tracker 采集目标掉线（tracker 指标端点不可达 = tracker 进程异常或 token 失效）
+      - alert: FluxScrapeTargetDown
+        expr: up == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prometheus 采集目标 {{ $labels.job }} 掉线"
+          description: "指标端点连续 5 分钟抓不到，检查对应进程是否存活。"
+
+      # 2026-12-05 注：不要用 flux_api_announce_stream_len 做积压告警——它是
+      # XLEN 总长度（含已消费条目，trim 前只增），随 announce 吞吐自然增长，
+      # 不是待消费量（主站 37/s ≈ 13 万/小时）。积压只看 DLQ 深度。

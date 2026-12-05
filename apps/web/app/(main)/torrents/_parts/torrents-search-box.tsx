@@ -94,6 +94,7 @@ export function TorrentsSearchBox(props: TorrentsSearchBoxProps) {
             <option value="0">{t2.areaTitle}</option>
             <option value="1">{t2.areaDescr}</option>
             <option value="3">{t2.areaUploader}</option>
+            <option value="5">{t2.areaFiles}</option>
             {/* IMDb 范围随站点元数据源显隐（与上传页条目输入同口径） */}
             {showImdb && <option value="4">IMDb</option>}
           </select>

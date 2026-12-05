@@ -18,17 +18,22 @@ pub(crate) async fn resolve_billing_mults(
 ) -> anyhow::Result<(f64, f64, Option<String>, Option<String>)> {
     // 裁决时点 = 事件时点 ev.ts（缺省 now）：积压重放时不再按过期后的价目补计费
     let ev_time = ev.ts.unwrap_or_else(chrono::Utc::now);
-    // 审计修复（P0）：专属促销查询旧版把 $1 重复引用三次并 bind 三次 —— PG 扩展协议按
-    // 「最大占位符编号」要求 4 个参数，但未在 SQL 中出现的编号无法推断类型，
+    // ⚠️ 计费必须走**逐条 kind** 查询（复查 2026-12-05 撤销 0548 列读方案）：
+    // 穷举验证发现 `x2 + p30` 并挂时旧合并 = (上传 2×, 下载 0.3)，而合成档
+    // EFFECTIVE_LABEL 把该组合归为 'p30'（上传 1×/下载 0.3）——角标显示无妨，
+    // 计费会把上传倍率错降一倍。物化列只覆盖「六档表达得到的合成」，覆盖
+    // 不了逐维择优的全组合，两套口径**结构性不等价**（读侧展示允许，计费不行）。
+    // 审计修复（P0）：专属促销查询旧版把 $1 重复引用三次并 bind 三次 ——
+    // PG 扩展协议按「最大占位符编号」要求 4 个参数，但未在 SQL 中出现的编号无法推断类型，
     // Parse 阶段报 "could not determine data type of parameter $2"，每个 announce
     // 事件重试 6 次进 DLQ，计费链路整体瘫痪。改为 $1/$4 显式引用 + 仅 bind 两个参数。
     // 审计修复（P-120 配套）：去掉 `ORDER BY 强度 LIMIT 1`，取回**全部**命中档位，
     // 由 billing_multipliers 逐维合并（同一种子先挂 free 再挂 x2 时两条都要说话）。
     let tk: Vec<String> = sqlx::query_scalar(
         "SELECT kind::text FROM promotions \
-         WHERE torrent_id = $1 AND starts_at <= $2 \
-           AND ends_at > $2 \
-         ORDER BY id DESC",
+             WHERE torrent_id = $1 AND starts_at <= $2 \
+               AND ends_at > $2 \
+             ORDER BY id DESC",
     )
     .bind(torrent_id)
     .bind(ev_time)

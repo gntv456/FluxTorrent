@@ -23,6 +23,10 @@ services:
   postgres:
     image: postgres:16-alpine
     container_name: ${FLUX_PG_CONTAINER:-flux-postgres}
+    # 2026-11-28：PG 并行查询的动态共享内存(dsa)走容器 /dev/shm，默认 64MB
+    # 被打满后报 No space left on device → 全站 500（preserve 首当其冲）。
+    # 该行此前只落在生产栈，仓库缺行＝下次按仓库部署即复发，此处补齐对齐。
+    shm_size: 1gb
     logging: *default-logging
     deploy:
       resources:
@@ -36,18 +40,25 @@ services:
       POSTGRES_DB: fluxtorrent
     # 性能观测基线（六维强化方案 P0-7）：此前仓库没有任何慢查询日志/语句统计，
     # 所有性能目标都只能靠体感。pg_stat_statements 记录全量语句级耗时，
-    # log_min_duration_statement 把 ≥300ms 的语句写进容器日志（json-file 10MB×3 轮转）。
+    # log_min_duration_statement 把 ≥1s 的语句写进容器日志（2026-12-05 从 300ms 上调：批处理站秒级语句是常态，300ms 单日 3000+ 条淹真回归）（json-file 10MB×3 轮转）。
     # 采集脚本：scripts/perf_baseline.py（产出 _doc/性能基线-*.md）。
     # 0520：连接水位上调——常驻池 worker 32 + announce×2 16 + api 10 = 74，
     # 加 PG 自身 ~8 已近百；每小时 job 族高峰临时拉满 100 → too many
     # clients 间歇全站抖动。150 给足头寸（⚠ YAML 折叠块内 # 不是注释，
     # postgres 会把 # 行当参数——注释只能写在列表外，5665281e 同款坑本地复发）
+    # 2026-12-04：work_mem 4MB(默认) → 16MB。实测 browse 列表页慢查询 2h 600+
+    # 条（最高 11.6s），pg_stat_statements 记到该语句历史 temp 溢出近 1TB；
+    # 16MB 让排序/聚合进内存（PG 内存限额 1g~2g，16MB×并发排序安全）。
+    # 生产栈已 ALTER SYSTEM 热调同值，此行只负责「重建不回退」。
     command: >
       postgres
       -c shared_preload_libraries=pg_stat_statements
       -c pg_stat_statements.track=all
       -c pg_stat_statements.max=5000
       -c max_connections=150
+      -c log_min_duration_statement=1s
+      -c work_mem=16MB
+      -c jit=off
     ports:
       - "127.0.0.1:${FLUX_DB_PORT:-5432}:5432"
     volumes:
@@ -251,7 +262,7 @@ services:
     container_name: ${FLUX_WA2_CONTAINER:-flux-worker-announce2}
 
   tracker:
-    image: ${FLUX_IMAGE_PREFIX:-ghcr.io/gntv456/fluxtorrent}/tracker:${FLUX_VERSION:-0.5.17}
+    image: ${FLUX_IMAGE_PREFIX:-ghcr.io/gntv456/fluxtorrent}/tracker:${FLUX_TRACKER_VERSION:-${FLUX_VERSION:-0.5.17}}
     build:
       context: ..
       dockerfile: docker/tracker.Dockerfile
@@ -333,7 +344,7 @@ services:
     restart: unless-stopped
 
   web:
-    image: ${FLUX_IMAGE_PREFIX:-ghcr.io/gntv456/fluxtorrent}/web:${FLUX_VERSION:-0.5.17}
+    image: ${FLUX_IMAGE_PREFIX:-ghcr.io/gntv456/fluxtorrent}/web:${FLUX_WEB_VERSION:-${FLUX_VERSION:-0.5.17}}
     build:
       context: ..
       dockerfile: docker/web.Dockerfile

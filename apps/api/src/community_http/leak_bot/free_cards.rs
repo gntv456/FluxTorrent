@@ -62,10 +62,10 @@ fn sql_for(uid: i64, is_staff: bool) -> String {
          FROM torrents t \
          WHERE {} AND {} \
          ORDER BY {} NULLS LAST, t.id LIMIT 5",
-        crate::torrents::promo::effective_kind(),
-        crate::torrents::promo::exists_clause(Some("'free','x2free'")),
+        crate::torrents::promo::col_kind(), // 0548 物化列
+        crate::torrents::promo::col_kind_in("'free','x2free'"),
         crate::torrents::visibility_sql(Some((uid, is_staff))),
-        crate::torrents::promo::effective_ends(),
+        crate::torrents::promo::col_ends(),
     )
 }
 
@@ -122,31 +122,23 @@ mod tests {
         assert_eq!(v["promotion"], "free");
     }
 
-    /// 取数必须走共用口径：四种作用域一个都不能少（P-121 同洞第二出口），
-    /// 且不得再有「只数种子级直挂」的内联写法。
+    /// 取数必须走共用口径（P-121 同洞第二出口）。0548 起「共用口径」
+    /// 落点从内联 promotions 子查询换成物化列碎片（promo::col_*）——
+    /// 作用域合并语义由 worker 回填钩子锚定（那边的合成 CASE 与迁移
+    /// 0548 是受控复制三处同步），本测试改锚物化列与档位筛选。
     #[test]
     fn sql_covers_all_promo_scopes() {
         let s = sql_for(7, false);
-        for frag in [
-            "p.torrent_id = t.id",
-            "p.scope = 'global'",
-            "p.scope = 'official'",
-            "p.scope = 'non_official'",
-            "p.scope = 'category'",
-        ] {
-            assert!(s.contains(frag), "促销作用域缺片段 {frag}");
-        }
+        // 物化列读：promo_kind/promo_until 直读，不再内联子查询
+        assert!(s.contains("t.promo_kind AS promotion"), "物化档位列丢失");
+        assert!(s.contains("t.promo_until"), "物化到期列丢失");
         assert!(
-            !s.contains("JOIN torrents t ON t.id = p.torrent_id"),
-            "退回只数直挂促销的旧写法"
+            !s.contains("JOIN promotions p"),
+            "退回内联 promotions 子查询（应读物化列）"
         );
-        // 档位取合并口径（含倍率合成），不是原始 p.kind
+        // 档位筛选走 col_kind_in（物化列 IN 谓词）
         assert!(
-            s.contains("x.du = 0 AND x.mu = 2 THEN 'x2free'"),
-            "档位没走多维合并"
-        );
-        assert!(
-            s.contains("p.kind::text IN ('free','x2free')"),
+            s.contains("t.promo_kind IN ('free','x2free')"),
             "档位筛选丢失"
         );
         // 占位符必须都被替换掉（format! 少一个参数是编译错，少一片口径是静默）

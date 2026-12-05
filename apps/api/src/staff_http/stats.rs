@@ -135,14 +135,16 @@ pub async fn do_cleanup(
     let auth = require_auth(&req, &state).await?;
     crate::authz::require_perm(&state, &auth, crate::authz::perm::CLEANUP_RUN)
         .await?;
-    // 审计修复（P0）：旧版删 7 天前过期促销，而 worker expire_promotions 保留 365 天——
+    // 审计修复（P0）：旧版删 7 天前过期促销，与 worker 保留窗口不一致——
     // hr_enforce 建快照需按 completed_at 时点回查当时促销，物理删掉近期历史会让
-    // H&R 豁免回查失明（免费期完成的下载被误判违规）。与 worker 统一为 365 天。
+    // H&R 豁免回查失明（免费期完成的下载被误判违规）。窗口随 worker 统一为
+    // 35 天（回查上限 hr_scan_lookback_hours clamp 720h=30 天 + 5 天余量，
+    // 定尺依据见 apps/worker/src/jobs/promos.rs expire_promotions 注）。
     // 口径对齐（P2）：边界日含当日删除（`<=`），与 worker 侧
     // apps/worker/src/jobs/promos.rs expire_promotions 完全一致，消除两处
-    // `ends_at = now() - interval '365 days'` 恰好差一天的行为漂移。
+    // 行为漂移。
     let expired_promos = sqlx::query(
-        "DELETE FROM promotions WHERE ends_at <= now() - interval '365 days'",
+        "DELETE FROM promotions WHERE ends_at <= now() - interval '35 days'",
     )
     .execute(&state.repo.db)
     .await

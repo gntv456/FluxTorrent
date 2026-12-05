@@ -39,23 +39,11 @@ impl TrackerState {
         // .torrent 里，旧密钥一失效就等于手上所有种子集体停种（libtorrent 系
         // 客户端还会把 tracker 标成错误、长时间不再重试）。prev 由改密接口写入；
         // 显式「重置密钥」不再写 prev（五轮 P2-6：那是安全处置动作）。
+        // SQL 见 guard_sql.rs（视图不下推，手工展开 UNION 才走索引）。
         let outcome = sqlx::query_as::<
             _,
             (i64, bool, bool, i32, i64, i64, i64, bool, f64, i64),
-        >(
-            "SELECT u.id, u.download_enabled, u.suspended, u.class_id, \
-                    COALESCE(u.uploaded, 0)::bigint, \
-                    COALESCE(u.downloaded, 0)::bigint, \
-                    COALESCE( \
-                      (EXTRACT(EPOCH FROM (now() - u.created_at))::bigint \
-                          / 86400)::bigint, -1)::bigint, \
-                    COALESCE(u.ratio_watch_until > now(), FALSE), \
-                    COALESCE(uc.min_ratio, 0)::float8, \
-                    COALESCE(uc.min_age_days, 0)::bigint \
-             FROM user_by_passkey u \
-             LEFT JOIN user_classes uc ON uc.id = u.class_id \
-             WHERE u.passkey = $1 AND u.status < 2",
-        )
+        >(super::guard_sql::PASSKEY_LOOKUP_SQL)
         .bind(passkey)
         .fetch_optional(&self.db)
         .await;

@@ -1242,6 +1242,7 @@ const zhTwBase: Omit<
     areaTitle: "標題",
     areaDescr: "簡介",
     areaUploader: "發布者",
+    areaFiles: "檔案名稱",
     keywordPh: "搜索關鍵字",
     mode: "匹配模式",
     modeAnd: "與",

@@ -101,8 +101,8 @@ pub(super) async fn preserve_list(
 
     // 促销角标：与前台列表/详情、worker 计费共用「逐维合并」片段（P-120 配套，
     // 旧写法在此内联两份按强度取最强档的子查询，多条促销并存时会与计费漂移）
-    let ekind = crate::torrents::promo::effective_kind();
-    let eends = crate::torrents::promo::effective_ends();
+    let ekind = crate::torrents::promo::col_kind(); // 0548 物化列
+    let eends = crate::torrents::promo::col_ends();
     let rows = sqlx::query_as::<_, PreserveRow>(&format!(
         "SELECT sp.torrent_id, t.id AS id, t.info_hash, t.name, t.size, \
          t.seeders, t.leechers, t.times_completed, \

@@ -48,7 +48,31 @@ pub(crate) async fn spark_merkle_daily(db: &PgPool) -> anyhow::Result<u64> {
     for back in 1..=BACKFILL_DAYS {
         built += seal_day(db, today - Duration::days(back)).await?;
     }
+    prune_old_leaves(db).await?;
     Ok(built)
+}
+
+/// 叶子明细滚动清理（2026-12-04 性能巡检 P1-6）：
+/// spark_merkle_leaves 只写不清——生产 35 天堆到 619MB（197 万行，含
+/// preimage 大字段），日增 ~5.6 万行，是公告之外增速第二大的表。
+/// 根承诺在 spark_merkle_days（root/leaf_count/built_at）永不删，
+/// 可验证性锚不丢；叶子明细是「按 day 查」的派生数据，留 90 天：
+/// 用户查证窗口足够宽（谁会回查 3 个月前某天的余额证明），过期日
+/// 查询自然降级为 built:false（前端已按该形态渲染）。幂等：无行时
+/// DELETE 0 代价可忽略，跟着每日封账循环走，不另开 job。
+const LEAF_RETENTION_DAYS: i64 = 90;
+
+async fn prune_old_leaves(db: &PgPool) -> anyhow::Result<()> {
+    let cutoff = site_day(Utc::now()) - Duration::days(LEAF_RETENTION_DAYS);
+    let n = sqlx::query("DELETE FROM spark_merkle_leaves WHERE day < $1")
+        .bind(cutoff)
+        .execute(db)
+        .await?
+        .rows_affected();
+    if n > 0 {
+        tracing::info!(n, %cutoff, "spark_merkle_leaves 过期叶子清理");
+    }
+    Ok(())
 }
 
 async fn seal_day(db: &PgPool, day: NaiveDate) -> anyhow::Result<u64> {

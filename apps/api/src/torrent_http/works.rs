@@ -19,7 +19,6 @@ use crate::dto::ok;
 use crate::errors::{DomainError, DomainResult};
 use crate::http::{require_auth, Q};
 use crate::state::AppState;
-use crate::torrents::promo;
 use crate::torrents::works_seed::{self, WorkSeed};
 use crate::torrents::{search_pred_with_syn, section_where};
 
@@ -210,7 +209,7 @@ pub(crate) async fn works_list(
     if !keys.is_empty() {
         let seeds = works_seed::batch(
             &state.repo.read_db,
-            &works_rows_sql::batch_sql(&promo::lateral_latest()),
+            &works_rows_sql::batch_sql(),
             &keys,
         )
         .await

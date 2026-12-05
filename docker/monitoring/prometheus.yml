@@ -4,6 +4,10 @@
 global:
   scrape_interval: 15s
 
+# 2026-12-05：此前 alerts.yml 挂进了容器却没在配置里声明，规则数恒为 0。
+rule_files:
+  - /etc/prometheus/alerts.yml
+
 scrape_configs:
   - job_name: flux-api
     metrics_path: /api/v1/metrics

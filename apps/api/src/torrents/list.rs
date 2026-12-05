@@ -87,12 +87,15 @@ pub(crate) fn extra_preds(s: ExtraSlots) -> String {
         a = s.title_like
     ));
     let p = s.promo;
+    // 0548（2026-12-04 性能巡检）：促销谓词全部切物化列读（promo_kind），
+    // 筛选侧不再生成 5 段 promotions EXISTS——此前这段合成子查询让 browse
+    // count 语句 18k blocks/call。worker 钩子 60s 追平，筛选允许同等陈旧。
     let (promo_free, promo_x2, promo_half, promo_p30, promo_any) = (
-        promo::exists_clause(Some("'free','x2free'")),
-        promo::exists_clause(Some("'x2','x2free','x2half'")),
-        promo::exists_clause(Some("'half','x2half'")),
-        promo::exists_clause(Some("'p30'")),
-        promo::exists_clause(None),
+        promo::col_kind_in("'free','x2free'"),
+        promo::col_kind_in("'x2','x2free','x2half'"),
+        promo::col_kind_in("'half','x2half'"),
+        promo::col_kind_in("'p30'"),
+        promo::col_exists().to_string(),
     );
     // 合成档＝两族交集（P-291）。用两个已有族谓词相乘，不新增表扫描形状，
     // 也不引用 `pr.promotion`：那一列只有列表查询 JOIN 了 LATERAL，计数侧

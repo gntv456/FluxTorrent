@@ -101,9 +101,8 @@ pub(crate) async fn rss_feed(
     let free_only = q.paid == Some(1);
     // 促销口径与列表/筛选谓词共用同一份实现（crate::torrents::promo）：
     // 此前 RSS 自己内联了一份命中条件 + 优先级 CASE，与主列表口径会各自漂移。
-    let promo_lateral = crate::torrents::promo::lateral_latest();
-    let free_clause =
-        crate::torrents::promo::exists_clause(Some("'free','x2free'"));
+    // 0548：物化列直读（RSS 高频出口与 browse 同批切换）；60s 陈旧容忍同前
+    let free_clause = crate::torrents::promo::col_kind_in("'free','x2free'");
     // B3 六类型维度筛选：与前台/后台同一实现（sec_params + section_where）。
     // 谓词是字符串片段，直接内插进 WHERE——与上面 free_clause 同一暴露面纪律。
     let sections = crate::torrent_http::parse_section_params(
@@ -130,14 +129,13 @@ pub(crate) async fn rss_feed(
     let sql = format!(
         "SELECT t.id, t.name, t.small_descr, t.size, \
                 COALESCE(t.approved_at, t.created_at) AS created_at, \
-                t.official_tag, pr.promotion, \
+                t.official_tag, t.promo_kind AS promotion, \
             CASE WHEN t.anonymous THEN NULL ELSE u.username END AS owner_name, \
             COALESCE((t.hr_policy->>'enabled') IN ('true', '1'), \
                      (t.hr_policy->>'on') IN ('true', '1'), \
                      (t.hr_policy->>'publisher_enabled') IN ('true', '1'), \
                      FALSE) AS hr \
          FROM torrents t LEFT JOIN users u ON u.id = t.owner_id \
-         {promo_lateral} \
          WHERE t.approval_status = 1 \
            AND {has_archive} \
            AND ($1::int[] IS NULL OR t.category_id = ANY($1)) \

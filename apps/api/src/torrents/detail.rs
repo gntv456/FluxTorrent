@@ -21,11 +21,9 @@ pub async fn get_torrent(
         "CASE WHEN t.anonymous THEN NULL ELSE u.username END AS owner_name"
     };
     let vis = visibility_sql(viewer);
-    // 有效档位/结束时间与列表、RSS、worker 计费共用同一份「逐维合并」片段
-    // （旧写法在本文件内联了两条 correlated 子查询，按强度取最强的一条
-    // ——同一粒子多条促销时角标与计费都会跑偏，见 torrents::promo 模块头）
-    let ekind = super::promo::effective_kind();
-    let eends = super::promo::effective_ends();
+    // 0548 读物化列（旧 correlated 子查询口径史见 torrents::promo 模块头）
+    let ekind = super::promo::col_kind();
+    let eends = super::promo::col_ends();
     let page = sqlx::query_as::<_, TorrentRow>(
         &format!(r#"
         SELECT t.id, t.info_hash, t.pieces_hash, t.name, t.small_descr, t.category_id, t.medium_id,

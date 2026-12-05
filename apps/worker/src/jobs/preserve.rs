@@ -68,11 +68,16 @@ pub async fn preserve_exit(db: &PgPool) -> anyhow::Result<u64> {
 }
 
 /// 保种区免费促销（2026-11-27 站长定稿：保种区种子一律免费）。
-/// 每轮对齐「在区种子 ⇔ 存活 preserve_free 促销」：缺的补挂
-/// （ends_at = now()+1h，下一轮续期——比一次性挂到出区更能容忍
-/// 人工移出/改配置这类旁路；到点未续 = 自然恢复原价），
+/// 每轮对齐「在区种子 ⇔ 存活 preserve_free 促销」：缺的补挂，
 /// 出区/下架的撤掉。maintains 而非 one-shot：settings 里
 /// preserve_free_enabled=yes 才跑（0527 播种，默认 on）。
+///
+/// 常驻券（2026-12-05 三阶段 P2-1）：券期 1h → 30 天。旧口径靠「到期
+/// 未续 = 自然恢复原价」兜旁路，代价是每小时把在区 1.7 万颗种全部
+/// 删一遍再插一遍（主站 promotions 累计 163 万插/164 万删），且
+/// torrents 的促销物化列（promo_until）每小时跟着改一遍。改常驻后
+/// 对齐逻辑不变（在区缺券就补、出区有券就撤，仍每小时收敛），
+/// 稳态下零写入。
 pub async fn preserve_free_promo(db: &PgPool) -> anyhow::Result<(u64, u64)> {
     let on: bool = sqlx::query_scalar::<_, String>(
         "SELECT value FROM site_settings WHERE name = 'preserve_free_enabled'",
@@ -86,21 +91,21 @@ pub async fn preserve_free_promo(db: &PgPool) -> anyhow::Result<(u64, u64)> {
     if !on {
         return Ok((0, 0));
     }
-    // 防暴涨（2026-11-28 生产实证）：每小时续期=每小时插新行，过期短券
-    // 若不清，promotions 表按小时暴涨（好学站一天 19.6 万行占 73%，
-    // promo 合成子查询 Bitmap Scan 被拖慢 → 全站列表页 30s+）。
-    // 过期短券即刻无引用价值，直接清。
-    sqlx::query("DELETE FROM promotions WHERE source = 'preserve_free' AND ends_at < now()")
-        .execute(db)
-        .await?;
-    // 补挂/续期：在区（未出区）且未过审豁免外的种，若无存活 preserve_free
-    // 促销则挂 1 小时短券（续期口径：短券到期自然失效，下一轮重新补——
-    // 幂等在「存在即不重复挂」，不需要 upsert）。
+    // 过期券清理：保种两类券（preserve_free 短券时代的存量 + preserve_grace
+    // 宽限券，主站实测 3 万行里 2.9 万已过期）——过期即无引用价值。
+    sqlx::query(
+        "DELETE FROM promotions \
+         WHERE source IN ('preserve_free', 'preserve_grace') AND ends_at < now()",
+    )
+    .execute(db)
+    .await?;
+    // 补挂：在区（未出区）且过审的种，若无存活 preserve_free 促销则挂
+    // 常驻券（30 天，到期前由下一轮按「缺券」规则重新补上）。
     let renewed = sqlx::query(
         r#"
         INSERT INTO promotions (scope, torrent_id, kind, starts_at, ends_at, source)
         SELECT 'torrent', sp.torrent_id, 'free', now(),
-               now() + interval '1 hour', 'preserve_free'
+               now() + interval '30 days', 'preserve_free'
         FROM seed_preserve sp
         JOIN torrents t ON t.id = sp.torrent_id AND t.approval_status = 1
         WHERE sp.exited_at IS NULL

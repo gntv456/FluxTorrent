@@ -3,11 +3,16 @@
 pub(crate) mod agent_ver;
 pub(crate) mod ann_ban;
 pub(crate) mod announce;
+// 2026-12-05 二阶段 S6：老客户端 announce 兼容性 fixture（模块体全
+// #[cfg(test)]，仅测试构建编译——五款主流客户端真实 query 固化锁行为）
+#[cfg(test)]
+mod compat_fixtures;
 pub(crate) mod emit;
 pub(crate) mod gate;
 pub(crate) mod guard;
 pub(crate) mod guard_miss;
 pub(crate) mod guard_refresh;
+mod guard_sql;
 pub(crate) mod guard_store;
 pub(crate) mod guard_whitelist;
 pub(crate) mod helpers;

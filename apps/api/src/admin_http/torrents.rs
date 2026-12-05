@@ -131,7 +131,7 @@ async fn admin_torrent_list(
     // 「促销中」筛选与角标共用 promo 模块的命中片段（P-121：旧写法只数
     // `p.torrent_id = t.id` 直挂促销，全站/官种/分类促销期间的种在这里
     // 一律算「没促销」——站长勾这个筛选核对活动覆盖面会漏掉全部作用域级促销）
-    let promo_exists = crate::torrents::promo::exists_clause(None);
+    let promo_exists = crate::torrents::promo::col_exists(); // 0548 物化列
     let where_sql = r#"(CASE WHEN $1 = 1 THEN t.approval_status = 0 WHEN $1 = 2 THEN t.approval_status = 1 WHEN $1 = 3 THEN t.approval_status = 2 WHEN $1 = 4 THEN t.approval_status = 1 AND t.seeders = 0 ELSE TRUE END)
            AND ($2::int IS NULL OR t.category_id = $2)
            AND ($3::bigint IS NULL OR t.owner_id = $3)
@@ -158,8 +158,8 @@ async fn admin_torrent_list(
     // 只看 `torrent_id = t.id` 直挂促销且 `ORDER BY p.id DESC` 取最新一条，
     // 于是全站促销在后台一律显示「无促销」、多条并存时后台显示的和前台
     // 显示的和实际计费的是三套答案——站长按后台面板核对促销时必然误判）
-    let ekind = crate::torrents::promo::effective_kind();
-    let eends = crate::torrents::promo::effective_ends();
+    let ekind = crate::torrents::promo::col_kind(); // 0548 物化列
+    let eends = crate::torrents::promo::col_ends();
     let sql = format!(
         r#"SELECT t.id, t.name, t.owner_id, u.username AS owner_name, t.category_id,
                   t.size, t.seeders, t.leechers, t.approval_status,

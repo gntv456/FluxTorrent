@@ -1187,6 +1187,7 @@ const zhCnBase = {
     areaTitle: "标题",
     areaDescr: "简介",
     areaUploader: "发布者",
+    areaFiles: "文件名",
     keywordPh: "搜索关键字",
     mode: "匹配模式",
     modeAnd: "与",

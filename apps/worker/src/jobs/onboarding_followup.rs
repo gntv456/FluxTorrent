@@ -195,16 +195,21 @@ pub(crate) async fn lifecycle_touch(db: &PgPool) -> anyhow::Result<u64> {
         WITH anchor AS (
             INSERT INTO spark_ledger (id, user_id, amount, kind, idempotency_key)
             SELECT nextval('spark_ledger_id_seq'), u.id, 0, 'notice_marker',
-                   'lifecycle-anniv:' || u.id || ':' ||
-                   (floor(extract(epoch FROM (now() - u.created_at)) / 86400) / 365)::int
-            FROM users u
-            WHERE u.status < 2
-              AND u.created_at <= now() - interval '365 days'
-              AND date_part('doy', u.created_at) BETWEEN
-                  date_part('doy', now()) - 1 AND date_part('doy', now())
-              AND NOT EXISTS (
+                   'lifecycle-anniv:' || u.id || ':' || a.y
+            FROM (SELECT u.id,
+                         (floor(extract(epoch
+                             FROM (now() - u.created_at)) / 86400)
+                             / 365)::int AS y
+                    FROM users u
+                   WHERE u.status < 2
+                     AND u.created_at <= now() - interval '365 days'
+                     AND date_part('doy', u.created_at) BETWEEN
+                         date_part('doy', now()) - 1
+                         AND date_part('doy', now())) a
+            WHERE NOT EXISTS (
                   SELECT 1 FROM spark_ledger sl
-                  WHERE sl.idempotency_key LIKE 'lifecycle-anniv:' || u.id || ':%')
+                  WHERE sl.idempotency_key =
+                        'lifecycle-anniv:' || a.id || ':' || a.y)
             RETURNING user_id
         )
         INSERT INTO messages (sender_id, receiver_id, subject, body)

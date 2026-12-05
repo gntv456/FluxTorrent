@@ -202,6 +202,7 @@ export const jaPart2 = {
     areaTitle: "タイトル",
     areaDescr: "説明",
     areaUploader: "投稿者",
+    areaFiles: "ファイル名",
     keywordPh: "検索キーワード",
     mode: "一致モード",
     modeAnd: "AND",

@@ -6,6 +6,7 @@ use super::ledger_guard::ledger_guard;
 use sqlx::PgPool;
 
 mod audit_hold;
+mod idem;
 mod prove;
 pub(crate) mod seeding_gate;
 
@@ -25,10 +26,9 @@ pub(crate) async fn process_event(
     event_id: &str,
 ) -> anyhow::Result<Option<i64>> {
     // 种子查询失败必须报错重试（不静默丢计费）；P1：announce 哈希是原始
-    // 字节口径 vs 库内规范化口径 → UNION 双口径等值（0477b）。
-    // ⚠️ 0477 事故（2026-11-09 P0）：旧写法在缓存命中处 `return`，把
-    // 幂等键/snatches/流水/做种时长整条计费链路一起短路——TTL 1h 内
-    // 同 hash 只有第一条事件入账。缓存只允许省这次 SELECT。
+    // ⚠️ 0477 事故（2026-11-09 P0）：缓存命中处 `return` 曾把幂等键/
+    // snatches/流水/做种时长整条计费链路短路（TTL 1h 内同 hash 只有
+    // 首条入账）——缓存只允许省下面这次 SELECT，0477b 双口径 UNION。
     let torrent = match super::torrent_cache::get(&ev.hash) {
         Some(cached) => cached,
         None => {
@@ -61,17 +61,9 @@ pub(crate) async fn process_event(
     // BEP3：up/down 是累计总量，先取上次上报值换算增量（P0 修复）
     let mut tx = db.begin().await?;
 
-    // 恰好入账一次（P0-1／0285 幂等键）：PEL 回收/重投直接跳过。
-    let fresh = sqlx::query(
-        "INSERT INTO announce_seen (event_id, user_id) VALUES ($1, $2) \
-         ON CONFLICT (event_id) DO NOTHING",
-    )
-    .bind(event_id)
-    .bind(ev.user)
-    .execute(&mut *tx)
-    .await?
-    .rows_affected();
-    if fresh == 0 {
+    // 恰好入账一次（P0-1／0285 幂等键）。0546：pkey 含分区键 →
+    // (event_id, seen_at)，seen_at 由 event_id 推导（见 process_event/idem.rs）
+    if !idem::mark_seen(&mut tx, event_id, ev.user).await? {
         tracing::debug!(user = ev.user, torrent = torrent_id, "重复事件跳过");
         tx.commit().await?;
         return Ok(None);
@@ -159,7 +151,7 @@ pub(crate) async fn process_event(
                 torrent = torrent_id,
                 "stopped 无既有行：跳过计费与占位写入"
             );
-            tx.commit().await?; // announce_seen 幂等行照记（防 PEL 重放）
+            tx.commit().await?; // 幂等行照记（防 PEL 重放）
             return Ok(None);
         }
     }

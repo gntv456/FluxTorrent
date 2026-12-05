@@ -27,7 +27,7 @@ pub(super) const DEAD_TORRENT_CLAUSE: &str =
 /// 审计修复（P2）：旧版恒取最老 50 条——新死种排不进列表，已改「最近
 /// 有活动」倒序。0284 P1-5：契约前置可见（行内带 required_hours/
 /// reward_sparks）。2026-11-29 站长口径：行字段拉齐 TorrentListItem、
-/// promotion 走 promo::effective_kind()（旧版填了 ends_at 时间戳，
+/// promotion 走 promo::col_kind()（旧版填了 ends_at 时间戳，
 /// 前端 promotionBadge 认不出来 ⇒ 促销角签从不显示）；排序/分页与
 /// /preserve、/torrents 同款白名单（用户串只查表，永不内插）。
 #[get("/resurrections")]
@@ -37,8 +37,8 @@ pub(super) async fn resurrection_list(
     q: crate::http::Q<ResListQuery>,
 ) -> DomainResult<impl Responder> {
     let _auth = require_auth(&req, &state).await?; // 登录可见
-    let ekind = crate::torrents::promo::effective_kind();
-    let eends = crate::torrents::promo::effective_ends();
+    let ekind = crate::torrents::promo::col_kind(); // 0548 物化列
+    let eends = crate::torrents::promo::col_ends();
     let page = q.page.unwrap_or(1).max(1);
     // 每页条数白名单（资源库同款 20/50/100；异常值回落 50）
     let per = match q.limit.unwrap_or(50).clamp(1, 100) {
@@ -66,7 +66,7 @@ pub(super) async fn resurrection_list(
 /// 列表行（0284 P1-5 起为对象形态；旧元组 [id,name,size] 消费方为前端
 /// resurrection-panel.tsx，同步升级）。2026-11-29 与 TorrentListItem 拉齐：
 /// 前端按资源库同款 TorrentListViews 渲染（id/info_hash/approval_status/
-/// rating/imdb_id 补齐；PromotionKind 走 promo::effective_kind）。
+/// rating/imdb_id 补齐；PromotionKind 走 promo::col_kind）。
 #[derive(sqlx::FromRow, serde::Serialize)]
 pub(super) struct ResRow {
     torrent_id: i64,

@@ -3,7 +3,6 @@
 
 use super::cursor;
 use super::list::{esc_like, extra_preds, ExtraSlots};
-use super::promo;
 use super::types::{ListCursor, TorrentFilter, TorrentPage, TorrentRow};
 use crate::errors::{DomainError, DomainResult};
 use sqlx::PgPool;
@@ -187,9 +186,9 @@ pub async fn list_torrents_noclamp_as(
         title_like: 24,
         rating_min: 25,
     });
-    // 促销两列（kind + 到期）：一次 LATERAL 取「命中的最高优先级促销」，
-    // 替代此前两条除 SELECT 列外完全相同的 correlated 子查询（方案 P0-5，每行省一次 promotions 扫描）。
-    let promo_lateral = promo::lateral_latest();
+    // 促销两列（kind + 到期）：0548 物化列直读（t.promo_kind/promo_until），
+    // 列表主查询不再 JOIN LATERAL——browse 语句 20k blocks/call 的主要来源。
+    // worker expire_promotions 钩子 60s 追平，列表允许同等陈旧。
     // 旧三列筛选走双路：只写了 sections 的种子也要能被「按媒介/学段/版本」筛到
     // （legacy_filter_dual 的返回串不含花括号，可安全嵌进 format!）
     let medium_pred = super::section_pred::legacy_filter_dual("media", "$2")
@@ -216,8 +215,8 @@ pub async fn list_torrents_noclamp_as(
                (SELECT count(*) FROM comments c WHERE c.torrent_id = t.id) AS comments,
                t.official_tag, t.anonymous, t.approval_status, t.sticky,
                CASE WHEN t.anonymous THEN NULL ELSE u.username END AS owner_name,
-               pr.promotion,
-               pr.promotion_ends_at,
+               t.promo_kind AS promotion,
+               t.promo_until AS promotion_ends_at,
                t.rating::text AS rating,  -- 0502 物化列
                t.media_info->>'poster' AS poster,
                t.imdb_id,
@@ -241,7 +240,6 @@ pub async fn list_torrents_noclamp_as(
                {sticky_calc} AS sticky_rank
         FROM torrents t
         LEFT JOIN users u ON u.id = t.owner_id
-        {promo_lateral}
         WHERE {approval_gate}
              AND ($1::int[] IS NULL OR t.category_id = ANY($1)) 
           AND {medium_pred}

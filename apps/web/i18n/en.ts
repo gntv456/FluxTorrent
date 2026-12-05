@@ -1295,6 +1295,7 @@ const enBase: Omit<
     areaTitle: "Title",
     areaDescr: "Description",
     areaUploader: "Uploader",
+    areaFiles: "File name",
     keywordPh: "Search keyword",
     mode: "Match mode",
     modeAnd: "Any",

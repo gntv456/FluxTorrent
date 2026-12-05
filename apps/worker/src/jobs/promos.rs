@@ -5,18 +5,119 @@ use chrono::Datelike;
 use sqlx::PgPool;
 
 /// 促销到期回收（M06：到期自动回收，无残留）。
-/// 审计修复：保留一年历史窗口——hr_enforce 建 H&R 快照时要按 completed_at 时点
+/// 审计修复：保留历史窗口——hr_enforce 建 H&R 快照时要按 completed_at 时点
 /// 回查「当时是否处于免费窗口」豁免，物理删掉近期促销会让回查失明（误判违规）。
 /// 计费查询全部走 `starts_at <= now() < ends_at` 生效窗口，不受历史保留影响。
 /// 口径对齐（P2）：边界日含当日删除（`<=`），与 API 侧
 /// apps/api/src/staff_http/stats.rs do_cleanup 完全一致。
+/// 窗口定尺（2026-12-04 生产实测）：回查最深的消费方是 H&R 的
+/// `hr_scan_lookback_hours`（site_settings，代码 clamp 1..720h=30 天，线上 6h）；
+/// billing 按事件时点回查但 announce 积压重放远短于此。365 天保留曾让
+/// 主站 promotions 堆到 16 万行（5.7 万过期滞留），promo 合成子查询
+/// 被 Bitmap Scan 拖慢 → 列表页慢查询 2 小时 600+ 条（最高 11.6s）。
+/// 35 天 = 30 天回查上限 + 5 天余量，两消费方都在界内。
 pub async fn expire_promotions(db: &PgPool) -> anyhow::Result<u64> {
     let res = sqlx::query(
-        "DELETE FROM promotions WHERE ends_at <= now() - interval '365 days'",
+        "DELETE FROM promotions WHERE ends_at <= now() - interval '35 days'",
     )
     .execute(db)
     .await?;
+    refresh_promo_columns(db).await;
     Ok(res.rows_affected())
+}
+
+/// 0548 物化列回填钩子（2026-12-04 性能巡检 P2-11）：
+/// torrents.promo_kind/promo_until ← promotions 全局+单种合成档。
+/// 60s 一轮（本函数挂在 expire_promotions 所在的 60s 主循环），任何促销
+/// 写入点（preserve 续期/promo_set/interact/发种自动促销…12 处）都不必
+/// 各自回填——本轮统一追平，读侧容忍 ≤60s 陈旧。
+/// 列未建（0548 未应用）时静默跳过。幂等：IS DISTINCT FROM 守门，
+/// 无变化时 0 行 UPDATE。
+async fn refresh_promo_columns(db: &PgPool) {
+    // 列存在性探针一次；失败＝列还没建（迁移未应用）
+    let ready = sqlx::query_scalar::<_, bool>(
+        "SELECT EXISTS(SELECT 1 FROM information_schema.columns \
+         WHERE table_name='torrents' AND column_name='promo_kind')",
+    )
+    .fetch_one(db)
+    .await
+    .unwrap_or(false);
+    if !ready {
+        return;
+    }
+    let r = sqlx::query(
+        r#"
+        WITH x AS (
+            SELECT t.id,
+                   max(CASE p.kind::text WHEN 'x2' THEN 2 WHEN 'x2free' THEN 2
+                                         WHEN 'x2half' THEN 2 ELSE 1 END) AS mu,
+                   min(CASE p.kind::text WHEN 'free' THEN 0 WHEN 'x2free' THEN 0
+                                         WHEN 'half' THEN 5 WHEN 'x2half' THEN 5
+                                         WHEN 'p30' THEN 3 ELSE 10 END) AS du,
+                   min(p.ends_at) AS ends_at
+            FROM torrents t
+            JOIN promotions p ON p.starts_at <= now() AND p.ends_at > now()
+                 AND (p.torrent_id = t.id OR (p.torrent_id IS NULL AND (
+                      p.scope = 'global'
+                      OR (p.scope = 'official' AND t.official_tag)
+                      OR (p.scope = 'non_official' AND NOT t.official_tag)
+                      OR (p.scope = 'category'
+                          AND t.category_id = p.category_id))))
+            GROUP BY t.id
+        )
+        UPDATE torrents t SET
+            promo_kind = CASE WHEN x.mu > 1 OR x.du < 10 THEN
+                CASE WHEN x.du = 0 AND x.mu = 2 THEN 'x2free'
+                     WHEN x.du = 0 THEN 'free'
+                     WHEN x.du = 5 AND x.mu = 2 THEN 'x2half'
+                     WHEN x.du = 5 THEN 'half'
+                     WHEN x.du = 3 THEN 'p30'
+                     WHEN x.mu = 2 THEN 'x2' END
+                ELSE NULL END,
+            promo_until =
+                CASE WHEN x.mu > 1 OR x.du < 10 THEN x.ends_at ELSE NULL END
+        FROM x
+        WHERE t.id = x.id
+          AND (t.promo_kind, t.promo_until) IS DISTINCT FROM
+              (CASE WHEN x.mu > 1 OR x.du < 10 THEN
+                CASE WHEN x.du = 0 AND x.mu = 2 THEN 'x2free'
+                     WHEN x.du = 0 THEN 'free'
+                     WHEN x.du = 5 AND x.mu = 2 THEN 'x2half'
+                     WHEN x.du = 5 THEN 'half'
+                     WHEN x.du = 3 THEN 'p30'
+                     WHEN x.mu = 2 THEN 'x2' END
+                ELSE NULL END,
+               CASE WHEN x.mu > 1 OR x.du < 10 THEN x.ends_at ELSE NULL END)
+        "#,
+    )
+    .execute(db)
+    .await;
+    match r {
+        Ok(res) if res.rows_affected() > 0 => {
+            tracing::debug!(n = res.rows_affected(), "promo 物化列回填");
+        }
+        Ok(_) => {}
+        Err(e) => {
+            tracing::info!(error = %e, "promo 物化列回填失败（下轮重试）")
+        }
+    }
+    // 清档：促销已全部过期的行（不在 x 里但物化值还挂着）
+    let _ = sqlx::query(
+        "UPDATE torrents SET promo_kind = NULL, promo_until = NULL \
+         WHERE (promo_kind IS NOT NULL OR promo_until IS NOT NULL) \
+           AND NOT EXISTS (SELECT 1 FROM promotions p \
+                WHERE p.starts_at <= now() AND p.ends_at > now() \
+                  AND (p.torrent_id = torrents.id
+                       OR (p.torrent_id IS NULL AND (\
+                       p.scope = 'global' \
+                       OR (p.scope = 'official' AND torrents.official_tag) \
+                       OR (p.scope = 'non_official'
+                           AND NOT torrents.official_tag) \
+                       OR (p.scope = 'category'
+                           AND torrents.category_id = p.category_id)))))",
+    )
+    .execute(db)
+    .await;
 }
 
 /// 魔法池双免联动（原实现为死功能：promo_started 全库无写入点）。

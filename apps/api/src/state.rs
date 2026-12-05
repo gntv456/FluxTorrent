@@ -37,6 +37,12 @@ impl AppState {
             .acquire_timeout(std::time::Duration::from_secs(5))
             .idle_timeout(Some(std::time::Duration::from_secs(600)))
             .max_lifetime(Some(std::time::Duration::from_secs(1800)))
+            // 慢语句口径：不再在会话级覆盖 PG 的 log_min_duration_statement
+            // （2026-12-05 复查移除）。此前钩子把它设成 3s，但注释声称要压的
+            // 「sqlx 慢查询告警」由 sqlx 自己的 slow_statements 控制、与之无关；
+            // 实际效果只是把 PG 慢日志从全局 1s 放宽到 3s，把 browse 搜索
+            // （0.7–0.8s 均值、峰值 4s）这类真问题从日志里抹掉。全局值由
+            // compose 的 postgres -c log_min_duration_statement=1s 统一给。
             .connect(&cfg.database_url)
             .await?;
         // ConnectionManager 内建无限重连：认证失败/不可达时不返回错误，

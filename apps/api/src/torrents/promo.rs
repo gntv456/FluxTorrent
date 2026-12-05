@@ -32,6 +32,10 @@ const EFFECTIVE_LABEL: &str = "CASE WHEN x.du = 0 AND x.mu = 2 THEN 'x2free' \
      WHEN x.du = 5 THEN 'half' WHEN x.du = 3 THEN 'p30' \
      WHEN x.mu = 2 THEN 'x2' END";
 
+// 0548 起读侧已全量切物化列碎片（col_*）。下面这组旧 SQL 碎片保留：
+// 单测 matched_covers_all_scopes 仍锚住命中条件语义，且迁移/热修时
+// 还原回子查询口径要抄这里（单一对照源）。
+#[allow(dead_code)]
 /// 聚合内核：一次扫出「上传最大 / 下载最小 / 最早结束」。
 /// `min(ends_at)` = 合成效果**下一次改变**的时刻（多条促销里最早到期那条）。
 fn agg() -> String {
@@ -79,6 +83,34 @@ pub(crate) fn effective_kind() -> String {
 /// 标量子查询版结束时间（与 [`effective_kind`] 同一份聚合，不会两处漂移）
 pub(crate) fn effective_ends() -> String {
     format!("(SELECT x.ends_at FROM {} x {EFFECTIVE_FILTER})", agg())
+}
+
+// ── 物化列碎片（0548，2026-12-04 性能巡检 P2-11）───────────────────
+// torrents.promo_kind / promo_until 由 worker expire_promotions 60s 钩子
+// 回填；读侧改读列可省掉 promotions 合成子查询（works 语句 642k blocks/call
+// 的元凶）。允许 ≤60s 陈旧（与 preserve 短券轮换周期同量级）。
+// 切换纪律：语句里 {col_kind} 逐处替换 effective_kind()，替换完一处即可
+// 删一处旧用法；全部替换完才可删 effective_kind/effective_ends 本体。
+
+/// SELECT 列：物化档位（等价 effective_kind() 的列读版）
+pub(crate) fn col_kind() -> &'static str {
+    "t.promo_kind"
+}
+
+/// SELECT 列：物化结束时间（等价 effective_ends() 的列读版）
+pub(crate) fn col_ends() -> &'static str {
+    "t.promo_until"
+}
+
+/// 谓词：有生效促销（列化版，等价 exists_clause(None)——promo_kind 非空
+/// 即合成档命中 EFFECTIVE_FILTER）
+pub(crate) fn col_exists() -> &'static str {
+    "t.promo_kind IS NOT NULL"
+}
+
+/// 谓词：促销类型集合命中（列化版，等价 exists_clause(Some(kinds))）
+pub(crate) fn col_kind_in(kinds: &str) -> String {
+    format!("t.promo_kind IN ({kinds})")
 }
 
 /// 谓词用：是否存在命中促销；`kinds` 给定时额外限定促销类型集合

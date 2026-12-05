@@ -29,7 +29,13 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 COMPOSE="$ROOT/docker/docker-compose.yml"
 ENVFILE="$ROOT/docker/.env"
 STATE="$ROOT/docker/.flux-version"
-SERVICES="${FLUX_SERVICES:-api worker tracker web}"
+# 2026-12-05 复查修正：announce 副本此前不在默认清单——up -d 只重建
+# 这里列出的服务，worker-announce{,2} 会继续跑旧镜像。多数场景无害
+# （同消费组旧代码），但 0546 这类「写入口径随迁移变化」的批次会当场
+# 炸：新表 ON CONFLICT 列集变了，旧副本每条 announce 写入报错。
+# announce 在 announce-scale profile 下，未启用时 compose 自动跳过，
+# 列进去对单副本站点零影响。
+SERVICES="${FLUX_SERVICES:-api worker tracker web worker-announce worker-announce2}"
 REPO="${FLUX_REPO:-gntv456/FluxTorrent}"
 PUBLIC_URL="${FLUX_PUBLIC_URL:-http://127.0.0.1:3000}"
 

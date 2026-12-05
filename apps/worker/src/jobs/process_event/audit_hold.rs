@@ -111,7 +111,10 @@ pub(super) async fn note_ghost<'c>(
     .bind(format!("{GHOST_PREFIX}{GHOST_SUFFIX}"))
     .execute(exec)
     .await;
-    tracing::warn!(
+    // 2026-12-04 巡检降噪：日志级 warn→info。与 collusion 同理——这是
+    // 「只记录不处罚」的画像留痕，cheat_events 已是权威台账（fp 豁免/
+    // hits 聚合都在表侧），单日 ~90 条重复刷 runtime_logs WARN 面板。
+    tracing::info!(
         user = ev.user,
         hash = %ev.hash,
         raw_down,

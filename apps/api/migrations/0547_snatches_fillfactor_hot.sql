@@ -1,0 +1,14 @@
+-- 0547 snatches HOT 更新空间（2026-12-04 性能巡检 P1-7）
+--
+-- 背景（生产实测）：snatches 是 announce 热路径（每事件一行 UPSERT，
+-- pg_stat_user_tables 记到 8271 万次 UPDATE），但 HOT 更新率 0.0%——
+-- UPDATE 集合改了 6 个被索引列（uploaded/downloaded/last_seen_at/
+-- progress/…），每行更新必改索引 → 页满就跨页新写，8271 万次全量写放大。
+--
+-- fillfactor 100 → 70：每页留 30% 空闲，让「同键 UPDATE」尽量原地 HOT
+-- （PG 索引若列值未变可直接复用索引项）。代价：表膨胀 ~43%（147MB →
+-- ~210MB 预期），换 HOT 率回升后索引写量减半以上，净收益为正。
+--
+-- ⚠️ 只改新写入页（PG 页级属性），存量页随行更新逐步转 HOT；
+--   VACUUM FULL 不做——锁表 74 万行不值得（重写收益要在数周后才兑现）。
+ALTER TABLE snatches SET (fillfactor = 70);

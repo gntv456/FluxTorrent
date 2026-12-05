@@ -7,7 +7,6 @@ use crate::dto::ok;
 use crate::errors::{DomainError, DomainResult};
 use crate::http::require_auth;
 use crate::state::AppState;
-use crate::torrents::promo;
 use crate::torrents::works_seed::{self, WorkSeed};
 
 use super::works::WorkRow;
@@ -91,7 +90,7 @@ pub(crate) async fn work_detail(
 
     let items: Vec<WorkSeed> = works_seed::for_work(
         &state.repo.read_db,
-        &works_rows_sql::rows_sql(&promo::lateral_latest()),
+        &works_rows_sql::rows_sql(),
         &key,
     )
     .await

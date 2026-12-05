@@ -68,7 +68,7 @@ pub async fn list_related(
     // 促销角标与列表/详情/后台/计费共用同一份「按维度合成」片段
     // （P-121：旧写法 `ORDER BY p.id DESC LIMIT 1` 取最新一条，
     // 同一粒子多条促销时相关推荐的角标能与详情页不一致）
-    let ekind = super::promo::effective_kind();
+    let ekind = super::promo::col_kind(); // 0548 物化列
     let sql = format!(
         r#"
         WITH base AS (

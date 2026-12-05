@@ -60,6 +60,9 @@ async fn main() -> anyhow::Result<()> {
         .unwrap_or(JOB_POOL_DEFAULT);
     let db = sqlx::postgres::PgPoolOptions::new()
         .max_connections(pool_size)
+        // 慢语句口径：不在会话级覆盖 PG 的 log_min_duration_statement
+        // （2026-12-05 复查移除 3s 钩子）。全局 1s 由 compose 统一给；批处理的
+        // 例行秒级语句若刷屏，按语句指纹单独优化，不整体放宽可见性。
         .connect(&db_url)
         .await?;
     // 运行日志落库（0218 G6）：挂在这一刻之后的事件进 runtime_logs

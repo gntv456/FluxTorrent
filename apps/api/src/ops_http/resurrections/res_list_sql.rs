@@ -28,7 +28,7 @@ pub(super) fn sort_of(sort: Option<&str>) -> String {
 }
 
 /// 列表 SELECT（`$1`=limit `$2`=offset）：行字段与资源库 TorrentListItem
-/// 拉齐 + 复活契约两字段；promotion 走 promo::effective_kind()。
+/// 拉齐 + 复活契约两字段；promotion 走 promo::col_kind()。
 pub(super) fn list_sql(ekind: &str, eends: &str, sort: &str) -> String {
     format!(
         "SELECT t.id AS torrent_id, t.id AS id, t.info_hash, t.name, \

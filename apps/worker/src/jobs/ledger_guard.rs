@@ -2,11 +2,9 @@
 
 use super::announce_main::AnnounceEvent;
 
-/// 近零读数才算「客户端真的重启了」。六轮审计（2026-10-08）从 1 GiB 收紧到
-/// **16 MiB**：真重启后几分钟内重新累积的量级是 0~几 MiB，而 1 GiB 的口子
-/// 实测构成铸币链——「报 ≤1 GiB 重置锚点 → 等速率窗 → 报增量」每循环可再铸
-/// ≤ 速率钳 × 时窗（128 MiB/s × 120s ≈ 15.6 GiB），详见报告 §九 P0-1。
-/// 0311 site_settings 化（anticheat_reset_accept_mb）：本常量退化为出厂值
+/// 近零读数才算「客户端真的重启了」。六轮审计（2026-10-08）从 1 GiB
+/// 收紧到 **16 MiB**：1 GiB 口子实测构成铸币链（报告 §九 P0-1）。
+/// 0311 site_settings 化（anticheat_reset_accept_mb）：本常量只余出厂
 /// 兜底与单测锚点，运行时实际值每事件从 site_settings 读。
 pub(crate) const RESET_ACCEPT: i64 = 16 * 1024 * 1024; // 16 MiB
 
@@ -204,7 +202,9 @@ pub(crate) async fn ledger_guard(
         .bind(&ev.ip)
         .execute(&mut **tx)
         .await;
-        tracing::warn!(
+        // 2026-12-04 巡检降噪 warn→info：防线正常工作的留痕（已按 0
+        // 入账防住），权威台账在 cheat_events 表，日志流不重复记账。
+        tracing::info!(
             user = ev.user,
             torrent = torrent_id,
             ev_up = ev.up,

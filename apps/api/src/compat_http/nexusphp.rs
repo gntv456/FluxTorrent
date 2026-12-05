@@ -53,7 +53,7 @@ async fn compat_np_user(
         ("pagesize" = String, Query, description = "≤50，默认 30"),
         ("keyword" = String, Query, description = "关键字（标题）"),
         ("category" = String, Query, description = "站内分类 id"),
-        ("search_area" = String, Query, description = "0=标题 1=简介 3=发布者 4=IMDb"),
+        ("search_area" = String, Query, description = "0标题 1简介 3发布者 4IMDb 5文件"),
         ("imdb" = String, Query, description = "IMDb id（等效 search_area=4）"),
         ("alive" = String, Query, description = "0=全部(默认) 1=活种 2=断种"),
         ("promo" = String, Query, description = "free/x2/half/any/none，逗号多选"),
