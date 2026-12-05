@@ -192,24 +192,25 @@ pub(crate) async fn lifecycle_touch(db: &PgPool) -> anyhow::Result<u64> {
     // C) 注册周年 PM（满 365 天，窗口 1 天，各周年年份独立锚）
     let anniv = sqlx::query(
         r#"
-        WITH anchor AS (
+        WITH cand AS (
+            SELECT u.id,
+                   (floor(extract(epoch FROM (now() - u.created_at)) / 86400)
+                       / 365)::int AS y
+            FROM users u
+            WHERE u.status < 2
+              AND u.created_at <= now() - interval '365 days'
+              AND date_part('doy', u.created_at) BETWEEN
+                  date_part('doy', now()) - 1 AND date_part('doy', now())
+        ),
+        anchor AS (
             INSERT INTO spark_ledger (id, user_id, amount, kind, idempotency_key)
-            SELECT nextval('spark_ledger_id_seq'), u.id, 0, 'notice_marker',
-                   'lifecycle-anniv:' || u.id || ':' || a.y
-            FROM (SELECT u.id,
-                         (floor(extract(epoch
-                             FROM (now() - u.created_at)) / 86400)
-                             / 365)::int AS y
-                    FROM users u
-                   WHERE u.status < 2
-                     AND u.created_at <= now() - interval '365 days'
-                     AND date_part('doy', u.created_at) BETWEEN
-                         date_part('doy', now()) - 1
-                         AND date_part('doy', now())) a
+            SELECT nextval('spark_ledger_id_seq'), c.id, 0, 'notice_marker',
+                   'lifecycle-anniv:' || c.id || ':' || c.y
+            FROM cand c
             WHERE NOT EXISTS (
                   SELECT 1 FROM spark_ledger sl
                   WHERE sl.idempotency_key =
-                        'lifecycle-anniv:' || a.id || ':' || a.y)
+                        'lifecycle-anniv:' || c.id || ':' || c.y)
             RETURNING user_id
         )
         INSERT INTO messages (sender_id, receiver_id, subject, body)

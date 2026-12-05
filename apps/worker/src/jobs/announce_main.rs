@@ -186,6 +186,13 @@ pub async fn consume_announce(
 
     // P0-1：快照点刷——仅本轮有事件的用户/种子（权威在流水，快照仅展示）
     if !touched_users.is_empty() {
+        // ⚠️ 必须按 id 升序加锁（2026-12-05 dev.4 发版后实测）：`WHERE id = ANY($1)`
+        // 按数组顺序加锁，而 touched_users 是 HashSet、各实例迭代顺序不同；
+        // 主 worker 与 announce 副本同一轮各自点刷时，用户集合一旦有交集，
+        // 两条语句就以相反顺序等对方的行锁 → deadlock（PG 日志 3 次/30 分钟，
+        // 均卡在 tuple (0,4)）。被回滚的一轮不丢数据（权威在流水，幂等重算；
+        // 实测 users 快照与流水派生值偏差 0 用户），但每小时刷 6 条 ERROR。
+        // 子查询 ORDER BY 让所有实例走同一加锁顺序，死锁条件不再成立。
         let users: Vec<i64> = touched_users.into_iter().collect();
         sqlx::query(
             "UPDATE users SET \
@@ -197,7 +204,7 @@ pub async fn consume_announce(
                  balance_baseline WHERE user_id = users.id), 0) \
                  + COALESCE((SELECT sum(delta_down) FROM \
                  traffic_ledger WHERE user_id = users.id), 0) \
-             WHERE id = ANY($1)",
+             WHERE id IN (SELECT unnest($1::bigint[]) ORDER BY 1)",
         )
         .bind(&users)
         .execute(db)

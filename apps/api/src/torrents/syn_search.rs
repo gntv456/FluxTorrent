@@ -93,14 +93,48 @@ pub(super) fn is_short_search(search: Option<&str>) -> bool {
         .unwrap_or(false)
 }
 
+/// 标签命中谓词（0497：tag 参与搜索）。⚠️ 必须以**集合成员**形态出现，
+/// 不能作为 OR 链里的 EXISTS 项——见 `semi_join_pred`。
+fn tag_hits(esc: &str) -> String {
+    format!(
+        "SELECT tg.torrent_id FROM tags tg \
+         JOIN tag_dict td ON td.id = tg.tag_id \
+         WHERE td.name ILIKE $6{esc}"
+    )
+}
+
+/// 「文本列命中 ∪ 标签命中」的半连接谓词，保持 `AND (...)` 片段形态
+/// 以便与其它维度谓词并列。
+///
+/// ⚠️ 为什么不是 OR 链（2026-12-05 发版后复查修正）：上一版把 files 子查询
+/// 摘走后，仍把 tags 的 EXISTS 留在 OR 链里，并据「tag_dict 只有个位数行、
+/// 只花 1 个缓冲页」判断它无害——**判断错了**。OR 链里只要有任何子查询，
+/// PG 就无法把整组 OR 转成 BitmapOr，name/small_descr/descr 三个 trgm
+/// 索引全部作废、退化为 torrents 全表扫（主站实测 `冰川时代` 28,657 缓冲页
+/// / 2.0s）。改成 `t.id IN (文本命中 UNION 标签命中)` 后各分支独立走索引
+/// （同词 237 页 / 1.8ms），结果集经主站比对逐 id 零差异。
+/// 内层子查询沿用别名 `t`（遮蔽外层），使同义词段 `{syn_pred}` 的 `t.` 引用
+/// 无需改写即落到内层。
+fn semi_join_pred(cols: &[&str], syn_pred: &str, esc: &str) -> String {
+    let text = cols
+        .iter()
+        .map(|c| format!("{c} ILIKE $6{esc}"))
+        .collect::<Vec<_>>()
+        .join(" OR ");
+    format!(
+        "AND ($6::text IS NULL OR t.id IN \
+           (SELECT t.id FROM torrents t WHERE {text}{syn_pred} \
+            UNION {tags}))",
+        tags = tag_hits(esc)
+    )
+}
+
 /// 主搜索谓词 + 同义词扩展段（E9 合成出口）：无同义词命中时输出与
 /// 原谓词逐字节一致，零行为变化。返回 (谓词, 是否短词模式)。
 ///
 /// 搜索范围（2026-12-05 三阶段 P0-2）：默认 0 = 标题/副标/简介 + 标签；
-/// 文件名（files 383 万行）与标签子查询从默认 OR 链摘出——OR 链里混子查询
-/// 时整组只能逐行过滤，descr/files 上的 trgm 索引一个都用不上（主站实测
-/// `Tun Shi Xing Kong` 7.7s → 去子查询后 3.8ms）。文件名仅 `search_area=5`
-/// 显式搜索；标签量小（tag_dict 个位数行）留在默认链。
+/// 文件名（files 383 万行）仅 `search_area=5` 显式搜索。文本列与标签各自
+/// 走索引后再合并，见 `semi_join_pred`。
 pub(crate) async fn search_pred_with_syn(
     db: &PgPool,
     search: Option<&str>,
@@ -137,25 +171,16 @@ pub(crate) async fn search_pred_with_syn(
              t.media_info->>'imdb') ILIKE $6{esc} \
              OR t.descr ILIKE $6{esc}){syn_pred}"
         ),
-        _ if short => format!(
-            "AND ($6::text IS NULL OR t.name ILIKE $6{esc} \
-             OR t.small_descr ILIKE $6{esc} \
-             OR EXISTS (SELECT 1 FROM tags tg \
-                 JOIN tag_dict td ON td.id = tg.tag_id \
-                 WHERE tg.torrent_id = t.id \
-                   AND td.name ILIKE $6{esc})){syn_pred}"
-        ),
-        _ => format!(
-            // 0497 tag 入搜索（产品体检 A5：tag 不参与命中——用户打的知识
-            // 维度标签搜不到）。EXISTS 半连接而非 JOIN：一行种子多标签时
-            // 不会重复计数；tag_dict.name 精确 ILIKE 与筛选器同口径。
-            // files.path 子查询已摘到 search_area=5（见函数头注释）。
-            "AND ($6::text IS NULL OR t.name ILIKE $6{esc} \
-             OR t.small_descr ILIKE $6{esc} OR t.descr ILIKE $6{esc} \
-             OR EXISTS (SELECT 1 FROM tags tg \
-                 JOIN tag_dict td ON td.id = tg.tag_id \
-                 WHERE tg.torrent_id = t.id AND td.name ILIKE $6{esc}))\
-             {syn_pred}"
+        _ if short => {
+            semi_join_pred(&["t.name", "t.small_descr"], &syn_pred, esc)
+        }
+        // 0497 tag 入搜索（产品体检 A5：tag 不参与命中——用户打的知识维度
+        // 标签搜不到）。标签命中以集合成员并入，见 semi_join_pred。
+        // files.path 子查询已摘到 search_area=5（见函数头注释）。
+        _ => semi_join_pred(
+            &["t.name", "t.small_descr", "t.descr"],
+            &syn_pred,
+            esc,
         ),
     };
     (pred, short)
@@ -218,5 +243,41 @@ mod tests {
         assert!(!super::is_short_search(Some("万事顺利")));
         assert!(!super::is_short_search(None));
         assert!(!super::is_short_search(Some("   ")));
+    }
+
+    /// 发版后复查修正：标签命中必须是集合成员，OR 链里不得有任何子查询
+    /// （有则 trgm 索引全部作废、全表扫）
+    #[test]
+    fn semi_join_keeps_subqueries_out_of_or_chain() {
+        let full = super::semi_join_pred(
+            &["t.name", "t.small_descr", "t.descr"],
+            "",
+            " ESCAPE chr(92)",
+        );
+        let short = super::semi_join_pred(&["t.name", "t.small_descr"], "", "");
+        for p in [&full, &short] {
+            assert!(p.starts_with("AND ($6::text IS NULL OR t.id IN ("));
+            assert!(p.contains(" UNION SELECT tg.torrent_id FROM tags tg"));
+            assert!(!p.contains("EXISTS"));
+            // 文本列的 OR 组不含子查询：tag 子查询只出现在 UNION 之后
+            let (text, _) = p.split_once(" UNION ").expect("union");
+            assert!(!text.contains("SELECT tg."));
+        }
+        // 列集：全字段三列 / 短词两列
+        assert!(full.contains("t.descr ILIKE $6"));
+        assert!(!short.contains("t.descr"));
+    }
+
+    /// 同义词段挂在文本列 OR 组之后，仍在内层子查询里
+    #[test]
+    fn semi_join_places_syn_pred_inside_text_arm() {
+        let p = super::semi_join_pred(
+            &["t.name", "t.small_descr", "t.descr"],
+            " OR (t.name ILIKE '%x%')",
+            "",
+        );
+        let syn = p.find("OR (t.name ILIKE '%x%')").expect("syn");
+        let uni = p.find(" UNION ").expect("union");
+        assert!(syn < uni, "同义词段必须在 UNION 之前（文本分支内）");
     }
 }
