@@ -147,10 +147,18 @@ align_pg_maxconn() {
   local pg="${FLUX_PG_CONTAINER:-flux-postgres}" want have
   docker inspect "$pg" -f '{{.State.Running}}' 2>/dev/null | grep -qx true \
     || return 0
-  # compose 渲染后的 command 是折叠成一行的参数列表，从中取 -c max_connections=N
+  # 从容器的命令行参数里取 -c max_connections=N。
+  # ⚠ Cmd 是**参数数组**，每个元素一行：`-c` 和 `max_connections=150` 是两个
+  #   独立元素，不是 YAML 折叠块里写的 `-c max_connections=150` 那种同一行。
+  #   （2026-12-05 实测：按「同一行」解析得空值 → 函数永远走跳过分支却返回 0。
+  #    桩测试全绿是因为桩也是按同一个错误假设写的。）
+  # 兼容两种形态：独立元素（docker 实际存储）与同一行（极少数入口）。
   want="$(docker inspect "$pg" -f '{{range .Config.Cmd}}{{println .}}{{end}}' \
-    2>/dev/null | sed -n 's/^[[:space:]]*-c[[:space:]]*max_connections=\([0-9]\+\)[[:space:]]*$/\1/p' \
-    | head -n1)"
+    2>/dev/null | awk '
+      $0 == "-c" { nxt = 1; next }
+      nxt && /^max_connections=[0-9]+$/ { sub(/^[^=]*=/, ""); print; exit }
+      /^-c[[:space:]]+max_connections=[0-9]+$/ { sub(/^[^=]*=/, ""); print; exit }
+      { nxt = 0 }' | head -n1)"
   [[ "$want" =~ ^[0-9]+$ && "$want" -gt 0 ]] || return 0
   # 当前生效行（非注释、行首）——同一个文件里只认第一条
   have="$(docker exec "$pg" sh -c \
