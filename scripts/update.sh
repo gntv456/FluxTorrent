@@ -128,6 +128,57 @@ pin_env() {
   fi
   rm -f "$tmp"
 }
+
+# 把 PG 数据卷里 postgresql.conf 的 max_connections 对齐到 compose 命令行的值。
+#
+# 为什么（2026-12-05 双站实测）：compose 用 `-c max_connections=150` 覆盖，而镜像
+# 出厂的 postgresql.conf 该行仍是 100。每次 reload PG 重读文件得到 100、再叠加
+# 命令行的 150，对 postmaster 级参数做变更检查就报
+#   parameter "max_connections" cannot be changed without restarting the server
+#   configuration file "..." contains errors; unaffected changes were applied
+# 且 pending_restart=true。**运行值一直是 150、从未失效**——纯日志噪音，但会
+# 让人误以为有配置没生效（排查时被它误导过两次）。用这份 compose 的任何部署
+# 都有，数据卷重建后也会回来，所以放进升级脚本顺手做。
+#
+# ⚠ 这是锦上添花的自检，**绝不能成为升级失败的原因**：任何一步读不到就静默
+# 跳过；失败只返回非零供调用方提示，调用方不 die。以 postgres 用户写（文件属主
+# 是它）；只 reload 不重启——运行值本来就对，改文件只为消除噪音。
+align_pg_maxconn() {
+  local pg="${FLUX_PG_CONTAINER:-flux-postgres}" want have
+  docker inspect "$pg" -f '{{.State.Running}}' 2>/dev/null | grep -qx true \
+    || return 0
+  # compose 渲染后的 command 是折叠成一行的参数列表，从中取 -c max_connections=N
+  want="$(docker inspect "$pg" -f '{{range .Config.Cmd}}{{println .}}{{end}}' \
+    2>/dev/null | sed -n 's/^[[:space:]]*-c[[:space:]]*max_connections=\([0-9]\+\)[[:space:]]*$/\1/p' \
+    | head -n1)"
+  [[ "$want" =~ ^[0-9]+$ && "$want" -gt 0 ]] || return 0
+  # 当前生效行（非注释、行首）——同一个文件里只认第一条
+  have="$(docker exec "$pg" sh -c \
+    "grep -E '^max_connections[[:space:]]*=[[:space:]]*[0-9]+' \$PGDATA/postgresql.conf" \
+    2>/dev/null | head -n1 | sed -E 's/^[^0-9]*([0-9]+).*$/\1/')"
+  [[ "$have" =~ ^[0-9]+$ ]] || return 0
+  [[ "$have" == "$want" ]] && return 0
+  docker exec -u postgres "$pg" sh -c "
+    f=\"\$PGDATA/postgresql.conf\" t=\"\$f.tmp-maxconn\"
+    cp -p \"\$f\" \"\$f.bak-maxconn\" || exit 1
+    # 只改**第一条**非注释 max_connections 行里的数字（行尾的制表符与注释
+    # 原样保留），其余行逐字节不动。
+    # ⚠ 不能用 GNU sed 的 \"0,/re/\" 首次匹配地址：PG 镜像里是 BusyBox sed，
+    #   它不报错、退出码 0，却一个字都不改（2026-12-05 在容器内实测）。
+    awk -v w=\"$want\" '
+      !done && /^[[:space:]]*max_connections[[:space:]]*=[[:space:]]*[0-9]+/ {
+        sub(/[0-9]+/, w); done=1
+      }
+      { print }
+    ' \"\$f\" > \"\$t\" || { rm -f \"\$t\"; exit 1; }
+    grep -qE \"^max_connections[[:space:]]*=[[:space:]]*$want([[:space:]]|\$)\" \"\$t\" \\
+      || { rm -f \"\$t\"; exit 1; }
+    cat \"\$t\" > \"\$f\"; rm -f \"\$t\"
+  " || return 1
+  docker exec "$pg" psql -U "${FLUX_PG_USER:-flux}" -d postgres -A -t -c \
+    'SELECT pg_reload_conf();' >/dev/null 2>&1 || true
+  return 0
+}
 api_ok() { curl -fsS --max-time 5 "$API_HEALTH" >/dev/null 2>&1; }
 web_ok() { curl -fsS --max-time 5 "$PUBLIC_URL/login" >/dev/null 2>&1; }
 
@@ -306,6 +357,11 @@ if [[ $healthy -eq 1 ]]; then
     warn "之后任何只读 .env 的 up -d 会把服务回退，请手工对齐三个版本键。"
   fi
   printf '%s\n' "$TAG" > "$STATE"
+  # PG 配置对齐（可选自检，失败只提示、绝不影响升级结论）
+  if ! align_pg_maxconn; then
+    warn "PG postgresql.conf 的 max_connections 未能对齐到 compose 值（不影响本次升级；"
+    warn "    仅 reload 时会多一条 contains errors 日志，运行值不受影响）"
+  fi
   ok "api 健康 + 站点 200"
   say "升级完成：$PREV_API → $TAG"
   exit 0
