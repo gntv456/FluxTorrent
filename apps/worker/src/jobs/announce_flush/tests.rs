@@ -113,4 +113,54 @@ async fn flush_user_snapshots_yields_when_lock_held() {
     .await
     .expect("derived");
     assert_eq!(actual, expect, "点刷后快照必须等于流水派生值");
+
+    // ⑤ 证明点刷**真的写入了**：④ 有假绿风险——若 UPDATE 一行没改，旧快照
+    // 恰好等于派生值时断言照样过。把快照故意写错再点刷，只有真正写入才能
+    // 纠正回来；同时覆盖 uploaded（④ 只看了 downloaded）。
+    sqlx::query(
+        "UPDATE users SET uploaded = -7, downloaded = -9 \
+                 WHERE id = ANY($1)",
+    )
+    .bind(&ids)
+    .execute(&db)
+    .await
+    .expect("corrupt on purpose");
+    let corrupt: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM users \
+         WHERE id = ANY($1) AND (uploaded = -7 OR downloaded = -9)",
+    )
+    .bind(&ids)
+    .fetch_one(&db)
+    .await
+    .expect("corrupt count");
+    assert_eq!(corrupt, 2, "应已把两个用户的快照写错");
+
+    flush_user_snapshots(&db, &touched)
+        .await
+        .expect("flush must ok");
+
+    let fixed: Vec<(i64, i64, i64)> = sqlx::query_as(
+        "SELECT u.id, u.uploaded, u.downloaded FROM users u \
+         WHERE id = ANY($1) ORDER BY u.id",
+    )
+    .bind(&ids)
+    .fetch_all(&db)
+    .await
+    .expect("after fix");
+    let want: Vec<(i64, i64, i64)> = sqlx::query_as(
+        "SELECT u.id, \
+                (COALESCE(b.base_up,0) + COALESCE(l.u,0))::bigint, \
+                (COALESCE(b.base_down,0) + COALESCE(l.d,0))::bigint \
+         FROM users u \
+         LEFT JOIN balance_baseline b ON b.user_id = u.id \
+         LEFT JOIN (SELECT user_id, sum(delta_up) u, sum(delta_down) d \
+                    FROM traffic_ledger GROUP BY user_id) l \
+                ON l.user_id = u.id \
+         WHERE u.id = ANY($1) ORDER BY u.id",
+    )
+    .bind(&ids)
+    .fetch_all(&db)
+    .await
+    .expect("derived both");
+    assert_eq!(fixed, want, "点刷必须把写错的快照纠正回流水派生值");
 }
