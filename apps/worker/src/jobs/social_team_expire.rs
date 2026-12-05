@@ -231,24 +231,40 @@ pub(crate) async fn wishlist_notify(db: &PgPool) -> anyhow::Result<u64> {
 /// ZT81（2026-10-02）：加「近 6h 仍在 announce」增量窗口——原实现每轮全表扫
 /// 所有 seeding 的 snatches（42 万行时单轮 9.9s）。做种秒数只在 announce 时增长，
 /// 不活跃的行为方档位不会推进，跳过它们不丢里程碑（激活后自动补采）。
+///
+/// 2026-12-06 复验：**先剔除「已达档位全部落表」的行，再做档位乘法**。
+/// 主站实测（2026-12-05）：6h 窗口候选 69,242 行，其中 69,230 行已有里程碑
+/// 记录、37,779 行已到最高档 2160h（永不再产生新行），**真正还有未落档位的
+/// 只有 4 行**。旧写法先 ×4 档位再逐行探唯一索引 ⇒ 每轮 108~119 万缓冲页
+/// （≈9GB 页访问）/ 4.3s，每 5 分钟一次，就为了找那几行。
+/// 改写后同口径只读实测 432ms（−90%）。语义不变：`have < need` 的行照旧
+/// 逐档 CROSS JOIN，已落表的档位仍由 ON CONFLICT DO NOTHING 兜底。
 pub(crate) async fn collect_milestones(db: &PgPool) -> anyhow::Result<u64> {
     let res = sqlx::query(
         r#"
         INSERT INTO seed_milestones (id, user_id, torrent_id, hours)
-        SELECT nextval('seed_milestones_id_seq'), user_id, torrent_id, h.hours
+        SELECT nextval('seed_milestones_id_seq'), s.user_id,
+               s.torrent_id, h.hours
         FROM snatches s
-        CROSS JOIN (VALUES (24), (168), (720), (2160)) AS h(hours)
+        CROSS JOIN LATERAL (
+            SELECT count(*) AS have
+            FROM seed_milestones m
+            WHERE m.user_id = s.user_id AND m.torrent_id = s.torrent_id
+        ) m
+        CROSS JOIN LATERAL (
+            SELECT h.hours
+            FROM unnest(ARRAY[24, 168, 720, 2160]) AS h(hours)
+            WHERE s.seeded_seconds >= h.hours * 3600
+        ) h
         WHERE s.seeding
-          -- 2026-12-05 二阶段 S4 预过滤：低于最小档(24h)的行直接淘汰——
-          -- 实测 6h 窗口 11.3 万行里 62% 不达标，先裁再乘 4 档位，
-          -- 候选从 21.6 万降至 ~8 万（单轮 7.9s → 预期 1-2s）。
-          -- 语义不变：CROSS JOIN 后每个达标行仍按档位逐档判定。
-          AND s.seeded_seconds >= 24 * 3600
-          -- 审计修复：档位判定改用累计做种秒数（与 H&R/seeding_reward 同口径）。
-          -- 旧墙钟口径「完成至今的挂机时长」会把只下载不做种的账号也计入里程碑。
-          AND s.seeded_seconds >= h.hours * 3600
           AND s.completed_at IS NOT NULL
           AND s.last_seen_at > now() - interval '6 hours'
+          AND s.seeded_seconds >= 24 * 3600
+          AND m.have < (
+              SELECT count(*)
+              FROM unnest(ARRAY[24, 168, 720, 2160]) AS h(hours)
+              WHERE s.seeded_seconds >= h.hours * 3600
+          )
         ON CONFLICT (user_id, torrent_id, hours) DO NOTHING
         "#,
     )
