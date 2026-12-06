@@ -4,9 +4,13 @@
 export function NavDrawerTrigger({
   onClick,
   label,
+  expanded,
 }: {
   onClick: () => void;
   label: string;
+  /** 抽屉开合态（2026-12-06 手机版审计）：此前缺 aria-expanded，读屏用户
+   *  得不到「抽屉已打开」。有弹窗语义的触发钮须回填开合状态。 */
+  expanded: boolean;
 }) {
   return (
     <button
@@ -14,6 +18,7 @@ export function NavDrawerTrigger({
       className="navdrawer-trigger"
       aria-label={label}
       aria-haspopup="dialog"
+      aria-expanded={expanded}
       onClick={onClick}
     >
       <svg

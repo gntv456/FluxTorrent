@@ -466,6 +466,28 @@
 .fh-topic__t:hover {
   color: var(--sky-text);
 }
+
+/* 手机版审计 2026-12-06：标题锚点只有文字可点（实测 155×20），整行 63px
+   却点不到。上方 12px 是表头/上一行留白，无其它可点元素——只向上扩
+   （向下扩会被同列的 meta 行盖住，后者 DOM 在后）。同时行内上下留白
+   收到标题行的命中区里：锚点高度从 20 提到 40+，仍不出行。
+   左右各 8px：行内 gap 是 6px，吃掉间距不与相邻元素重叠；两字短标题
+   （「测试」）实测只有 27px 宽，扩后 43px。 */
+@media not all and (min-width: 768px) {
+  .fh-topic__t {
+    padding: 12px 8px;
+    margin: -12px -8px;
+    position: relative;
+    z-index: var(--z-raised);
+  }
+  .fh-topic__meta {
+    pointer-events: none;
+  }
+  .fh-topic__meta a,
+  .fh-topic__meta button {
+    pointer-events: auto;
+  }
+}
 .fh-topic__board {
   flex-shrink: 0;
   padding: 1px 8px;
@@ -524,6 +546,16 @@
   height: 30px;
   flex-shrink: 0;
   margin: 0;
+}
+/* 2026-12-06 手机版审计：30×30 的可点区对批量勾选偏小。可点区扩到
+   44px、负 margin 把占位收回到 30px（与 30px 头像同行对齐，行高不变）。
+   ⚠ 原生复选框的方框会随盒子变大——见下方窄屏块的取舍说明。 */
+@media not all and (min-width: 768px) {
+  .fh-topic__pick {
+    width: 44px;
+    height: 44px;
+    margin: -7px;
+  }
 }
 /* 右列数字块（版块页口径：回复数 / 浏览数上下两行 + 最后回复时间）。
    首页话题流的右列复用 .fh-topic__last（回复人+时间），版块页用
@@ -720,6 +752,12 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
     margin-bottom: 10px;
+  }
+  /* 2026-12-06 站长拍板「字大框小」：条已是等分 4 格 44px 高（框已经
+     小），只把字号从 12 提到 14。「版块/更多/搜帖」没有公认图标，
+     保留文字比强行图标化可读。 */
+  .fh-mbar__b {
+    font-size: 14px;
   }
 }
 
@@ -1049,6 +1087,16 @@
   color: var(--sky-text);
   font-weight: 600;
   background: var(--sky-soft);
+}
+/* 2026-12-06 手机版审计：发帖页「正文 / 实时预览 / 预览」页签本体只有
+   20px 高。窄屏把可点区用等量 padding + 负 margin 扩到 40px——页签条
+   的高度不变（发帖是全屏编辑形态，纵向空间金贵）。 */
+@media not all and (min-width: 768px) {
+  .tp-edcard__tab {
+    padding: 15px 12px;
+    margin: -11px -2px;
+    font-size: 14px;
+  }
 }
 .tp-edcard__count {
   margin-left: auto;

@@ -143,11 +143,58 @@
 /* ===== PM2-1：下载前风险告知（种子详情右栏） ===== */
 .ux-duty {
   margin-bottom: var(--sp-3);
-  padding: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
   border: 1px solid var(--border-soft);
   border-radius: var(--r-md);
   background: var(--surface-card);
 }
+/* 2026-12-06：细则与两个链接装在折叠壳（.td-fold，FoldMobile：手机默认
+   收起、桌面恒开）里。卡皮由 aside 自己出，折叠壳在卡内去掉自带的
+   边框/圆角/底色——否则桌面端会变成「一行裸文字 + 下面一张卡」。 */
+.ux-duty .td-fold {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.ux-duty .td-fold > summary {
+  padding: 6px 0;
+  background: none;
+}
+.ux-duty .td-fold > summary:hover {
+  background: none;
+}
+.ux-duty .td-fold[open] > summary {
+  border-bottom: 1px solid var(--border-soft);
+  margin-bottom: var(--sp-2);
+}
+.ux-duty .td-fold__body {
+  padding: 0 0 var(--sp-1);
+  border-top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 var(--sp-5);
+}
+/* 常显状态条：促销徽标 + 举报入口（治理动作不进折叠） */
+.ux-duty__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  margin-bottom: var(--sp-1);
+}
+.ux-duty__report {
+  display: inline-flex;
+  min-height: var(--tap-min);
+  align-items: center;
+  margin-left: auto;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--danger-text);
+  text-decoration: none;
+}
+.ux-duty__report:hover { text-decoration: underline; }
 .ux-duty__title {
   margin: 0 0 var(--sp-2);
   font-size: 0.875rem;
@@ -155,7 +202,7 @@
   color: var(--text-strong);
 }
 .ux-duty__list {
-  margin: 0 0 var(--sp-2);
+  margin: 0;
   padding-left: 1.1rem;
   font-size: 0.75rem;
   line-height: 1.65;
@@ -166,14 +213,14 @@
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  margin: 0 0 var(--sp-2);
+  margin: 0;
   font-size: 0.75rem;
   color: var(--text-muted);
 }
 .ux-duty__links {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-2) var(--sp-3);
+  gap: var(--sp-1) var(--sp-3);
 }
 .ux-duty__links a,
 .ux-pcheck__link,
@@ -196,6 +243,13 @@
   border: 1px solid var(--border-soft);
   border-radius: var(--r-md);
   background: var(--surface-card);
+}
+/* bare 模式（装在折叠壳 .td-fold__body 里）：壳已有卡片皮与内边距，
+   这里去掉重复的边框/底色，只留内容。 */
+.ux-pcheck--bare {
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 .ux-pcheck__head {
   display: flex;

@@ -30,7 +30,7 @@
   border-radius: var(--r-sm);
   background: color-mix(in srgb, var(--trow-cat, #93a1bc) 26%, transparent);
   color: var(--trow-cat, #93a1bc);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
 }
 .trow-card__cover img {
@@ -112,6 +112,17 @@
   background: var(--sky-deep, #0a3d6b);
   color: #fff;
   box-shadow: 0 5px 14px -4px rgba(30, 138, 232, 0.5);
+}
+/* 2026-12-06 站长拍板：底部菜单恒在。操作条抬到菜单上方。
+   菜单真实高度 = 58px + 安全区（见 base.css 的 --tabbar-h）——写死 58px
+   会在带 Home 条的 iPhone 上被菜单盖掉 34px。条贴菜单顶，安全区只由
+   菜单吃一次，所以这里把条的底色内边距归零。 */
+@media not all and (min-width: 768px) {
+  .td-actionbar {
+    bottom: var(--tabbar-h);
+    z-index: var(--z-raised);
+    padding-bottom: 10px;
+  }
 }
 @media (min-width: 768px) {
   .td-actionbar {
@@ -223,4 +234,25 @@
   transition: transform 0.15s var(--ease-out, ease-out);
   touch-action: pan-y;
 }
+/* 手机版审计 2026-12-06：左滑行操作（下载/收藏）藏在右缘外且无任何提示，
+   用户不知道能滑。前层右缘加一枚静态「‹」提示（不拦截点击）。 */
+.trow-swipe__front::after {
+  content: "‹";
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  transform: translateY(-50%);
+  color: var(--text-faint);
+  font-size: 14px;
+  line-height: 1;
+  pointer-events: none;
+}
 
+/* 手机版审计 2026-12-06：详情页内联表单控件实测 122×29 / 26px 高、
+   12px 字号（iOS 聚焦放大）。窄屏统一提到 44px 命中区。 */
+@media not all and (min-width: 768px) {
+  body:has(.td-actionbar) main select,
+  body:has(.td-actionbar) main input:not([type="checkbox"], [type="radio"]) {
+    min-height: 44px;
+  }
+}

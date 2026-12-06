@@ -134,6 +134,28 @@
 .up-submitbar:disabled {
   opacity: 0.6;
 }
+/* 2026-12-06 站长拍板：底部菜单恒在。提交条抬到菜单上方。
+   菜单真实高度 = 58px + 安全区（见 base.css 的 --tabbar-h）——
+   ⚠ 最初写死 bottom:58px 并把条的底色内边距归零，等于假设「安全区由
+   菜单吃一次」；实际菜单是 58px 之上再加安全区内边距，带 Home 条的
+   iPhone 上菜单高 92px，条被盖掉 34px 只剩 14px 可点。条贴菜单顶即可，
+   安全区确实只由菜单吃一次。 */
+@media not all and (min-width: 768px) {
+  .up-submitbar {
+    bottom: var(--tabbar-h);
+    z-index: var(--z-raised);
+    padding-bottom: 0;
+  }
+  /* 贴底条抬到菜单上方后，页尾末行要露出条之上：留出「菜单 + 条」总高。
+     ⚠ main 的同类规则在 ui.css 的 #main-content 处——那边是 ID 特异性，
+     写在这里（pages 域，排在 ui.css 之前）会被它的 padding 简写盖回 80px。 */
+  body:has(.td-actionbar) footer {
+    padding-bottom: calc(var(--tabbar-h) + 73px);
+  }
+  body:has(.up-submitbar) footer {
+    padding-bottom: calc(var(--tabbar-h) + 56px);
+  }
+}
 
 /* ============ M6.1 卡片网格类：compact 档单列降级 ============
  * 任务卡片网格 auto-fill(minmax) 在窄屏仍会挤到最小卡宽，
@@ -256,8 +278,10 @@
     display: inline-block;
     margin-right: 6px;
     color: var(--sub);
-    /* 2026-10-07 真机联调修：10.5px 小标签在 412px 下不可读，与眉标统一 11.5px */
-    font-size: 11.5px;
+    /* 2026-10-07 真机联调修：10.5px 小标签在 412px 下不可读，与眉标统一
+       11.5px。2026-12-06 手机版审计：眉标已提到 12px，本标签同步——
+       /my-spark 一页 200 个这样的列标签，是全站 <12px 小字最密集处。 */
+    font-size: 12px;
     font-weight: 600;
   }
 }
@@ -287,6 +311,25 @@
 .gsearch__btn:hover,
 .gsearch__btn[aria-expanded="true"] {
   color: var(--text-brand); border-color: var(--sky);
+}
+/* 2026-12-06 站长口径：手机端顶栏搜索钮「只保留图标、不要外圈框」。
+   窄屏去掉边框与底色，与旁边的汉堡钮同族（无边框、--ink 图标色）。
+   可点区仍是 44×44——只收视觉，不收命中区。图标 17→20：原先是给外框
+   留白的尺寸，去框后与汉堡的 20px 图标对齐。桌面照旧带框、17px。 */
+@media not all and (min-width: 768px) {
+  .gsearch__btn {
+    border-color: transparent;
+    background: transparent;
+    color: var(--ink);
+  }
+  .gsearch__btn svg {
+    width: 20px;
+    height: 20px;
+  }
+  .gsearch__btn:hover,
+  .gsearch__btn[aria-expanded="true"] {
+    border-color: transparent;
+  }
 }
 .gsearch__modal { position: fixed; inset: 0; z-index: 90; }
 .gsearch__modal-mask {
@@ -384,6 +427,29 @@
 .ntf-card__extra {
   font-size: 12px;
   color: var(--coral);
+}
+/* 2026-12-06 站长拍板「显示重点内容」：通知中心的分类入口卡在手机端
+   单列竖排，4 张就占 434px（超过半屏）——它们只是几个导航入口。
+   手机端改 2×2 网格并收紧（内边距 16→12、数字 28→22px），
+   4 张约 200px；桌面（sm:grid-cols-3）不动。 */
+@media not all and (min-width: 640px) {
+  .grid:has(> .ntf-card) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .ntf-card {
+    gap: 2px;
+    min-height: 72px;
+    padding: 10px 12px;
+  }
+  .ntf-card__count {
+    font-size: 22px;
+  }
+  .ntf-card__extra {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
 }
 
 /* 客户端指南卡片（0283 P1-7） */

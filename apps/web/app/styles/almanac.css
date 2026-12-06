@@ -32,6 +32,15 @@
   font-size: 15px;
   cursor: pointer;
 }
+/* 2026-12-06 手机版审计：翻月钮 30×30 偏小（全站扫描）。带边框的方框钮，
+   padding 即可见区域——把框做到 36px；标题栏与 46px 的日期格都装得下。 */
+@media not all and (min-width: 768px) {
+  .alm-cal__mv {
+    width: 36px;
+    height: 36px;
+    font-size: 16px;
+  }
+}
 .alm-cal__wd {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
@@ -197,6 +206,37 @@
   font-size: 9.5px;
   text-decoration: none;
   color: var(--text-faint);
+}
+/* 2026-12-06：宜/忌/建除/彭祖的折叠壳（手机默认收起，见
+   home-almanac-panel.tsx）。标题行即开关，一行 40px，带 ▾/▴。 */
+.alm-detail__more > summary {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  margin-bottom: 6px;
+  padding: 0 10px;
+  border: 1px dashed var(--border-soft);
+  border-radius: var(--r-sm);
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+.alm-detail__more > summary::-webkit-details-marker {
+  display: none;
+}
+.alm-detail__more > summary::after {
+  content: "▾";
+  margin-left: auto;
+  font-size: 11px;
+}
+.alm-detail__more[open] > summary {
+  margin-bottom: 10px;
+}
+.alm-detail__more[open] > summary::after {
+  content: "▴";
 }
 .alm-detail__yj {
   display: flex;

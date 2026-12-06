@@ -5,9 +5,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { useI18n } from "@/i18n/client";
-import { GlobalSearch } from "@/components/global-search";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useFocusTrap } from "@/lib/use-focus-trap";
+import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 import type { NavItem, NavGroup } from "@/lib/nav-menu";
 export { NavDrawerTrigger } from "@/components/nav-drawer-trigger";
 import {
@@ -197,20 +197,16 @@ export function NavDrawer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
-  // ESC / body 滚动锁
+  // ESC（滚动锁见 useBodyScrollLock，与 Modal / 搜索弹窗共用计数）
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     document.addEventListener("keydown", onKey);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prevOverflow;
-    };
+    return () => document.removeEventListener("keydown", onKey);
   }, [open, onClose]);
+  useBodyScrollLock(open);
 
   // 右缘手势关闭（pointerdown 起手即收，无需完整 swipe 实现）
   useEffect(() => {
@@ -258,23 +254,8 @@ export function NavDrawer({
             ✕
           </button>
         </div>
-        {/* 搜索（与桌面顶栏同源 GlobalSearch 弹窗形态）：2026-10-31 起
-            顶栏按钮 <md 也常驻，抽屉这枚是双保险入口。 */}
-        <div className="navdrawer__search">
-          <GlobalSearch
-            placeholder={dict.common.globalSearchPh}
-            tipTorrents={dict.common.gsTorrents}
-            tipTopics={dict.common.gsTopics}
-            tipEmpty={dict.common.gsEmpty}
-            tipMore={dict.common.gsMore}
-            tipSearching={dict.common.gsSearching}
-            tipError={dict.common.gsError}
-            retryLabel={dict.common.gsRetry}
-            searchLabel={dict.common.gsOpen}
-            goRequest={dict.common.gsGoRequest}
-            goFullSearch={dict.common.gsFullSearch}
-          />
-        </div>
+        {/* 抽屉搜索已移除（2026-12-06 站长口径）：顶栏搜索钮在手机端常驻
+            （且已改为纯图标），这里是重复入口。 */}
         <nav className="navdrawer__body" aria-label={dict.nav.ariaPrimary}>
           <p className="navdrawer__gtitle">{dict.nav.ariaPrimary}</p>
           <ul className="navdrawer__tree">

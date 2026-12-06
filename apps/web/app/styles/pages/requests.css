@@ -110,6 +110,51 @@
 .brand-wide-table-scroll {
   overflow-x: auto;
 }
+/* 2026-12-06 手机版审计：空板提示只写在桌面表格的空态行里，而窄屏的卡片
+   分支要求「有数据」才渲染——空板时手机上只剩筛选按钮和一个「1 - 0」
+   计数，底下全空。窄屏把表格容器放出来，但只留空态那一行：有数据时表格
+   里没有 colspan 单元格，:has() 不命中，容器照旧隐藏、卡片列表照旧显示。
+   零 JSX 改动（request-board.tsx 已在行数基线上，不加行）。 */
+@media not all and (min-width: 768px) {
+  .request-center__list > .brand-wide-table-scroll:has(td[colspan]) {
+    display: block;
+    overflow: visible;
+  }
+  .request-center__list > .brand-wide-table-scroll:has(td[colspan]) thead {
+    display: none;
+  }
+  .request-center__list > .brand-wide-table-scroll:has(td[colspan]) tbody {
+    display: block;
+  }
+  .request-center__list > .brand-wide-table-scroll:has(td[colspan]) tr {
+    display: block;
+  }
+  .request-center__list
+    > .brand-wide-table-scroll:has(td[colspan])
+    td[colspan] {
+    display: block;
+    width: auto;
+    padding: 28px 16px;
+    border: 1px dashed var(--border-soft);
+    border-radius: var(--r-md);
+    background: var(--surface-card);
+    white-space: normal;
+    text-align: center;
+  }
+  /* 空态里的「去发布 →」是行内按钮（text-xs，可点区只有文字一线高）：
+     它是空板上唯一的出口，外扩到够点。等量 padding + 负 margin，不撑行高。 */
+  .request-center__list
+    > .brand-wide-table-scroll:has(td[colspan])
+    td[colspan]
+    > button.text-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin: -12px -8px;
+    padding: 12px 8px;
+    font-size: 14px;
+  }
+}
 /* P2：窄屏宽表默认看不出还能横滑。用 16px 右侧渐隐提示被裁掉的是内容，
    而不是装饰；≥1280 内容不再被裁，取消渐隐。
    裸表（admin-panel-content 直接子 table）只在 <768 挂渐隐：移动端滚动条
@@ -325,6 +370,38 @@ table.subtitles-upload-table {
   color: var(--danger-text);
   font-size: 14px;
   cursor: pointer;
+}
+/* 2026-12-06 手机版审计：字幕行内「举报/编辑/删除」是纯图标钮，本体只有
+   10~14px 宽（字符大小）——全站最窄的点按目标。
+   ⚠ 不能用四周负 margin 外扩：三个钮在 flex 行里紧挨着（中心距 18px），
+   40px 的可点框会互相压叠 22px——点「编辑」会落到「删除」上（危险操作）。
+   改为实体 36×36、由 flex 容器自然排开（行宽 330px，操作区只占 116px）；
+   只在纵向用负 margin 抵掉，操作行高度 26px 不变。 */
+@media not all and (min-width: 768px) {
+  .subtitles-report {
+    display: inline-flex;
+    min-width: 36px;
+    min-height: 36px;
+    align-items: center;
+    justify-content: center;
+    margin-block: -5px;
+    padding: 0;
+    font-size: 16px;
+  }
+  .subtitles-report + .subtitles-report {
+    margin-left: 4px;
+  }
+  /* 字幕下载链（⬇，a.shrink-0.px-1）在标题行右端，本体 24×24——这是字幕
+     页的核心操作。横向不扩（左边紧挨标题链），纵向用负 margin 抵到 40px。 */
+  li a.shrink-0.px-1[href$="/download"] {
+    display: inline-flex;
+    min-width: 32px;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
+    margin-block: -8px;
+    padding: 0 2px;
+  }
 }
 
 /* 字幕表单必填红星 */

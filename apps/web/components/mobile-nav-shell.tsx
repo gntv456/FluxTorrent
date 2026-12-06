@@ -28,6 +28,7 @@ export function MobileNavShell({
       <NavDrawerTrigger
         onClick={() => setOpen(true)}
         label={dict.navDrawer.open}
+        expanded={open}
       />
       <NavDrawer
         open={open}

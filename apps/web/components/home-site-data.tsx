@@ -12,6 +12,7 @@ import {
   type Home2T,
   type HomeData,
 } from "@/components/home-data";
+import { FoldMobile } from "@/components/fold-mobile";
 
 /** 一个指标格：标签 + 数值；tone 决定强调色（与原 is-primary/warning/danger 同义）。 */
 interface SdItem {
@@ -133,31 +134,37 @@ export function SiteDataCard({
         </h2>
         <small>{t.siteDataNote}</small>
       </header>
-      {/* 桌面三列 */}
-      <div className="home-site-data__grid">
-        {desktopColumns.map((col, i) => (
-          <dl className="home-site-data__column" key={i}>
-            {col.map((it) => (
-              <SdRow item={it} key={it.key} />
-            ))}
-          </dl>
-        ))}
-      </div>
-      {/* 手机两列网格 */}
-      <dl className="home-site-data__grid home-site-data__grid--m">
-        {main.map((it) => (
-          <SdRow item={it} key={it.key} />
-        ))}
-      </dl>
-      {/* 手机：低位指标折叠 */}
-      <details className="home-site-data__more">
-        <summary>{t.sdMore}</summary>
-        <dl>
-          {extra.map((it) => (
+      {/* 2026-12-06 站长拍板「显示重点内容」：手机端 8 格数据 337px 在
+          资源之后拖长页面——数据网格整体交给 FoldMobile（手机默认收起、
+          桌面恒开）。手机端上面的自带 header 由 CSS 藏掉，折叠壳的
+          标题即板块标题；桌面端结构与此前完全一致。 */}
+      <FoldMobile title={t.siteDataTitle} id="home-site-data-fold">
+        {/* 桌面三列 */}
+        <div className="home-site-data__grid">
+          {desktopColumns.map((col, i) => (
+            <dl className="home-site-data__column" key={i}>
+              {col.map((it) => (
+                <SdRow item={it} key={it.key} />
+              ))}
+            </dl>
+          ))}
+        </div>
+        {/* 手机两列网格 */}
+        <dl className="home-site-data__grid home-site-data__grid--m">
+          {main.map((it) => (
             <SdRow item={it} key={it.key} />
           ))}
         </dl>
-      </details>
+        {/* 手机：低位指标折叠 */}
+        <details className="home-site-data__more">
+          <summary>{t.sdMore}</summary>
+          <dl>
+            {extra.map((it) => (
+              <SdRow item={it} key={it.key} />
+            ))}
+          </dl>
+        </details>
+      </FoldMobile>
     </section>
   );
 }

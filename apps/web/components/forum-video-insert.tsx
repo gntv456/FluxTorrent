@@ -205,6 +205,8 @@ export function VideoInsertRow({
           <div key={i} className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
               <input
+                type="text"
+                inputMode="url"
                 value={u}
                 onChange={(e) => setRow(i, e.target.value)}
                 maxLength={500}

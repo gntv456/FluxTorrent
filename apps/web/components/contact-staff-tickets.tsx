@@ -1,6 +1,8 @@
 "use client";
 
 import { useI18n } from "@/i18n/client";
+import { useIsCompact } from "@/lib/hooks/use-media";
+import { Fold } from "@/components/fold";
 
 /** PM 管理组·我的工单进度（从 components/contact-staff.tsx 按域拆出）：
  *  提交后可见进度（0新 1处理中 2已答复待确认 3关闭），
@@ -83,10 +85,15 @@ export function MyTickets({
 }) {
   const { dict, locale } = useI18n();
   const t = dict.contactstaff;
-
-  return (
-    <section className="contactstaff-wrap" aria-label={t.myTickets}>
-      <h2>{t.myTickets}</h2>
+  // 2026-12-06 站长拍板「显示重点内容」：历史工单表（每行带管理组回复
+  // 全文）在手机端可占数千像素，把发信表单以下整页拖长。收进折叠壳：
+  // 手机默认收起、桌面恒开。**有「已答复待确认」工单时不收**——那种行
+  // 里有「确认关闭」动作要用户处理，藏起来等于没有。
+  const compact = useIsCompact();
+  const pending = (tickets ?? []).some((tk) => tk.ticket_status === 2);
+  const count = tickets?.length;
+  const body = (
+    <>
       {tickets === null && (
         <p className="contactstaff-hint">{t.loading ?? "…"}</p>
       )}
@@ -136,6 +143,13 @@ export function MyTickets({
         </table>
         </div>
       )}
+    </>
+  );
+  return (
+    <section className="contactstaff-wrap" aria-label={t.myTickets}>
+      <Fold title={t.myTickets} count={count} open={!compact || pending}>
+        {body}
+      </Fold>
     </section>
   );
 }

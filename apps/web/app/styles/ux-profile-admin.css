@@ -125,6 +125,57 @@
   }
 }
 
+/* 2026-12-06 站长拍板「显示重点内容」：用户主页的页签导航在手机端是
+   4 张带边框的分组卡竖排，占 522px（超过半屏），把「近期发布」压到第
+   4 屏。手机端收成一条横向滚动的页签栏（与详情页锚点条同形态）：
+   分组卡去边框并 display:contents，10 个页签平铺一行、右缘被裁即可滑。
+   分组标题 <h2> 视觉隐藏（读屏仍能报分组），不 display:none。
+   ⚠ 本块写在基础规则之前，同特异性下会被后面的 .ux-tabgroup__links
+   等顶掉——选择器一律带 nav.ux-tabgroups 前缀抬一级特异性。 */
+@media not all and (min-width: 1024px) {
+  nav.ux-tabgroups {
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding: 4px 0;
+    background: var(--surface-card);
+    border-bottom: 1px solid var(--line);
+  }
+  nav.ux-tabgroups::-webkit-scrollbar {
+    display: none;
+  }
+  nav.ux-tabgroups .ux-tabgroup {
+    display: contents;
+  }
+  nav.ux-tabgroups .ux-tabgroup__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+  nav.ux-tabgroups .ux-tabgroup__links {
+    display: contents;
+  }
+  nav.ux-tabgroups .ux-tablink {
+    flex: none;
+    border-color: transparent;
+    background: none;
+    white-space: nowrap;
+    font-size: 0.875rem;
+  }
+  nav.ux-tabgroups .ux-tablink.is-active {
+    background: var(--sky-soft);
+    border-color: var(--sky-deep);
+  }
+}
+
 .ux-tabgroup {
   min-width: 0;
   padding: var(--sp-3);

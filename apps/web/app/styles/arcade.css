@@ -1902,10 +1902,28 @@
   display: flex; align-items: center; gap: 6px;
   font-size: 12px; color: #cfe9dd; cursor: pointer;
 }
+/* 2026-12-06 手机版审计：这个 label 整行宽（322px）但只有 17px 高。
+   父是纵向 flex、上下各 12px 间距——等量 padding + 负 margin 外扩到
+   39px，占位不变。 */
+@media not all and (min-width: 768px) {
+  .pp-coupon {
+    padding-block: 11px;
+    margin-block: -11px;
+  }
+}
 .pp-custom-btn {
   align-self: flex-start;
   font-size: 12px; font-weight: 700; color: var(--sky-deep);
   background: none; border: none; cursor: pointer; padding: 0;
+}
+/* 2026-12-06 手机版审计：窄屏本体只有 58×17px（「起名 / 换种」是纯文字
+   操作钮）。它在卡片的最末尾、下方是卡片留白——只向下扩：上沿不动
+   （与上方优惠券行保持 gap），下沿用 padding 伸进卡片留白里。 */
+@media not all and (min-width: 768px) {
+  .pp-custom-btn {
+    padding: 0 10px 22px;
+    margin: 0 -10px -22px;
+  }
 }
 .pp-custom-wrap {
   position: fixed; inset: 0; z-index: 90;

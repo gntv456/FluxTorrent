@@ -85,9 +85,14 @@ export function TorrentsColSettings({
         type="button"
         className="torrents-colset__btn"
         aria-expanded={open}
+        aria-label={t.colSettings}
+        title={t.colSettings}
         onClick={() => setOpen((v) => !v)}
       >
-        ⚙ {t.colSettings}
+        <span aria-hidden="true">⚙</span>
+        {/* 手机端只留图标（2026-12-06 站长拍板「能纯图标就纯图标」）：
+            文字由 CSS 在 <768 隐藏，名称保留在 aria-label/title 里。 */}
+        <span className="torrents-colset__label">{t.colSettings}</span>
       </button>
       {open && (
         <div className="torrents-colset__panel" role="dialog">

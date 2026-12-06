@@ -1563,6 +1563,25 @@ body:has(.gacha-page) #main-content {
   box-shadow: inset 0 0 0 1px rgba(143, 192, 255, 0.42);
 }
 
+/* 2026-12-06 手机版审计：HUD 页签（卡池/我的卡册/概率公示/抽卡记录）
+   在窄屏被逐档压到 29px 高——四个页签一行放得下是前提，字号 11px
+   不动，只把可点区向外扩：本条与上面 (max-width:640px) 的 padding 同
+   特异性、会**替换**而不是叠加，所以按「内容行高 17 + 上下各 12 =
+   外框 41」给值，负 margin 抵掉 12，占位仍是 29，HUD 高度不变。 */
+@media not all and (min-width: 768px) {
+  .gx .tab {
+    padding-block: 12px;
+    margin-block: -6px;
+  }
+  /* HUD 图标钮（我的进度 / 获取抽卡券）上面 (max-width:640) 那条压到
+     28×28。它是带边框的方框钮，padding 就是可见区域、不能外扩——把框
+     本身做到 36px（HUD 高 66px 装得下，hud-r 的 gap 5px 不变）。 */
+  .gx .icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+}
+
 /* 动效降级：抽卡页所有位移/翻转在系统减弱动效时收敛 */
 @media (prefers-reduced-motion: reduce) {
   .gx *,

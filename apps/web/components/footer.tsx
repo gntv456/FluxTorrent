@@ -60,8 +60,9 @@ export async function Footer() {
   return (
     <footer className="mt-10 border-t border-line bg-[var(--compat-bg)] pb-20 lg:pb-6">
       <div className="mx-auto w-full max-w-[1760px] px-4 pt-6 md:px-6">
-        {/* 三栏信息卡片 */}
-        <div className="grid gap-4 md:grid-cols-3">
+        {/* 三栏信息卡片。手机端（2026-12-06 站长拍板）四块全收起——页尾
+            太占地方，只留末尾一行版权；入口抽屉/底部菜单里都有。 */}
+        <div className="hidden gap-4 md:grid md:grid-cols-3">
           <div className={PANEL_BRAND}>
             <h2 className="font-display text-sm font-bold text-ink">
               {dict.footer.aboutTitle}
@@ -121,9 +122,9 @@ export async function Footer() {
           </div>
         </div>
 
-        {/* 运行统计条（登录后可见） */}
+        {/* 运行统计条（登录后可见；手机端收起） */}
         {stats && (
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-1 rounded-[var(--r-md)] border border-[var(--compat-line)] bg-[var(--compat-paper)] px-4 py-2 text-center text-xs font-bold text-[var(--compat-orange-dark)]">
+          <div className="mt-4 hidden flex-wrap items-center justify-center gap-x-6 gap-y-1 rounded-[var(--r-md)] border border-[var(--compat-line)] bg-[var(--compat-paper)] px-4 py-2 text-center text-xs font-bold text-[var(--compat-orange-dark)] md:flex">
             <span>👥 {fmt(dict.footer.statsUsers, { n: stats.users })}</span>
             <span>
               🌱 {fmt(dict.footer.statsTorrents, { n: stats.torrents })}
@@ -139,7 +140,11 @@ export async function Footer() {
             {stats.torrents > 0 &&
             stats.dead === stats.torrents &&
             stats.seed_size === 0 ? (
-              <Link href="/upload" className="underline decoration-dotted">
+              <Link
+                href="/upload"
+                className="inline-flex min-h-11 items-center
+                           underline decoration-dotted"
+              >
                 {dict.footer.allDeadHint}
               </Link>
             ) : (
@@ -148,9 +153,9 @@ export async function Footer() {
           </div>
         )}
 
-        {/* 免责声明 + 版权条 */}
+        {/* 免责声明 + 版权条（免责声明手机端收起） */}
         <div className="mt-4 border-t border-dashed border-[var(--compat-line-soft)] pt-3 text-center">
-          <p className="text-[12px] leading-relaxed text-sub">
+          <p className="hidden text-[12px] leading-relaxed text-sub md:block">
             {dict.footer.disclaimer}
           </p>
           <p className="mt-1 text-[12px] text-sub">
@@ -160,7 +165,8 @@ export async function Footer() {
             })}{" "}
             <Link
               href="/about"
-              className="text-link hover:text-[var(--compat-orange)]"
+              className="inline-flex min-h-11 items-center text-link
+                         hover:text-[var(--compat-orange)]"
             >
               {about
                 ? `Powered by ${about.product} ${about.version}`

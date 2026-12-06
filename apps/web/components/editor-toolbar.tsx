@@ -20,9 +20,9 @@ export interface ToolbarHandle {
 }
 
 const BTN =
-  "inline-flex h-7 min-w-7 items-center justify-center rounded px-1.5 " +
-  "text-xs font-bold text-sub hover:bg-[var(--surface-sunken)] " +
-  "hover:text-[var(--sky-text)]";
+  "inline-flex h-9 min-w-9 items-center justify-center rounded px-1.5 " +
+  "text-sm font-bold text-sub hover:bg-[var(--surface-sunken)] " +
+  "hover:text-[var(--sky-text)] md:h-7 md:min-w-7 md:text-xs";
 
 const EMOJIS = [
   "😀", "😂", "🤣", "😊", "😍", "🤔", "😎", "😢", "😭", "😡",

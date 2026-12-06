@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-
 import { BusyLabel } from "@/components/ui/busy-label";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 import { EMPTY } from "./global-search-types";
 import type { Hits, TorrentHit, TopicHit } from "./global-search-types";
 
@@ -93,6 +93,7 @@ export function GlobalSearch({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
+  useBodyScrollLock(open);
 
   useEffect(() => {
     const query = q.trim();

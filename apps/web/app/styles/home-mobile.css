@@ -23,6 +23,22 @@
 .home-site-data__more {
   border-top: 1px solid var(--border-soft);
 }
+/* 2026-12-06：数据网格装进 FoldMobile 折叠壳。桌面端壳恒开，这里把
+   壳整个隐形——板块自己就是一张卡（.brand-panel）且自带标题头，壳的
+   卡皮与标题行都不能再出一遍。 */
+.home-site-data > .td-fold {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.home-site-data > .td-fold > summary {
+  display: none;
+}
+.home-site-data > .td-fold__body {
+  padding: 0;
+  border-top: 0;
+}
 .home-site-data__more > summary {
   padding: 9px 14px;
   color: var(--sky-text);
@@ -59,6 +75,13 @@
   .mhome-quick {
     order: -3;
   }
+  /* 2026-12-06：本容器是 grid，列轨道 auto 会按子项「最小内容宽度」
+     撑开。快捷入口条（横滚）/ 通知条（nowrap）的 min-content 是全部
+     子项之和（实测 398px > 容器 356），把整列连同下面的板块一起顶出
+     屏（整页横滚 410px）。grid 子项一律允许收缩到容器宽。 */
+  .home-stack--mobile > * {
+    min-width: 0;
+  }
 
   /* 站点数据：满宽 15 行（691px）→ 两列 8 格 + 折叠 */
   .home-site-data__grid {
@@ -89,6 +112,22 @@
   .home-site-data__more > summary {
     font-size: 11.5px;
   }
+  /* 2026-12-06：数据网格装进 FoldMobile（手机默认收起）。手机端板块
+     自带的 header 藏掉、折叠壳的标题行显示——标题只出一个。 */
+  .home-site-data > .brand-panel__head {
+    display: none;
+  }
+  .home-site-data > .td-fold > summary {
+    display: flex;
+    padding-left: 0;
+    padding-right: 0;
+    background: none;
+  }
+  .home-site-data > .td-fold > summary h2 {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--text-strong);
+  }
 
   /* 海报墙：无限跑马灯改原生横滑（自动跑的动画在手机上既占位又抢注意力） */
   .poster-marquee-wrap {
@@ -103,14 +142,16 @@
 
 /* ============ 折叠线渐隐：下一块被切时化进底色，不是硬边 ============
    贴在底栏正上方（fixed）：底栏本身是 fixed，渐隐跟着视口走才对——
-   跟着文档走的渐隐在滚动后会落在页面末尾，等于没有。 */
+   跟着文档走的渐隐在滚动后会落在页面末尾，等于没有。
+   bottom = 菜单真实高度（--tabbar-h）。原写死 64px，比菜单顶高出 6px，
+   渐隐条有 6px 压在菜单上沿（既有漂移，2026-12-06 对齐）。 */
 @media not all and (min-width: 768px) {
   .home-shell--mobile::after {
     content: "";
     position: fixed;
     left: 0;
     right: 0;
-    bottom: calc(64px + env(safe-area-inset-bottom));
+    bottom: var(--tabbar-h);
     height: 38px;
     z-index: 30;
     pointer-events: none;
@@ -337,39 +378,163 @@
   background: var(--coral);
 }
 
+/* 2026-12-06 站长拍板「显示重点内容」：头条卡 187px（斜纹头 62 + 摘要
+   88 + 页脚）在首屏喧宾夺主。收成一行 44px 通知条——「📣」+ 单行标题
+   +「全部公告 ›」，点标题仍开正文弹窗（正文/摘要/日期都在弹窗里）。
+   「全部公告」是第 2~N 条公告在手机端的唯一入口，必须留在条上。
+   展开态（showAll）的公告列表照常显示在条下。 */
+.mhome-news-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-height: 44px;
+}
+/* DOM 顺序是 head(📣标题 + 全部公告›) → body(徽标 + 公告标题)。一行里
+   要的是「📣 公告标题 …… 全部公告 ›」：head 整体排到末尾、h3 只留
+   「📣」；body 排最前并自带 📣 前缀（::before）。 */
+.mhome-news-top__head {
+  order: 2;
+  flex: none;
+  padding: 0 6px 0 4px;
+  background: none;
+  color: var(--text-strong);
+}
+.mhome-news-top__head h3 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.mhome-news-top__head button {
+  flex: none;
+}
+.mhome-news-top__body {
+  display: flex;
+  flex: 1 1 0;
+  order: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  padding: 0 0 0 11px;
+  /* 可点区撑满整行：按钮本体原本只有文字那 18px 高，整条 46px 的行
+     里只有中间一线能点。等量 padding + 负 margin 把外框扩到 44px，
+     占位高度不变（⚠ 不能用 align-self:stretch——会把整行撑到 70px）。 */
+  padding-block: 13px;
+  margin-block: -13px;
+}
+.mhome-news-top__body::before {
+  content: "📣";
+  flex: none;
+  font-size: 12px;
+}
+.mhome-news-top__badge {
+  flex: none;
+  padding: 1px 6px;
+  font-size: 11px;
+}
+.mhome-news-top__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mhome-news-top__sum,
+.mhome-news-top__foot {
+  display: none;
+}
+.mhome-news-top__all {
+  flex: 1 1 100%;
+  border-top: 1px solid var(--border-soft);
+}
+
 /* ============ 快捷入口宫格 ============ */
+/* 2026-12-06 站长拍板「显示重点内容」：4×2 宫格 176px 把资源整块挤出
+   首屏。改一行横向滚动图标条（56px）——8 个入口全保留、顺序不变，
+   放不下的横滑可见（首屏露出 6 个半，右缘被裁是天然的「可滑」暗示）。 */
 .mhome-quick {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
-  padding: 12px 8px 13px;
+  display: flex;
+  overflow-x: auto;
+  gap: 2px;
+  padding: 8px 6px;
   border-radius: var(--r-lg);
   background: var(--surface-card);
   border: 1px solid var(--border-soft);
   box-shadow: var(--shadow-card);
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  /* 2026-12-06：吸附点要按左内边距让位。不设的话浏览器把「首项对齐到
+     6px 内边距」解成 scrollLeft=6 并吸死——设 0 / instant 回零都弹回 6，
+     首项「聊天室」左边永远被裁 6px（use-scroll-edge 实测暴露）。
+     scroll-padding 让 0 成为合法停止点。 */
+  scroll-padding-left: 6px;
+}
+.mhome-quick::-webkit-scrollbar {
+  display: none;
+}
+/* 被裁入口露得太少（实测 390 宽第 7 个只露 7px）看不出还能滑：仍有入口
+   被裁的那一侧画 24px 渐隐。data-scroll-edge 由 use-scroll-edge 打标，
+   滚到头自动撤销。手法同 medal-shop.css 的勋章页签。 */
+@media not all and (min-width: 768px) {
+  .mhome-quick[data-scroll-edge~="end"] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 calc(100% - 24px),
+      transparent
+    );
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  }
+  .mhome-quick[data-scroll-edge~="start"] {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 24px);
+    mask-image: linear-gradient(to right, transparent, #000 24px);
+  }
+  .mhome-quick[data-scroll-edge~="start"][data-scroll-edge~="end"] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 24px,
+      #000 calc(100% - 24px),
+      transparent
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 24px,
+      #000 calc(100% - 24px),
+      transparent
+    );
+  }
 }
 .mhome-quick__item {
   display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
-  padding: 6px 2px;
+  justify-content: center;
+  gap: 2px;
+  min-width: 56px;
+  padding: 2px 4px;
   border-radius: var(--r-md);
+  scroll-snap-align: start;
   color: var(--text-body);
   text-decoration: none;
 }
 .mhome-quick__icon {
-  width: 38px;
-  height: 38px;
+  width: 30px;
+  height: 30px;
   display: grid;
   place-items: center;
-  border-radius: var(--r-md);
+  border-radius: var(--r-sm);
   color: var(--sky-text);
   background: var(--sky-soft);
 }
 .mhome-quick__icon svg {
-  width: 19px;
-  height: 19px;
+  width: 17px;
+  height: 17px;
 }
 .mhome-quick__item span {
   font-size: 12px;
@@ -405,6 +570,10 @@
 }
 
 /* ============ 签到条（手机端首屏） ============ */
+/* 2026-12-06 站长拍板「显示重点内容」：手机条原 82px（图标 36 + 两行
+   文案 + 里程碑进度条）。收成一行 52px——图标 28、文案单行、按钮 32。
+   里程碑进度（.mhome-strip__ms）点条上的文案开签到日历抽屉里看。
+   桌面变体（.ux-strip--desktop）不受影响，保持原尺寸。 */
 .mhome-strip {
   display: flex;
   align-items: center;
@@ -414,6 +583,11 @@
   background: var(--surface-card);
   border: 1px solid var(--border-soft);
   box-shadow: var(--shadow-card);
+}
+.mhome-strip:not(.ux-strip--desktop) {
+  gap: 8px;
+  min-height: 52px;
+  padding: 6px 10px;
 }
 .mhome-strip__ico {
   width: 36px;
@@ -425,9 +599,18 @@
   color: var(--sun);
   background: var(--sun-soft);
 }
+.mhome-strip:not(.ux-strip--desktop) .mhome-strip__ico {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-sm);
+}
 .mhome-strip__ico svg {
   width: 19px;
   height: 19px;
+}
+.mhome-strip:not(.ux-strip--desktop) .mhome-strip__ico svg {
+  width: 16px;
+  height: 16px;
 }
 .mhome-strip__txt {
   flex: 1;
@@ -449,6 +632,28 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* 手机条：标题与状态并成一行（b 后补间隔点），里程碑整块不占行 */
+.mhome-strip:not(.ux-strip--desktop) .mhome-strip__txt {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  white-space: nowrap;
+}
+.mhome-strip:not(.ux-strip--desktop) .mhome-strip__txt > b,
+.mhome-strip:not(.ux-strip--desktop) .mhome-strip__txt > i {
+  display: inline;
+  margin: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mhome-strip:not(.ux-strip--desktop) .mhome-strip__txt > i {
+  flex-shrink: 1;
+}
+.mhome-strip:not(.ux-strip--desktop) .mhome-strip__ms {
+  display: none;
 }
 .mhome-strip__btn {
   position: relative;
@@ -563,9 +768,9 @@
   background: var(--sky);
 }
 
-/* ============ 公告头条卡：正文区是可点按钮（按钮默认样式要复位） ============ */
+/* ============ 公告头条卡：正文区是可点按钮（按钮默认样式要复位） ============
+   布局（display:flex 横排）见前段通知条规则；这里只做按钮复位。 */
 .mhome-news-top__body {
-  display: block;
   width: 100%;
   border: 0;
   background: none;
@@ -581,6 +786,12 @@
   font-family: inherit;
   text-align: left;
   cursor: pointer;
+}
+/* 可点区撑满整条的高度（条 52px，按钮本体只有文字 18px 高）。
+   只纵向拉伸，不横向外溢——右侧紧挨着「签到」钮。 */
+.mhome-strip:not(.ux-strip--desktop) .mhome-strip__txt {
+  align-self: stretch;
+  align-items: center;
 }
 .mhome-strip__ms {
   display: flex;
@@ -656,6 +867,19 @@
   }
   .rs-bar {
     gap: 1px;
+  }
+}
+
+/* ============ 最新资源板块：手机 + 平板不显示（2026-12-06 站长口径） =====
+   与上面「桌面那几块在手机端让位」同手法——按 data-sec 隐去整格，不改
+   排版清单（站长后台的顺序/显隐配置照旧，只是 <1024 不渲染这一格）。
+   断点取 1024 而非 768：站长要的是手机 **和平板** 都不显示，与顶栏
+   「平板收敛进抽屉」(<lg) 同口径。
+   ⚠ 只隐 latest 这一格。页面顶部那排海报跑马灯（.poster-marquee-wrap）
+   是独立的纯装饰，与海报墙共用同一个容器类——不能按类名隐藏。 */
+@media not all and (min-width: 1024px) {
+  .home-stack--mobile > .home-cell[data-sec="latest"] {
+    display: none;
   }
 }
 

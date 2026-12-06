@@ -127,6 +127,15 @@
   --promo-free-bg: color-mix(in srgb, var(--theme-hue) 18%, #ffffff);
   --promo-x2-bg: color-mix(in srgb, #b4790a 14%, #fffdf4);
 
+  /* 状态语义色（日间）：淡彩的表面是「色相 + 白」染出来的，不是纯白——
+     根默认的 #167c63 / #936800 是按纯白底校准到 ≥4.5 的，落到染色底上
+     不够：13 款 × 5 种底实测最坏 成功 3.49 / 警告 3.39（朱砂款的凹陷底，
+     28% 染色最重）。这里同色相加深一档，13 款全部 ≥4.5（最坏 4.57/4.62）。
+     ⚠ 只在淡彩块内覆盖：base.css 那两个值是 D4 决议的校准结果，
+     主主题（brand/tide）按纯白/浅蓝底，不受这段影响。 */
+  --success: #126853;
+  --warning: #785500;
+
   /* 潮汐缓动（P2 结构类消费；颜色无关） */
   --tide-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
   --tide-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -1258,7 +1267,8 @@
    · 表面系 = color-mix(--theme-hue X%, 暗底)——与日间共享块同构，
      混白改混暗底，卡面/页面/纱层全线带同款色相
    · 六色提亮（暗底对比度），文本反白系
-   · 状态语义色沿用 base.css 夜间 AA 值（13 款同值，不逐款重调）
+   · 状态语义色 = base.css 夜间 AA 值，但必须在本块**显式**写出
+     （brand-night 块的选择器不命中淡彩夜间档，见块内注释）
    ============================================================ */
 
 /* ---------- 4.0 夜间共享结构块 ---------- */
@@ -1293,6 +1303,23 @@
   --text-sub: var(--text-muted);
   --compat-coral: var(--danger-text);
   --compat-sub: var(--text-muted);
+  /* 状态语义色：暗底值（与 base.css 的 brand-night 块同值）。
+     ⚠ 不能真的「沿用 base.css」：--danger / --success / --warning 的暗色值
+     只定义在 [data-theme="brand-night"] 和山海经块里，淡彩 13 款的夜间档
+     两个都不命中，落到根默认的亮色深红 #d60000——暗底上对比度只有 2.9
+     （2026-12-06 手机版审计 13 款实测，全站删除钮/警示文字/必填星号受累）。
+     文件头「状态色沿用 base.css」对夜间档不成立，必须在这里显式接上。
+     日间共享块不动——浅底上亮色深红本来就够对比。 */
+  --success: #43cda8;
+  --success-bright: #58dcb8;
+  --success-soft: #0d2a22;
+  --success-border: #1d4a3a;
+  --warning: #ffd35f;
+  --warning-soft: #33290f;
+  --warning-border: #66551c;
+  --danger: #ff8f82;
+  --danger-soft: #38160f;
+  --danger-border: #6b2c26;
   --danger-text: var(--danger);
 
   /* 表面派生：暗底混色相（与日间混白同构反转） */

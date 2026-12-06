@@ -404,6 +404,35 @@
   }
 }
 
+/* 手机版审计 2026-12-06：搜索钮（bottom 76px）与右下「至顶端/至底端」浮动组
+   （bottom 80px）同处右侧，实测重叠 44×40px——点搜索右半会跳到页面底部。
+   有搜索钮的页面把浮动组抬到搜索钮上方（留 24px 间距）。
+   ⚠ 下面每组的加数都按「菜单 58px」拆出：菜单真实高度是 58 + 安全区
+   （--tabbar-h），带 Home 条的机型上菜单高 92px，写死会把元素压进菜单。 */
+@media not all and (min-width: 768px) {
+  body:has(.search-fab) .fixed.right-4.bottom-20 {
+    bottom: calc(var(--tabbar-h) + 86px);
+  }
+  /* 页脚版权行滚到页底时，「Powered by …」正好落在右下角搜索钮底下
+     （链接 164..332 × 搜索钮 256..364，重叠 76×40px）——点它开的是搜索
+     抽屉。试过把版权行改靠左：链接跟在版权文字后面连排，左对齐也推不
+     出搜索钮的 108px 宽度带。改为加大页脚底部留白，让整行停在搜索钮
+     上方：搜索钮占 76~120px 这条带，留白取菜单之上 78px（留 16px 间距）。
+     只作用于带搜索钮的页面；顺带盖住页脚里任何可点元素。 */
+  body:has(.search-fab) footer {
+    padding-bottom: calc(var(--tabbar-h) + 78px);
+  }
+  /* 详情页操作条抬到了菜单上方（占 64px），悬浮组的 bottom 80px 落进
+     操作条里——「跳到页面底部」被压住。再抬一个操作条的高度（留 16px
+     间距）。上传页提交条（48px）同理。 */
+  body:has(.td-actionbar) .fixed.right-4.bottom-20 {
+    bottom: calc(var(--tabbar-h) + 82px);
+  }
+  body:has(.up-submitbar) .fixed.right-4.bottom-20 {
+    bottom: calc(var(--tabbar-h) + 64px);
+  }
+}
+
 /* 长文正文列表排版（2026-10-03 帮助中心）：全站 reset 清了 list-style
    （base.css 的 ul/ol → list-style:none），而 .longform 只定义了 img/table/
    pre/h2/h3，导致管理员撰写的正文里的 <ul>/<ol> 渲染成无圆点的缩进块、
@@ -1301,8 +1330,9 @@
 .pg-eyebrow {
   margin-bottom: 2px;
   /* 2026-10-07 模拟器真机联调修：10.5px 在 412px 手机上低于可读下限
-     （DAILY BONUS / Top Charts 等眉标变虚影），提到 11.5px。 */
-  font-size: 11.5px;
+     （DAILY BONUS / Top Charts 等眉标变虚影），提到 11.5px；
+     2026-12-06 手机版审计再提到 12px（中文眉标可读下限）。 */
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -1317,7 +1347,9 @@
   border-radius: 999px;
   background: var(--tide-haze);
   color: var(--text-brand);
-  font-size: 11.5px;
+  /* 2026-12-06 手机版审计：11.5→12px，跨过 <12px 小字线（/my-spark 一页
+     54 个「做种数 N」这类胶囊） */
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -1662,6 +1694,25 @@
   background: var(--sky-soft);
   color: var(--sky-deep);
 }
+/* 2026-12-06 手机版审计：分段页签（全部/已达成/进行中…）本体只有
+   25px 高、12px 字——成就/魔力流水/H&R/订单四页实测同病。窄屏抬到
+   36px 高、14px 字：字号够读，高度仍比 44px 的主按钮矮一档，
+   与「字大框小」的次级控件口径一致。 */
+@media not all and (min-width: 768px) {
+  .seg-item {
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 14px;
+  }
+  /* 胶囊页签（反作弊信箱五个页签 / 娱乐屋排行榜四个榜）：同一套
+     Tailwind 类串 rounded-full border px-3 py-1 text-xs，本体 26px 高、
+     12px 字。同口径抬到 36px / 14px；外层是 flex-wrap，行高随内容。 */
+  button.rounded-full.border.px-3.py-1 {
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 14px;
+  }
+}
 
 /* ============ 窄屏密度（2026-10-21：手机各页再紧凑一档） ============
    顶栏 72→56px 在 layout.tsx 内改；这里收内容容器与页头：
@@ -1670,8 +1721,118 @@
    3）页面根列 gap-4→12，只作用于 main 直接子节点，不动卡片内部节奏。 */
 /* not all and (min-width:768px) 等价「低于 md」，不新增野断点（规则 3） */
 @media not all and (min-width: 768px) {
+  /* 底部留白 = 菜单真实高度（--tabbar-h，58 + 安全区）+ 22px 呼吸。
+     2026-12-06：原写死 80px，带 Home 条的机型上菜单高 92，末行被盖 12px。 */
   #main-content {
-    padding: 12px 12px 80px;
+    padding: 12px 12px calc(var(--tabbar-h) + 22px);
+  }
+  /* 2026-12-06：详情页操作条（64px）/ 发布页提交条（48px）抬到菜单上方后，
+     页面末段要留出「菜单 + 条」的总高，否则滚到底时末行被条盖住。
+     必须挂在 #main-content 上：上面的 padding 简写是 ID 特异性，
+     body:has(…) main（0,1,2）压不过它（实测被盖回 80px）。 */
+  #main-content:has(.td-actionbar) {
+    padding-bottom: calc(var(--tabbar-h) + 73px);
+  }
+  #main-content:has(.up-submitbar) {
+    padding-bottom: calc(var(--tabbar-h) + 56px);
+  }
+  /* 2026-12-06 手机版审计（全站扫描）：列表行的「行内主操作」只有文字
+     那一线高——点不中是这三页的唯一核心操作。
+     · 站内信标题钮 18px（/messages，20 行同病）
+     · 工单 summary 17px（/staffbox）
+     · 邀请码复制钮 19px（/invites）
+     ⚠ 不能用 min-height：按钮在流内，会真的把卡片撑高（实测站内信
+     20 行 +522px）。用「等量 padding + 负 margin」把可点区向外扩——
+     外框 40~44px，占位高度与原来的文字行一致，排版零变化。 */
+  li button.min-w-0.flex-1.text-left {
+    display: flex;
+    align-items: center;
+    padding-block: 13px;
+    margin-block: -13px;
+  }
+  td > details > summary.cursor-pointer {
+    display: flex;
+    align-items: center;
+    padding-block: 12px;
+    margin-block: -12px;
+  }
+  li button.num.font-mono {
+    padding: 10px 4px;
+    margin: -10px -4px;
+    font-size: 15px;
+  }
+  /* 无 label 的表格复选框（工单管理台每行一个，此前本体 13×13 点不中）：
+     TSX 里用 label.pick 包住。可点区铺满整个单元格——label 绝对定位、
+     inset:0，脱离文档流，不参与行高（流内给它高度会真的撑高 17 行：
+     实测 min-height 32 → 每行 +12px、全页 +249px；向下外溢则被 DOM 在后
+     的下一行盖住）。行高由同行的工单标题那格决定，复选框 16px 居中。 */
+  td:has(> label.pick) {
+    position: relative;
+  }
+  td > label.pick {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  td > label.pick > input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+  }
+  /* 版主的话题多选框（版块页行首）的可点区扩写在 forums-home.css
+     （它的基础规则在那边、且路由级加载在本文件之后，写这里会被压掉）。 */
+  /* 「句子型」复选框 label——宽度够（132~356px）但只有 16~20px 高，边缘
+     易误触到上下行。实测 5 处，按容器分三种手段：
+     · 独占一行、上下有间距：等量 padding + 负 margin 外扩，排版不变。
+       斗地主「明牌」/ 宠物「口粮券」（写在各自的路由级文件里）、
+       RSS「仅官种 / 仅保种区」（这里）。
+     · 右侧紧挨按钮的 flex 行：align-self:stretch 撑到行高——行高由
+       同排 44px 的按钮决定，自己不变高也不压到邻居。
+       字幕「交付后 Free」/ 后台「含密文」。
+     ⚠ RSS 那两个不能用 stretch：它们在 grid 里自己独占一行（实测
+       行高 18.8px 就是它们自己），没有可借的邻居。 */
+  .rss-row:has(> input[type="checkbox"]) {
+    padding-block: 9px;
+    margin-block: -9px;
+  }
+  .subtitles-wrap form label:has(> input[type="checkbox"]),
+  .admin-panel-content label:has(> input[type="checkbox"]) {
+    align-self: stretch;
+    align-items: center;
+  }
+  /* 同批的次级文字钮——文字型操作，本体 17~21px 高：
+     勋章堂「详情 ›」21px（.mcard-sum__more）。同样用「等量 padding +
+     负 margin」外扩，排版不变。（宠物页「起名 / 换种」是路由级
+     arcade.css 的件，ui.css 里写会被它后定义的 padding:0 压掉——
+     改在它自己的文件里。） */
+  .mcard-sum__more {
+    padding: 11px 10px;
+    margin: -11px -10px;
+    margin-right: 0;
+  }
+  /* 详情页「举报」是实心贴纸钮（button.sticker）：padding 就是可见色块，
+     负 margin 那套不适用——只能把贴纸本体做到 32px 的最低线。 */
+  button.sticker {
+    min-height: 32px;
+    font-size: 13px;
+  }
+  /* 纯文字操作（全站扫描剩余过小目标几乎全是这两种形态）：
+     · a.text-link：「去完成」「返回控制面板」「开源仓库」… 16~20px 高
+     · 下划线文字钮（Tailwind underline / hover:underline 是全站「文字型
+       操作按钮」的统一写法）：「编辑 / 交换顺序」「标记已处置 / 开案」
+       「历史记录」… 16px 高
+     都是 display:block / inline-block、自身无 padding 的件。等量 padding
+     + 负 margin 外扩到 40px，占位不变。
+     ⚠ 只管 display 非 inline 的：行内链（夹在句子中间的）加纵向
+     padding 会与上下行文字重叠，不在此列。
+     抽样 15 页清点：命中的 41 个钮全部是「无框 + 原始高度 <24px」，
+     没有本来带框或够高的被误伤。 */
+  #main-content :is(a.text-link, button:is(.underline, .hover\:underline)),
+  .admin-panel-content td > button {
+    padding-block: 12px;
+    margin-block: -12px;
   }
   .pghd {
     padding: 10px 12px;
@@ -1684,12 +1845,13 @@
     gap: 12px;
   }
   /* /torrents 工具行（列表形态/每页条数已收成原生下拉）：38→32px，
-     与 23px 的「列设置」按钮同一行居中对齐，不再比药丸高一档。 */
+     与 23px 的「列设置」按钮同一行居中对齐，不再比药丸高一档。
+     2026-12-06 手机版审计：字号 12.5→16px（iOS 聚焦自动放大）。 */
   .torrents-view-select {
     min-height: var(--tap-min);
     padding: 2px 6px;
     border-radius: 6px;
-    font-size: 12.5px;
+    font-size: 16px;
   }
   /* 版块页标题行（关注 + 排序 + 类型 + 发新主题）：整组不换行时，
      每个药丸会被压成一字一列（320 还会把页面顶到 359px）。允许换行、
@@ -1719,6 +1881,19 @@
      压成 118px（汉字逐字竖排），改为上下堆叠、各占整宽。 */
   .admin-panel-content .grid.items-start.gap-3 {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* /admin/forums 分区行的行内操作（↑ ↓ 显隐 ✎ ×）平时 opacity-0，
+     靠 hover / 聚焦 / 选中才显——触屏没有 hover，手机上只有点中的那一行
+     才看得到这些钮，且本体只有 12×16px。窄屏：操作组常显 + 每钮 32×36
+     的点按框。 */
+  .admin-panel-content li.group > span.opacity-0 {
+    opacity: 1;
+  }
+  .admin-panel-content li.group > span.inline-flex > button {
+    min-width: 32px;
+    min-height: 36px;
+    padding: 0;
+    font-size: 15px;
   }
   /* 已带横向滚动容器的数据表（会员列表 / 后台用户表 / 举报信箱 /
      风控队列）：手机上恢复表格布局、按内容撑宽，交给外层横滚。
@@ -2034,4 +2209,28 @@
 }
 .ilb__nav .is-left {
   transform: rotate(180deg);
+}
+
+/* ===== 表单控件字号兜底（2026-12-06 手机版审计） =====
+   iOS Safari 对 <16px 的表单控件聚焦时自动放大整页（实测 12 / 12.5 /
+   13.5 / 15px 共 40+ 处）。窄屏统一提到 16px。
+   ⚠ 必须放在这里：Next 把整条 @import 链编成一张样式表，base.css 排在
+   layout / pages 各域**之前**——放在那边，同特异性的类规则后定义会压回去
+   （.tsb-select 13px、.tsb-field--scope select 12.5px 实测都压过）。
+   ⚠ 特异性抬到（0,2,1）：:is(:not([type]), [type]) 对任何控件恒真、只计
+   一个属性选择器，正好压过 .a input、.a input[type="x"] 这类给表单写死
+   小字号的页面域规则（.preserve-filter 13px / .usertools-form 13px /
+   .cmgmt-form 13.5px / .shoutbox__form 13.5px / .bz-lang 12px …）。
+   不用 !important：页面级更精细的规则（如发布页
+   body:has(.up-submitbar) main select，0,2,3）仍可覆盖。
+   复选/单选/隐藏/文件不显示文字，排除。 */
+@media not all and (min-width: 768px) {
+  body :is(input, select, textarea):is(:not([type]), [type]):not(
+      [type="checkbox"],
+      [type="radio"],
+      [type="hidden"],
+      [type="file"]
+    ) {
+    font-size: 16px;
+  }
 }

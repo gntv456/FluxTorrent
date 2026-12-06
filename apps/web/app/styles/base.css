@@ -135,6 +135,12 @@
      只有山海经把文本位单独提亮，实心底/边框/描边仍用 --danger */
   --danger-text: var(--danger);
   --info: #1768ae;
+  /* ===== 移动底栏高度（2026-12-06 手机版审计）=====
+     底部菜单的真实高度 = 58px + 安全区（iPhone 全面屏 34px）。
+     凡是「抬到菜单上方」的固定条、避让菜单的底部留白，一律引用本变量——
+     写死 58px 在带 Home 条的机型上会被菜单盖掉 34px。
+     只在 <lg 有菜单；引用它的规则都包在窄屏媒体查询里，桌面不受影响。 */
+  --tabbar-h: calc(58px + env(safe-area-inset-bottom, 0px));
   --muted-soft: #eef2f8;
   --accent-purple: #5b6bf5;
   /* ===== 设计词汇层 tone（DS-PLAN-01 §3：原语 API 只认 tone/size）=====
@@ -735,6 +741,12 @@ select:focus-visible {
   outline-offset: 1px;
 }
 
+/* 手机版审计 2026-12-06：iOS Safari 对 <16px 的表单控件聚焦时自动放大整页
+   （实测 12px/12.5px/14px/15px 共 40+ 处）。窄屏统一提到 16px。
+   ⚠ 规则本体在 ui.css 末尾（「表单控件字号兜底」）：base.css 在 @import 链
+   里排在 layout/pages **之前**，放这里会被后面同特异性的类规则压回去
+   （.tsb-field--scope select 12.5px 实测压过）。此处只留说明。 */
+
 /* ===== 选中文本：品牌蓝底白字（默认浏览器蓝在夜间主题下突兀） ===== */
 ::selection {
   background: var(--compat-orange);
@@ -1099,6 +1111,15 @@ h2 {
   margin-left: auto;
   font-family: var(--font-body);
   letter-spacing: 0.02em;
+}
+/* 手机版审计 2026-12-06：面包屑链接实测 36×17，窄屏提到 44px 命中区
+   （垂直 padding + 负 margin，视觉位置不变）。 */
+@media not all and (min-width: 768px) {
+  .td-crumbs a {
+    display: inline-block;
+    padding: 14px 0;
+    margin: -14px 0;
+  }
 }
 
 /* 海报头卡（本地完善版样图：hero 网格直接在 .td-head 上，规格条是主栏
@@ -1599,6 +1620,38 @@ h2 {
   .td-side .td-vitals {
     flex: 1 1 100%;
   }
+  /* 2026-12-06 站长拍板「显示重点内容」：数据卡在手机端排在所有内容
+     之前，2×2 大数字 + 健康横幅 + 浏览量三段共 224px。收成两行：
+     四个数字横排一行（21px 数字不动，格子内边距收紧），健康度与
+     浏览量并成一行。四个数是详情页核心信息，只压高度不减信息。 */
+  .td-side .td-vitals {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 10px;
+    align-items: center;
+  }
+  .td-vitals__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .td-vitals__cell {
+    padding: 5px 2px;
+  }
+  .td-vitals__health {
+    grid-column: 1;
+    margin: 0;
+    padding: 6px 10px;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .td-vitals__views {
+    grid-column: 2;
+    margin: 0;
+    gap: 6px;
+    white-space: nowrap;
+  }
   .td-side .td-files-mini,
   .td-side .td-meta {
     display: none;
@@ -1606,6 +1659,61 @@ h2 {
   .td-side-rel {
     grid-area: rel;
     margin-top: 4px;
+  }
+  /* 2026-12-06 站长拍板「显示重点内容」：相关种子（8 条 × 81px 竖排
+     列表 = 702px）把页面拖得很长。手机端改横向滑动卡片轨——每个条目
+     一张 150px 竖卡（缩略图在上、名称在下），一行横滑、全部可达；
+     标题「相关种子」保留在卡片行上方。条目是卡片的直接子元素（没有
+     独立行容器），用两行 grid：标题占第 1 行，条目共享第 2 行并横向
+     溢出滚动。卡片本体仍是原生 a[href]（Tab/Enter 不变）；桌面竖排
+     列表不动。 */
+  .td-side-rel .td-side-card:has(> .td-rel__title) {
+    display: grid;
+    grid-template-rows: auto auto;
+    overflow-x: auto;
+    gap: 8px;
+    padding: 10px 12px 12px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .td-side-rel .td-side-card:has(> .td-rel__title)::-webkit-scrollbar {
+    display: none;
+  }
+  .td-side-rel .td-side-card:has(> .td-rel__title) > .td-rel__title {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    margin: 0;
+  }
+  .td-side-rel .td-side-card:has(> .td-rel__title) {
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+  }
+  .td-side-rel .td-rel__item {
+    grid-row: 2;
+    flex: 0 0 150px;
+    width: 150px;
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--surface-sunken);
+    overflow: hidden;
+    scroll-snap-align: start;
+  }
+  .td-side-rel .td-rel__thumb {
+    width: 100%;
+    height: 96px;
+    border-radius: 0;
+  }
+  .td-side-rel .td-rel__body {
+    display: block;
+    padding: 6px 8px 8px;
+  }
+  .td-side-rel .td-rel__name {
+    font-size: 12.5px;
+    -webkit-line-clamp: 2;
   }
   /* 移动端锚点条（本地完善版样图：head 与 side 之间的网格行，sticky
      吸顶于 72px 顶栏之下；sky-soft 胶囊 Tab、当前区块 sky-deep 实底；
@@ -1630,6 +1738,8 @@ h2 {
   .td-anchor__tab {
     flex: none;
     display: inline-flex;
+    /* 手机版审计 2026-12-06：实测 31px 高，提到 44px 触控底线。 */
+    min-height: 44px;
     align-items: center;
     gap: 4px;
     padding: 6px 12px;
@@ -1880,6 +1990,27 @@ h2 {
   .td-descr__body {
     padding: 12px 14px;
   }
+  /* 2026-12-06 站长拍板「显示重点内容」：锚点条覆盖的四个主分区
+     （简介/文件/字幕/评论）保持原折叠头；其余次要分区（在线/下载
+     记录/版本组/感谢者/媒体信息/NFO/日志/合集/附件）收小变轻——
+     40px 高、13px 字、常规字重、无底色渐变，与主分区拉开层级。
+     展开后的正文内边距不变。:is() 把四个主分区 id 归一组再整体排除。 */
+  .td-fold:not(:is(#td-sec-descr, #td-files, #td-sec-subtitles,
+    #td-sec-comments)) > summary {
+    min-height: 40px;
+    padding: 8px 14px;
+    background: var(--surface-card);
+  }
+  .td-fold:not(:is(#td-sec-descr, #td-files, #td-sec-subtitles,
+    #td-sec-comments)) > summary h2 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .td-fold:not(:is(#td-sec-descr, #td-files, #td-sec-subtitles,
+    #td-sec-comments)) > summary:hover {
+    background: var(--surface-hover);
+  }
 }
 .td-tagcloud {
   display: flex;
@@ -1913,6 +2044,11 @@ h2 {
 .td-tag--off {
   background: var(--muted-soft);
   color: var(--text-muted);
+}
+/* 手机版审计 2026-12-06：「+ 加标签」按钮实测 58×20，提到 44px 命中区。 */
+button.td-tag--off {
+  min-height: 44px;
+  padding: 0 12px;
 }
 .td-tags__manage {
   margin-left: auto;

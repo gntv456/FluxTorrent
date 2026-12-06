@@ -89,12 +89,16 @@ export function DeskTable({
       <tbody>
         {(deskRows ?? []).map((m) => (
           <tr key={m.id}>
+            {/* label 包住复选框：手机上本体只有 13×13，把整格变成可点区
+                （手机版审计 2026-12-06；样式见 ui.css 的 td > label.pick） */}
             <td>
-              <input
-                type="checkbox"
-                checked={deskSel.includes(m.id)}
-                onChange={(e) => onToggle(m.id, e.target.checked)}
-              />
+              <label className="pick">
+                <input
+                  type="checkbox"
+                  checked={deskSel.includes(m.id)}
+                  onChange={(e) => onToggle(m.id, e.target.checked)}
+                />
+              </label>
             </td>
             <td>
               <details>

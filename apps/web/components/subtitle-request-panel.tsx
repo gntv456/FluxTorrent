@@ -202,12 +202,12 @@ export function SubtitleRequestPanel({
         </select>
         <input
           type="text"
+          inputMode="numeric"
           className="w-32"
           value={rBounty}
           onChange={(e) => setRBounty(e.target.value.replace(/\D/g, ""))}
           placeholder={t.reqBountyPh?.replace("{magic}", currency)}
-        />
-        <label className="flex items-center gap-1 text-sm">
+        />        <label className="flex items-center gap-1 text-sm">
           <input
             type="checkbox"
             checked={rFree}

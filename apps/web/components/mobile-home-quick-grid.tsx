@@ -1,8 +1,10 @@
 "use client";
 
+import { useRef } from "react";
 import Link from "next/link";
 import { useI18n } from "@/i18n/client";
 import { Icon } from "@/components/icons";
+import { useScrollEdge } from "@/lib/hooks/use-scroll-edge";
 
 /** 首页手机端快捷入口宫格（4×2）。
  *
@@ -22,6 +24,9 @@ interface QuickItem {
 export function MobileQuickGrid({ onChat }: { onChat: () => void }) {
   const { dict } = useI18n();
   const t = dict.mhome;
+  // 被裁入口露得太少时看不出还能滑（实测第 7 个只露 7px）——打边缘标记配渐隐
+  const ref = useRef<HTMLElement>(null);
+  const edge = useScrollEdge(ref);
   const items: QuickItem[] = [
     { key: "chat", label: t.quickChat, icon: "messages",
       href: "", tone: "" },
@@ -41,7 +46,12 @@ export function MobileQuickGrid({ onChat }: { onChat: () => void }) {
       href: "/games", tone: "is-alt" },
   ];
   return (
-    <nav className="mhome-quick md:hidden" aria-label={t.quickTitle}>
+    <nav
+      ref={ref}
+      className="mhome-quick md:hidden"
+      aria-label={t.quickTitle}
+      data-scroll-edge={edge || undefined}
+    >
       {items.map((it) =>
         it.key === "chat" ? (
           <button

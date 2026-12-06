@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { useFocusTrap } from "@/lib/use-focus-trap";
+import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 import { useI18n } from "@/i18n/client";
 
 /** 覆盖式弹窗（0173）：fixed 遮罩 + 居中卡片，ESC / 点遮罩关闭，锁 body 滚动。
@@ -61,19 +62,16 @@ export function Modal({
   // 之后不再变化 ⇒ 陷阱永远挂不上（2026-10-16 抽屉收口时实测：Tab 十二次全跑到背景）。
   useFocusTrap(open && mounted, cardRef);
 
+  // ESC 关闭 + body 滚动锁（锁的实现在 use-body-scroll-lock，多层弹窗共用计数）
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
+    return () => document.removeEventListener("keydown", onKey);
   }, [open, onClose]);
+  useBodyScrollLock(open);
 
   // 类串提出来拼：模板串整行塞进 JSX 会顶破 80 列行宽门禁
   const scrim =
@@ -106,11 +104,14 @@ export function Modal({
       >
         <div className="mb-3 flex items-center justify-between">
           <h3 className="text-sm font-bold">{title}</h3>
+          {/* 2026-12-06 手机版审计：关闭钮是全站弹窗唯一的退出路径，28px
+              偏小——窄屏 36px，md 起维持 28px。带框圆钮，框即可见区。 */}
           <button
             type="button"
             onClick={onClose}
             aria-label={dict.review.ariaClose}
-            className="flex h-7 w-7 items-center justify-center rounded-full border border-line text-xs text-sub"
+            className="flex h-9 w-9 items-center justify-center rounded-full
+              border border-line text-base text-sub md:h-7 md:w-7 md:text-xs"
           >
             ×
           </button>

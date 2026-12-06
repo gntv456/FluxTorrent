@@ -148,7 +148,8 @@ export function TorrentsViewSwitch({
         <a
           href={href("official", sp.official === "1" ? undefined : "1")}
           aria-pressed={sp.official === "1"}
-          className={`${PILL_CLS} border border-line ${
+          className={`${PILL_CLS} inline-flex min-h-11 items-center
+            border border-line ${
             sp.official === "1" ? ON_CLS : OFF_CLS
           }`}
         >

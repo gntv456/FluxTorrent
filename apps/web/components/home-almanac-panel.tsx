@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { useI18n } from "@/i18n/client";
+import { useIsCompact } from "@/lib/hooks/use-media";
 import {
   almanacDetail,
   almanacMark,
@@ -137,6 +138,7 @@ export function AlmanacCalendar({
 export function AlmanacDetailPanel({ date }: { date: string }) {
   const { dict } = useI18n();
   const t = dict.alm;
+  const compact = useIsCompact();
   const [y, m, d] = date.split("-").map((x) => Number(x));
   const det: AlmanacDetail | null =
     y && m && d ? almanacDetail(y, m, d) : null;
@@ -194,33 +196,40 @@ export function AlmanacDetailPanel({ date }: { date: string }) {
           </dd>
         </div>
       </dl>
-      <div className="alm-detail__yj">
-        <b>{t.yi}</b>
-        <span>
-          {det.yi.map((x) => (
-            <s key={x}>{x}</s>
+      {/* 2026-12-06 站长拍板「显示重点内容」：宜/忌/建除/彭祖是黄历里
+          装饰性的部分，手机端平铺要 500 多像素。收进原生 <details>：
+          手机默认收起（标题用现成的「宜 · 忌」，不新增文案键），桌面
+          空间够保持展开。日期/农历/干支/纳音冲煞仍常显。 */}
+      <details className="alm-detail__more" open={!compact}>
+        <summary>{`${t.yi} · ${t.ji}`}</summary>
+        <div className="alm-detail__yj">
+          <b>{t.yi}</b>
+          <span>
+            {det.yi.map((x) => (
+              <s key={x}>{x}</s>
+            ))}
+          </span>
+        </div>
+        <div className="alm-detail__yj is-ji">
+          <b>{t.ji}</b>
+          <span>
+            {det.ji.map((x) => (
+              <s key={x}>{x}</s>
+            ))}
+          </span>
+        </div>
+        <div className="alm-detail__jc">
+          {t.jianchu.map((x) => (
+            <s key={x} className={x === det.zhiXing ? "is-on" : ""}>
+              {x}
+            </s>
           ))}
-        </span>
-      </div>
-      <div className="alm-detail__yj is-ji">
-        <b>{t.ji}</b>
-        <span>
-          {det.ji.map((x) => (
-            <s key={x}>{x}</s>
-          ))}
-        </span>
-      </div>
-      <div className="alm-detail__jc">
-        {t.jianchu.map((x) => (
-          <s key={x} className={x === det.zhiXing ? "is-on" : ""}>
-            {x}
-          </s>
-        ))}
-      </div>
-      <p className="alm-detail__pz">
-        {t.pengzu}
-        {det.pengZuGan}；{det.pengZuZhi}
-      </p>
+        </div>
+        <p className="alm-detail__pz">
+          {t.pengzu}
+          {det.pengZuGan}；{det.pengZuZhi}
+        </p>
+      </details>
     </div>
   );
 }

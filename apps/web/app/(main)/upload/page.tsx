@@ -2,6 +2,7 @@
 import "@/app/styles/upload-mobile.css";
 import "@/app/styles/ux-product.css";
 import { UploadForm } from "@/components/upload-form";
+import { FoldMobile } from "@/components/fold-mobile";
 import { getDict } from "@/i18n/server";
 import { PageHeader } from "@/components/ui/page-header";
 import { PublishChecklist } from "@/components/publish-checklist";
@@ -21,7 +22,14 @@ export default async function UploadPage({
         title={dict.upload.title}
         sub={dict.upload.subtitle}
       />
-      <PublishChecklist dict={dict} />
+      {/* 发布前自查是纯提示，不阻断提交——手机默认收起，首屏留给表单 */}
+      <FoldMobile
+        title={dict.uxOpt.publishCheckTitle}
+        count={4}
+        id="up-sec-check"
+      >
+        <PublishChecklist dict={dict} bare />
+      </FoldMobile>
       <UploadForm initialName={initialName} />
     </div>
   );

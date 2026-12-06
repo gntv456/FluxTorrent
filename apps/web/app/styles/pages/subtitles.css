@@ -561,3 +561,60 @@
   color: inherit;
 }
 
+/* ===== 2026-12-06 站长拍板「显示重点内容」：字幕区工具区 =====
+   .subtitles-letters / .subtitles-search-form 此前没有任何专属规则，
+   靠 flex-wrap 自然折行：A–Z 索引 26 枚折成 3 行（140px），搜索表单
+   折成 2 行（96px），把字幕列表压到 y=824。手机端各收成一行横向滚动。 */
+@media not all and (min-width: 768px) {
+  /* 首字母条：一行横滚，右缘被裁即可滑 */
+  .subtitles-letters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 2px;
+    padding: 2px 0;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .subtitles-letters::-webkit-scrollbar {
+    display: none;
+  }
+  .subtitles-letters button {
+    flex: 0 0 auto;
+    min-width: 34px;
+    min-height: 40px;
+    padding: 0;
+    font-size: 15px;
+  }
+  /* 搜索表单：标签视觉隐藏（输入框有 id 关联，读屏仍可报），控件一行
+     横滚；字号提到 16px 防 iOS 聚焦放大 */
+  .subtitles-search-form {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 6px;
+    padding: 2px 0;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .subtitles-search-form::-webkit-scrollbar {
+    display: none;
+  }
+  .subtitles-search-form > label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .subtitles-search-form > input,
+  .subtitles-search-form > select {
+    flex: 0 0 auto;
+    min-height: 40px;
+    font-size: 16px;
+  }
+  .subtitles-search-form > input {
+    flex: 0 0 150px;
+    min-width: 0;
+  }
+}
+

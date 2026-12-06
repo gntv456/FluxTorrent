@@ -465,7 +465,7 @@ export default async function TorrentsPage({
                   aria-label={dict.common.pageOf
                     .replace("{a}", String(pageNo))
                     .replace("{b}", String(totalPages))}
-                  className="w-20 rounded-md border border-line
+                  className="min-h-11 w-20 rounded-md border border-line
                              bg-[var(--surface-card)] px-2 py-1 text-sm"
                 />
                 <button type="submit" className={PILL_CLS}>

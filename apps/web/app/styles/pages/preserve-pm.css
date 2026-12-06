@@ -72,7 +72,8 @@
 }
 .preserve-hero__stat small {
   color: var(--text-faint);
-  font-size: 11.5px;
+  /* 手机版审计 2026-12-06：11.5px 提到 12px（中文可读下限） */
+  font-size: 12px;
   white-space: nowrap;
 }
 .preserve-tools summary {
@@ -270,5 +271,49 @@ textarea.bbcode {
   color: var(--success);
   font-size: 13px;
   font-weight: 700;
+}
+
+/* ===== 2026-12-06 站长拍板「显示重点内容」：联系管理组 =====
+   实测手机端整页 8328px：正文框 486px 高、主题框 13.5px / 下拉 12px
+   （iOS 聚焦放大）、「我的工单」历史表 6969px 全展开。 */
+/* 「我的工单」装进折叠壳（Fold，手机默认收起、桌面恒开）：外壳的卡皮
+   去掉——.contactstaff-wrap 自己就是容器，不套双层。 */
+section.contactstaff-wrap > .td-fold {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+section.contactstaff-wrap > .td-fold > summary {
+  padding-left: 0;
+  padding-right: 0;
+  background: none;
+}
+section.contactstaff-wrap > .td-fold > summary h2 {
+  font-size: 18px;
+  font-weight: 900;
+}
+section.contactstaff-wrap > .td-fold__body {
+  padding-left: 0;
+  padding-right: 0;
+}
+@media not all and (min-width: 768px) {
+  /* 正文框：带 rows="20"（固有高度 ≈ 20 行，实测 486px），min-height
+     压不动它——用 height 覆盖固有高度。发短讯不需要半屏高，收到
+     180px（约 6 行）；resize:vertical 仍在，可拖高。 */
+  textarea.bbcode {
+    height: 180px;
+    min-height: 180px;
+    font-size: 16px;
+  }
+  /* 主题框 / BBCode 下拉：16px 防 iOS 聚焦放大 */
+  .contactstaff-subject,
+  .bbcode-toolbar select {
+    font-size: 16px;
+  }
+  /* 工单行的时间提示：11.5 → 12px（中文可读下限） */
+  .contactstaff-hint {
+    font-size: 12px;
+  }
 }
 

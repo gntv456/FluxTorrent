@@ -2221,6 +2221,16 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
     padding: 2px 2px;
   }
 }
+/* 手机版审计 2026-12-06：友链/工具行内链接命中区 27px、标题旁「申请链接」
+   仅 14px。垂直 padding 扩命中区，负 margin 抵消行高增长（视觉零变化）。 */
+.home-native-modules__text a {
+  padding: 11px 0;
+  margin-top: -11px;
+  margin-bottom: -11px;
+}
+.home-native-modules h2 small a {
+  padding: 15px 0;
+}
 
 /* ---- 公告弹窗 ----
    原生 <dialog> 的 UA 样式含 margin:auto + width/height fit-content，
@@ -2520,14 +2530,6 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   border-radius: var(--r-sm, 8px);
   color: var(--sub);
 }
-/* 抽屉顶部搜索框（2026-10-20：主菜单上的直显搜索，与桌面顶栏同源） */
-.navdrawer__search {
-  position: relative;
-  padding: 10px 12px 4px;
-}
-.navdrawer__search .gsearch {
-  max-width: none;
-}
 .navdrawer__body {
   display: flex;
   flex-direction: column;
@@ -2782,6 +2784,34 @@ button.navdrawer__link {
   }
   .pgstats > div:nth-child(2n + 1) {
     border-right: 1px solid var(--line);
+  }
+}
+
+/* 手机版审计 2026-12-06：公告条关闭钮实测 27×44，横向命中区不足。 */
+.site-news-banner button {
+  min-width: 44px;
+}
+
+/* 手机版审计 2026-12-06：横屏矮屏（手机横置，844×390 一类）。
+   宽度 ≥768 命中桌面档，公告 57 + 顶栏 73 + 菜单 58 = 188px，
+   390 高的屏只剩 202px（52%）给内容。这两条都是单行控件行，
+   竖版留白在矮屏上是纯浪费——收到 36px 行高（仍是够点的下限），
+   合计省下约 36px。断点口径与 arcade-bigsmall.css 的横屏块一致。 */
+@media (orientation: landscape) and (max-height: 500px) {
+  /* 顶栏：抵消 Tailwind 的 md:min-h-[72px] / md:py-2，高度交给内容 */
+  .tide-header > div {
+    min-height: 0;
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  /* 公告条：链接与关闭钮的 44px 最小高在矮屏上收到 36px */
+  .site-news-banner {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  .site-news-banner > a,
+  .site-news-banner > button {
+    min-height: 36px;
   }
 }
 

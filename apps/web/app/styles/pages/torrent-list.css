@@ -151,15 +151,65 @@
 /* 用户级列设置（0316） */
 .torrents-colset { position: relative; }
 .torrents-colset__btn {
-  padding: 2px 8px;
+  /* 手机版审计 2026-12-06：实测 56×39，低于 44px 触控底线。
+     左右保持原 8px 内边距；nowrap 防止窄屏把文字挤成两行。 */
+  min-height: 44px;
+  padding: 0 8px;
+  white-space: nowrap;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface-card);
   color: var(--text-sub);
-  font-size: 11.5px;
+  font-size: 12px;
   cursor: pointer;
 }
 .torrents-colset__btn:hover { color: var(--ink); }
+/* 手机版审计 2026-12-06：RSS 订阅入口实测 66×16，提到 44px 命中区。 */
+@media not all and (min-width: 768px) {
+  a[href^="/getrss"] {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+  }
+  /* 2026-12-06 站长拍板「能纯图标就纯图标」：列设置只留 ⚙ 图标，
+     44×44 方钮（原 67px 宽带文字）；名称在 aria-label/title 里。 */
+  .torrents-colset__btn {
+    display: inline-flex;
+    min-width: 44px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    font-size: 15px;
+  }
+  .torrents-colset__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* 工具行五个控件合计 ~400px，356px 宽放不下、此前折成错位的两行
+     （列设置垂直居中、每页条数掉行）。改一行横向滚动：不折行、
+     右缘被裁即是「可滑」暗示。行的结构是 .torrents-colset 的父级
+     （flex items-center gap-3）。 */
+  .torrents-colset {
+    flex: none;
+  }
+  div.flex.items-center.gap-3:has(> .torrents-colset) {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 8px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  div.flex.items-center.gap-3:has(> .torrents-colset)::-webkit-scrollbar {
+    display: none;
+  }
+  div.flex.items-center.gap-3:has(> .torrents-colset) > * {
+    flex: none;
+  }
+}
 .torrents-colset__panel {
   position: absolute;
   top: calc(100% + 6px);

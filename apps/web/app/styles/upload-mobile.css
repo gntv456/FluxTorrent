@@ -22,3 +22,82 @@
     display: none;
   }
 }
+
+/* ===== 2026-12-06 站长拍板：按钮「字大框小」 =====
+   工具条/次要按钮的视觉框从 44px 收到 36px、字号从 12px 提到 15px；
+   一排小钮之间留 8px 间距，整体仍可点。
+   文本输入 / 下拉不收（要打字）：保持 44px 高、16px 字，iOS 聚焦不放大。 */
+@media not all and (min-width: 768px) {
+  /* 分区折叠壳（.td-fold）的标题行是分区标题不是工具钮，排除在外 */
+  body:has(.up-submitbar) main button:not(.up-submitbar),
+  body:has(.up-submitbar) main summary:not(.td-fold > summary) {
+    min-height: 36px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  /* BBCode 工具条一排：纯图标钮收成 36×36 方框，间距 8px */
+  body:has(.up-submitbar) main button:not(.up-submitbar)[title],
+  body:has(.up-submitbar) main summary:not(.td-fold > summary)[title] {
+    min-width: 36px;
+    padding: 0 8px;
+  }
+  /* 「🎨 颜色」带文字（72px 宽）——能纯图标就纯图标：限宽裁掉文字，
+     emoji 在最左保留；完整名称在 title 里（长按/悬停可见）。 */
+  body:has(.up-submitbar) main summary:not(.td-fold > summary)[title] {
+    width: 36px;
+    overflow: hidden;
+    padding: 0;
+    gap: 0;
+    /* 文字不许折行（折行会把钮撑到 42px 高，比同排高出一截），
+       靠 overflow 裁掉；emoji 在最左完整保留。 */
+    white-space: nowrap;
+    justify-content: flex-start;
+  }
+  body:has(.up-submitbar) main .flex.flex-wrap.items-center.gap-1 {
+    gap: 8px;
+  }
+  /* 下拉框：36px 高装得下 16px 字。字号必须是 16——iOS 对 <16px 的
+     表单控件聚焦会放大整页（此前写 15px 是漏了这条）。 */
+  body:has(.up-submitbar) main select {
+    min-height: 36px;
+    padding: 0 6px;
+    font-size: 16px;
+  }
+  /* 来源 / 字幕组（section-kind-control 的 span.max-h-40）与 标签
+     （upload-form-quality 的 div.gap-y-2）这两类**成组多选**：胶囊形态，
+     36px 高、不换行；外层容器放开限高。 */
+  body:has(.up-submitbar) :is(span.max-h-40, div.flex-wrap.gap-y-2)
+    > label:has(input[type="checkbox"]) {
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--border-soft);
+    border-radius: 99px;
+    font-size: 15px;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  body:has(.up-submitbar) span.max-h-40 {
+    max-height: none;
+  }
+  /* 独立的说明句复选框（匿名发布 / H&R 豁免）：是句子不是选项，不做
+     胶囊、不许 nowrap 截字；只保证 44px 命中区与可读字号。 */
+  body:has(.up-submitbar) main td > label:has(> input[type="checkbox"]) {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    font-size: 15px;
+    white-space: normal;
+  }
+  body:has(.up-submitbar) main td > label:has(> input[type="checkbox"])
+    > input[type="checkbox"] {
+    flex: none;
+    width: 20px;
+    height: 20px;
+  }
+  /* 文本输入：保持 44px 高、16px 字 */
+  body:has(.up-submitbar) main input:not([type="checkbox"]):not([type="radio"]),
+  body:has(.up-submitbar) main textarea {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}

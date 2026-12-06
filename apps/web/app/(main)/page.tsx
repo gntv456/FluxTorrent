@@ -230,7 +230,7 @@ export default async function HomePage() {
             <section className="flex flex-col gap-1">
               <div className="flex items-baseline justify-between px-1">
                 <h2 className="font-display">{dict.home.latest}</h2>
-                <Link href="/torrents" className="text-xs">
+                <Link href="/torrents" className="text-xs py-3.5 -my-3.5">
                   {dict.home.viewAll}
                 </Link>
               </div>

@@ -263,7 +263,8 @@
   font-size: 15px;
 }
 [data-arcade="sweet"] .gc-sub {
-  font-size: 11px;
+  /* 手机版审计 2026-12-06：11px 低于中文可读下限，与 arcade-sweet 的 12px 统一。 */
+  font-size: 12px;
 }
 
 /* 快捷入口：小方块 → 微缩机台（画布 44px + scene 缩略） */
@@ -298,8 +299,24 @@
   inset: 0;
 }
 .gc-qi-lb {
-  font-size: 11px;
+  /* 手机版审计 2026-12-06：快捷入口标签 11px → 12px。 */
+  font-size: 12px;
   font-weight: 700;
+}
+
+/* 手机版审计 2026-12-06：大厅「门禁自检」summary 实测 286×20、快捷链接
+   63–116×16，均低于 44px 触控底线。 */
+@media not all and (min-width: 768px) {
+  body:has(.gc-hero) summary {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+  }
+  body:has(.gc-hero) a.text-xs.font-bold {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+  }
 }
 
 /* 大厅氛围：全站照片背景压暗退后（内容是主角，背景是氛围） */

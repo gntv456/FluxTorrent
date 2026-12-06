@@ -1993,6 +1993,16 @@
   opacity: 0.55;
   cursor: not-allowed;
 }
+/* 2026-12-06 手机版审计：投喂 / 摸摸头 / 领取产出是宠物页的三个主操作，
+   窄屏本体只有 29px 高、12px 字。抬到 40px / 14px——主操作给足高度，
+   操作行随内容长 11px。 */
+@media not all and (min-width: 768px) {
+  .pp-act {
+    min-height: 40px;
+    padding: 8px 16px;
+    font-size: 14px;
+  }
+}
 
 /* 当前宠物大卡（样图⑨）：圆脸 + 名 + Lv/亲密度行 */
 .pp-hero {

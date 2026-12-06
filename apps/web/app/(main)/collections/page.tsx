@@ -46,8 +46,19 @@ export default async function CollectionsPage() {
       {loadErr === null && items === null && (
         <SkeletonRows rows={4} height={96} />
       )}
+      {/* 2026-12-06 手机版审计：空合集页原先只有一句「暂无合集」，没有任何
+          出口——用户停在死胡同里。给出回资源库的引导（文案与按钮类复用
+          not-found 的现成键，零新增翻译）。 */}
       {loadErr === null && items !== null && items.length === 0 && (
-        <EmptyState icon="info" title={t.empty} />
+        <EmptyState
+          icon="info"
+          title={t.empty}
+          action={
+            <Link href="/torrents" className="ui-btn ui-btn--primary">
+              {dict.nav.library}
+            </Link>
+          }
+        />
       )}
       <ul className="grid list-none gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3">
         {(items ?? []).map((c) => (

@@ -556,18 +556,58 @@
 /* ---------- 6. 魔力商店 ---------- */
 /* 决定三（2026-11-03）：窄屏分类标签固定单行横滑。山海经主题的自托管
    字体是 swap 加载，替换后标签文字变窄会少占一行，下面数千像素的商品区
-   随之上移（375 实测 CLS 0.19）。固定行数后，字体替换只改宽度不改高度。 */
+   随之上移（375 实测 CLS 0.19）。固定行数后，字体替换只改宽度不改高度。
+   2026-12-06 手机版审计：勋章堂的 5 个分类页签（medal-tabs）同手法——
+   此前折成 2 行，加上下面两组筛选把勋章卡推到 y=456（可用高度的 62%）。
+   ⚠ 不要推广到全部 .tide-tabs：/me/subscriptions 只有 5 个短页签，
+   横滚会把后 2 个藏到屏外（实测超出 230px），那页折行反而更好。 */
 @media (max-width: 767px) {
-  .shop-tabs {
+  .shop-tabs,
+  .medal-tabs {
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
   }
-  .shop-tabs::-webkit-scrollbar {
+  .shop-tabs::-webkit-scrollbar,
+  .medal-tabs::-webkit-scrollbar {
     display: none;
   }
-  .shop-tabs .tide-tab {
+  .shop-tabs .tide-tab,
+  .medal-tabs .tide-tab {
     flex: 0 0 auto;
+  }
+  /* 2026-12-06 手机版审计：390 宽下勋章页签前 4 个正好占满一行，第 5 个
+     露出 0px——看上去就是四个页签，看不出还能滑。仍有页签被裁的那一侧
+     画 28px 渐隐（data-scroll-edge 由 use-scroll-edge 打标，滚到头自动
+     撤销；静态渐隐会把滚到底的末项也削暗）。手法同 requests.css 的宽表。
+     只给勋章页签：商店页签被裁项露 26px，本来就看得出来。 */
+  .medal-tabs[data-scroll-edge~="end"] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 calc(100% - 28px),
+      transparent
+    );
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
+  .medal-tabs[data-scroll-edge~="start"] {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 28px);
+    mask-image: linear-gradient(to right, transparent, #000 28px);
+  }
+  .medal-tabs[data-scroll-edge~="start"][data-scroll-edge~="end"] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 28px,
+      #000 calc(100% - 28px),
+      transparent
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 28px,
+      #000 calc(100% - 28px),
+      transparent
+    );
   }
 }
 .shop-bal {
@@ -716,7 +756,8 @@
 }
 .gcard .kind {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  /* 2026-12-06 手机版审计：11.5→12px（/shop 每张商品卡两个这样的标签） */
+  font-size: 12px;
   letter-spacing: 0.02em;
   color: var(--text-fainter);
 }

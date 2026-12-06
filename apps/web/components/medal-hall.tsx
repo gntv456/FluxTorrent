@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { Medal } from "@fluxtorrent/domain-types";
 import { useI18n } from "@/i18n/client";
 import { fmt } from "@/i18n/config";
 import type { MedalRarity } from "@/lib/medal-rarity";
 import { MedalCard } from "@/components/medal-card";
 import { useIsCompact } from "@/lib/hooks/use-media";
+import { useScrollEdge } from "@/lib/hooks/use-scroll-edge";
 
 // 勋章殿堂主体（客户端）：分类 Tab + 筛选 + 排序都是本地筛选，接口不动。
 // 卡片渲染在 SSR 阶段也会跑，故「售卖截止」用挂载无关的固定时区格式化 +
@@ -49,6 +50,9 @@ export function MedalHall({
   const [only, setOnly] = useState("all");
   const [sort, setSort] = useState("rarity");
   const [showAll, setShowAll] = useState(false);
+  // 页签行窄屏单行横滚：390 宽下第 5 个页签正好露出 0px，看不出还能滑
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const tabsEdge = useScrollEdge(tabsRef);
   // 0204 多佩戴：佩戴计数本地维护（wear 回调触发重算，免整页拉取）
   const [wornCount, setWornCount] = useState(
     () => medals.filter((m) => m.wearing).length,
@@ -95,7 +99,15 @@ export function MedalHall({
   return (
     <div className="flex flex-col gap-3">
       <div className="pgtools">
-        <div className="tide-tabs" role="tablist">
+        {/* medal-tabs：窄屏单行横滚的锚点（见 medal-shop.css），与商店的
+            shop-tabs 同构。data-scroll-edge 由 use-scroll-edge 打标，CSS 据此
+            在仍有页签被裁的那一侧画渐隐 */}
+        <div
+          ref={tabsRef}
+          className="tide-tabs medal-tabs"
+          role="tablist"
+          data-scroll-edge={tabsEdge || undefined}
+        >
           <button
             type="button"
             role="tab"

@@ -1233,6 +1233,15 @@
   cursor: pointer;
   user-select: none;
 }
+/* 2026-12-06 手机版审计：这个 label 整行可点但只有 20px 高。等量 padding
+   + 负 margin 外扩到 42px；负值按原间距算（上 2 / 下 10），占位不变。
+   写在本文件里：ui.css 那边的通用规则不认识这里的 margin。 */
+@media not all and (min-width: 768px) {
+  .dz-reveal {
+    padding-block: 11px;
+    margin-block: -9px -1px;
+  }
+}
 .dz-reveal input {
   width: 16px;
   height: 16px;

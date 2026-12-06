@@ -350,6 +350,21 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+/* 2026-12-06 手机版审计：每个预设的「轮换 / 撤销」是无类名的裸文字钮，
+   实测 28×20px——撤销是危险操作，太易误触。两个钮并排，不能用负 margin
+   外扩（可点区会重叠），把本体做到 36px 高并给出可点的外观。
+   全站扫描里这是唯一一处无类名的 <button>。 */
+@media not all and (min-width: 768px) {
+  .rss-preset__actions > button {
+    min-height: 36px;
+    padding: 4px 12px;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--r-sm);
+    background: var(--surface-card);
+    font-size: 14px;
+    font-weight: 700;
+  }
+}
 .rss-preset > small {
   grid-column: 1 / -1;
 }

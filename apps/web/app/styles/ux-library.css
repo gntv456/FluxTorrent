@@ -209,3 +209,36 @@
     width: 100%;
   }
 }
+
+/* 手机版审计 2026-12-06：面板展开后 1073px / 18 行 chip 墙把列表推出屏外，
+   面板内无吸底条。窄屏改「每组一行横向滚动 + 面板限高 + 吸底保存条」，
+   summary 始终留在面板上方可点收起。 */
+@media not all and (min-width: 768px) {
+  .ux-facets {
+    max-height: min(70vh, 560px);
+    padding-bottom: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .ux-facets__chips {
+    flex: 1 1 100%;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .ux-facets__chips::-webkit-scrollbar {
+    display: none;
+  }
+  .ux-facets__chip {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+  }
+  .ux-facets__save {
+    position: sticky;
+    bottom: 0;
+    padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+    background: var(--surface-card);
+  }
+}
