@@ -62,6 +62,8 @@ pub async fn ensure_partitions(db: &PgPool) -> anyhow::Result<()> {
     }
     ensure_daily_partitions(db).await?;
     super::partition_retire::drop_expired_partitions(db).await?;
+    // 2026-12-06：此前漏调用——函数写好了从未进调度链（见其文档注释）。
+    drop_expired_announce_partitions(db).await?;
     Ok(())
 }
 
@@ -101,19 +103,43 @@ async fn ensure_daily_partitions(db: &PgPool) -> anyhow::Result<()> {
 /// 孤表 DROP。保留窗 3 天 +1 天缓冲（消费循环内的 DELETE 兜底仍在，
 /// 双通道并行：分区裁大块、DELETE 兜住跨分区碎片）。
 /// 与流水表不同：本表是幂等键表不是余额权威，DETACH 前无需基线聚合。
+///
+/// 2026-12-06 接线（此前零调用——0546 承诺的「超期分区整体 DROP」从未
+/// 生效，超期数据一直只靠消费循环的行级 DELETE 清理：主站 autovacuum
+/// 已为它跑 196 次、死元组 5.3 万）。随 `ensure_partitions` 每日一轮。
+/// 接线时收紧三处（原实现直接上线会出事）：
+///   ① DETACH 带锁超时：它要在父表上拿 ACCESS EXCLUSIVE，而本表每秒都有
+///      announce 幂等写入；站点 `lock_timeout=0`，排队等锁期间会把后面所有
+///      读写一起堵住。改为事务内 `SET LOCAL lock_timeout`，拿不到锁就放弃
+///      本轮（只告警，不中断同任务里的其它步骤）。**不能用 CONCURRENTLY**：
+///      有默认分区时 PG 直接拒绝（`cannot detach partitions concurrently
+///      when a default partition exists`，本地 PG 16 实测）。
+///   ② 只处置**名字是合法日期**的分区/孤表：孤儿判定原是「前缀 + 普通表
+///      + 不在继承关系」，任何以 announce_seen_ 开头的普通表都会被 DROP。
+///   ③ 孤表满 24 小时才 DROP，凭据是 DETACH 时写在**表注释**里的退役时刻
+///      （`retired_at=<RFC3339>`）。PG 查不到表的 DETACH 时刻，分区日期
+///      也不行——首次启用时可能已有积压多日的过期分区，按日期算它们
+///      DETACH 完第二天就直接 DROP，「留一个周期缓冲」落空（真库测试
+///      实测抓到）。注释与 DETACH 同事务写入，3 个 worker 实例读到的
+///      是同一个值；没有本函数注释的孤表一律不删（宁可留着）。
+///
+/// 回退：缓冲期内 `ALTER TABLE announce_seen ATTACH PARTITION <名>`
+/// 即可原样挂回（DETACH/DROP 都不动数据）。
 async fn drop_expired_announce_partitions(db: &PgPool) -> anyhow::Result<()> {
-    let cutoff = chrono::Utc::now().date_naive() - chrono::Duration::days(4);
-    let parts: Vec<(String,)> = sqlx::query_as(
-        "SELECT c.relname FROM pg_class c \
-         JOIN pg_inherits i ON i.inhrelid = c.oid \
-         JOIN pg_class p ON p.oid = i.inhparent \
-         WHERE p.relname = 'announce_seen'
-         AND c.relname LIKE 'announce_seen\\_%'",
+    let today = chrono::Utc::now().date_naive();
+    let detach_before = today - chrono::Duration::days(4);
+    // relname 形如 announce_seen_20261205 → 上界 = 2026-12-06。
+    // 日期判定放在 Rust 侧：名字先过正则（只认 8 位纯数字后缀，见 ②），
+    // 再解析成日期比较，解析不了的名字一律不碰。
+    let candidates: Vec<(String, bool)> = sqlx::query_as(
+        "SELECT c.relname, EXISTS (SELECT 1 FROM pg_inherits i \
+                                   WHERE i.inhrelid = c.oid) AS attached \
+         FROM pg_class c \
+         WHERE c.relname ~ '^announce_seen_[0-9]{8}$' AND c.relkind = 'r'",
     )
     .fetch_all(db)
     .await?;
-    for (name,) in parts {
-        // relname 形如 announce_seen_20261205 → 上界 = 2026-12-06
+    for (name, attached) in candidates {
         let Some(dstr) = name.strip_prefix("announce_seen_") else {
             continue;
         };
@@ -123,31 +149,75 @@ async fn drop_expired_announce_partitions(db: &PgPool) -> anyhow::Result<()> {
         let Some(upper) = d.succ_opt() else {
             continue;
         };
-        if upper < cutoff {
-            sqlx::query(&format!(
-                "ALTER TABLE announce_seen DETACH PARTITION {}",
-                name
+        if attached {
+            if upper >= detach_before {
+                continue;
+            }
+            // ① 事务 + 锁超时：拿不到锁 2 秒内放弃，不排在锁队列里堵人
+            let mut tx = match db.begin().await {
+                Ok(t) => t,
+                Err(e) => {
+                    tracing::warn!(%e, %name, "announce_seen 退役：开事务失败");
+                    continue;
+                }
+            };
+            let retired_at = chrono::Utc::now().to_rfc3339();
+            let r: Result<(), sqlx::Error> = async {
+                sqlx::query("SET LOCAL lock_timeout = '2s'")
+                    .execute(&mut *tx)
+                    .await?;
+                sqlx::query(&format!(
+                    "ALTER TABLE announce_seen DETACH PARTITION {}",
+                    name
+                ))
+                .execute(&mut *tx)
+                .await?;
+                // ③ 退役时刻与 DETACH 同事务落注释（见 ③）
+                sqlx::query(&format!(
+                    "COMMENT ON TABLE {} IS 'retired_at={retired_at}'",
+                    name
+                ))
+                .execute(&mut *tx)
+                .await?;
+                tx.commit().await
+            }
+            .await;
+            match r {
+                Ok(()) => tracing::info!(
+                    %name,
+                    "announce_seen 日分区超保留期，DETACH（24 小时后 DROP）"
+                ),
+                Err(e) => tracing::warn!(
+                    %e,
+                    %name,
+                    "announce_seen 退役：DETACH 未成功（多半是锁超时），下一轮重试"
+                ),
+            }
+        } else {
+            // ③ 只有带本函数注释、且退役满 24 小时的孤表才 DROP
+            let due: Option<String> = sqlx::query_scalar(&format!(
+                "SELECT obj_description('{name}'::regclass) \
+                 WHERE obj_description('{name}'::regclass) \
+                       ~ '^retired_at=[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}T' \
+                   AND substring(obj_description('{name}'::regclass) \
+                                from 'retired_at=(.*)$')::timestamptz \
+                       < now() - interval '24 hours'"
             ))
-            .execute(db)
-            .await?;
-            tracing::info!(%name, "announce_seen 日分区超保留期，DETACH（下轮 DROP）");
+            .fetch_optional(db)
+            .await
+            .ok()
+            .flatten();
+            if due.is_none() {
+                continue;
+            }
+            sqlx::query(&format!("DROP TABLE IF EXISTS {}", name))
+                .execute(db)
+                .await?;
+            tracing::info!(%name, "已 DROP announce_seen 过期日分区（退役满 24 小时）");
         }
-    }
-    // 上轮 DETACH 的孤表：DROP
-    let orphans: Vec<(String,)> = sqlx::query_as(
-        "SELECT relname FROM pg_class \
-         WHERE relname LIKE 'announce_seen\\_%' AND relkind = 'r' \
-           AND NOT EXISTS (SELECT 1 FROM pg_inherits
-                WHERE inhrelid = pg_class.oid) \
-           AND relname <> 'announce_seen_default'",
-    )
-    .fetch_all(db)
-    .await?;
-    for (name,) in orphans {
-        sqlx::query(&format!("DROP TABLE IF EXISTS {}", name))
-            .execute(db)
-            .await?;
-        tracing::info!(%name, "已 DROP announce_seen 过期日分区");
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;
