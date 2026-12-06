@@ -5,6 +5,7 @@
 //! 审计对账 audit.rs / 尾段结算 settle.rs / 总调度 run.rs。
 
 mod achv_dormant;
+mod achv_pm;
 mod announce;
 mod announce_flush;
 mod announce_handle;
