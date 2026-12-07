@@ -206,6 +206,34 @@ describe("defaultNav", () => {
     expect(hrefs).not.toContain("/networks");
     expect(hrefs).not.toContain("/artists");
   });
+
+  it("站型闸门：ebook 站即便残留 id=13 分类也不挂教育资源（百灵口径）", () => {
+    const cats = [
+      { id: 13, name: "教育资源" },
+      { id: 1, name: "文学" },
+    ];
+    const base = {
+      nav,
+      tabbar,
+      currency: "魔力",
+      modules: allOn,
+      customItems: [],
+      libraryCats: cats,
+    };
+    // 综合站/未传站型：照旧挂出四级导航（不误伤历史调用方）
+    for (const siteType of [undefined, "general", "education"]) {
+      const on = defaultNav({ ...base, siteType });
+      expect(on.primary.some((p) => p.edu === true)).toBe(true);
+    }
+    // ebook 站：id=13 仍在（0455 残留 / merge 保留），但入口下线
+    const off = defaultNav({ ...base, siteType: "ebook" });
+    expect(off.primary.some((p) => p.edu === true)).toBe(false);
+    expect(off.primary.some((p) => p.href === "/torrents?category_id=13")).toBe(
+      false,
+    );
+    // 资源库本身不受影响
+    expect(off.primary.some((p) => p.href === "/torrents")).toBe(true);
+  });
 });
 
 describe("customNav", () => {

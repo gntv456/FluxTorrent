@@ -1,5 +1,5 @@
 import type { getMenuItems } from "@/lib/data";
-import { eduPrimary, hasEduCat } from "./nav-edu";
+import { eduAllowedForSite, eduPrimary, hasEduCat } from "./nav-edu";
 import { preservePrimary } from "./nav-preserve";
 
 /** 导航配置单源（M2）：桌面 MainMenu / 移动抽屉 / 底 Tab 共用同一份构建
@@ -92,6 +92,7 @@ export type NavConfigInput = {
   customItems: MenuItem[];
   /** 顶级分类（可选，2026-10-31 资源库下拉）：传了才给资源库挂子菜单 */
   libraryCats?: LibraryCat[];
+  siteType?: string; // 站型（2026-12-07）：ebook 站不挂教育资源，即便残留 id=13
   /** dict.uxOpt（C1）：funHub 作分组标题；缺省回落 nav.fun，兼容既有调用方 */
   uxOpt?: Record<string, string>;
 };
@@ -131,6 +132,7 @@ export function defaultNav({
   modules,
   dims,
   libraryCats,
+  siteType,
   uxOpt,
 }: NavConfigInput): {
   primary: NavItem[];
@@ -154,8 +156,8 @@ export function defaultNav({
         ? { sub: librarySub(nav, libraryCats) }
         : {}),
     },
-    // 教育资源四级导航（0473）：教育板块站点（分类含 13）才挂出
-    ...(libraryCats && hasEduCat(libraryCats)
+    // 教育资源四级导航（0473）：分类含 13 且非 ebook 站才挂出（百灵口径）
+    ...(libraryCats && hasEduCat(libraryCats) && eduAllowedForSite(siteType)
       ? [eduPrimary(nav.eduRes, nav)]
       : []),
     // 保种区一级直挂（2026-11-16 站长定稿）：一级挂下拉两子菜单——

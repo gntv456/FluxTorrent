@@ -105,3 +105,11 @@ export function eduPrimary(label: string, labels: Labels): NavItem {
 export function hasEduCat(cats: { id: number; name: string }[]): boolean {
   return cats.some((c) => c.id === EDU_RES_CAT);
 }
+
+/** 站型闸门（2026-12-07 百灵）：ebook 站没有 K12 学段体系，
+ *  0455「综合站补三类」遗留的 general_edu id=13 不能把四级导航带出来。
+ *  判据按 site_settings.site_type，不看分类行——merge 站会保留历史包分类。
+ *  siteType 缺省视为放行，兼容未传站型的既有调用方（测试/旧入口）。 */
+export function eduAllowedForSite(siteType?: string): boolean {
+  return siteType !== "ebook";
+}

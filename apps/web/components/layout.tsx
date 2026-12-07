@@ -56,6 +56,7 @@ export async function Header() {
     tabbar: dict.tabbar,
     uxOpt: dict.uxOpt,
     currency,
+    siteType: profile.site_type,
     modules: mod,
     dims: (k) => dims.includes(k),
     customItems,

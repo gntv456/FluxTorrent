@@ -39,6 +39,7 @@ export default async function MainLayout({
     tabbar: dict.tabbar,
     uxOpt: dict.uxOpt,
     currency,
+    siteType: profile?.site_type,
     modules: (k) => (profile?.modules?.[k] ?? true) !== false,
     dims: (k) => dims.includes(k),
     customItems,
