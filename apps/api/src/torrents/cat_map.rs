@@ -120,10 +120,12 @@ pub fn newznab_name(id: i32) -> &'static str {
         2040 => "Movies/HD",
         2045 => "Movies/UHD",
         3000 => "Audio",
-        // 有声书走 3020（Newznab 标准树的 Audio/AudioBook）：此前综合站与
-        // 电子书包都把「有声书」塞在 3030(Audio/MP3) 下，Prowlarr 侧归错类
-        3020 => "Audio/AudioBook",
-        3030 => "Audio/MP3",
+        // 标准树（torznab 规范镜像的 newznab API 文档）：3010 MP3、
+        // 3020 Video、3030 Audiobook。0455 把 3020/3030 记反了，
+        // 0556 已把有声书归回 3030、单曲归到 3010。
+        3010 => "Audio/MP3",
+        3020 => "Audio/Video",
+        3030 => "Audio/Audiobook",
         3040 => "Audio/Lossless",
         4000 => "PC",
         4050 => "PC/Games",
@@ -195,9 +197,10 @@ mod tests {
     fn newznab_names_are_total() {
         assert_eq!(newznab_name(2000), "Movies");
         assert_eq!(newznab_name(5070), "TV/Anime");
-        // 0455：有声书用标准树的 Audio/AudioBook，不再借用 MP3 号
-        assert_eq!(newznab_name(3020), "Audio/AudioBook");
-        assert_eq!(newznab_name(3030), "Audio/MP3");
+        // 标准树：3010 MP3、3020 Video、3030 Audiobook（0455 曾记反，0556 归位）
+        assert_eq!(newznab_name(3010), "Audio/MP3");
+        assert_eq!(newznab_name(3020), "Audio/Video");
+        assert_eq!(newznab_name(3030), "Audio/Audiobook");
         // 库里在用、此前一律落 Other 的四支号（M6 钉的正是这条覆盖）
         assert_eq!(newznab_name(2030), "Movies/SD");
         assert_eq!(newznab_name(7010), "Books/Magazines");

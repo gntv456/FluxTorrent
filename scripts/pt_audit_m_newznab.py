@@ -8,7 +8,7 @@
 判据：
   1. 0325 后 11 包 categories 载荷全带 newznab_id
   2. apply music 后物化行号正确（无损=3040 Lossless 而非 8000 Other）
-  3. torznab caps 声明的分类含音乐站号（3000/3030/3040/5030）
+  3. torznab caps 声明的分类含音乐站号（3000/3010/3040/5030）
   4. torznab search item 的 category id 取物化号（探针种挂 music_lossless）
   5. 站长改号不被 apply 覆盖（merge 守旧值）
   6. 回滚还原
@@ -58,11 +58,11 @@ def main():
     nz = psql("SELECT newznab_id FROM categories WHERE key='music_lossless'")
     ok("无损分类物化 3040（Audio/Lossless）", nz == "3040", nz)
     single = psql("SELECT newznab_id FROM categories WHERE key='music_single'")
-    ok("单曲分类物化 3030（Audio/MP3）", single == "3030", single)
+    ok("单曲分类物化 3010（Audio/MP3）", single == "3010", single)
 
     # 3. caps 含音乐站号
     caps = http("/torznab?apikey=x&t=caps")
-    for cid, nm in [("3040", "Audio/Lossless"), ("3030", "Audio/MP3"),
+    for cid, nm in [("3040", "Audio/Lossless"), ("3010", "Audio/MP3"),
                     ("5030", "TV/WEB-DL")]:
         ok("caps 含 %s（%s）" % (cid, nm),
            'id="%s" name="%s"' % (cid, nm) in caps)
@@ -108,7 +108,7 @@ def main():
          "(p.cat->>'newznab_id')::int")
     nz_after = psql("SELECT newznab_id FROM categories WHERE key='music_single'")
     ok("探针号已复原（红线：本闸门的守卫判据不许把自己的 7020 留在库里）",
-       nz_after == "3030" and nz_before == "7020",
+       nz_after == "3010" and nz_before == "7020",
        "跑前=%s 跑后=%s" % (nz_before, nz_after))
 
 
