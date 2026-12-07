@@ -101,9 +101,16 @@ export function eduPrimary(label: string, labels: Labels): NavItem {
   };
 }
 
-/** 站点是否具备教育板块（顶级分类里有教育资源 13） */
-export function hasEduCat(cats: { id: number; name: string }[]): boolean {
-  return cats.some((c) => c.id === EDU_RES_CAT);
+/** 教育资源的分类图标键：与 id 13 成对校验（2026-12-07 百灵实证——
+ *  百灵 id=13 是「综艺娱乐」icon_key=variety，好学 id=13 才是 edu；
+ *  只按数字 id 会把无关分类误判成教育板块）。 */
+export const EDU_RES_ICON = "edu";
+
+/** 站点是否具备教育板块（顶级分类 13 且图标为 edu） */
+export function hasEduCat(
+  cats: { id: number; name: string; icon_key?: string }[],
+): boolean {
+  return cats.some((c) => c.id === EDU_RES_CAT && c.icon_key === EDU_RES_ICON);
 }
 
 /** 站型闸门（2026-12-07 百灵）：ebook 站没有 K12 学段体系，

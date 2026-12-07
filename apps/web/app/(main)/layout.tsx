@@ -45,7 +45,7 @@ export default async function MainLayout({
     customItems,
     libraryCats: (profile?.categories ?? [])
       .filter((c) => !c.parent_id)
-      .map((c) => ({ id: c.id, name: c.name })),
+      .map((c) => ({ id: c.id, name: c.name, icon_key: c.icon_key })),
   });
   // 侧栏境界签用户摘要：与 Header 同一个 /me/overview（Next 请求记忆化，
   // 同一渲染周期内相同 GET 只发一次，不产生第二个 RTT）；失败回落 null

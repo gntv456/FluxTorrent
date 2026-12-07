@@ -25,7 +25,7 @@ export type MenuItem = Awaited<ReturnType<typeof getMenuItems>>[number];
  *  14 = 内置最大包（综合站 13 类，0455 加短剧/有声书/教育资源）+ 1 余量：
  *  内置分类被自己上限截掉只能去列表页筛，是产品缺角不是降级设计。
  *  由 scripts/pt_audit_m_cat_key_audit.py 的 M5 判据钉住（超上限即红），别靠人记。 */
-export type LibraryCat = { id: number; name: string };
+export type LibraryCat = { id: number; name: string; icon_key?: string };
 export const LIB_CAT_CAP = 14;
 
 /** 资源库下拉：二级=全部/资源/官种，三级=全部 + 站型顶级分类。

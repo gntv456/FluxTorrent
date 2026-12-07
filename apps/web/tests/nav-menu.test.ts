@@ -209,8 +209,8 @@ describe("defaultNav", () => {
 
   it("站型闸门：ebook 站即便残留 id=13 分类也不挂教育资源（百灵口径）", () => {
     const cats = [
-      { id: 13, name: "教育资源" },
-      { id: 1, name: "文学" },
+      { id: 13, name: "教育资源", icon_key: "edu" },
+      { id: 1, name: "文学", icon_key: "book" },
     ];
     const base = {
       nav,
@@ -233,6 +233,19 @@ describe("defaultNav", () => {
     );
     // 资源库本身不受影响
     expect(off.primary.some((p) => p.href === "/torrents")).toBe(true);
+  });
+
+  it("id=13 碰撞：非 edu 图标的分类不误挂教育资源（百灵实证）", () => {
+    const r = defaultNav({
+      nav,
+      tabbar,
+      currency: "魔力",
+      modules: allOn,
+      customItems: [],
+      siteType: "general",
+      libraryCats: [{ id: 13, name: "综艺娱乐", icon_key: "variety" }],
+    });
+    expect(r.primary.some((p) => p.edu === true)).toBe(false);
   });
 });
 

@@ -50,7 +50,7 @@ export async function Header() {
   // 顶级分类（2026-10-31 资源库下拉）：无 parent 的分类作三级叶子
   const libCats = (profile.categories ?? [])
     .filter((c) => !c.parent_id)
-    .map((c) => ({ id: c.id, name: c.name }));
+    .map((c) => ({ id: c.id, name: c.name, icon_key: c.icon_key }));
   const { primary, groups } = buildNav({
     nav: dict.nav,
     tabbar: dict.tabbar,

@@ -31,7 +31,7 @@ const built = defaultNav({
   customItems: [],
   // 含教育分类 13：教育资源一级项挂出，抽屉必须能下钻到年级/科目
   libraryCats: [
-    { id: 13, name: "教育资源" },
+    { id: 13, name: "教育资源", icon_key: "edu" },
     { id: 1, name: "电影" },
     { id: 2, name: "剧集" },
   ],
