@@ -64,8 +64,13 @@ print("已物化分类 %d 条（当前站型 %s）" % (len(rows), CURRENT))
 
 # ---- M5：内置包分类数 vs 资源库导航上限（LIB_CAT_CAP）----
 # 0455 把综合站加到 13 类，而上限当时是 12 ⇒ 「教育资源」从导航里被截掉，
-# 只能去列表页筛。内置分类被自己的常量截掉不是降级设计，是产品缺角。
+# 只能去列表页筛。内置分类被自己的上限截掉不是降级设计，是产品缺角。
 # 上限读前端常量（不在此写死第二个数），两边任一改动都会在这里对上。
+# 只数**顶级**分类（无 parent_id / parent_key 的条目）：导航下拉只收顶级
+# （app/(main)/layout.tsx 与 components/layout.tsx 都先 filter(!parent_id)
+# 再传给 librarySub，torrents/page.tsx 的 topCats 同口径），二级子类不进
+# 导航、不受该上限约束——按总条数判会把两级包（有声书站 14 顶级 + 57
+# 子类）误报成超限。
 import os  # noqa: E402
 import re  # noqa: E402
 
@@ -75,9 +80,11 @@ nav_src = open(os.path.join(ROOT, "apps", "web", "lib", "nav-menu.ts"),
 mcap = re.search(r"LIB_CAT_CAP\s*=\s*(\d+)", nav_src)
 cap = int(mcap.group(1)) if mcap else 0
 packs = []
-PACK_COUNTS_SQL = ("SELECT code || '|' || jsonb_array_length(categories) "
-                   "FROM site_type_packs ORDER BY "
-                   "jsonb_array_length(categories) DESC, code")
+PACK_COUNTS_SQL = (
+    "SELECT p.code || '|' || t.n FROM site_type_packs p CROSS JOIN LATERAL "
+    "(SELECT count(*) AS n FROM jsonb_array_elements(p.categories) c "
+    "WHERE NOT (c ? 'parent_id' OR c ? 'parent_key')) t "
+    "ORDER BY t.n DESC, p.code")
 for ln in psql(PACK_COUNTS_SQL).splitlines():
     if "|" in ln:
         code, n = ln.split("|")
@@ -171,7 +178,7 @@ if mismatch:
     for m in mismatch[:10]:
         print("   " + m)
 if over:
-    print("[FAIL] %d 个包的分类数超过导航上限（该包分类在导航里被截）："
+    print("[FAIL] %d 个包的顶级分类数超过导航上限（该包分类在导航里被截）："
           % len(over))
     for o in over[:10]:
         print("   " + o)
