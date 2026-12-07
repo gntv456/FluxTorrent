@@ -19,6 +19,28 @@ x-logging: &default-logging
     max-size: "10m"
     max-file: "3"
 
+# 站点身份标签（2026-12-07 多站防混批）：同宿主多套栈共存时，容器名/镜像 tag
+# 相同的可能是完全不同的站（deploy 栈误判教训）。无状态服务统一挂
+# site.id（站点身份）/ site.env（环境）/ site.domain（对外域名）等 label，排查用：
+#   docker ps --filter label=site.id=fluxtorrent
+# ⚠ 只挂每次升级本来就会重建的无状态服务。postgres/redis **不挂**——label 是
+# 容器配置的一部分，给已存在的有状态容器加 label 会让下一次 up -d 把它俩
+# 重建一遍（PG 重启 = 全站抖动），而换来的只是一个排查用标签，不值。
+# ⚠ 顶层 `name:` 不写。项目名 = 启动目录名（现有部署都是 docker），显式写死
+# 会让 up -d 不认领既有容器、撞 container_name 直接失败（本地迁移时撞过）；
+# 第二套站在 .env 设 compose 原生的 COMPOSE_PROJECT_NAME 即可。
+# 同宿主跑**多套 FluxTorrent 站**时，第二套必须在 env 文件里设
+# FLUX_SITE_ID=fluxtorrent-b（与 FLUX_*_CONTAINER 的 -b 后缀对齐），
+# 否则两套站同 label 混列，按身份点名就失去意义。
+# site.domain = NP vhost 行的等价物：域名→站的一行映射，stack_map.sh 读取。
+# site.kind = prod/test：测试站必须显式声明，about/探针自报「TEST」——
+# 测试站常克隆生产库，站名版本可能与主站全同，不挂 kind 就分不清身。
+x-site-labels: &site-labels
+  site.id: ${FLUX_SITE_ID:-fluxtorrent}
+  site.env: ${FLUX_SITE_ENV:-local}
+  site.domain: ${FLUX_SITE_DOMAIN:-}
+  site.kind: ${FLUX_SITE_KIND:-prod}
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -106,7 +128,12 @@ services:
     build:
       context: ..
       dockerfile: docker/api.Dockerfile
+      # 构建指纹进镜像（about.build_sha 自报家门用）：本地 --build 时注入当前
+      # git sha；CI 出品由发版链传同值。缺省 unknown 不阻塞构建。
+      args:
+        GIT_SHA: ${FLUX_BUILD_SHA:-unknown}
     container_name: ${FLUX_API_CONTAINER:-flux-api}
+    labels: *site-labels
     logging: *default-logging
     deploy:
       resources:
@@ -195,6 +222,7 @@ services:
       context: ..
       dockerfile: docker/worker.Dockerfile
     container_name: ${FLUX_WORKER_CONTAINER:-flux-worker}
+    labels: *site-labels
     logging: *default-logging
     deploy:
       resources:
@@ -235,6 +263,7 @@ services:
   worker-announce: &worker-announce
     image: ${FLUX_IMAGE_PREFIX:-ghcr.io/gntv456/fluxtorrent}/worker:${FLUX_VERSION:-0.5.17}
     container_name: ${FLUX_WA1_CONTAINER:-flux-worker-announce}
+    labels: *site-labels
     logging: *default-logging
     profiles: ["announce-scale"]
     deploy:
@@ -260,6 +289,7 @@ services:
   worker-announce2:
     <<: *worker-announce
     container_name: ${FLUX_WA2_CONTAINER:-flux-worker-announce2}
+    labels: *site-labels
 
   tracker:
     image: ${FLUX_IMAGE_PREFIX:-ghcr.io/gntv456/fluxtorrent}/tracker:${FLUX_TRACKER_VERSION:-${FLUX_VERSION:-0.5.17}}
@@ -267,6 +297,7 @@ services:
       context: ..
       dockerfile: docker/tracker.Dockerfile
     container_name: ${FLUX_TRACKER_CONTAINER:-flux-tracker}
+    labels: *site-labels
     logging: *default-logging
     deploy:
       resources:
@@ -349,6 +380,7 @@ services:
       context: ..
       dockerfile: docker/web.Dockerfile
     container_name: ${FLUX_WEB_CONTAINER:-flux-web}
+    labels: *site-labels
     logging: *default-logging
     deploy:
       resources:
@@ -394,6 +426,7 @@ services:
   prometheus:
     image: prom/prometheus:latest
     container_name: ${FLUX_PROM_CONTAINER:-flux-prometheus}
+    labels: *site-labels
     profiles: ["monitoring"]
     environment:
       - ANN_METRICS_TOKEN=${ANN_METRICS_TOKEN:-}
@@ -425,6 +458,7 @@ services:
   grafana:
     image: grafana/grafana:latest
     container_name: ${FLUX_GRAFANA_CONTAINER:-flux-grafana}
+    labels: *site-labels
     profiles: ["monitoring"]
     logging: *default-logging
     environment:

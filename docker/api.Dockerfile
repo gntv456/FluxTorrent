@@ -51,7 +51,11 @@ COPY apps ./apps
 COPY crates ./crates
 COPY --from=planner /build/apps/api/adapters/douban/target/wasm32-unknown-unknown/release/adapter_douban.wasm \
     /build/apps/api/adapters/douban/target/wasm32-unknown-unknown/release/adapter_douban.wasm
-RUN cargo build --release -p flux-api --features douzero \
+# 构建指纹（2026-12-07 多站防混批）：compose/CI 传 git sha，缺省 unknown。
+# about 端点经 option_env! 读取——同版本号镜像内容可能不同（本地重建 vs CI），
+# sha 才是镜像内容的真身份；dev 编译无此 env 时回落 unknown，不影响启动。
+ARG GIT_SHA=unknown
+RUN FLUX_BUILD_SHA=${GIT_SHA} cargo build --release -p flux-api --features douzero \
     && cp target/release/flux-api /usr/local/bin/flux-api
 # GeoLite2 离线库不入仓库（.gitignore）；CI 上下文无此目录时补空目录，
 # 保证下方 COPY 可复现——空目录 = geo.rs 找不到 mmdb，GeoIP 字段静默降级为 null

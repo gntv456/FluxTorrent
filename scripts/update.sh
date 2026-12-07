@@ -37,6 +37,12 @@ STATE="$ROOT/docker/.flux-version"
 # 列进去对单副本站点零影响。
 SERVICES="${FLUX_SERVICES:-api worker tracker web worker-announce worker-announce2}"
 REPO="${FLUX_REPO:-gntv456/FluxTorrent}"
+# 站点前缀（2026-12-07 多站防混批）：容器名是 flux-<服务>，第二套站经
+# FLUX_*_CONTAINER 改成 flux-api-b 这类时，把 FLUX_SITE_PREFIX 设成 "flux-b"
+# （容器= ${PREFIX}-<服务>），升级/回滚/收尾校验才能摸对容器——硬编码
+# flux-$s 在第二套站上会去查不存在的容器，健康校验恒空、 stale 检测失效。
+SITE_PREFIX="${FLUX_SITE_PREFIX:-flux}"
+cname() { printf '%s-%s' "$SITE_PREFIX" "$1"; }
 PUBLIC_URL="${FLUX_PUBLIC_URL:-http://127.0.0.1:3000}"
 
 # 健康检查的端口跟着 compose 走：api/web 的宿主端口是 ${FLUX_API_PORT:-8080}
@@ -222,9 +228,29 @@ db_max_mig() {
 }
 
 say "1/6 预检"
-PREV_API="$(current_tag flux-api || true)"
+# 站点定性预检（2026-12-07 多站防混批）：升级前先确认目标栈「是谁」。
+# 同宿主多套容器共存时，update.sh 若被拷到别的站执行（或 cwd 指错栈），
+# 此前的第一道提示是「flux-api 没在跑」——不够早也不够明白。这里直接
+# 打 about 自报家门口：不是 FluxTorrent 立刻停手并给指纹，防呆成本一行 curl。
+FP_API_HOST="127.0.0.1:${API_PORT:-8080}"
+# 退出码要单独取：写成一行 `FP="$(... || true)"; FP_EXIT=$?` 拿到的是 true 的
+# 0，「不可达/不是 FluxTorrent」两个分支永远是死代码（预检形同虚设）。
+FP_EXIT=0
+FP="$(bash "$ROOT/scripts/stack_fingerprint.sh" "$FP_API_HOST" 2>/dev/null)" || FP_EXIT=$?
+if [[ ! -f "$ROOT/scripts/stack_fingerprint.sh" ]]; then
+  # 旧部署目录没同步到该脚本：不阻塞升级，退回只认容器名
+  warn "缺 scripts/stack_fingerprint.sh —— 跳过 about 指纹预检（建议同步仓库 scripts/）"
+elif [[ $FP_EXIT -eq 1 ]]; then
+  die "预检目标 ${FP_API_HOST} 不是 FluxTorrent：${FP}
+     停手核对：这台机上的 FLUX_API_PORT 指到了哪个栈？别把异站升了。"
+elif [[ $FP_EXIT -eq 2 ]]; then
+  warn "about 探针不可达（api 未起？）——继续按容器名预检，风险自担"
+else
+  ok "$FP"
+fi
+PREV_API="$(current_tag "$(cname api)" || true)"
 [[ -n "$PREV_API" ]] \
-  || die "flux-api 没在跑 —— 首次安装请用 scripts/quick-deploy.sh"
+  || die "$(cname api) 没在跑 —— 首次安装请用 scripts/quick-deploy.sh（或核对 FLUX_SITE_PREFIX 与容器名是否对得上）"
 ok "当前线上 api 镜像 tag：$PREV_API"
 if [[ "$PREV_API" == "latest" ]]; then
   warn "线上跑的是移动标签 latest —— 回滚目标不可靠，也无法复现。
@@ -282,7 +308,7 @@ else
   IMG_API="$(registry_path api)"
   if ! docker image inspect "$IMG_API" >/dev/null 2>&1; then
     warn "--check：目标镜像本地没有，只能按当前线上镜像判断"
-    IMG_API="$(docker inspect flux-api -f '{{.Config.Image}}')"
+    IMG_API="$(docker inspect "$(cname api)" -f '{{.Config.Image}}')"
   fi
 fi
 
@@ -348,7 +374,7 @@ if [[ $healthy -eq 1 ]]; then
   # 站点的 announce 副本）容器不存在，自然跳过。
   local_stale=""
   for s in $SERVICES; do
-    c="flux-$s"
+    c="$(cname "$s")"
     running="$(docker inspect "$c" -f '{{.State.Running}}' 2>/dev/null || true)"
     [[ "$running" == "true" ]] || continue
     [[ "$(current_tag "$c")" == "$TAG" ]] || local_stale="$local_stale $c"
@@ -376,7 +402,7 @@ if [[ $healthy -eq 1 ]]; then
 fi
 
 warn "健康检查失败（150 秒内 api / 站点未就绪）"
-docker logs --tail 40 flux-api 2>&1 | sed 's/^/    /' || true
+docker logs --tail 40 "$(cname api)" 2>&1 | sed 's/^/    /' || true
 if [[ $WITH_ROLLBACK -eq 1 && -n "$PREV_API" && "$PREV_API" != "$TAG" ]]; then
   say "回滚到 $PREV_API"
   ver_env "$PREV_API" up -d --no-build $SERVICES || true
@@ -385,6 +411,6 @@ if [[ $WITH_ROLLBACK -eq 1 && -n "$PREV_API" && "$PREV_API" != "$TAG" ]]; then
     ok "已回滚，api 恢复健康"
     die "本次升级失败，线上已回到 $PREV_API（日志见上）"
   fi
-  die "回滚后仍不健康 —— 需人工介入（docker logs flux-api）"
+  die "回滚后仍不健康 —— 需人工介入（docker logs $(cname api)）"
 fi
 die "升级失败且未回滚（--no-rollback 或无上一版本记录）"

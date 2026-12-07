@@ -83,6 +83,9 @@ jobs:
             ${{ steps.repo.outputs.name }}:latest
           build-args: |
             BUILD_VERSION=${{ steps.tags.outputs.version }}
+            # 构建指纹（多站防混批）：api.Dockerfile 的 ARG GIT_SHA → about.build_sha。
+            # 不传则正式版镜像恒报 unknown，指纹只剩本地 --build 才有值。
+            GIT_SHA=${{ github.sha }}
             ${{ inputs.cargo_registry && format('CARGO_REGISTRY={0}', inputs.cargo_registry) || 'CARGO_REGISTRY=' }}
             ${{ inputs.rustup_server && format('RUSTUP_DIST_SERVER={0}', inputs.rustup_server) || 'RUSTUP_DIST_SERVER=' }}
             ${{ inputs.rustup_server && format('RUSTUP_UPDATE_ROOT={0}/rustup', inputs.rustup_server) || 'RUSTUP_UPDATE_ROOT=' }}
@@ -148,6 +151,7 @@ jobs:
             ${{ steps.repo.outputs.name }}:${{ steps.tags.outputs.version }}-arm64
           build-args: |
             BUILD_VERSION=${{ steps.tags.outputs.version }}
+            GIT_SHA=${{ github.sha }}
           cache-from: type=gha,scope=arm64-${{ matrix.name }}
           cache-to: type=gha,scope=arm64-${{ matrix.name }},mode=max
 

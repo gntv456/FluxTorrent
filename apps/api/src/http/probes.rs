@@ -48,6 +48,10 @@ async fn about(state: web::Data<std::sync::Arc<AppState>>) -> impl Responder {
     ok(serde_json::json!({
         "product": "FluxTorrent",
         "version": env!("CARGO_PKG_VERSION"),
+        // 构建指纹（2026-12-07 多站防混批）：镜像构建时经 GIT_SHA build-arg
+        // 注入，dev 编译缺省 unknown。同版本号镜像内容可能不同（本地重建 vs
+        // CI 出品），sha 才是二进制的真身份——跨站排查先看这里。
+        "build_sha": option_env!("FLUX_BUILD_SHA").unwrap_or("unknown"),
         "site_name": site_name,
         // 开源主页（页尾 FluxTorrent 链接的跳转目标之一）
         "source_url": "https://github.com/gntv456/FluxTorrent",
