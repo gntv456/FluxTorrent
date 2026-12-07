@@ -22,6 +22,7 @@ import {
 } from "@/components/torrent-manage-fields";
 import {
   buildEditPayload,
+  ManageDialogFooter,
   ReseedButton,
   useTorrentActions,
 } from "@/components/torrent-manage-submit";
@@ -367,28 +368,18 @@ export function TorrentManage(p: TorrentManageProps) {
               setFPick={setFPick}
             />
           )}
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={save}
-              className={`${PILL} bg-sky-deep px-5 text-[var(--text-on-accent)]`}
-            >
-              {t.save}
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => setOpen(false)}
-              className={`${PILL} border border-line text-sub`}
-            >
-              {dict.common.cancel}
-            </button>
-          </div>
+          <ManageDialogFooter
+            busy={busy}
+            msg={msg}
+            saveLabel={t.save}
+            cancelLabel={dict.common.cancel}
+            onSave={save}
+            onCancel={() => setOpen(false)}
+          />
         </div>
       </Modal>
 
-      {msg && (
+      {!open && msg && (
         <p className="text-xs text-sub" role="status">
           {msg}
         </p>

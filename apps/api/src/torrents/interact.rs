@@ -218,8 +218,9 @@ pub async fn restore_torrent(db: &PgPool, torrent_id: i64) -> DomainResult<()> {
 /// 豆瓣/TMDB 条目落库（编辑对齐发布页 metaIds 2026-11-20 批）：
 /// 与发种 `publish_http::upload_ids::persist` 同形状——`jsonb ||` 顶层合并
 /// （jsonb_set 中间层不存在会静默不建，0328 事故教训）；TMDB 有链接存原
-/// 链接（作品页精确跳转），裸编号落 movie 路径兜底。空串经 NULLIF 折成
-/// NULL，`jsonb_strip_nulls` 让对应键消失（= 清除）；两栏全 None 不白跑。
+/// 链接（作品页精确跳转），裸编号落 movie 路径兜底。
+/// 三态（与 imdb_id 同口径）：None = 不动；Some("") = 清空（显式摘键）；
+/// Some(值) = 写入。两栏全 None 不白跑。
 pub async fn edit_meta_ids(
     db: &PgPool,
     torrent_id: i64,
@@ -230,19 +231,34 @@ pub async fn edit_meta_ids(
     if douban_id.is_none() && tmdb_id.is_none() {
         return Ok(());
     }
+    // ⚠ 清空必须显式摘键：旧写法「空串滤成 NULL → strip_nulls 让键消失」
+    // 只是让**待合并的对象**里没有这个键，`旧值 || {}` 等于什么都没做——
+    // 用户在编辑页清空豆瓣，保存回 200，库里旧编号原样留着（2026-12-08
+    // 编辑保存回归实测）。
+    let clear_douban = douban_id == Some("");
+    let clear_tmdb = tmdb_id == Some("");
     sqlx::query(
-        "UPDATE torrents SET\
-         media_info = COALESCE(media_info, '{}'::jsonb) ||\
-           jsonb_strip_nulls(jsonb_build_object(\
+        // 禁用 Rust `\` 续行：反斜杠会把行首缩进空格一并吞掉，
+        // 拼出 `SETmedia_info` 这种语法错（2026-12-07 实测编辑口
+        // PUT /torrents/{id} 100% 500）。SQL 串内折行一律写满整行。
+        "UPDATE torrents SET \
+         media_info = (COALESCE(media_info, '{}'::jsonb) \
+           - CASE WHEN $5::bool THEN ARRAY['douban_id'] \
+                  ELSE ARRAY[]::text[] END \
+           - CASE WHEN $6::bool THEN ARRAY['tmdb_id', 'tmdb_url'] \
+                  ELSE ARRAY[]::text[] END) \
+           || jsonb_strip_nulls(jsonb_build_object(\
              'douban_id', $2::text,\
              'tmdb_id', $3::text,\
-             'tmdb_url', $4::text)),\
+             'tmdb_url', $4::text)), \
          mtime = now() WHERE id = $1",
     )
     .bind(torrent_id)
     .bind(douban_id.filter(|s| !s.is_empty()))
     .bind(tmdb_id.filter(|s| !s.is_empty()))
     .bind(tmdb_url.filter(|s| !s.is_empty()))
+    .bind(clear_douban)
+    .bind(clear_tmdb)
     .execute(db)
     .await
     .map_err(|err| DomainError::Internal(err.into()))?;
@@ -258,13 +274,14 @@ pub async fn edit_hr_punish(
     on: bool,
 ) -> DomainResult<()> {
     let q = if on {
-        "UPDATE torrents SET hr_policy =\
-         COALESCE(hr_policy, '{}'::jsonb) ||\
-         jsonb_build_object('publisher_enabled', true),\
+        // 同 edit_meta_ids：`\` 续行吞空格，折行处必须带行尾空格兜住词界
+        "UPDATE torrents SET hr_policy = \
+         COALESCE(hr_policy, '{}'::jsonb) || \
+         jsonb_build_object('publisher_enabled', true), \
          mtime = now() WHERE id = $1"
     } else {
-        "UPDATE torrents SET hr_policy =\
-         COALESCE(hr_policy, '{}'::jsonb) - 'publisher_enabled',\
+        "UPDATE torrents SET hr_policy = \
+         COALESCE(hr_policy, '{}'::jsonb) - 'publisher_enabled', \
          mtime = now() WHERE id = $1"
     };
     sqlx::query(q)

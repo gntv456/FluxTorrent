@@ -33,8 +33,53 @@ export function ReseedButton({
       className={`${PILL} border border-line text-sun`}
       title={note}
     >
-      🔄 {label}
-    </button>
+    🔄 {label}
+  </button>
+  );
+}
+
+/** 编辑弹窗底部按钮行 + 状态提示（2026-12-07 从 torrent-manage.tsx 抽出
+ *  守行数门禁）。报错必须画在弹窗内：msg 此前渲染在 Modal 外层，弹窗开着
+ *  时被遮罩挡住——保存失败用户看到的就是「点了没反应」。 */
+export function ManageDialogFooter({
+  busy,
+  msg,
+  saveLabel,
+  cancelLabel,
+  onSave,
+  onCancel,
+}: {
+  busy: boolean;
+  msg: string | null;
+  saveLabel: string;
+  cancelLabel: string;
+  onSave: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <button
+        type="button"
+        disabled={busy}
+        onClick={onSave}
+        className={`${PILL} bg-sky-deep px-5 text-[var(--text-on-accent)]`}
+      >
+        {busy ? "…" : saveLabel}
+      </button>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={onCancel}
+        className={`${PILL} border border-line text-sub`}
+      >
+        {cancelLabel}
+      </button>
+      {msg && (
+        <p className="text-xs text-[var(--danger-text)]" role="status">
+          {msg}
+        </p>
+      )}
+    </div>
   );
 }
 
