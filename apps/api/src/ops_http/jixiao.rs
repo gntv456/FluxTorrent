@@ -4,6 +4,7 @@
 use actix_web::{get, web, HttpRequest, HttpResponse, Responder};
 
 use super::jixiao_compute::compute_metrics;
+use super::jixiao_me_row as me;
 use crate::dto::ok;
 use crate::errors::{DomainError, DomainResult};
 use crate::http::require_auth;
@@ -172,12 +173,25 @@ pub(super) async fn jixiao_me(
     let claimable_prev = days_into_month <= window;
 
     // admin 分配行 = 本月岗位登记（source='admin'）；工资领取行 source 为空
-    let assigned: Vec<(i64, String, String, i64, serde_json::Value, serde_json::Value, i16, i64)> =
-        sqlx::query_as(
+    // 末列 amount = 登记时定的薪（0 = 未定薪，展示与计算回落岗位底薪）
+    // (type_id, name, period, base_pay, metrics, min_reqs, status, 已发薪月数, 定薪)
+    type AssignedRow = (
+        i64,
+        String,
+        String,
+        i64,
+        serde_json::Value,
+        serde_json::Value,
+        i16,
+        i64,
+        i64,
+    );
+    let assigned: Vec<AssignedRow> = sqlx::query_as(
             "SELECT t.id, t.name, c.period, t.base_pay, t.metrics, t.min_requirements, c.status, \
                     (SELECT count(*) FROM jixiao_claims c2 \
                      WHERE c2.user_id = c.user_id AND c2.type_id = t.id \
-                       AND c2.settled_at IS NOT NULL AND c2.status = 1) \
+                       AND c2.settled_at IS NOT NULL AND c2.status = 1), \
+                    COALESCE(c.amount, 0) \
              FROM jixiao_claims c JOIN jixiao_types t ON t.id = c.type_id \
              WHERE c.user_id = $1 AND c.metrics_snapshot->>'source' = 'admin' \
                AND (c.period = $2 OR ($3 AND c.period = $4 AND c.settled_at IS NULL AND c.status = 0))",
@@ -223,61 +237,59 @@ pub(super) async fn jixiao_me(
     .map_err(|e| DomainError::Internal(e.into()))?;
 
     let claim_window = window;
-    let items: Vec<serde_json::Value> = futures_util::future::join_all(assigned.iter().map(
-        |(id, name, row_period, base_pay, _m, min_reqs, status, settled_months)| {
-            let metrics = if row_period == &period {
-                metrics.clone()
+    // 逐行渲染的纯逻辑拆至 jixiao_me_row（定薪基数 + 加成档位口径见该文件头注）
+    let items: Vec<serde_json::Value> =
+        futures_util::future::join_all(assigned.iter().map(|row| {
+            let (
+                id,
+                name,
+                row_period,
+                type_pay,
+                _m,
+                min_reqs,
+                status,
+                settled_months,
+                assigned_pay,
+            ) = row;
+            let m = if row_period == &period {
+                &metrics
             } else {
-                prev_metrics.clone()
+                &prev_metrics
             };
-            let qualified = &qualified;
-            let claimed = &claimed;
-            let row_period = row_period.clone();
-            let is_current = row_period == period;
+            let settled = (*settled_months).max(
+                qualified
+                    .iter()
+                    .find(|(tid, _)| tid == id)
+                    .map(|(_, n)| *n)
+                    .unwrap_or(0),
+            );
+            let is_current = row_period == &period;
+            let row_claimed = is_current && claimed.contains(id);
+            let months = me::me_months(*status, settled);
+            let pay = me::me_base_pay(*assigned_pay, *type_pay);
             let db = &state.repo.db;
             async move {
-                // 逐指标比对：current vs required + 是否达标
-                let checks: Vec<serde_json::Value> = min_reqs
-                    .as_object()
-                    .map(|reqs| {
-                        reqs.iter()
-                            .filter(|(_, v)| v.as_i64().unwrap_or(0) > 0)
-                            .map(|(k, v)| {
-                                let required = v.as_i64().unwrap_or(0);
-                                let actual = metrics.get(k).and_then(|x| x.as_i64()).unwrap_or(0);
-                                serde_json::json!({
-                                    "key": k, "required": required, "current": actual,
-                                    "ok": actual >= required,
-                                })
-                            })
-                            .collect()
-                    })
-                    .unwrap_or_default();
-                let all_ok = checks.iter().all(|c| c["ok"].as_bool().unwrap_or(false));
-                let months = (*settled_months).max(
-                    qualified
-                        .iter()
-                        .find(|(tid, _)| tid == id)
-                        .map(|(_, n)| *n)
-                        .unwrap_or(0),
-                );
-                let bonus = jixiao_bonus(db, *id, *base_pay, months).await;
-                serde_json::json!({
-                    "type_id": id, "name": name, "base_pay": base_pay,
-                    "period": row_period,
-                    // 上期补领行：本期 claimed 列表不含它（按期号查），永远 false 由 claimable 表达
-                    "claimable_prev": !is_current,
-                    "min_requirements": min_reqs,
-                    "checks": checks, "all_ok": all_ok,
-                    "qualified_months": months, "bonus": bonus,
-                    "total": base_pay + bonus,
-                    "claimed": is_current && claimed.contains(id),
-                    "status": status,
-                })
+                let bonus = jixiao_bonus(db, *id, pay, months).await;
+                me::me_row_json(
+                    &me::MeRow {
+                        type_id: *id,
+                        name,
+                        period: row_period,
+                        is_current,
+                        type_pay: *type_pay,
+                        assigned_pay: *assigned_pay,
+                        min_reqs,
+                        status: *status,
+                        settled_months: settled,
+                        claimed: row_claimed,
+                        metrics: m,
+                    },
+                    bonus,
+                    months,
+                )
             }
-        },
-    ))
-    .await;
+        }))
+        .await;
     Ok(ok(serde_json::json!({
         "period": period,
         "metrics": metrics,

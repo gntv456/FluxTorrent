@@ -16,6 +16,31 @@ pub(super) async fn staff(
     Ok(auth)
 }
 
+/// 职能角色守卫（2026-12-07 各组权限实测缺口）：只判指定权限键，**不**前置
+/// `staff.panel`。
+///
+/// 为什么需要它：`staff.panel` 只授 class/90，而职能角色（如 forum_mod）
+/// 是挂在 class 1 用户上的 role 授权——`staff()` + `require_perm(X)` 的双闸
+/// 里，第一道就把角色用户挡死，角色自带的 `forums.manage` 永远走不到
+/// （实测 forum_mod 读 /admin/forums 得 403）。职能角色的端点用这个。
+pub(super) async fn staff_perm(
+    req: &HttpRequest,
+    state: &web::Data<std::sync::Arc<AppState>>,
+    perm: &str,
+) -> DomainResult<crate::http::AuthUser> {
+    let auth = require_auth(req, state).await?;
+    crate::authz::require_perm(&state, &auth, perm).await?;
+    Ok(auth)
+}
+
+/// 版块管理守卫：`forums.manage` 持有者即可（class/93 与 role/forum_mod）。
+pub(super) async fn forum_staff(
+    req: &HttpRequest,
+    state: &web::Data<std::sync::Arc<AppState>>,
+) -> DomainResult<crate::http::AuthUser> {
+    staff_perm(req, state, crate::authz::perm::FORUMS_MANAGE).await
+}
+
 /// 权限护栏（NexusPHP checkPermission 口径）：操作者等级须**严格大于**目标用户。
 ///
 /// 用于所有会修改目标用户的端点。此前 status / flags / adjust 仅有 staff(>=90) 守卫，

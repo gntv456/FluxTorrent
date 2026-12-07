@@ -5,7 +5,7 @@ use crate::dto::ok;
 use crate::errors::{DomainError, DomainResult};
 use crate::state::AppState;
 
-use super::guard::staff;
+use super::guard::forum_staff;
 
 // ============ 论坛版块管理（forummanage.php 口径，forummanage ≥93） ============
 
@@ -60,13 +60,7 @@ async fn forum_admin_list(
     req: HttpRequest,
     state: web::Data<std::sync::Arc<AppState>>,
 ) -> DomainResult<HttpResponse> {
-    let auth = staff(&req, &state).await?;
-    crate::authz::require_perm(
-        &state,
-        &auth,
-        crate::authz::perm::FORUMS_MANAGE,
-    )
-    .await?;
+    let auth = forum_staff(&req, &state).await?;
     let rows: Vec<ForumAdminRow> = sqlx::query_as(
         "SELECT f.id, f.name, f.descr, f.rules, f.minclassread, \
             f.minclasswrite, \
@@ -125,13 +119,7 @@ async fn forum_category_create(
     state: web::Data<std::sync::Arc<AppState>>,
     body: web::Json<CategoryUpsertReq>,
 ) -> DomainResult<HttpResponse> {
-    let auth = staff(&req, &state).await?;
-    crate::authz::require_perm(
-        &state,
-        &auth,
-        crate::authz::perm::FORUMS_MANAGE,
-    )
-    .await?;
+    let auth = forum_staff(&req, &state).await?;
     if body.name.trim().is_empty() {
         return Err(DomainError::Validation("分区名不能为空".into()));
     }
@@ -165,13 +153,7 @@ async fn forum_category_update(
     path: web::Path<i64>,
     body: web::Json<CategoryUpsertReq>,
 ) -> DomainResult<HttpResponse> {
-    let auth = staff(&req, &state).await?;
-    crate::authz::require_perm(
-        &state,
-        &auth,
-        crate::authz::perm::FORUMS_MANAGE,
-    )
-    .await?;
+    let auth = forum_staff(&req, &state).await?;
     if body.name.trim().is_empty() {
         return Err(DomainError::Validation("分区名不能为空".into()));
     }
@@ -210,13 +192,7 @@ async fn forum_category_delete(
     state: web::Data<std::sync::Arc<AppState>>,
     path: web::Path<i64>,
 ) -> DomainResult<HttpResponse> {
-    let auth = staff(&req, &state).await?;
-    crate::authz::require_perm(
-        &state,
-        &auth,
-        crate::authz::perm::FORUMS_MANAGE,
-    )
-    .await?;
+    let auth = forum_staff(&req, &state).await?;
     let cid = path.into_inner();
     // 删除分区不删版块：版块 category_id 走 ON DELETE SET NULL 回落「未分组」
     let n = sqlx::query("DELETE FROM forum_categories WHERE id = $1")
@@ -252,13 +228,7 @@ async fn forum_category_reorder(
     state: web::Data<std::sync::Arc<AppState>>,
     body: web::Json<CategoryReorderReq>,
 ) -> DomainResult<HttpResponse> {
-    let auth = staff(&req, &state).await?;
-    crate::authz::require_perm(
-        &state,
-        &auth,
-        crate::authz::perm::FORUMS_MANAGE,
-    )
-    .await?;
+    let auth = forum_staff(&req, &state).await?;
     if body.ids.is_empty() {
         return Err(DomainError::Validation("分区顺序不能为空".into()));
     }

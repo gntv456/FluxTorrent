@@ -8,7 +8,7 @@
 use actix_web::{get, post, put, web, HttpRequest, HttpResponse};
 
 use super::embed_rule_check::{validate_body, EmbedRuleBody};
-use super::guard::staff;
+use super::guard::forum_staff;
 use crate::dto::ok;
 use crate::errors::{DomainError, DomainResult};
 use crate::state::AppState;
@@ -38,13 +38,7 @@ pub async fn embed_rules_list(
     req: HttpRequest,
     state: web::Data<std::sync::Arc<AppState>>,
 ) -> DomainResult<HttpResponse> {
-    let auth = staff(&req, &state).await?;
-    crate::authz::require_perm(
-        &state,
-        &auth,
-        crate::authz::perm::FORUMS_MANAGE,
-    )
-    .await?;
+    let auth = forum_staff(&req, &state).await?;
     let rows: Vec<EmbedRuleRow> = sqlx::query_as(
         "SELECT id, provider, name_zh, url_pattern, embed_template, \
          embed_origin, render_kind, aspect, extra_params, builtin, \
@@ -62,13 +56,7 @@ pub async fn embed_rules_add(
     state: web::Data<std::sync::Arc<AppState>>,
     body: web::Json<EmbedRuleBody>,
 ) -> DomainResult<HttpResponse> {
-    let auth = staff(&req, &state).await?;
-    crate::authz::require_perm(
-        &state,
-        &auth,
-        crate::authz::perm::FORUMS_MANAGE,
-    )
-    .await?;
+    let auth = forum_staff(&req, &state).await?;
     validate_body(&body)?;
     let id: i64 = sqlx::query_scalar(
         "INSERT INTO video_embed_rules (provider, name_zh, url_pattern, \
@@ -104,13 +92,7 @@ pub async fn embed_rules_update(
     path: web::Path<i64>,
     body: web::Json<EmbedRuleBody>,
 ) -> DomainResult<HttpResponse> {
-    let auth = staff(&req, &state).await?;
-    crate::authz::require_perm(
-        &state,
-        &auth,
-        crate::authz::perm::FORUMS_MANAGE,
-    )
-    .await?;
+    let auth = forum_staff(&req, &state).await?;
     validate_body(&body)?;
     let id = path.into_inner();
     let n = sqlx::query(
@@ -150,13 +132,7 @@ pub async fn embed_rules_delete(
     state: web::Data<std::sync::Arc<AppState>>,
     path: web::Path<i64>,
 ) -> DomainResult<HttpResponse> {
-    let auth = staff(&req, &state).await?;
-    crate::authz::require_perm(
-        &state,
-        &auth,
-        crate::authz::perm::FORUMS_MANAGE,
-    )
-    .await?;
+    let auth = forum_staff(&req, &state).await?;
     let id = path.into_inner();
     // builtin 规则只可停用不可删（种子跟随版本升级）
     let n = sqlx::query(

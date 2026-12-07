@@ -9,14 +9,17 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 /** 0482f 工作组成员明细表（自 admin-jixiao.tsx 拆出守行数门禁）：
  *  每行带「发薪 / 移除」操作——仅未结算行（status=0）可动，已发薪/已撤销
  *  行只读。移除=撤销本期登记（确认框填理由）；发薪=替成员手动结算
- *  （确认框可改实发额，缺省岗位底薪）。 */
+ *  （确认框可改实发额，缺省额 = 登记定薪，未定薪按岗位底薪）。 */
 
 export interface OverviewMember {
   type_id: number;
   user_id: number;
   username: string;
   status: number; // 0=进行中 1=达标已发薪 2=未达标 3=撤销
+  /** 登记行的 amount：未结算行 = 登记定薪（0 = 未定薪）；已结算行 = 实发总额 */
   amount: number | null;
+  /** 未结算行的缺省实发额：定薪>0 ? 定薪 : 岗位底薪（后端按发薪同口径算好） */
+  due?: number;
   bonus: number | null;
   metrics_at_settle: Record<string, number>;
   claim_id?: number;
@@ -173,7 +176,7 @@ export function MemberActionsPanel({
         title={at.settleTitle}
         message={fmt(at.settleMsg, {
           user: paying?.username ?? "",
-          base: (paying?.amount ?? 0).toLocaleString(),
+          base: (paying?.due ?? paying?.amount ?? 0).toLocaleString(),
         })}
         busy={busy}
         confirmLabel={at.settleConfirm}
@@ -186,7 +189,7 @@ export function MemberActionsPanel({
             value={payAmount}
             onChange={(e) => setPayAmount(e.target.value)}
             disabled={busy}
-            placeholder={String(paying?.amount ?? 0)}
+            placeholder={String(paying?.due ?? paying?.amount ?? 0)}
             className="h-8 w-36 rounded-[var(--r-sm)] border border-line
               bg-transparent px-2 text-right text-sm"
           />

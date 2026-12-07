@@ -69,6 +69,43 @@ pub(crate) struct JixiaoTypeReq {
     pub(crate) description: Option<String>,
 }
 
+/// 岗位底薪上限（2026-12-07 薪资实测缺口②）：此前无任何校验，有 exam.manage
+/// 的任何人可建 9999 亿底薪岗位，登记后成员自领即凭空铸出一万亿魔力
+/// （本地实测复现）。上限取现网最高岗位「主管 50000」的 200 倍——够任何
+/// 真实岗位用，又把铸币口收死。改这个数等于改货币发行上限，须站长级拍板。
+pub const JIXIAO_BASE_PAY_MAX: i64 = 10_000_000;
+
+/// 岗位数值防线：底薪 0..=JIXIAO_BASE_PAY_MAX；加成规则 months_per_step ≥1、
+/// percent_per_step 0..=100。与 jixiao_reject_unknown_keys 同挂建/改两个口。
+pub(super) fn jixiao_validate_numbers(
+    body: &JixiaoTypeReq,
+) -> DomainResult<()> {
+    if let Some(p) = body.base_pay {
+        if p < 0 || p > JIXIAO_BASE_PAY_MAX {
+            return Err(DomainError::Validation(format!(
+                "岗位底薪需在 0~{JIXIAO_BASE_PAY_MAX} 之间"
+            )));
+        }
+    }
+    if let Some(r) = &body.bonus_rules {
+        if let Some(step) = r.get("months_per_step").and_then(|v| v.as_i64()) {
+            if step < 1 {
+                return Err(DomainError::Validation(
+                    "加成周期（每几个月）需 ≥ 1".into(),
+                ));
+            }
+        }
+        if let Some(pct) = r.get("percent_per_step").and_then(|v| v.as_i64()) {
+            if !(0..=100).contains(&pct) {
+                return Err(DomainError::Validation(
+                    "每档加成百分比需在 0~100 之间".into(),
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 /// 死键防线（0106）：min_requirements/metrics 出现白名单外的键直接拒绝保存。
 /// 旧实现没这层校验，种子数据里 seed_days/seed_hours/seed_size_tb 配进去后
 /// 达标判定永远失败（compute_metrics 不产出这些键）。
@@ -102,6 +139,7 @@ async fn jixiao_type_add(
         return Err(DomainError::Validation("岗位名不能为空".into()));
     }
     jixiao_reject_unknown_keys(&body)?;
+    jixiao_validate_numbers(&body)?;
     let id: i64 = sqlx::query_scalar(
         "INSERT INTO jixiao_types (name, metrics, base_pay, min_requirements, bonus_rules, description) \
          VALUES ($1, COALESCE($2, '{}'::jsonb), COALESCE($3, 0), COALESCE($4, '{}'::jsonb), COALESCE($5, '{}'::jsonb), COALESCE($6, '')) RETURNING id",
@@ -133,6 +171,7 @@ async fn jixiao_type_update(
     crate::authz::require_perm(&state, &auth, crate::authz::perm::EXAM_MANAGE)
         .await?;
     jixiao_reject_unknown_keys(&body)?;
+    jixiao_validate_numbers(&body)?;
     let id = path.into_inner();
     let n = sqlx::query(
         "UPDATE jixiao_types SET name = $2, metrics = COALESCE($3, metrics), base_pay = COALESCE($4, base_pay), \

@@ -33,6 +33,8 @@ mod jixiao_members;
 mod jixiao_ops;
 mod jixiao_reads;
 mod jixiao_types;
+#[cfg(test)]
+mod jixiao_types_test;
 mod medal_rarities;
 mod medal_users;
 mod medals;

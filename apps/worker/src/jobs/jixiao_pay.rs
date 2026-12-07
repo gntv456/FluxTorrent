@@ -39,8 +39,10 @@ pub(crate) async fn pay_qualified(
         Some((Some(s), Some(pc))) if s > 0 && pc >= 0 => (s, pc),
         _ => (site_step, site_pct),
     };
-    let bonus = p.base_pay * pct / 100 * ((months_before + 1) / step);
-    let total = p.base_pay + bonus;
+    // 实发基数：登记定薪优先，回落岗位底薪（与 API 自领口同口径）
+    let pay = p.pay_base();
+    let bonus = pay * pct / 100 * ((months_before + 1) / step);
+    let total = pay + bonus;
 
     // CAS：与用户补领互斥（先到先得）
     let upd = sqlx::query(

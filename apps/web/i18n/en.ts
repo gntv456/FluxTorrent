@@ -6918,7 +6918,7 @@ const enBase: Omit<
     removedMsg: "Removed {user}",
     settleTitle: "Manual payroll",
     settleMsg:
-      "Pay this period's salary on behalf of {user}. Defaults to the base pay {base}; you may override the amount (bonus recorded as 0 — use month-end auto settlement for bonuses).",
+      "Pay this period's salary on behalf of {user}. Defaults to the assigned salary {base} (base pay of the post if none was assigned); you may override the amount (bonus recorded as 0 — use month-end auto settlement for bonuses).",
     settleAmountLabel: "Amount",
     settleConfirm: "Pay",
     settledMsg: "Paid {amount} to {user}",

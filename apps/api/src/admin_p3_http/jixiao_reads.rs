@@ -52,6 +52,10 @@ async fn jixiao_overview(
 
     // 成员明细（仅本期 admin 登记行；每岗位至多 50 行，够管理端下钻）
     // 0482f 带 claim_id：成员管理（移除/手动结算）按行操作
+    // 末列 t.base_pay：手动发薪确认框显示的「缺省实发额」= 定薪>0 ? 定薪 :
+    // 岗位底薪（与 settle/自领/worker 三条发薪路径同口径）。此前前端直接拿
+    // c.amount 当底薪显示——批量登记行 amount 恒为 0，弹框写「发 0」、确认后
+    // 却按岗位底薪发出去（2026-12-07 薪资实测）。
     type Member = (
         i64,
         i64,
@@ -61,13 +65,15 @@ async fn jixiao_overview(
         Option<i64>,
         serde_json::Value,
         i64,
+        i64,
     );
     let members: Vec<Member> = sqlx::query_as(
         "SELECT c.type_id, c.user_id, u.username, c.status, c.amount, \
     c.bonus_paid, \
                 COALESCE(c.metrics_at_settle, '{}'::jsonb), \
-                c.id \
+                c.id, t.base_pay \
          FROM jixiao_claims c JOIN users u ON u.id = c.user_id \
+         JOIN jixiao_types t ON t.id = c.type_id \
          WHERE c.period = $1 AND c.metrics_snapshot->>'source' = 'admin' \
          ORDER BY c.type_id, c.status, u.username LIMIT 500",
     )
@@ -91,10 +97,23 @@ async fn jixiao_overview(
     let members_json: Vec<serde_json::Value> = members
         .iter()
         .map(
-            |(tid, uid, username, status, amount, bonus, snap, claim_id)| {
+            |(
+                tid,
+                uid,
+                username,
+                status,
+                amount,
+                bonus,
+                snap,
+                claim_id,
+                base,
+            )| {
+                // 缺省实发额：定薪优先，回落岗位底薪（负数/NULL 脏数据按 0）
+                let assigned = amount.unwrap_or(0).max(0);
                 serde_json::json!({
                     "type_id": tid, "user_id": uid, "username": username,
                     "status": status, "amount": amount, "bonus": bonus,
+                    "due": if assigned > 0 { assigned } else { *base },
                     "metrics_at_settle": snap, "claim_id": claim_id,
                 })
             },

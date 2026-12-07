@@ -89,7 +89,12 @@ export function OverviewTables({
                 </a>
               </td>
               <td>{at.statusLabels[String(m.status)] ?? m.status}</td>
-              <td className="num">{m.amount ?? "—"}</td>
+              {/* 未结算行显示缺省实发额（定薪优先，回落底薪）；已结算行显示实发 */}
+              <td className="num">
+                {m.status === 0
+                  ? (m.due ?? m.amount ?? "—")
+                  : (m.amount ?? "—")}
+              </td>
               <td className="num">{m.bonus ?? "—"}</td>
               <td
                 className="max-w-[320px] truncate font-mono text-sub"

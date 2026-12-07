@@ -50,40 +50,31 @@ pub(super) async fn jixiao_claim(
     // 审计修复（P0 无上限铸币）：考核工资必须由 admin 经 /admin/users/{id}/jixiao
     // 分配岗位后才能领取。旧逻辑任何登录用户可自选任意 type_id 领取（min_requirements
     // 全站为空使校验空转），每用户每月可扫全部岗位 ≈89,500 火花。
-    let assigned: bool = sqlx::query_scalar(
-        "SELECT EXISTS(SELECT 1 FROM jixiao_claims \
+    //
+    // 2026-12-07 薪资实测批：原「是否存在」+「是否已结算」+「定薪额」三次查询
+    // 查的是同一行，合并成一次取 (amount, status, 是否已结算)。
+    let row: Option<(i64, i16, bool)> = sqlx::query_as(
+        "SELECT COALESCE(amount, 0), status, settled_at IS NOT NULL \
+         FROM jixiao_claims \
          WHERE user_id = $1 AND type_id = $2 AND period = $3 \
-           AND metrics_snapshot->>'source' = 'admin')",
+           AND metrics_snapshot->>'source' = 'admin' \
+         ORDER BY id LIMIT 1",
     )
     .bind(auth.id)
     .bind(body.type_id)
     .bind(&period)
-    .fetch_one(&state.repo.db)
+    .fetch_optional(&state.repo.db)
     .await
-    .unwrap_or(false);
-    if !assigned {
+    .map_err(|e| DomainError::Internal(e.into()))?;
+    let Some((assigned_pay, status, settled)) = row else {
         return Err(DomainError::Validation(
             "该期管理组尚未为你分配此考核岗位，无法领取".into(),
         ));
-    }
-
-    // 幂等：本期已结算（登记行已推进到 status=1）不可再领；
+    };
+    // 幂等：本期已结算的登记行不可再领（文案按终态分，见 settled_rejection）；
     // worker 月末自动结算与本人补领是**同一行**的 CAS 互斥（0106 单行设计）
-    let claimed: bool = sqlx::query_scalar(
-        "SELECT EXISTS(SELECT 1 FROM jixiao_claims \
-         WHERE user_id = $1 AND type_id = $2 AND period = $3 \
-           AND metrics_snapshot->>'source' = 'admin' AND settled_at IS NOT NULL)",
-    )
-    .bind(auth.id)
-    .bind(body.type_id)
-    .bind(&period)
-    .fetch_one(&state.repo.db)
-    .await
-    .unwrap_or(false);
-    if claimed {
-        return Err(DomainError::Validation(
-            "本期工资已发放（自动结算或本人领取）".into(),
-        ));
+    if settled {
+        super::jixiao_claim_helpers::settled_rejection(Some(status))?;
     }
 
     let t: Option<(String, i64, serde_json::Value, serde_json::Value)> =
@@ -95,9 +86,14 @@ pub(super) async fn jixiao_claim(
         .fetch_optional(&state.repo.db)
         .await
         .map_err(|e| DomainError::Internal(e.into()))?;
-    let Some((name, base_pay, _metrics, min_reqs)) = t else {
+    let Some((name, type_base_pay, _metrics, min_reqs)) = t else {
         return Err(DomainError::NotFound(body.type_id));
     };
+    // 定薪口径：登记定薪优先，回落岗位底薪（见 resolve_pay_base 口径注释）
+    let base_pay = super::jixiao_claim_helpers::resolve_pay_base(
+        assigned_pay,
+        type_base_pay,
+    );
 
     let metrics = compute_metrics(&state.repo.db, auth.id, &period).await?;
     // 最低要求线校验（低于要求不发基本工资 —— 旧站口径）

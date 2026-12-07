@@ -120,8 +120,11 @@ async fn jixiao_admin_settle(
         .begin()
         .await
         .map_err(|e| DomainError::Internal(e.into()))?;
-    let row: Option<(i64, i64, String, String)> = sqlx::query_as(
-        "SELECT c.user_id, t.base_pay, c.period, u.username \
+    // 末列 amount = 登记时定的薪（0 = 未定薪）
+    type SettleRow = (i64, i64, i64, String, String);
+    let row: Option<SettleRow> = sqlx::query_as(
+        "SELECT c.user_id, t.base_pay, COALESCE(c.amount, 0) AS assigned, \
+                c.period, u.username \
          FROM jixiao_claims c \
          JOIN jixiao_types t ON t.id = c.type_id \
          JOIN users u ON u.id = c.user_id \
@@ -132,12 +135,33 @@ async fn jixiao_admin_settle(
     .fetch_optional(&mut *tx)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
-    let Some((uid, base_pay, period, username)) = row else {
+    let Some((uid, base_pay, assigned, period, username)) = row else {
         return Err(DomainError::Validation(
             "该登记行已结算或已撤销，无需再发".into(),
         ));
     };
-    let amount = body.amount_override.unwrap_or(base_pay).max(0);
+    // 缺省实发额：登记定薪优先，回落岗位底薪（与自领/worker 同口径）；
+    // 管理组显式填了 amount_override 仍以填的为准
+    let amount = match body.amount_override {
+        Some(v) => v,
+        None if assigned > 0 => assigned,
+        None => base_pay,
+    };
+    // 覆盖额防线（2026-12-07 薪资实测）：此前无校验——负数被 .max(0) 静默吞成
+    // 「发了 0」，天文数字直接凭空铸币，且绕过「定薪 ≤ 3×底薪」「底薪 ≤
+    // JIXIAO_BASE_PAY_MAX」两道防线。上限对齐岗位底薪上限（同一货币发行口径）。
+    // 文案用静态字面量：动态串（format!）无法按原句查译文表，上限值变了须同步改句。
+    const PAY_MAX: i64 = super::jixiao_types::JIXIAO_BASE_PAY_MAX;
+    if amount < 0 {
+        return Err(DomainError::Validation(
+            "实发额不能为负数（要收回已发工资请走考核收回/人工对账）".into(),
+        ));
+    }
+    if amount > PAY_MAX {
+        return Err(DomainError::Validation(
+            "实发额不能超过 10000000（岗位底薪上限同口径）".into(),
+        ));
+    }
     let metrics = crate::ops_http::jixiao_compute::compute_metrics(
         &state.repo.db,
         uid,

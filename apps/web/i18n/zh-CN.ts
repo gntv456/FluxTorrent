@@ -6718,7 +6718,7 @@ const zhCnBase = {
     removedMsg: "已移除 {user}",
     settleTitle: "手动结算工资",
     settleMsg:
-      "替 {user} 发放本期酬劳。缺省按岗位底薪 {base}；可改为自定义实发额（加成记 0，如需加成走月末自动结算）。",
+      "替 {user} 发放本期酬劳。缺省按登记定薪 {base}（未定薪按岗位底薪）；可改为自定义实发额（加成记 0，如需加成走月末自动结算）。",
     settleAmountLabel: "实发金额",
     settleConfirm: "确认发放",
     settledMsg: "已发放 {amount} 给 {user}",

@@ -6678,7 +6678,7 @@ const zhTwBase: Omit<
     removedMsg: "已移除 {user}",
     settleTitle: "手動結算工資",
     settleMsg:
-      "替 {user} 發放本期酬勞。缺省按崗位底薪 {base}；可改為自訂實發額（加成記 0，如需加成走月末自動結算）。",
+      "替 {user} 發放本期酬勞。缺省按登記定薪 {base}（未定薪按崗位底薪）；可改為自訂實發額（加成記 0，如需加成走月末自動結算）。",
     settleAmountLabel: "實發金額",
     settleConfirm: "確認發放",
     settledMsg: "已發放 {amount} 給 {user}",

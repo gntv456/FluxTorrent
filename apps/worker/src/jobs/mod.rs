@@ -55,6 +55,8 @@ mod jixiao_loop;
 #[cfg(test)]
 mod jixiao_metrics_contract;
 mod jixiao_pay;
+#[cfg(test)]
+mod jixiao_pay_contract;
 mod jixiao_snap;
 mod ledger_guard;
 mod locks;

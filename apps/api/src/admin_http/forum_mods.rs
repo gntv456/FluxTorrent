@@ -8,7 +8,7 @@ use crate::state::AppState;
 use super::forum_check::{
     current_gates, ensure_category_exists, forum_upsert_check,
 };
-use super::guard::staff;
+use super::guard::forum_staff;
 use crate::repo::forum as repo_forum;
 
 #[derive(Deserialize)]
@@ -48,13 +48,7 @@ async fn forum_admin_create(
     state: web::Data<std::sync::Arc<AppState>>,
     body: web::Json<ForumUpsertReq>,
 ) -> DomainResult<HttpResponse> {
-    let auth = staff(&req, &state).await?;
-    crate::authz::require_perm(
-        &state,
-        &auth,
-        crate::authz::perm::FORUMS_MANAGE,
-    )
-    .await?;
+    let auth = forum_staff(&req, &state).await?;
     let name = forum_upsert_check(&body)?;
     ensure_category_exists(&state.repo.db, body.category_id).await?;
     let id = repo_forum::create_forum(
@@ -86,13 +80,7 @@ async fn forum_admin_update(
     path: web::Path<i64>,
     body: web::Json<ForumUpsertReq>,
 ) -> DomainResult<HttpResponse> {
-    let auth = staff(&req, &state).await?;
-    crate::authz::require_perm(
-        &state,
-        &auth,
-        crate::authz::perm::FORUMS_MANAGE,
-    )
-    .await?;
+    let auth = forum_staff(&req, &state).await?;
     let name = forum_upsert_check(&body)?;
     let fid = path.into_inner();
     ensure_category_exists(&state.repo.db, body.category_id).await?;
@@ -167,13 +155,7 @@ async fn forum_admin_delete(
     q: crate::http::Q<std::collections::HashMap<String, String>>,
 ) -> DomainResult<HttpResponse> {
     let force = q.get("force").map(|v| v == "true").unwrap_or(false);
-    let auth = staff(&req, &state).await?;
-    crate::authz::require_perm(
-        &state,
-        &auth,
-        crate::authz::perm::FORUMS_MANAGE,
-    )
-    .await?;
+    let auth = forum_staff(&req, &state).await?;
     let fid = path.into_inner();
     // 审计修复（P1）：删除版块会静默级联删除其下全部主题与帖子（topics del=c → posts 级联）。
     // 非空版块要求显式 force=true 才执行，防误删整版内容。
@@ -217,13 +199,7 @@ async fn forum_mod_add(
     path: web::Path<i64>,
     body: web::Json<ForumModReq>,
 ) -> DomainResult<HttpResponse> {
-    let auth = staff(&req, &state).await?;
-    crate::authz::require_perm(
-        &state,
-        &auth,
-        crate::authz::perm::FORUMS_MANAGE,
-    )
-    .await?;
+    let auth = forum_staff(&req, &state).await?;
     let fid = path.into_inner();
     super::forum_check::ensure_forum_exists(&state.repo.db, fid).await?;
     let uid: Option<i64> = sqlx::query_scalar(
@@ -276,13 +252,7 @@ async fn forum_mod_remove(
     state: web::Data<std::sync::Arc<AppState>>,
     path: web::Path<(i64, i64)>,
 ) -> DomainResult<HttpResponse> {
-    let auth = staff(&req, &state).await?;
-    crate::authz::require_perm(
-        &state,
-        &auth,
-        crate::authz::perm::FORUMS_MANAGE,
-    )
-    .await?;
+    let auth = forum_staff(&req, &state).await?;
     let (fid, uid) = path.into_inner();
     let n = sqlx::query(
         "DELETE FROM forum_mods WHERE forum_id = $1 AND user_id = $2",

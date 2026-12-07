@@ -437,3 +437,9 @@ sort 需 0~9999	sort 需 0~9999	sort must be 0-9999
 图片链接只支持 http/https	圖片連結只支援 http/https	Image link only supports http/https
 图片链接过长（≤512）	圖片連結過長（≤512）	Image link too long (≤512)
 首楼无需置顶	首樓無需置頂	The first post needs no pinning
+加成周期（每几个月）需 ≥ 1	加成週期（每幾個月）需 ≥ 1	Bonus period (months per step) must be at least 1
+每档加成百分比需在 0~100 之间	每檔加成百分比需在 0~100 之間	Bonus percentage per step must be between 0 and 100
+本期考核未达标，工资未发放（可查看站内信了解详情）	本期考核未達標，工資未發放（可查看站內信了解詳情）	You did not meet this period's targets, so no salary was paid (see your messages for details)
+本期登记已撤销或已结算，无法领取	本期登記已撤銷或已結算，無法領取	This period's assignment was revoked or already settled; nothing to claim
+实发额不能为负数（要收回已发工资请走考核收回/人工对账）	實發額不能為負數（要收回已發工資請走考核收回/人工對帳）	Amount cannot be negative (to claw back paid salary use the payroll clawback / manual reconciliation)
+实发额不能超过 10000000（岗位底薪上限同口径）	實發額不能超過 10000000（崗位底薪上限同口徑）	Amount cannot exceed 10000000 (same cap as post base pay)

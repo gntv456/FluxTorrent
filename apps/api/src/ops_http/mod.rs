@@ -5,7 +5,9 @@
 mod exams;
 mod jixiao;
 mod jixiao_claim;
+mod jixiao_claim_helpers;
 pub(crate) mod jixiao_compute;
+mod jixiao_me_row;
 mod onboarding;
 mod preserve;
 mod resurrections;

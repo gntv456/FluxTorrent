@@ -29,9 +29,15 @@ pub async fn trump_list(
     state: web::Data<std::sync::Arc<AppState>>,
 ) -> DomainResult<HttpResponse> {
     let auth = require_auth(&req, &state).await?;
-    if auth.class_id < 90 {
-        return Err(DomainError::Forbidden);
-    }
+    // 2026-12-07 各组权限实测：原为字面量 `class_id < 90`（权限体系外的残留
+    // 硬编码）。举报裁决=把种子判劣质下架，语义就是 torrent.manage（授
+    // class/90，与原阈值一致，现网行为不变），改走权限键后可按站配置。
+    crate::authz::require_perm(
+        &state,
+        &auth,
+        crate::authz::perm::TORRENT_MANAGE,
+    )
+    .await?;
     let rows: Vec<(i64, i64, String, String, String, Option<i64>, String)> =
         sqlx::query_as(
             "SELECT t.id, t.torrent_id, t.reason, t.note, t.status, \
@@ -86,9 +92,12 @@ pub async fn trump_resolve(
     body: web::Json<ResolveReq>,
 ) -> DomainResult<HttpResponse> {
     let auth = require_auth(&req, &state).await?;
-    if auth.class_id < 90 {
-        return Err(DomainError::Forbidden);
-    }
+    crate::authz::require_perm(
+        &state,
+        &auth,
+        crate::authz::perm::TORRENT_MANAGE,
+    )
+    .await?;
     let tid = path.into_inner();
     let row: Option<(i64, String)> = sqlx::query_as(
         "SELECT torrent_id, status FROM torrent_trumps WHERE id = $1",

@@ -222,7 +222,21 @@ pub(crate) struct PendingClaim {
     /// 岗位级加成配置（0106：admin 表单写入；缺省回落全站配置）
     #[sqlx(default)]
     pub(crate) bonus_rules: serde_json::Value,
+    /// 登记时定的薪（2026-12-07 薪资实测缺口①）：>0 时优先于岗位 base_pay，
+    /// 与 API 自领口同口径；0 = 批量登记缺省/旧数据，回落岗位底薪
+    pub(crate) amount: i64,
     pub(crate) base_seed_seconds: i64,
     pub(crate) base_uploaded: i64,
     pub(crate) base_uploads: i64,
+}
+
+impl PendingClaim {
+    /// 本期实发基数：登记定薪优先，回落岗位底薪（结算口唯一真值源）
+    pub(crate) fn pay_base(&self) -> i64 {
+        if self.amount > 0 {
+            self.amount
+        } else {
+            self.base_pay
+        }
+    }
 }

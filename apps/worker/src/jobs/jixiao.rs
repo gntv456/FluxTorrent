@@ -45,7 +45,7 @@ pub async fn jixiao_settle(db: &PgPool) -> anyhow::Result<u64> {
     // 上一期未结算的 admin 登记行（含用户/岗位信息）
     let pending: Vec<super::jixiao_loop::PendingClaim> = sqlx::query_as(
         "SELECT c.id, c.user_id, c.type_id, t.name, t.base_pay, t.min_requirements, t.bonus_rules, \
-                c.base_seed_seconds, c.base_uploaded, c.base_uploads \
+                c.amount, c.base_seed_seconds, c.base_uploaded, c.base_uploads \
          FROM jixiao_claims c JOIN jixiao_types t ON t.id = c.type_id \
          WHERE c.period = $1 AND c.metrics_snapshot->>'source' = 'admin' \
            AND c.settled_at IS NULL AND c.status = 0",
