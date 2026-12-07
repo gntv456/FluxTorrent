@@ -2954,6 +2954,7 @@ const zhCnBase = {
     demandOut: "支取活期",
     demandRule: "活期单笔最少 {min} {magic}，随时存取、无手续费",
     loanService: "贷款服务",
+    loanRateAnnual: "年利率",
     loanApply: "申请贷款",
     loanAmount: "贷款金额",
     loanRule: "额度 = 时魔 × 系数 + 常数；单笔 {min} ~ {max} {magic}",

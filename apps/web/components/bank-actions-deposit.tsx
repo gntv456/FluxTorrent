@@ -64,7 +64,7 @@ export function BankDepositPanel({
             return (
               <option key={t} value={t}>
                 {dict.bank.termDays.replace("{n}", String(t))}
-                {r ? ` · ${(r.annual_rate * 100).toFixed(0)}%` : ""}
+                {r ? ` · ${(r.annual_rate * 100).toFixed(1)}%` : ""}
               </option>
             );
           })}

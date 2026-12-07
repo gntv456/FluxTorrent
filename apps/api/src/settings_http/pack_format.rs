@@ -42,25 +42,16 @@ pub(super) const THEME_KEYS: &[&str] = &[
     "theme_token_glow",
     "theme_token_ribbon",
 ];
-/// rules 包允许触碰的规则键 → 求值 RuleSpec（M3 首批：银行利率两键）
+/// rules 包允许触碰的规则键 → 求值 RuleSpec（银行利率三键）
 pub(super) fn rule_spec_for(
     key: &str,
 ) -> Option<crate::rules_engine::RuleSpec> {
+    use crate::rules_engine::{LOAN_ANNUAL, LOAN_RATE, TERM_RATE};
     match key {
-        "rule_bank_term_rate" => Some(crate::rules_engine::RuleSpec {
-            key: "bank.term_rate",
-            vars: &["term_days"],
-            fallback: 0.0,
-            min: 0.0,
-            max: 1.0,
-        }),
-        "rule_bank_loan_daily" => Some(crate::rules_engine::RuleSpec {
-            key: "bank.loan_daily_rate",
-            vars: &["term_days"],
-            fallback: 0.0,
-            min: 0.0,
-            max: 0.01,
-        }),
+        "rule_bank_term_rate" => Some(TERM_RATE),
+        // 0554：贷款改年化口径；旧日利率键保留映射仅为兼容旧包 lint
+        "rule_bank_loan_daily" => Some(LOAN_RATE),
+        "rule_bank_loan_annual" => Some(LOAN_ANNUAL),
         _ => None,
     }
 }

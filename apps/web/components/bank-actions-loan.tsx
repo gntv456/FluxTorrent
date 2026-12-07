@@ -38,7 +38,8 @@ export function BankLoanPanel({
   onLoanRepay: (partial?: number) => void;
 }) {
   const fmt = (n: number) => n.toLocaleString();
-  const bp = (b: number) => `${(b / 100).toFixed(2)}%`;
+  // 0554：贷款改年化计息（annual_rate_bp，1800 = 18%），日利率列仅作过渡兼容
+  const annual = (b: number) => `${(b / 100).toFixed(1)}%`;
   const daysLeft = (iso: string) =>
     Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000));
   const payoff = ov.loan ? ov.loan.remaining + ov.loan.accrued_interest : 0;
@@ -53,7 +54,7 @@ export function BankLoanPanel({
             </span>
             <span className="text-sub">
               {dict.bank.dueIn.replace("{n}", String(daysLeft(ov.loan.due_at)))}{" "}
-              · {bp(ov.loan.daily_rate_bp)}/日
+              · {dict.bank.loanRateAnnual} {annual(ov.loan.annual_rate_bp)}
             </span>
             <span className="ml-auto text-xs text-sub">
               {dict.bank.loanRemainingQuota.replace(
@@ -116,10 +117,11 @@ export function BankLoanPanel({
             >
               {[7, 30, 90, 180, 365].map((t) => {
                 const r = ov.loan_rates.find((f) => f.term_days === t);
+                const rate = r ? annual(r.annual_rate_bp) : "";
                 return (
                   <option key={t} value={t}>
                     {dict.bank.termDays.replace("{n}", String(t))}
-                    {r ? ` · ${bp(r.daily_rate_bp)}/日` : ""}
+                    {rate && ` · ${dict.bank.loanRateAnnual} ${rate}`}
                   </option>
                 );
               })}

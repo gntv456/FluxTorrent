@@ -3022,6 +3022,7 @@ const enBase: Omit<
     demandOut: "Withdraw demand",
     demandRule: "Minimum {min} {magic} per deposit; free in/out anytime",
     loanService: "Loans",
+    loanRateAnnual: "Annual rate",
     loanApply: "Apply",
     loanAmount: "Loan amount",
     loanRule: "Limit = hourly gain × ratio + constant; {min} ~ {max} {magic}",

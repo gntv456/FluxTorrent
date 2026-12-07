@@ -1134,6 +1134,7 @@ export const jaPart3 = {
     demandRule:
       "普通預金は1件あたり最低 {min} {magic}。いつでも預入・引出でき、手数料はかかりません",
     loanService: "ローンサービス",
+    loanRateAnnual: "年利",
     loanApply: "ローンを申請",
     loanAmount: "借入金額",
     loanRule: "限度額 = 時間あたり魔力 × 係数 + 定数。1件あたり {min} 〜 {max} {magic}",

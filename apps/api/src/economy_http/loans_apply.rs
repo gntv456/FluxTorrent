@@ -4,7 +4,7 @@
 use super::loans::{bank_settings, max_loan_amount};
 use super::spend::earn_spark_tx;
 use crate::dto::ok;
-use crate::economy::{loan_rate_bp_with_rules, LOAN_TERMS};
+use crate::economy::{loan_annual_bp_with_rules, LOAN_TERMS};
 use crate::errors::{DomainError, DomainResult};
 use crate::http::require_auth;
 use crate::state::AppState;
@@ -61,7 +61,10 @@ async fn loan_apply(
             "已有未结清贷款，请先结清后再申请".into(),
         ));
     }
-    let rate = loan_rate_bp_with_rules(&state.repo.db, body.term_days).await;
+    let rate = loan_annual_bp_with_rules(&state.repo.db, body.term_days).await;
+    // daily_rate_bp 仅作旧二进制过渡兼容（18%/365≈4.93bp → 5bp），
+    // 权威计息口径是 annual_rate_bp（worker/还款均按年化算）。
+    let daily_compat = ((rate as f64) / 365.0).round() as i32;
     // 单事务（P1 撕裂窗口收口）：放款与建贷款行同生共死——旧版 earn 失败靠 DELETE
     // 补偿回滚贷款行，进程崩溃窗口内残留 active 贷款进入计息/逾期/自动扣款集合
     //（用户没收到钱却背上了债务）。
@@ -72,11 +75,12 @@ async fn loan_apply(
         .await
         .map_err(|e| DomainError::Internal(e.into()))?;
     let id: i64 = sqlx::query_scalar(
-        "INSERT INTO bank_loans (user_id, amount, daily_rate_bp, penalty_rate_bp, term_days, remaining, due_at, last_interest_date) \
-         VALUES ($1, $2, $3, $4, $5, $2, now() + ($5 || ' days')::interval, CURRENT_DATE) RETURNING id",
+        "INSERT INTO bank_loans (user_id, amount, daily_rate_bp, annual_rate_bp, penalty_rate_bp, term_days, remaining, due_at, last_interest_date) \
+         VALUES ($1, $2, $3, $4, $5, $6, $2, now() + ($6 || ' days')::interval, CURRENT_DATE) RETURNING id",
     )
     .bind(auth.id)
     .bind(body.amount)
+    .bind(daily_compat)
     .bind(rate)
     .bind(bs.overdue_penalty_bp)
     .bind(body.term_days)
@@ -93,7 +97,8 @@ async fn loan_apply(
         .await
         .map_err(|e| DomainError::Internal(e.into()))?;
     Ok(ok(serde_json::json!({
-        "id": id, "amount": body.amount, "term_days": body.term_days, "daily_rate_bp": rate,
+        "id": id, "amount": body.amount, "term_days": body.term_days,
+        "annual_rate_bp": rate, "daily_rate_bp": daily_compat,
         "due_in_days": body.term_days,
     })))
 }
@@ -109,6 +114,7 @@ struct LoanHistoryRow {
     id: i64,
     amount: i64,
     daily_rate_bp: i32,
+    annual_rate_bp: i32,
     term_days: i32,
     remaining: i64,
     accrued_interest: i64,
@@ -126,7 +132,7 @@ async fn loan_history(
 ) -> DomainResult<impl actix_web::Responder> {
     let auth = require_auth(&req, &state).await?;
     let rows = sqlx::query_as::<_, LoanHistoryRow>(
-        "SELECT id, amount, daily_rate_bp, term_days, remaining, accrued_interest, \
+        "SELECT id, amount, daily_rate_bp, annual_rate_bp, term_days, remaining, accrued_interest, \
          status, due_at, paid_at, created_at FROM bank_loans \
          WHERE user_id = $1 ORDER BY id DESC LIMIT 50",
     )

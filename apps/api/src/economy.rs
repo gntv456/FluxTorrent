@@ -3,18 +3,24 @@
 
 use chrono::{Datelike, Duration, Utc};
 
+// 银行利率原语（活期/罚息日利率、贷款年化、提前支取手续费）住在 economy/bank，
+// 这里整体再导出，调用方仍写 crate::economy::xxx。
+mod bank;
+pub use bank::*;
+
 // ============ 银行规则（M11 旧站口径：7/30/90/180/365 天定期） ============
 
-/// 定期利率（年化，旧站口径）——内置阶梯是**回退默认**；
+/// 定期利率（年化）——内置阶梯是**回退默认**；
 /// 站长配置 rule_bank_term_rate 表达式（规则包 M3）后按公式求值
 /// （lint 白名单：算术/比较/min/max，变量 term_days；失败回落阶梯并告警）。
+/// 2026-12-07 站长拍板：定期年化封顶 4%（原阶梯 1/3/6/10/18% 最高 18%）。
 pub fn term_rate(term_days: i32) -> f64 {
     match term_days {
-        7 => 0.01,
-        30 => 0.03,
-        90 => 0.06,
-        180 => 0.10,
-        365 => 0.18,
+        7 => 0.005,
+        30 => 0.01,
+        90 => 0.02,
+        180 => 0.03,
+        365 => 0.04,
         _ => 0.0,
     }
 }
@@ -46,34 +52,6 @@ pub async fn term_rate_with_rules(db: &sqlx::PgPool, term_days: i32) -> f64 {
     crate::rules_engine::eval(&expr, &spec, &vars)
 }
 
-/// 规则覆盖版贷款日利率（万分比）：读 rule_bank_loan_daily（空 = 内置阶梯）。
-/// 规则值域 [0, 0.01]（小数）→ bp = round(v * 10000)。
-pub async fn loan_rate_bp_with_rules(db: &sqlx::PgPool, term_days: i32) -> i32 {
-    let expr: Option<String> = sqlx::query_scalar(
-        "SELECT value FROM site_settings WHERE name = 'rule_bank_loan_daily'",
-    )
-    .fetch_optional(db)
-    .await
-    .ok()
-    .flatten()
-    .map(|v: String| v.trim().to_string())
-    .filter(|v| !v.is_empty());
-    let Some(expr) = expr else {
-        return loan_rate_bp(term_days);
-    };
-    let vars: std::collections::HashMap<&str, f64> =
-        [("term_days", term_days as f64)].into_iter().collect();
-    let spec = crate::rules_engine::RuleSpec {
-        key: "bank.loan_daily_rate",
-        vars: &["term_days"],
-        fallback: loan_rate_bp(term_days) as f64 / 10_000.0,
-        min: 0.0,
-        max: 0.01,
-    };
-    let v = crate::rules_engine::eval(&expr, &spec, &vars);
-    (v * 10_000.0).round() as i32
-}
-
 /// 到期利息（整数火花，向下取整防超发）——规则覆盖版：利率走 term_rate_with_rules
 pub async fn maturity_interest_with_rules(
     db: &sqlx::PgPool,
@@ -99,43 +77,6 @@ pub fn maturity_date(
 }
 
 pub const VALID_TERMS: [i32; 5] = [7, 30, 90, 180, 365];
-
-// ============ 银行利率（0048 全功能口径：bp = 万分比/日） ============
-
-/// 活期日利率（万分比）：0.01%/日
-pub const DEMAND_RATE_BP: i32 = 1;
-
-/// 贷款日利率分档（万分比/日），期限任意（活期口径的贷款，按天计）
-pub fn loan_rate_bp(term_days: i32) -> i32 {
-    match term_days {
-        7 => 8,
-        30 => 12,
-        90 => 18,
-        180 => 20,
-        365 => 22,
-        _ => 0,
-    }
-}
-
-pub const LOAN_TERMS: [i32; 5] = [7, 30, 90, 180, 365];
-
-/// 活期结息（整数火花，向下取整防超发）：本金 × 日利率 × 天数
-/// （活期批量结息的权威实现在 worker/bank_jobs.rs 的 SQL 内联计算；
-///  此函数保留作口径参考与单测基准，防止两处公式漂移）
-#[cfg_attr(not(test), allow(dead_code))]
-pub fn demand_interest(principal: i64, rate_bp: i32, days: i64) -> i64 {
-    principal * rate_bp as i64 * days / 10_000
-}
-
-/// 贷款计息（整数火花，向上取整防逃息）：本金 × 日利率 × 天数
-pub fn loan_interest(principal: i64, rate_bp: i32, days: i64) -> i64 {
-    (principal * rate_bp as i64 * days + 9_999) / 10_000
-}
-
-/// 定期提前支取手续费（万分比）
-pub fn early_penalty(principal: i64, penalty_bp: i32) -> i64 {
-    principal * penalty_bp as i64 / 10_000
-}
 
 // ============ 站免池（M13 旧站口径：月累计 200 万触发次月全局双免） ============
 
@@ -221,49 +162,30 @@ mod tests {
 
     #[test]
     fn interest_math() {
-        // 10000 火花存 365 天 @18%：10000*0.18 = 1800
-        assert_eq!(maturity_interest(10000, 365), 1800);
-        // 10000 存 30 天 @3%：10000*0.03*30/365 = 24.65 → 24
-        assert_eq!(maturity_interest(10000, 30), 24);
+        // 10000 火花存 365 天 @4%：10000*0.04 = 400
+        assert_eq!(maturity_interest(10000, 365), 400);
+        // 10000 存 30 天 @1%：10000*0.01*30/365 = 8.21 → 8
+        assert_eq!(maturity_interest(10000, 30), 8);
+        // 10000 存 7 天 @0.5%：10000*0.005*7/365 = 0.95 → 0（向下取整防超发）
+        assert_eq!(maturity_interest(10000, 7), 0);
         assert_eq!(maturity_interest(0, 365), 0);
+    }
+
+    #[test]
+    fn term_rate_capped_at_4pct() {
+        // 2026-12-07 站长拍板：全站定期年化封顶 4%
+        for t in VALID_TERMS {
+            assert!(term_rate(t) <= 0.04, "term {t} 超 4%");
+            assert!(term_rate(t) > 0.0, "term {t} 应有利率");
+        }
+        assert_eq!(term_rate(365), 0.04);
+        assert_eq!(term_rate(7), 0.005);
     }
 
     #[test]
     fn invalid_term_zero_rate() {
         assert_eq!(term_rate(45), 0.0);
         assert_eq!(maturity_interest(10000, 45), 0);
-    }
-
-    #[test]
-    fn demand_interest_floors() {
-        // 10000 火花 @0.01%/日 × 3 天 = 3
-        assert_eq!(demand_interest(10_000, 1, 3), 3);
-        // 99 火花 @0.01%/日 × 1 天 = 0.0099 → 0（防超发）
-        assert_eq!(demand_interest(99, 1, 1), 0);
-    }
-
-    #[test]
-    fn loan_interest_ceils() {
-        // 10000 火花 @0.08%/日 × 7 天 = 56
-        assert_eq!(loan_interest(10_000, 8, 7), 56);
-        // 10000 火花 @0.12%/日 × 30 天 = 360
-        assert_eq!(loan_interest(10_000, 12, 30), 360);
-        // 9999 火花 @0.12%/日 × 1 天 = 11.9988 → 12（防逃息进位）
-        assert_eq!(loan_interest(9_999, 12, 1), 12);
-        assert_eq!(loan_interest(0, 12, 30), 0);
-    }
-
-    #[test]
-    fn loan_rate_tiers() {
-        assert_eq!(loan_rate_bp(7), 8);
-        assert_eq!(loan_rate_bp(365), 22);
-        assert_eq!(loan_rate_bp(45), 0);
-    }
-
-    #[test]
-    fn early_penalty_math() {
-        // 10000 火花提前支取 @0.50% = 50
-        assert_eq!(early_penalty(10_000, 50), 50);
     }
 
     #[test]

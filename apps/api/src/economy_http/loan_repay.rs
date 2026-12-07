@@ -7,7 +7,7 @@ use super::spend::SpendOutcome;
 use crate::dto::ok;
 use crate::economy;
 use crate::economy::{
-    loan_rate_bp_with_rules, term_rate_with_rules, LOAN_TERMS, VALID_TERMS,
+    loan_annual_bp_with_rules, term_rate_with_rules, LOAN_TERMS, VALID_TERMS,
 };
 use crate::errors::{DomainError, DomainResult};
 use crate::http::require_auth;
@@ -54,13 +54,11 @@ async fn loan_repay(
     .fetch_one(&mut *tx)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
-    // 结清额 = 剩余本金 + 计提至今利息（含当日，一次性结清）
-    //（daily_rate_bp 是 INT4：显式 cast 防 query_as 解码 i64 报类型不匹配）
-    // P-83：last_interest_date 可空（legacy/迁移残留），NULL 让 query_as 解
-    // NaiveDate 直接 500。COALESCE 与 worker bank_loan_interest 同口径：
-    // 无游标按 created_at::date - 1 起算
+    // 结清额 = 剩余本金 + 计提至今利息（含当日，一次性结清）；rate 列显式 cast 防解码 i64
+    // P-83：last_interest_date 可空（legacy 残留），COALESCE 与 worker 同口径：
+    // 无游标按 created_at::date - 1 起算。0554 起计息改年化（annual_rate_bp）。
     let loan: Option<(i64, i64, i64, i32, chrono::NaiveDate)> = sqlx::query_as(
-        "SELECT id, remaining, accrued_interest, daily_rate_bp::int, \
+        "SELECT id, remaining, accrued_interest, annual_rate_bp::int, \
          COALESCE(last_interest_date, (created_at::date - 1)) \
          FROM bank_loans WHERE user_id = $1 AND status IN ('active', 'defaulted') FOR UPDATE",
     )
@@ -68,12 +66,12 @@ async fn loan_repay(
     .fetch_optional(&mut *tx)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
-    let Some((id, remaining, accrued, rate_bp, last_date)) = loan else {
+    let Some((id, remaining, accrued, annual_bp, last_date)) = loan else {
         return Err(DomainError::Validation("没有进行中的贷款".into()));
     };
     let days = (chrono::Utc::now().date_naive() - last_date).num_days();
     let today_interest = if days > 0 {
-        economy::loan_interest(remaining, rate_bp, days)
+        economy::loan_interest_annual(remaining, annual_bp, days)
     } else {
         0
     };
@@ -187,6 +185,7 @@ struct BankLoanRow {
     id: i64,
     amount: i64,
     daily_rate_bp: i32,
+    annual_rate_bp: i32,
     term_days: i32,
     remaining: i64,
     accrued_interest: i64,
@@ -281,7 +280,7 @@ async fn bank_overview_inner(
 
     let loan: Option<BankLoanRow> = sqlx::query_as(
         // defaulted（逾期半期未还）也展示：用户需能看到被标记违约的贷款并还款
-        "SELECT id, amount, daily_rate_bp, term_days, remaining, accrued_interest, status, due_at \
+        "SELECT id, amount, daily_rate_bp, annual_rate_bp, term_days, remaining, accrued_interest, status, due_at \
          FROM bank_loans WHERE user_id = $1 AND status IN ('active', 'defaulted')",
     )
     .bind(auth.id)
@@ -341,9 +340,10 @@ async fn bank_overview_inner(
     }
     let mut loan_rates = Vec::with_capacity(LOAN_TERMS.len());
     for t in LOAN_TERMS {
+        let annual_bp = loan_annual_bp_with_rules(&state.repo.db, t).await;
+        let daily = ((annual_bp as f64) / 365.0).round() as i32;
         loan_rates.push(serde_json::json!({
-            "term_days": t,
-            "daily_rate_bp": loan_rate_bp_with_rules(&state.repo.db, t).await,
+            "term_days": t, "annual_rate_bp": annual_bp, "daily_rate_bp": daily,
         }));
     }
     Ok(ok(serde_json::json!({

@@ -75,6 +75,12 @@ pub async fn bank_fixed_daily_settle(db: &PgPool) -> anyhow::Result<u64> {
         // 年化 → 日息，向下取整防超发；与 maturity_interest 全期口径一致
         let interest = ((amount as f64) * annual_rate * (days as f64) / 365.0)
             .floor() as i64;
+        // 2026-12-07 加固：小额存单每日利息不足 1 魔力时**不推进游标**——
+        // 旧口径照推 last_interest_date，天数被逐日吞掉 ⇒ 这类存单永久零利息。
+        // 不推进则天数累积到够 1 魔力那天一次结清（口径仍是「按天累计」）。
+        if interest == 0 {
+            continue;
+        }
         let mut tx = db.begin().await?;
         let updated = sqlx::query(
             "UPDATE bank_deposits SET paid_interest = paid_interest + $2, last_interest_date = $3 \
@@ -223,9 +229,15 @@ pub async fn bank_fixed_mature(db: &PgPool) -> anyhow::Result<u64> {
                 format!(
                     "您的定期存款已到期，本金 {amount} 魔力已返还；存期内已按日发放利息共 {paid_interest} 魔力。"
                 )
-            } else {
+            } else if final_interest > 0 {
                 format!(
                     "您的定期存款已到期，本金 {amount} 魔力与利息 {interest} 魔力已自动返还到您的账户。"
+                )
+            } else {
+                // 0555 重算后部分老存单的到期利息为 0（存期内已按日领过利息），
+                // 文案不再写「利息 0 魔力」这种看着像出错的句子。
+                format!(
+                    "您的定期存款已到期，本金 {amount} 魔力已自动返还到您的账户（本期利息已在存期内发放完毕）。"
                 )
             })
             .execute(&mut *tx)

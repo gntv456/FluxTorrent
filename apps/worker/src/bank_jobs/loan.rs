@@ -2,13 +2,14 @@
 
 use sqlx::PgPool;
 
-/// 贷款正常期计息：利息只计提不并本金（结清时一次收），记明细。
-/// 计息截止 min(今天, 到期日)；当日入账口径（首日计 1 天）。
+/// 贷款正常期计息：只计提不并本金（结清时一次收），记明细；截止 min(今天, 到期日)。
+/// 0554 起按年化计息：ceil(剩余本金 × annual_rate_bp × 天数 / (10000 × 365))，
+/// 与 api 侧 economy::loan_interest_annual 同口径；daily_rate_bp 仅作过渡列。
 pub async fn bank_loan_interest(db: &PgPool) -> anyhow::Result<u64> {
     let res = sqlx::query(
         r#"
         WITH due AS (
-            SELECT l.id AS loan_id, l.user_id, l.remaining, l.daily_rate_bp, l.last_interest_date,
+            SELECT l.id AS loan_id, l.user_id, l.remaining, l.annual_rate_bp, l.last_interest_date,
                    l.created_at,
                    LEAST(CURRENT_DATE, l.due_at::date) AS end_date
             FROM bank_loans l
@@ -16,11 +17,10 @@ pub async fn bank_loan_interest(db: &PgPool) -> anyhow::Result<u64> {
               AND COALESCE(l.last_interest_date, (l.created_at::date - 1)) < LEAST(CURRENT_DATE, l.due_at::date)
         ),
         calc AS (
-            SELECT d.loan_id, d.user_id, d.daily_rate_bp,
-                   -- 向上取整防逃息（economy::loan_interest 同口径：(x + 9999) / 10000）
-                   (d.remaining * d.daily_rate_bp *
-                     (d.end_date - COALESCE(d.last_interest_date, (d.created_at::date - 1))) + 9999) / 10000
-                     AS interest
+            SELECT d.loan_id, d.user_id, d.annual_rate_bp,
+                   -- 向上取整防逃息（与 loan_interest_annual 同口径）
+                   (d.remaining * d.annual_rate_bp *
+                     (d.end_date - COALESCE(d.last_interest_date, (d.created_at::date - 1))) + 3649999) / 3650000 AS interest
             FROM due d
         ),
         upd AS (
@@ -32,7 +32,7 @@ pub async fn bank_loan_interest(db: &PgPool) -> anyhow::Result<u64> {
             RETURNING l.id
         )
         INSERT INTO bank_interest_records (user_id, kind, reference_id, amount, rate_bp)
-        SELECT c.user_id, 'loan', c.loan_id, -c.interest, c.daily_rate_bp
+        SELECT c.user_id, 'loan', c.loan_id, -c.interest, c.annual_rate_bp
         FROM calc c JOIN upd ON upd.id = c.loan_id
         "#,
     )

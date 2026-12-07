@@ -876,7 +876,10 @@ export interface BankDeposit {
 export interface BankLoan {
   id: number;
   amount: number;
+  /** 过渡字段：年化/365 四舍五入，仅供旧前端兼容 */
   daily_rate_bp: number;
+  /** 权威计息口径（0554 起）：年化万分比，1800 = 18% */
+  annual_rate_bp: number;
   term_days: number;
   remaining: number;
   accrued_interest: number;
@@ -889,6 +892,7 @@ export interface BankLoanHistoryItem {
   id: number;
   amount: number;
   daily_rate_bp: number;
+  annual_rate_bp: number;
   term_days: number;
   remaining: number;
   accrued_interest: number;
@@ -936,7 +940,11 @@ export interface BankOverview {
     settle_mode: "maturity" | "daily";
   };
   fixed_rates: { term_days: number; annual_rate: number }[];
-  loan_rates: { term_days: number; daily_rate_bp: number }[];
+  loan_rates: {
+    term_days: number;
+    annual_rate_bp: number;
+    daily_rate_bp: number;
+  }[];
 }
 
 export interface InviteItem {

@@ -37,12 +37,22 @@ pub(crate) const TERM_RATE: RuleSpec = RuleSpec {
 };
 
 /// 贷款日利率规则：变量 term_days，值域 [0, 0.01]（万分比/日换算为小数）
+/// 0554 起贷款改年化口径，本规则只留给旧内容包 lint 兼容，不再参与求值。
 pub(crate) const LOAN_RATE: RuleSpec = RuleSpec {
     key: "bank.loan_daily_rate",
     vars: &["term_days"],
     fallback: 0.0,
     min: 0.0,
     max: 0.01,
+};
+
+/// 贷款年化利率规则：变量 term_days，值域 [0, 1]（年化小数，18% = 0.18）
+pub(crate) const LOAN_ANNUAL: RuleSpec = RuleSpec {
+    key: "bank.loan_annual_rate",
+    vars: &["term_days"],
+    fallback: 0.0,
+    min: 0.0,
+    max: 1.0,
 };
 
 impl RuleSpec {
@@ -67,7 +77,7 @@ impl RuleSpec {
 /// 否则它存在于求值路径却不在清单里——那种「跑得起来但没人看见」
 /// 的扩展比没有更难查。
 pub(crate) fn all_rule_specs() -> Vec<RuleSpec> {
-    vec![TERM_RATE, LOAN_RATE]
+    vec![TERM_RATE, LOAN_RATE, LOAN_ANNUAL]
 }
 
 /// lint：解析 + 节点白名单 + 变量白名单。返回人类可读错误（空 = 通过）。

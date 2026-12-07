@@ -2930,6 +2930,7 @@ const zhTwBase: Omit<
     demandOut: "支取活期",
     demandRule: "活期單筆最少 {min} {magic}，隨時存取、無手續費",
     loanService: "貸款服務",
+    loanRateAnnual: "年利率",
     loanApply: "申請貸款",
     loanAmount: "貸款金額",
     loanRule: "額度 = 時魔 × 係數 + 常數；單筆 {min} ~ {max} {magic}",
