@@ -29,7 +29,15 @@ async fn replay(
     req: HttpRequest,
     state: web::Data<std::sync::Arc<AppState>>,
 ) -> DomainResult<HttpResponse> {
+    // 回放只读、同审核域：与兄弟口 reviews/decide 同级（torrent.review）。
+    // 原先只查面板入口 ⇒ 与审核台账相关的一切对 91 级无条件可见。
     let _auth = staff(&req, &state).await?;
+    crate::authz::require_perm(
+        &state,
+        &_auth,
+        crate::authz::perm::TORRENT_REVIEW,
+    )
+    .await?;
     // 重算逻辑与 worker 同源：flux_shared::auto_review::assess。
     // 取近 90 天有人工终审的台账样本（回放的黄金集：human_verdict 已知）
     let db = &state.repo.db;

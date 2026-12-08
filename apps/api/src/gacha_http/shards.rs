@@ -66,10 +66,15 @@ pub(crate) async fn ensure_ticket_row(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     user_id: i64,
 ) -> DomainResult<()> {
+    // GREATEST(…, 0)：CHECK (balance >= 0) 是**检查约束**，`ON CONFLICT DO NOTHING`
+    // 只吞唯一键冲突、吞不了它——流水净额一旦为负（历史补券没写流水 / 手工改过
+    // 余额），这条 INSERT 在求值阶段就报错，哪怕快照行已存在 ⇒ 该用户抽卡永久
+    // 500（实测复现）。播种值夹到 0 即可：净额为负说明账本不可信，交给余额列。
     sqlx::query(
         "INSERT INTO gacha_ticket_balance (user_id, balance) \
-         SELECT $1, COALESCE((SELECT sum(delta) FROM gacha_ticket_ledger \
-                              WHERE user_id = $1), 0)::int \
+         SELECT $1, GREATEST(COALESCE((SELECT sum(delta) \
+                              FROM gacha_ticket_ledger \
+                              WHERE user_id = $1), 0), 0)::int \
          ON CONFLICT (user_id) DO NOTHING",
     )
     .bind(user_id)

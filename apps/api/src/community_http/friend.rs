@@ -8,6 +8,7 @@ use crate::dto::ok;
 use crate::errors::{DomainError, DomainResult};
 use crate::http::require_auth;
 use crate::repo::community::actor::actor_name;
+use crate::repo::community::friends as repo_friends;
 use crate::state::AppState;
 
 // ============ 好友（M16） ============
@@ -71,14 +72,11 @@ pub(crate) async fn friend_add(
     .await
     .unwrap_or(false);
     if they_pending {
-        // 对方先申请过我：双向转正
-        sqlx::query("UPDATE friendships SET list = 'friend' WHERE \
-         (user_id = $1 AND friend_id = $2) OR (user_id = $2 AND friend_id = $1)")
-            .bind(auth.id)
-            .bind(fid)
-            .execute(&state.repo.db)
-            .await
-            .map_err(|e| DomainError::Internal(e.into()))?;
+        // 对方先申请过我：双向转正。走 `/friends/action accept` 同款落库
+        // （repo 是 SQL 唯一居所）——两个接受入口必须同口径：只 UPDATE 对方那行、
+        // 不补「我→对方」的话，接受方的好友列表里永远没有对方。
+        repo_friends::ensure_my_side_friend(&state.repo, auth.id, fid).await?;
+        repo_friends::mark_both_friend(&state.repo, auth.id, fid).await?;
         let _ = sqlx::query(
             "INSERT INTO messages (sender_id, receiver_id, \
              subject, body) VALUES (NULL, $1, $2, $3)",

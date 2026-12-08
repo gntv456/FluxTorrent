@@ -242,7 +242,15 @@ async fn admin_claim_release(
     state: web::Data<std::sync::Arc<AppState>>,
     body: web::Json<ClaimReleaseReq>,
 ) -> DomainResult<HttpResponse> {
+    // 保种区运营（入区挂免费 / 出区撤促销）归 freeleech.manage（98+）——
+    // 原先只查面板入口 ⇒ 91 级版主也能把种子踢出保种区（实测 c91~c95 全放行）。
     let auth = staff(&req, &state).await?;
+    crate::authz::require_perm(
+        &state,
+        &auth,
+        crate::authz::perm::FREELEECH_MANAGE,
+    )
+    .await?;
     let n = sqlx::query(
         "UPDATE seed_preserve SET exited_at = now(), exit_reason = $2 \
          WHERE torrent_id = $1 AND exited_at IS NULL",

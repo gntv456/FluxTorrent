@@ -5,7 +5,9 @@
 use actix_web::{get, web, HttpRequest, HttpResponse};
 use serde::Deserialize;
 
-use super::auth_infra::{require_auth, require_staff};
+use super::auth_infra::require_auth;
+use crate::authz::perm::CHEAT_CASES_MODERATE;
+use crate::authz::require_perm;
 use crate::dto::ok;
 use crate::errors::{DomainError, DomainResult};
 use crate::state::AppState;
@@ -59,7 +61,7 @@ pub async fn risk_score_list(
     q: crate::http::Q<RiskQuery>,
 ) -> DomainResult<HttpResponse> {
     let auth = require_auth(&req, &state).await?;
-    require_staff(&auth)?;
+    require_perm(&state, &auth, CHEAT_CASES_MODERATE).await?;
     let limit = q.limit.unwrap_or(100).clamp(1, 500);
     let band: Option<String> = match q.band.as_deref() {
         None | Some("") | Some("all") => None,
@@ -112,7 +114,7 @@ pub async fn user_risk_detail(
     path: web::Path<i64>,
 ) -> DomainResult<HttpResponse> {
     let auth = require_auth(&req, &state).await?;
-    require_staff(&auth)?;
+    require_perm(&state, &auth, CHEAT_CASES_MODERATE).await?;
     let uid = path.into_inner();
     let uname: Option<String> =
         sqlx::query_scalar("SELECT username FROM users WHERE id = $1")

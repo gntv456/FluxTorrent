@@ -1,13 +1,15 @@
 //! 作弊探测端点（0069 闭环 + 2026-10-07 保种组审计处置闭环）。
 //! 从 misc_handlers.rs 拆出（300 行门禁）。
 
+use crate::authz::perm::CHEAT_CASES_MODERATE;
+use crate::authz::require_perm;
 use crate::dto::ok;
 use crate::errors::{DomainError, DomainResult};
 use crate::state::AppState;
 use actix_web::{get, post, web, HttpRequest, HttpResponse};
 use serde::Deserialize;
 
-use super::auth_infra::{require_auth, require_staff};
+use super::auth_infra::require_auth;
 
 // ============ 作弊探测（0069 闭环查询端：tracker 拒绝 → worker 落库 → 后台可查） ============
 
@@ -29,7 +31,7 @@ pub async fn cheat_events_list(
     q: crate::http::Q<CheatEventsQuery>,
 ) -> DomainResult<HttpResponse> {
     let auth = require_auth(&req, &state).await?;
-    require_staff(&auth)?;
+    require_perm(&state, &auth, CHEAT_CASES_MODERATE).await?;
     let limit = q.limit.unwrap_or(50).clamp(1, 200);
     let resolved = q.status.as_deref() == Some("done");
     let rows: Vec<(
@@ -105,7 +107,7 @@ pub async fn cheat_events_resolve(
     body: web::Json<CheatResolveReq>,
 ) -> DomainResult<HttpResponse> {
     let auth = require_auth(&req, &state).await?;
-    require_staff(&auth)?;
+    require_perm(&state, &auth, CHEAT_CASES_MODERATE).await?;
     // 护栏（P-175）：这是「恢复做种收益」的处分动作，原先只要求 staff 身份
     // ⇒ class ≥ 90 的职员可以清掉**自己**名下的作弊事件（自己被 tracker 判定
     // 的 ghost/speed/reset 一笔勾销），也能清上级/站长的。与赦免、改档同族：

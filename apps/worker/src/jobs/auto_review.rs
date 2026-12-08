@@ -285,9 +285,9 @@ async fn load_profile(db: &PgPool, owner: i64) -> PublisherProfile {
     let registered_days = created
         .map(|d| (chrono::Utc::now().date_naive() - d).num_days().max(0) as i32)
         .unwrap_or(0);
-    // 近 90 天通过/被拒（被拒时间用 modified_time 近似）
+    // 近 90 天通过/被拒。count(*) 是 bigint，须 ::int（否则 i32 解码败、被吞成 0）
     let approved: i32 = sqlx::query_scalar(
-        "SELECT count(*) FROM torrents WHERE owner_id = $1 \
+        "SELECT count(*)::int FROM torrents WHERE owner_id = $1 \
           AND approval_status = 1 \
           AND approved_at > now() - make_interval(days => 90)",
     )
@@ -296,7 +296,7 @@ async fn load_profile(db: &PgPool, owner: i64) -> PublisherProfile {
     .await
     .unwrap_or(0);
     let denied: i32 = sqlx::query_scalar(
-        "SELECT count(*) FROM torrents WHERE owner_id = $1 \
+        "SELECT count(*)::int FROM torrents WHERE owner_id = $1 \
           AND approval_status = 2 \
           AND mtime > now() - make_interval(days => 90)",
     )

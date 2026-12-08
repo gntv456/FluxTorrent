@@ -24,9 +24,13 @@ pub async fn settle_demand_accrued(
 ) -> DomainResult<()> {
     // 显式锁行并读旧余额。不用「CTE 里 FOR UPDATE」——行锁要落在
     // 一条会被执行的语句上，塞在可能为空的 CTE 里语义不可靠。
+    // ⚠ `date - date` 在 PG 里返回 integer（INT4），必须显式 ::bigint——
+    // 否则 sqlx 按 i64 解码直接报「mismatched types」，已开户用户的活期
+    // 存/取整条 500（dev.15 实测：807 个存量账户全部中招）。
     let cur: Option<(i64, i64, i64, i32)> = sqlx::query_as(
         "SELECT id, balance, \
-         (CURRENT_DATE - COALESCE(last_interest_date, CURRENT_DATE)) AS days, \
+         (CURRENT_DATE - COALESCE(last_interest_date, \
+          CURRENT_DATE))::bigint AS days, \
          annual_rate_bp \
          FROM bank_demand_accounts WHERE user_id = $1 FOR UPDATE",
     )

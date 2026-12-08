@@ -4,7 +4,9 @@
 use actix_web::{get, web, HttpRequest, HttpResponse};
 use serde::Deserialize;
 
-use super::super::auth_infra::{require_auth, require_staff};
+use super::super::auth_infra::require_auth;
+use crate::authz::perm::CHEAT_CASES_MODERATE;
+use crate::authz::require_perm;
 use crate::dto::ok;
 use crate::errors::{DomainError, DomainResult};
 use crate::state::AppState;
@@ -24,7 +26,7 @@ pub async fn cheat_case_list(
     q: crate::http::Q<CheatCaseQuery>,
 ) -> DomainResult<HttpResponse> {
     let auth = require_auth(&req, &state).await?;
-    require_staff(&auth)?;
+    require_perm(&state, &auth, CHEAT_CASES_MODERATE).await?;
     let limit = q.limit.unwrap_or(50).clamp(1, 200);
     let status: Vec<i16> = match q.status.as_deref() {
         Some("done") => vec![1],

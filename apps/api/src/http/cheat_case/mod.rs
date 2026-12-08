@@ -15,8 +15,10 @@ mod sanction;
 use actix_web::{get, post, web, HttpRequest, HttpResponse};
 use serde::Deserialize;
 
-use super::auth_infra::{require_auth, require_staff};
+use super::auth_infra::require_auth;
 use crate::admin_http::guard::ensure_outranks;
+use crate::authz::perm::CHEAT_CASES_MODERATE;
+use crate::authz::require_perm;
 use crate::dto::ok;
 use crate::errors::{DomainError, DomainResult};
 use crate::state::AppState;
@@ -56,7 +58,7 @@ pub async fn cheat_case_open(
     body: web::Json<OpenCaseReq>,
 ) -> DomainResult<HttpResponse> {
     let auth = require_auth(&req, &state).await?;
-    require_staff(&auth)?;
+    require_perm(&state, &auth, CHEAT_CASES_MODERATE).await?;
     let (event_id, user_id) = match (body.event_id, body.user_id) {
         (Some(e), _) => {
             let uid: Option<i64> = sqlx::query_scalar(
@@ -198,7 +200,7 @@ pub async fn cheat_case_claim(
     body: web::Json<ClaimReq>,
 ) -> DomainResult<HttpResponse> {
     let auth = require_auth(&req, &state).await?;
-    require_staff(&auth)?;
+    require_perm(&state, &auth, CHEAT_CASES_MODERATE).await?;
     let id = path.into_inner();
     let release = body.release.unwrap_or(false);
     let sql = if release {
@@ -267,7 +269,7 @@ pub async fn cheat_case_note(
     body: web::Json<CaseNoteReq>,
 ) -> DomainResult<HttpResponse> {
     let auth = require_auth(&req, &state).await?;
-    require_staff(&auth)?;
+    require_perm(&state, &auth, CHEAT_CASES_MODERATE).await?;
     let id = path.into_inner();
     let text = body.body.trim();
     if text.is_empty() || text.chars().count() > 4000 {

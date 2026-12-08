@@ -5,6 +5,7 @@ use actix_web::{get, post, web, HttpRequest, HttpResponse, Responder};
 use serde::Deserialize;
 
 use super::spend::SpendOutcome;
+use crate::authz::perm;
 use crate::dto::ok;
 use crate::errors::{DomainError, DomainResult};
 use crate::http::require_auth;
@@ -205,9 +206,10 @@ async fn admin_funding_cancel(
     state: web::Data<std::sync::Arc<AppState>>,
     body: web::Json<FundingCancelReq>,
 ) -> DomainResult<HttpResponse> {
+    // 取消众筹 = 给全体参与者退款，是资金处分：归 user.adjust（93+）。
+    // 原先只查面板入口 ⇒ 91 级版主可取消任何众筹并触发退款（实测 c91 → 200）。
     let auth = require_auth(&req, &state).await?;
-    crate::authz::require_perm(&state, &auth, crate::authz::perm::STAFF_PANEL)
-        .await?;
+    crate::authz::require_perm(&state, &auth, perm::USER_ADJUST).await?;
     let db = &state.repo.db;
     // 仅进行中（status=0）可被管理员关闭；已达标/已结束不允许（防误退已挂促销的）
     let cur: Option<i16> =

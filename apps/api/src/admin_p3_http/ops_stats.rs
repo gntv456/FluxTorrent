@@ -30,12 +30,13 @@ pub async fn attendance_stats(
     .await?;
     // 日聚合：签到人数 / 补签数 / 平均连签；基数=当日活跃用户
     // （last_seen 口径），占比=签到人数/活跃数。
+    // avg() 在 PG 返回 numeric：按 f64 解码必失败 ⇒ 这个口恒 500。必须 ::float8。
     let rows: Vec<(chrono::NaiveDate, i64, i64, f64, i64)> = sqlx::query_as(
         r#"
         SELECT d::date,
                count(a.user_id)::bigint,
                count(a.user_id) FILTER (WHERE a.makeup)::bigint,
-               COALESCE(avg(a.streak), 0),
+               COALESCE(avg(a.streak), 0)::float8,
                (SELECT count(*)::bigint FROM users u
                  WHERE COALESCE(u.last_seen_at, u.created_at)::date = d::date
                    AND u.status < 2)

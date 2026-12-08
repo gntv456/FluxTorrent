@@ -453,7 +453,7 @@
  "apps/api/src/community_http/forums.rs::wide": 3,
  "apps/api/src/community_http/forum_util.rs": 317,
  "apps/api/src/community_http/forum_util.rs::wide": 3,
- "apps/api/src/community_http/friend.rs::wide": 4,
+ "apps/api/src/community_http/friend.rs::wide": 3,
  "apps/api/src/community_http/interact.rs::wide": 3,
  "apps/api/src/community_http/leak_bot.rs::wide": 3,
  "apps/api/src/community_http/like.rs::wide": 2,

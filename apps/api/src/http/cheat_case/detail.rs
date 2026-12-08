@@ -3,8 +3,10 @@
 
 use actix_web::{get, web, HttpRequest, HttpResponse};
 
-use super::super::auth_infra::{require_auth, require_staff};
+use super::super::auth_infra::require_auth;
 use super::SLA_HOURS;
+use crate::authz::perm::CHEAT_CASES_MODERATE;
+use crate::authz::require_perm;
 use crate::dto::ok;
 use crate::errors::{DomainError, DomainResult};
 use crate::state::AppState;
@@ -16,7 +18,7 @@ pub async fn cheat_case_detail(
     path: web::Path<i64>,
 ) -> DomainResult<HttpResponse> {
     let auth = require_auth(&req, &state).await?;
-    require_staff(&auth)?;
+    require_perm(&state, &auth, CHEAT_CASES_MODERATE).await?;
     let id = path.into_inner();
     let case: Option<(
         i64,
