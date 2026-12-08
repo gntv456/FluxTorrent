@@ -136,3 +136,15 @@ models/doudizhu/*.onnx
 
 # 水浒卡面原图（401MB）：只留本地作重传源，pixhost-map.json 之外的图不进 git
 design/gacha/shuihu-108/art/
+
+# 红楼/三国/西游扩展 卡面原图（合计 ~1.5GB，pixhost 托管）：只留本地作重传源。
+# 迁移里的 art_asset 是 t3.pixhost.to 缩略图直链；上传记录在各自 pixhost-map.json
+design/gacha/honglou-108/art/
+design/gacha/sanguo-108/art/
+design/gacha/xiyou-60/art/
+design/gacha/xiyou-60/preview/
+apps/web/public/gacha/
+.tmp_cats/
+
+# .env 备份（含全站口令）绝不进 git
+docker/.env.bak*

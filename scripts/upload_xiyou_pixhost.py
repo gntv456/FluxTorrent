@@ -18,7 +18,7 @@ IMG_DIR = ROOT / "apps" / "web" / "public" / "gacha" / "xiyou-60"
 MAP_FILE = ROOT / "design" / "gacha" / "xiyou-60" / "pixhost-map.json"
 API = "https://api.pixhost.to/images"
 DIRECT_HOST = "img3.pixhost.to"
-TOTAL = 60
+TOTAL = 108
 
 
 def build_multipart(fields, filename, data, ctype):
