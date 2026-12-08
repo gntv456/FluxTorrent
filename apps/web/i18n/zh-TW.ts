@@ -1048,6 +1048,7 @@ const zhTwBase: Omit<
     viewNews: "查看公告",
     moreNews: "更多社區公告",
     attendanceTitle: "簽到得魔力",
+    attendanceSub: "每日簽到領魔力，連續簽到獎勵更多",
     attended: "今日已簽到",
     checkinNow: "立即簽到",
     checkinFail: "簽到失敗，請稍後再試",

@@ -7,6 +7,7 @@ export const jaPart2 = {
     viewNews: "お知らせを見る",
     moreNews: "コミュニティのお知らせをもっと見る",
     attendanceTitle: "チェックインで火花をもらう",
+    attendanceSub: "毎日チェックインでボーナス。連続日数が長いほど特典増",
     attended: "本日チェックイン済み",
     checkinNow: "今すぐチェックイン",
     checkinFail: "チェックインに失敗しました。しばらくしてからもう一度お試しください",

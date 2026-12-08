@@ -982,7 +982,7 @@ const zhCnBase = {
       "发布失败：没有发布权限（403）。请确认账号具备发布资格，或稍后重试",
     submitFailStatus: "发布失败：服务端返回 {status}，请稍后重试或联系管理员",
     metaIds: "豆瓣 / TMDB",
-    metaIdsHint: "填條目 ID 或連結：作品聚合據此把同一部片的多版本歸到一起",
+    metaIdsHint: "填条目 ID 或链接：作品聚合据此把同一部片的多版本归到一起",
   },
   home2: {
     newsTitle: "社区新鲜事",
@@ -992,6 +992,7 @@ const zhCnBase = {
     viewNews: "查看公告",
     moreNews: "更多社区公告",
     attendanceTitle: "签到得魔力",
+    attendanceSub: "每日签到领魔力，连续签到奖励更多",
     attended: "今日已签到",
     checkinNow: "立即签到",
     checkinFail: "签到失败，请稍后再试",

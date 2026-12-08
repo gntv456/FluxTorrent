@@ -1492,7 +1492,12 @@
   font-weight: 700;
   color: var(--text-muted, #8fa0c5);
 }
-@media (max-width <= 400px) {
+/* 2026-12-09：本档原先写成 `(max-width <= 400px)`——范围语法里 `max-width`
+   不能配 `<=`（要配得用 `width <= Npx`），浏览器把整个条件当作恒假，这条
+   窄屏适配从上线起就没生效过（实测 390 宽下 matchMedia 恒 false）。改为
+   `(width <= 400px)`（range 语法配 `width`，与原意等价且有效）。同病另见
+   arcade-wheel.css / arcade-bigsmall.css。 */
+@media (width <= 400px) {
   .fruit-side { display: none; }
   .fruit-pays { grid-template-columns: repeat(4, 1fr); }
 }

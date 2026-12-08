@@ -217,7 +217,12 @@
 }
 .wp-bal-row {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* 2026-12-09：三格原为等分，390 宽下每格 117px、扣图标与内边距后数值区
+     只剩 53px——余额「499,800」(15px/900 需 60px) 被裁成「499,…」，生产上的
+     七位数更甚。余额是最常变长的值，给它更宽的一列。⚠ 列宽只管 >480 宽；
+     手机上三列放不下两个长数值（今日净收带负号时与余额一样长），≤480 改
+     2 列 + 第三格整行，见文件下方 (width <= 480px)。 */
+  grid-template-columns: 1.45fr repeat(2, minmax(0, 1fr));
   gap: 8px;
   flex: 0 1 460px;
   max-width: 400px;
@@ -255,13 +260,14 @@
   white-space: nowrap;
 }
 .wp-bal-vl {
-  font-size: 15px;
   font-weight: 900;
   color: var(--text-strong);
   line-height: 1.2;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* 2026-12-09：去掉省略号截断。余额被显示成「499,…」等于没显示——数字
+     宁可缩小也不能截断。窄屏按视口降一档字号；≤378 宽另由 2 列布局兜住
+     （见 .wp-bal-row）。 */
   white-space: nowrap;
+  font-size: clamp(12px, 3.6vw, 15px);
 }
 .wp-bal-vl.win { color: var(--mint); }
 .wp-bal-vl.lose { color: var(--danger-text); }
@@ -756,6 +762,11 @@
 }
 
 /* ── 平板 / 手机 ── */
+/* 2026-12-09：本文件原先的窄屏档写成 `(max-width <= Npx)`——范围语法里
+   `max-width` 不能配 `<=`（要配得用 `width <= Npx`），浏览器把整个条件
+   当作恒假，这些窄屏适配从上线起就没生效过（实测 390 宽下该条件为
+   false）。统一改为 `(width <= Npx)`：range 语法配 `width`，与原意等价
+   且有效，也是 base.css 窄屏档的既有写法。 */
 @media (max-width: 1024px) {
   .wp-bal-row { flex: 1 1 100%; max-width: none; }
   .gs-meta-row { align-items: stretch; }
@@ -791,7 +802,7 @@
   .wheel-page .lw-rig { max-width: 390px; }
   .wheel-page .lw-disc-wrap { width: min(380px, 80vw); }
 }
-@media (max-width <= 380px) {
+@media (width <= 380px) {
   .wheel-page .lw-rig { max-width: 320px; }
   .wheel-page .lw-disc-wrap { width: min(300px, 90vw); }
   .wp-mid { gap: 6px; }
@@ -805,12 +816,20 @@
   .wp-bal-chip { padding: 7px 8px; gap: 6px; }
   .wp-bal-ic { width: 22px; height: 22px; }
 }
-@media (max-width <= 340px) {
+/* 余额三格：手机改「2 列 + 第三格整行」（2026-12-09 第四轮实测）
+   三格并排时每格要扣掉 26px 图标与内边距，实测逐宽度量「能放下的位数」：
+   390 宽 ⇒ 余额 8 位 / 今日净收 3 位；要到 480 宽才能放下全部长数值。
+   今日净收带负号时与余额一样长，只给余额让列宽（1.45fr）救不了它。
+   2 列下 320 宽每格 139px ⇒ 数值区 67px，九位负数「-9,999,999」(64px)
+   也放得下；第三格（剩余局数，恒短）整行。≤260 仍归下方单列档。
+   ⚠ 写 `(width <= 480px)` 而非 `(max-width <= 480px)`：range 运算符只能配
+   `width`；后者条件恒假（实测），这是本文件三档窄屏规则一直没生效的原因。 */
+@media (width <= 480px) {
   .wp-bal-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .wp-bal-row > :last-child { grid-column: 1 / -1; }
+  .wp-bal-row > :nth-child(3) { grid-column: 1 / -1; }
 }
 /* 三折外屏（219/240）：页头拆两行，盘与按钮降一档 */
-@media (max-width <= 260px) {
+@media (width <= 260px) {
   .gs-head-center {
     grid-template-columns: auto auto;
     grid-template-areas:

@@ -272,11 +272,9 @@ export default async function TopicPage({
       ) : detail.can_write ? (
         <ReplyBox
           topicId={topicId}
-          replyTarget={
-            replyTarget
-              ? { id: replyTarget.id, username: replyTarget.username }
-              : null
-          }
+          replyTarget={replyTarget
+            ? { id: replyTarget.id, username: replyTarget.username }
+            : null}
         />
       ) : (
         <p className="rounded-[var(--r-md)] bg-sky-soft p-3 text-center text-sm text-sub">
@@ -289,10 +287,11 @@ export default async function TopicPage({
       {/* 右栏：赞/藏/回 + 本文目录（交互在件内） */}
       <div className="fh-side">
         {firstPost && (
-          <TopicSideActions firstPostId={firstPost.id} toc={toc}
+          <TopicSideActions firstPostId={firstPost.id} topicId={topicId}
             likes={firstPost.likes ?? 0} liked={firstPost.liked_by_me ?? false}
-            canLike={authId > 0} favHref="#tp-reply-anchor"
-            replyHref="#tp-reply-anchor" labels={dict.forums3} />
+            canLike={authId > 0} faved={detail.faved ?? false} toc={toc}
+            favorites={detail.favorites ?? 0} replyHref="#tp-reply-anchor"
+            labels={dict.forums3} />
         )}
       </div>
     </div>

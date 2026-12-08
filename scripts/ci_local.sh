@@ -63,6 +63,7 @@ node scripts/rsc_boundary_guard.mjs
 node scripts/error_registry.mjs --check
 node scripts/view_layout_guard.mjs
 python3 scripts/sql_comment_guard.py apps
+python3 scripts/sql_continuation_guard.py apps
 
 if [ "${1:-}" = "--with-install" ]; then
   step "空库装站闸门（会 down -v 清掉本地数据卷）"

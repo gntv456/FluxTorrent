@@ -116,12 +116,17 @@
 /* 2026-12-06 站长拍板：底部菜单恒在。操作条抬到菜单上方。
    菜单真实高度 = 58px + 安全区（见 base.css 的 --tabbar-h）——写死 58px
    会在带 Home 条的 iPhone 上被菜单盖掉 34px。条贴菜单顶，安全区只由
-   菜单吃一次，所以这里把条的底色内边距归零。 */
+   菜单吃一次，所以这里把条的底色内边距归零。
+   2026-12-09：菜单中间的「发布」圆钮向上凸起 23px（六档视口实测恒定），
+   条只避菜单高度时四个按钮的下沿被圆钮压住 13px（下载是详情页核心操作）。
+   改避 --tabbar-safe（菜单 + 凸起 + 呼吸）：条的 bottom 升到圆钮之上，多
+   出的 27px 用底色内边距填满——条的毛玻璃底色仍然连到菜单顶，左右不留缝，
+   只有按钮区整体上移。 */
 @media not all and (min-width: 768px) {
   .td-actionbar {
     bottom: var(--tabbar-h);
     z-index: var(--z-raised);
-    padding-bottom: 10px;
+    padding-bottom: calc(10px + var(--tabbar-safe) - var(--tabbar-h));
   }
 }
 @media (min-width: 768px) {

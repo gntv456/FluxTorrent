@@ -146,14 +146,26 @@
     z-index: var(--z-raised);
     padding-bottom: 0;
   }
+  /* 2026-12-09：菜单中间「发布」圆钮向上凸起 23px（见 base.css
+     --tabbar-safe），提交条只避菜单高度时按钮下沿被圆钮压住 13px。
+     本条自身就是整颗按钮，不能用内边距垫高（点击区会伸进菜单后面），
+     改为整条抬到圆钮之上；与菜单之间露出的 27px 用顶部圆角收成
+     「悬浮操作条」的观感，不留生硬的缝。
+     ⚠ 不加投影：现有阴影令牌都是向下的（--shadow-card/--shadow-hover），
+     不适合贴底条；写一条向上的硬编码色值会撞 ui_design_guard 的
+     「硬编码色值只减不增」。圆角 + 抬升已足够分层。 */
+  .up-submitbar {
+    bottom: var(--tabbar-safe);
+    border-radius: 14px 14px 0 0;
+  }
   /* 贴底条抬到菜单上方后，页尾末行要露出条之上：留出「菜单 + 条」总高。
      ⚠ main 的同类规则在 ui.css 的 #main-content 处——那边是 ID 特异性，
      写在这里（pages 域，排在 ui.css 之前）会被它的 padding 简写盖回 80px。 */
   body:has(.td-actionbar) footer {
-    padding-bottom: calc(var(--tabbar-h) + 73px);
+    padding-bottom: calc(var(--tabbar-safe) + 73px);
   }
   body:has(.up-submitbar) footer {
-    padding-bottom: calc(var(--tabbar-h) + 56px);
+    padding-bottom: calc(var(--tabbar-safe) + 56px);
   }
 }
 

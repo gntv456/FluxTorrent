@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { api, setSessionCookie } from "@/lib/api-client";
 import type { NextClass } from "@/lib/usercp-level";
 import { USERCP_NAV, type UsercpTab } from "@/lib/usercp-nav";
 import { apiErrorMessage, useI18n } from "@/i18n/client";
+import { useScrollEdge } from "@/lib/hooks/use-scroll-edge";
 import { LOCALE_COOKIE, siteLangToLocale, type Locale } from "@/i18n/config";
 import { OverviewTab } from "@/components/usercp-overview";
 import dynamic from "next/dynamic";
@@ -24,9 +25,6 @@ const dync = (f: () => Promise<unknown>) =>
   }) as unknown as React.ComponentType<Record<string, unknown>>;
 const WishlistPanel = dync(
   () => import("@/components/wishlist").then((m) => m.WishlistPanel) as never);
-/* 标签页按需分片（2026-11-11 提速批）：/my 的 page chunk 曾 75KB——六
- *  个标签件全量 eager 而用户一次只看一个。overview 保留 eager，其余
- *  dynamic，切标签瞬间拉小 chunk（骨架行高与表单行对齐防跳）。 */
 const PersonalTab = dync(
   () =>
     import("@/components/usercp-personal").then((m) => m.PersonalTab) as never);
@@ -43,9 +41,8 @@ const SecurityTab = dynamic(
   () => import("@/components/usercp-security").then((m) => m.SecurityTab),
   { ssr: false, loading: () => <SkeletonRows rows={6} /> });
 
-// ============ 站点语言 ⇄ 前端 locale 映射 ============
-// 换算表已收敛到 i18n/config.siteLangToLocale（与后端 getLocale 默认语言回落共用）；
-// 此处只保留「保存后同步 cookie 并刷新」的副作用。
+// 站点语言 ⇄ 前端 locale：换算表在 i18n/config.siteLangToLocale（与后端
+// getLocale 回落共用）；此处只保留「保存后同步 cookie 并刷新」的副作用。
 
 function syncLocaleCookie(locale: Locale) {
   document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=31536000; samesite=lax`;
@@ -159,6 +156,9 @@ export function UsercpPanel({
   const { dict, locale } = useI18n();
   const router = useRouter();
   const t = dict.usercp;
+  const navRef = useRef<HTMLElement>(null);
+  // 手机上侧栏是横滚页签（8 项只露 3 个半）：哪侧还有被裁项，配 CSS 渐隐
+  const navEdge = useScrollEdge(navRef);
   const [tab, setTab] = useState<UsercpTab>(initialTab);
   const [settings, setSettings] = useState<UserSettings | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -247,7 +247,7 @@ export function UsercpPanel({
           直接从「账户概览」开始，末尾以红字「退出登录」收尾。原先的
           ⚙「控制面板」橙色渐变小标题既是装饰也占一行，且容易被误读成
           当前选中项，按样图去掉。 */}
-      <aside className="usercp-nav">
+      <aside ref={navRef} className="usercp-nav" data-scroll-edge={navEdge}>
         {(nav ?? USERCP_NAV).map((n) => (
           <Link
             key={n.key}

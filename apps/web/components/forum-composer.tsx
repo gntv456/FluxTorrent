@@ -335,44 +335,41 @@ export function TopicComposer({
                 )}
               </div>
             </div>
-            {/* 抽奖（0126）：名额+奖金即抽奖帖（池冻结）；票价 0=免费 */}
+            {/* 抽奖（0126）：名额+奖金即抽奖帖（池冻结）；票价 0=免费。
+                aria-label：placeholder 输入后即消失，读屏也读不到字段名 */}
             <div className="flex flex-col gap-1">
               <span className="text-sm text-sub">{dict.forums.lotLabel}</span>
               <div className="flex flex-wrap gap-2">
             <input
-              type="number"
-              min={1}
-              max={100}
+              type="number" min={1} max={100}
               value={lotWinners}
               onChange={(e) => setLotWinners(e.target.value)}
               placeholder={dict.forums.lotWinners}
+              aria-label={dict.forums.lotWinners}
               className={`${INP} w-28`}
             />
             <input
-              type="number"
-              min={1}
-              max={100000}
+              type="number" min={1} max={100000}
               value={lotPrize}
               onChange={(e) => setLotPrize(e.target.value)}
               placeholder={dict.forums.lotPrize}
+              aria-label={dict.forums.lotPrize}
               className={`${INP} w-32`}
             />
             <input
-              type="number"
-              min={0}
-              max={10000}
+              type="number" min={0} max={10000}
               value={lotTicket}
               onChange={(e) => setLotTicket(e.target.value)}
               placeholder={dict.forums.lotTicket}
+              aria-label={dict.forums.lotTicket}
               className={`${INP} w-32`}
             />
             <input
-              type="number"
-              min={1}
-              max={720}
+              type="number" min={1} max={720}
               value={lotHours}
               onChange={(e) => setLotHours(e.target.value)}
               placeholder={dict.forums.lotHours}
+              aria-label={dict.forums.lotHours}
               className={INP_SM}
             />
           </div>

@@ -67,6 +67,40 @@ pub async fn own_pending_raw(
     .await
 }
 
+/// ⑥ 下载占位：记一笔「此人下过这颗种的 .torrent」（幂等）。
+///
+/// 2026-12-09 各等级链路实测：网页点了「下载种子」、文件也到手，但详情页
+/// 「下载记录」与「我的 → 已下载」都是空的——`snatches` 只由 worker 处理
+/// tracker announce 时写入，客户端连上来之前这一环是断的。这里补一行幂等
+/// 占位；announce 到达后 `process_event` 的 ON CONFLICT DO UPDATE 会覆盖同一
+/// 行的全部字段。
+///
+/// - `last_seen_at` 显式置 1970（「从未汇报」）：列默认是 now()，若不覆盖，
+///   一个只下了 .torrent、客户端从没连上来的种子会被拯救区「死种」判定
+///   （DEAD_TORRENT_CLAUSE 只看近 30 天 last_seen_at、不看 seeding）误判为
+///   活种 30 天。
+/// - 其余列走默认：`completed_at` 为空、`seeding`/`leeching` 为 false ⇒
+///   不进 H&R、做种收益、ghost、绩效任何考核。
+/// - `ON CONFLICT DO NOTHING`：重复下载不产生第二行。
+///
+/// 返回 `Err` 仅表示「记录没写成」——调用方不应因此拒绝发放种子文件。
+pub async fn record_download_placeholder(
+    repo: &Repo,
+    user_id: i64,
+    torrent_id: i64,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO snatches (user_id, torrent_id, last_seen_at) \
+         VALUES ($1, $2, '1970-01-01 00:00:00+00') \
+         ON CONFLICT (user_id, torrent_id) DO NOTHING",
+    )
+    .bind(user_id)
+    .bind(torrent_id)
+    .execute(&repo.db)
+    .await
+    .map(|_| ())
+}
+
 /// ④ 附加 tracker：`(url, with_passkey)`，enabled 且按 priority, id 排序。
 /// 读失败给空列表（少几个 tier 不该让整个下载 500）。
 pub async fn extra_trackers(repo: &Repo) -> Vec<(String, bool)> {

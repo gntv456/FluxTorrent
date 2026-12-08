@@ -168,6 +168,24 @@ pub async fn build_torrent_bytes(
     // 挂起账号不应还能提前拿到 .torrent 文件。三条下载路都在扣费**之前**
     // 调它，这里再兜一次：将来若有新调用方漏判，最坏是拒单变晚，不是放行。
     crate::torrents::ensure_downloadable(&state.repo.db, user_id).await?;
+    // 2026-12-09：补一笔「下载占位」抓取记录（否则详情页「下载记录」与
+    // 「我的 → 已下载」在客户端连上 tracker 之前一直是空的）。语义、幂等与
+    // 「失败不拦下载」的理由见 `repo::torrent::record_download_placeholder`。
+    // 放在本函数里 = 网页单击 / 批量 / 凭证直链 / NP 兼容四个下载口一次覆盖。
+    if let Err(e) = crate::repo::torrent::record_download_placeholder(
+        &state.repo,
+        user_id,
+        torrent_id,
+    )
+    .await
+    {
+        tracing::warn!(
+            ?e,
+            user_id,
+            torrent_id,
+            "下载占位抓取记录写入失败（不拦下载）"
+        );
+    }
     // announce / fallback tiers 组装已拆往 download_tiers.rs（信息 dict 不动，
     // info_hash 与上传时一致——M05）。
     super::download_tiers::build_tiers_and_encode(state, &user.passkey, &raw)

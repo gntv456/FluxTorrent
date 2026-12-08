@@ -749,7 +749,11 @@
   /* 四按钮一排 */
   .fh-mbar {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    /* 2026-12-09：原四格等分（390 宽下每格 87px），首钮文案是四字档名
+       「全部话题 ▾」需 88px，差 1px 就被折成「全部话/题」两行，与其余三颗
+       单行胶囊高度不齐。首格给 1.3fr（≈101px），其余三颗二字钮各 ≈82px；
+       配合下方 nowrap，文案再长也不折行。320 宽下首格 ≈80px，由字号钳制兜底。 */
+    grid-template-columns: 1.3fr repeat(3, minmax(0, 1fr));
     gap: 6px;
     margin-bottom: 10px;
   }
@@ -757,7 +761,10 @@
      小），只把字号从 12 提到 14。「版块/更多/搜帖」没有公认图标，
      保留文字比强行图标化可读。 */
   .fh-mbar__b {
-    font-size: 14px;
+    white-space: nowrap;
+    /* 320~360 窄屏首格只有 ≈80~91px，四字档名按 14px 要 88px——字号随视口
+       收到 12.5px 起（320 宽 ≈ 12.5px，≥389 回到 14px），不折行也不溢出。 */
+    font-size: clamp(12.5px, 3.6vw, 14px);
   }
 }
 

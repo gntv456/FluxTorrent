@@ -261,7 +261,7 @@ function RatioCard({
               <span aria-hidden="true"><Icon name="star" size={15} /></span>
               {dict.my.balance.replace("{magic}", currency)}
             </dt>
-            <dd className="num">{ov.spark_balance}</dd>
+            <dd className="num">{ov.spark_balance.toLocaleString()}</dd>
           </div>
         </dl>
       </div>

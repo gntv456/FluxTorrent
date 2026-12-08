@@ -1,16 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { api, ApiError } from "@/lib/api-client";
+import { useI18n, apiErrorMessage } from "@/i18n/client";
+import { toast } from "@/components/ui/toast";
 import type { Dict } from "@/i18n/zh-CN";
 
 /** 帖子页右栏：赞/藏/回 三键 + 本文目录（2026-11-12 三栏改版）。
  *
- *  操作组的真身在头部操作行（关注/收藏/举报/编辑），此处是**锚点版**
- *  ——滚动到任意深度都能一键赞藏回，不用回顶部。三个动作：
+ *  滚动到任意深度都能一键赞藏回，不用回顶部。三个动作：
  *  - 点赞：乐观更新调 /forums/posts/{首楼}/like（PostVoteBar 同口径），
  *    首楼 id 由服务端传入；
- *  - 收藏/回复：锚点跳到头部操作行（真动作在那里，不重复实现表单），
- *    回复落点直接对准底部回复框。
+ *  - 收藏：乐观更新调 /forums/topics/{id}/favorite（TopicFavoriteButton
+ *    同口径）。2026-12-09 修复：此前是锚点链接，favHref 被传成回复锚点
+ *    （#tp-reply-anchor）——点「收藏」滚到的是回复框，收藏没发生。
+ *  - 回复：锚点跳到底部回复框。
  *  本文目录：从正文 Markdown 标题（h2/h3）抽取（服务端传给 id 列表），
  *  点击平滑滚动 + 高亮当前节（IntersectionObserver，锚点条同款口径）。
  *  无标题的长帖目录块不渲染，不演空态。 */
@@ -23,21 +27,25 @@ export interface TocItem {
 
 export function TopicSideActions({
   firstPostId,
+  topicId,
   likes,
   liked,
+  faved,
+  favorites,
   canLike,
-  favHref,
   replyHref,
   toc,
   labels,
 }: {
   firstPostId: number;
+  topicId: number;
   likes: number;
   liked: boolean;
+  faved: boolean;
+  favorites: number;
   /** 未登录/无权限时点赞钮禁用（头部操作行同门） */
   canLike: boolean;
-  /** 收藏/回复锚点（页内 #id） */
-  favHref: string;
+  /** 回复锚点（页内 #id） */
   replyHref: string;
   toc: TocItem[];
   labels: Pick<
@@ -49,10 +57,12 @@ export function TopicSideActions({
     <>
       <SideActions
         firstPostId={firstPostId}
+        topicId={topicId}
         likes={likes}
         liked={liked}
+        faved={faved}
+        favorites={favorites}
         canLike={canLike}
-        favHref={favHref}
         replyHref={replyHref}
         labels={labels}
       />
@@ -65,50 +75,90 @@ export function TopicSideActions({
 
 function SideActions({
   firstPostId,
+  topicId,
   likes,
   liked,
+  faved,
+  favorites,
   canLike,
-  favHref,
   replyHref,
   labels,
 }: {
   firstPostId: number;
+  topicId: number;
   likes: number;
   liked: boolean;
+  faved: boolean;
+  favorites: number;
   canLike: boolean;
-  favHref: string;
   replyHref: string;
   labels: Pick<Dict["forums3"], "sideLike" | "sideFav" | "sideReply">;
 }) {
+  const { dict } = useI18n();
   const [on, setOn] = useState(liked);
   const [n, setN] = useState(likes);
+  const [fav, setFav] = useState(faved);
+  const [fn, setFn] = useState(favorites);
   const [busy, setBusy] = useState(false);
+
+  // 点赞 / 收藏共用一套乐观更新：先翻 UI，失败回滚并 toast（带 request_id 可报障）。
+  async function optimistic(kind: "like" | "fav"): Promise<void> {
+    const cur = kind === "like" ? on : fav;
+    const next = !cur;
+    const setter = kind === "like" ? setOn : setFav;
+    const count = kind === "like" ? setN : setFn;
+    setter(next);
+    count((x) => x + (next ? 1 : -1));
+    try {
+      // `if (r)` 与 TopicFavoriteButton 同口径：request<T> 返回的是信封里的
+      // data，后端 code=0 而 data 为空时这里就是 null——保留乐观值即可，
+      // 别读空值的属性（会把一次成功的操作误报成失败）。
+      if (kind === "like") {
+        const r = next
+          ? await api.post<{ likes: number; liked: boolean }>(
+              `/api/v1/forums/posts/${firstPostId}/like`,
+            )
+          : await api.del<{ likes: number; liked: boolean }>(
+              `/api/v1/forums/posts/${firstPostId}/like`,
+            );
+        if (r) {
+          setOn(r.liked);
+          setN(r.likes);
+        }
+      } else {
+        const r = next
+          ? await api.post<{ favorites: number; faved: boolean }>(
+              `/api/v1/forums/topics/${topicId}/favorite`,
+            )
+          : await api.del<{ favorites: number; faved: boolean }>(
+              `/api/v1/forums/topics/${topicId}/favorite`,
+            );
+        if (r) {
+          setFav(r.faved);
+          setFn(r.favorites);
+        }
+      }
+    } catch (e) {
+      setter(cur);
+      count((x) => x + (next ? -1 : 1));
+      toast.error(apiErrorMessage(dict, e), {
+        requestId: e instanceof ApiError ? e.requestId : undefined,
+      });
+    }
+  }
 
   async function toggle() {
     if (busy || !canLike) return;
     setBusy(true);
-    const next = !on;
-    setOn(next);
-    setN((x) => x + (next ? 1 : -1));
-    try {
-      const { api } = await import("@/lib/api-client");
-      const r = next
-        ? await api.post<{ likes: number; liked: boolean }>(
-            `/api/v1/forums/posts/${firstPostId}/like`,
-          )
-        : await api.del<{ likes: number; liked: boolean }>(
-            `/api/v1/forums/posts/${firstPostId}/like`,
-          );
-      if (r) {
-        setOn(r.liked);
-        setN(r.likes);
-      }
-    } catch {
-      setOn(!next);
-      setN((x) => x + (next ? -1 : 1));
-    } finally {
-      setBusy(false);
-    }
+    await optimistic("like");
+    setBusy(false);
+  }
+
+  async function toggleFav() {
+    if (busy) return;
+    setBusy(true);
+    await optimistic("fav");
+    setBusy(false);
   }
 
   return (
@@ -125,10 +175,17 @@ function SideActions({
           <b className="num">{n}</b>
           <span>{labels.sideLike}</span>
         </button>
-        <a href={favHref} className="tp-side__act">
-          <span aria-hidden>⭐</span>
+        <button
+          type="button"
+          onClick={toggleFav}
+          disabled={busy}
+          aria-pressed={fav}
+          className={`tp-side__act${fav ? " is-on" : ""}`}
+        >
+          <span aria-hidden>{fav ? "⭐" : "☆"}</span>
+          <b className="num">{fn > 0 ? fn : ""}</b>
           <span>{labels.sideFav}</span>
-        </a>
+        </button>
         <a href={replyHref} className="tp-side__act">
           <span aria-hidden>💬</span>
           <span>{labels.sideReply}</span>

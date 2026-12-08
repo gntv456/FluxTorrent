@@ -6,12 +6,7 @@ import { PANEL_CENTER } from "@/lib/ui-classes";
  * 站点设定（方案 §5）：从 /admin 页签升级为独立路由 /admin/settings。
  * 左侧 12 分区导航 + 字段搜索，右侧按卡片分组渲染类型化字段；
  * 右上角「保存全部修改」+ Ctrl/Cmd+S + 未保存离开提醒；administrator 只读模式。
- * 顶部操作条/提示条拆至 ./_parts/settings-toolbar.tsx；
- * 分组导航/搜索结果/卡片分组拆至 ./_parts/settings-panels.tsx；
- * 历史抽屉/导入对话框拆至 ./_parts/settings-dialogs.tsx；
- * 导出/导入域拆至 ./_parts/settings-io.ts；
- * 保存域（dirty/快捷键/归并提交）拆至 ./_parts/settings-save.ts；
- * 数据类型拆至 ./_parts/settings-types.ts。
+ * 各域已拆至 ./_parts/：settings-{toolbar,panels,dialogs,io,save,types,pack-dialog}
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -67,6 +62,7 @@ export function SettingsClient({ initialSchema }: { initialSchema: SettingsSchem
   const [edited, setEdited] = useState<Record<string, string>>({});
   const [active, setActive] = useState(initialSchema?.groups[0]?.key ?? "");
   const [q, setQ] = useState("");
+  const [fail, setFail] = useState<string | null>(null);
   const [drawer, setDrawer] = useState<{ name: string; rows: HistoryRow[] } | null>(null);
 
   /** 应用一份 schema：服务端预取（首屏）与客户端兜底重试共用同一条落地逻辑 */
@@ -103,20 +99,23 @@ export function SettingsClient({ initialSchema }: { initialSchema: SettingsSchem
     }
   }, []);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     try {
       const data = await api.get<SettingsSchema>("/api/v1/admin/settings/schema");
       applySchema(data);
     } catch (e) {
-      toast.error(apiErrorMessage(dict, e) || s.loadFailed);
+      // 失败原因落 state 供主体兜底：普通用户（403）此前看到的是「稍后重试」
+      const msg = apiErrorMessage(dict, e) || s.loadFailed;
+      setFail(msg);
+      if (!quiet) toast.error(msg);
     }
   }, [applySchema, dict, s.loadFailed]);
 
   // RSC 已预取 schema：首屏由服务端渲染，这里只把 ?group=/?q= 深链参数应用上去；
-  // 仅当预取失败（initialSchema 为 null）才回退到浏览器侧重试。
+  // 仅当预取失败才回退到浏览器侧重试；失败原因正文已显示，不再叠弹 toast。
   useEffect(() => {
     if (!initialSchema) {
-      load();
+      load(true);
       return;
     }
     const sp = new URLSearchParams(window.location.search);
@@ -261,7 +260,7 @@ export function SettingsClient({ initialSchema }: { initialSchema: SettingsSchem
           ) : (
             !schema && (
               <p className={PANEL_CENTER}>
-                {s.loadFailed}
+                {fail ?? s.loadFailed}
               </p>
             )
           )}

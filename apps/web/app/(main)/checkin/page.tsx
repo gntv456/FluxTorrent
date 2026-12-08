@@ -16,7 +16,7 @@ export default async function CheckinRoute() {
       <PageHeader
         eyebrow="Check-in"
         title={dict.home2.attendanceTitle}
-        sub={dict.home2.attendanceTitle}
+        sub={dict.home2.attendanceSub}
       />
       <CheckinPage />
     </div>

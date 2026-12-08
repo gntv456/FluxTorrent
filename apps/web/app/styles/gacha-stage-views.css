@@ -1459,6 +1459,38 @@ body:has(.gacha-page) #main-content {
   }
 }
 
+/* 生产补丁 v7（2026-12-09 各等级 UI 实测）：手机端滚动区高度收口。
+   上面几版补丁互相覆盖后留下的 .arena padding-bottom: 96px 是给「按钮条
+   浮在舞台上方」的旧布局让位的；现在 .dock 是 .v-pool 网格的独立一行
+   （实测 390×844：arena 290..688、dock 688..757，首尾相接不重叠），
+   96px 成了纯浪费——arena 可视 398px 里只有 302px 能放内容，360×740 的
+   小屏更只剩约 200px，108 张卡要在里面滚。
+   收回为 16px；arena 的上内边距同步从 24 收到 12（卡池横幅自带留白）。
+   内边距合计 120 → 28px，腾出的 92px 全部还给卡池内容。 */
+@media (max-width: 640px) {
+  .gx .arena {
+    padding-top: 12px;
+    padding-bottom: 16px;
+  }
+  /* 「本期收录」在手机上是固定三张的精选条（390 宽下每张 103px，容器
+     overflow-x:auto 但只有 3 张、不会滑）。卡名「呼保义宋江 · 及时雨」
+     被压到 9.5px 且 nowrap + ellipsis，实测内容宽 97 > 容器 85，恒被截成
+     「呼保义宋江 · …」。宽度固定放不下，就让它换行：字号回到 10.5px、
+     最多两行；副标题 9px → 10px。 */
+  .gx .feat-card .card-name {
+    font-size: 10.5px;
+    line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .gx .feat-card .card-sub {
+    font-size: 10px;
+  }
+}
+
 /* 生产补丁 v7：1024 端压缩舞台标题与主推卡，避免换行与底部裁切 */
 @media (min-width: 768px) and (max-width: 1280px) {
   .gx .hero {

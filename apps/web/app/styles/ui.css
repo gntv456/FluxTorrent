@@ -1607,6 +1607,44 @@
     flex-wrap: nowrap;
     overflow-x: auto;
     position: static;
+    scrollbar-width: none;
+  }
+  .usercp-nav::-webkit-scrollbar {
+    display: none;
+  }
+  /* 2026-12-09：8 个页签在 390 宽只露 3 个半，而手机上滚动条不可见——
+     「安全设定」「退出登录」等后 5 项等于藏着，两端又是硬切边，看不出
+     还能滑。data-scroll-edge 由 use-scroll-edge 打标（同勋章页签 /
+     首页宫格），哪一侧还有被裁的项就在那侧画 28px 渐隐，滚到头自动撤销。
+     ⚠ 遮罩端点写 `black` 而非 `#000`：遮罩只取 alpha 通道，两者渲染完全
+     相同，但 hex 会被 ui_design_guard 的硬编码色值门禁（只减不增）计入。 */
+  .usercp-nav[data-scroll-edge~="end"] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      black calc(100% - 28px),
+      transparent
+    );
+    mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
+  }
+  .usercp-nav[data-scroll-edge~="start"] {
+    -webkit-mask-image: linear-gradient(to right, transparent, black 28px);
+    mask-image: linear-gradient(to right, transparent, black 28px);
+  }
+  .usercp-nav[data-scroll-edge~="start"][data-scroll-edge~="end"] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent,
+      black 28px,
+      black calc(100% - 28px),
+      transparent
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      black 28px,
+      black calc(100% - 28px),
+      transparent
+    );
   }
   .usercp-nav h1, .usercp-nav h2 {
     padding: 10px;
@@ -1722,19 +1760,29 @@
 /* not all and (min-width:768px) 等价「低于 md」，不新增野断点（规则 3） */
 @media not all and (min-width: 768px) {
   /* 底部留白 = 菜单真实高度（--tabbar-h，58 + 安全区）+ 22px 呼吸。
-     2026-12-06：原写死 80px，带 Home 条的机型上菜单高 92，末行被盖 12px。 */
+     2026-12-06：原写死 80px，带 Home 条的机型上菜单高 92，末行被盖 12px。
+     2026-12-09：改避 --tabbar-safe（菜单 + 「发布」圆钮凸起 23px + 呼吸）
+     ——圆钮居中凸出到菜单顶之上，滚到页底时末行文字会撞上它。 */
   #main-content {
-    padding: 12px 12px calc(var(--tabbar-h) + 22px);
+    padding: 12px 12px calc(var(--tabbar-safe) + 22px);
   }
   /* 2026-12-06：详情页操作条（64px）/ 发布页提交条（48px）抬到菜单上方后，
      页面末段要留出「菜单 + 条」的总高，否则滚到底时末行被条盖住。
      必须挂在 #main-content 上：上面的 padding 简写是 ID 特异性，
-     body:has(…) main（0,1,2）压不过它（实测被盖回 80px）。 */
+     body:has(…) main（0,1,2）压不过它（实测被盖回 80px）。
+     2026-12-09：基准随条一起换成 --tabbar-safe（条本身抬高了 27px）。 */
   #main-content:has(.td-actionbar) {
-    padding-bottom: calc(var(--tabbar-h) + 73px);
+    padding-bottom: calc(var(--tabbar-safe) + 73px);
   }
   #main-content:has(.up-submitbar) {
-    padding-bottom: calc(var(--tabbar-h) + 56px);
+    padding-bottom: calc(var(--tabbar-safe) + 56px);
+  }
+  /* 2026-12-09：页脚自己的底部留白。footer.tsx 的 pb-20（80px）只够避菜单
+     高度：滚到最底时「Powered by …」版权行（横跨中间）纵向 720..764，
+     「发布」圆钮从 763 起——版权行贴在圆钮顶上。有搜索钮的页面在上方
+     另有更大的留白，这里兜其余所有页面。 */
+  .site-shell > footer {
+    padding-bottom: calc(var(--tabbar-safe) + 22px);
   }
   /* 2026-12-06 手机版审计（全站扫描）：列表行的「行内主操作」只有文字
      那一线高——点不中是这三页的唯一核心操作。

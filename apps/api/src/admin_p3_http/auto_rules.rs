@@ -36,6 +36,9 @@ pub async fn auto_rules_list(
         crate::authz::perm::SETTINGS_MANAGE,
     )
     .await?;
+    // SQL 续行用单个 `\`（行尾留一个空格：`\` 会吞掉换行与下一行行首空白，
+    // 不留空格会把 `category_id,` 与 `kind` 粘成一个词）。字面量 `\\` 不是续行，
+    // 是一个反斜杠字符 ⇒ PG 报 syntax error at or near "\"（2026-12-09 修复）。
     let rows: Vec<(
         i64,
         String,
@@ -47,9 +50,9 @@ pub async fn auto_rules_list(
         i32,
         bool,
     )> = sqlx::query_as(
-        "SELECT id, name, name_regex, min_size, max_size, category_id, \\
-             kind, hours, enabled FROM auto_promo_rules \\
-             ORDER BY position, id LIMIT 100",
+        "SELECT id, name, name_regex, min_size, max_size, category_id, \
+         kind, hours, enabled FROM auto_promo_rules \
+         ORDER BY position, id LIMIT 100",
     )
     .fetch_all(&state.repo.db)
     .await
@@ -94,12 +97,12 @@ pub async fn auto_rules_add(
         ));
     }
     let id: i64 = sqlx::query_scalar(
-        "INSERT INTO auto_promo_rules \\
-             (name, name_regex, min_size, max_size, category_id, kind, \\
-              hours, enabled, position) \\
-         VALUES ($1, COALESCE($2, ''), COALESCE($3, 0), COALESCE($4, 0), \\
-              $5, $6, $7, COALESCE($8, TRUE), \\
-              (SELECT COALESCE(max(position), 0) + 1 FROM auto_promo_rules)) \\
+        "INSERT INTO auto_promo_rules \
+         (name, name_regex, min_size, max_size, category_id, kind, \
+          hours, enabled, position) \
+         VALUES ($1, COALESCE($2, ''), COALESCE($3, 0), COALESCE($4, 0), \
+          $5, $6, $7, COALESCE($8, TRUE), \
+          (SELECT COALESCE(max(position), 0) + 1 FROM auto_promo_rules)) \
          RETURNING id",
     )
     .bind(body.name.trim())
@@ -140,8 +143,8 @@ pub async fn auto_rules_update(
         "UPDATE auto_promo_rules SET name = $2, name_regex = COALESCE($3, ''), \
            min_size = COALESCE($4, min_size), \
            max_size = COALESCE($5, max_size), \
-           category_id = $6, kind = $7, hours = $8, \\
-           enabled = COALESCE($9, enabled) \\
+           category_id = $6, kind = $7, hours = $8, \
+           enabled = COALESCE($9, enabled) \
          WHERE id = $1",
     )
     .bind(id)

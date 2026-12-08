@@ -40,9 +40,7 @@ export const SECTION_ORDER = [
  *  - 侧栏 = 白卡片（标题「后台职能导航」+ 全局搜索 Ctrl/⌘+K + 分组导航），
  *    搜索从顶栏挪进侧栏——顶栏位置让给页头卡片；
  *  - 大组内按 NAV_SUBGROUPS 再分二级子分类（admin-nav-groups.tsx）。
- *
- * 导航是管理端唯一入口：面板内部曾另有一行 35 个药丸按钮，二者同屏重复
- * （药丸行占 184px），已删除。
+ * 侧栏导航是管理端唯一入口（面板内原有的 35 颗药丸按钮行已删）。
  *
  * 导航文案：`name` / `info` 存在 DB（`staff_panel_entries`），DB 值即
  * **zh-CN 的权威文案**；`en` / `zh-TW` 由 i18n 的 `adminNav[tab_key]` 覆盖，
@@ -234,19 +232,21 @@ export function AdminShell({
         aside={
           <>
             {headAside}
-            <span
-              className="shrink-0 rounded-full bg-sky-soft px-3 py-1 text-xs
-                font-bold text-sky"
-              title={
-                ROLE_LABEL[role]
-                  ? a.roleTitle.replace("{role}", ROLE_LABEL[role]!)
-                  : undefined
-              }
-            >
-              {classLabel
-                ? `${classId} ${classLabel}`
-                : (ROLE_LABEL[role] ?? role)}
-            </span>
+            {/* 2026-12-09：无权限用户（staffpanel 403）拿不到等级与职务，身份
+                药丸两个标签都是空——此前渲染成空心蓝胶囊，现在整颗不渲染。 */}
+            {(classLabel || ROLE_LABEL[role]) && (
+              <span
+                className="shrink-0 rounded-full bg-sky-soft px-3 py-1 text-xs
+                  font-bold text-sky"
+                title={
+                  ROLE_LABEL[role]
+                    ? a.roleTitle.replace("{role}", ROLE_LABEL[role]!)
+                    : undefined
+                }
+              >
+                {classLabel ? `${classId} ${classLabel}` : ROLE_LABEL[role]}
+              </span>
+            )}
             <button
               onClick={() => setNavOpen(!navOpen)}
               aria-expanded={navOpen}

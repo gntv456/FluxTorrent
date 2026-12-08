@@ -1107,6 +1107,7 @@ const enBase: Omit<
     viewNews: "View announcement",
     moreNews: "More announcements",
     attendanceTitle: "Daily Bonus",
+    attendanceSub: "Check in daily for bonus — keep a streak for more",
     attended: "Checked in today",
     checkinNow: "Check in",
     checkinFail: "Check-in failed, please retry later",

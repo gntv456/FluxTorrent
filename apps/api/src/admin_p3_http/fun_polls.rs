@@ -47,7 +47,7 @@ pub async fn fun_poll_add(
     )
     .map_err(|e| DomainError::Internal(e.into()))?;
     let id: i64 = sqlx::query_scalar(
-        "INSERT INTO fun_polls (question, options, created_by) \\
+        "INSERT INTO fun_polls (question, options, created_by) \
          VALUES ($1, $2, $3) RETURNING id",
     )
     .bind(q)

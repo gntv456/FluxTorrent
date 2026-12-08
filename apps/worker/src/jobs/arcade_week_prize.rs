@@ -55,28 +55,40 @@ pub(crate) async fn arcade_week_prize(db: &PgPool) -> anyhow::Result<u64> {
     if week.is_empty() {
         return Ok(0);
     }
+    // 2026-12-09 修复：本函数此前 17 处 SQL 续行被写成字面量 `\\`（不是续行，
+    // 是一个反斜杠字符）⇒ 每条语句都 PG 语法错；而失败全被 unwrap_or_default /
+    // let _ 吞掉 ⇒ 作业对外恒「成功」、奖励从未入账。现改为：SQL 续行用单个 `\`
+    // （行尾留一个空格，防 `\` 吞掉下一行行首空白把两个词粘起来），读奖额与
+    // 写流水的失败出声（error! + 向上返回 Err，让 job_status.last_ok=false）。
     let prizes: (i64, i64, i64) = sqlx::query_as(
-        "SELECT \\
-           COALESCE((SELECT value::bigint FROM site_settings \\
-             WHERE name = 'arcade_week_prize_1'), 300), \\
-           COALESCE((SELECT value::bigint FROM site_settings \\
-             WHERE name = 'arcade_week_prize_2'), 200), \\
-           COALESCE((SELECT value::bigint FROM site_settings \\
+        "SELECT \
+           COALESCE((SELECT value::bigint FROM site_settings \
+             WHERE name = 'arcade_week_prize_1'), 300), \
+           COALESCE((SELECT value::bigint FROM site_settings \
+             WHERE name = 'arcade_week_prize_2'), 200), \
+           COALESCE((SELECT value::bigint FROM site_settings \
              WHERE name = 'arcade_week_prize_3'), 100)",
     )
     .fetch_one(db)
     .await
-    .unwrap_or((300, 200, 100));
+    .map_err(|e| {
+        tracing::error!(?e, %week, "周榜派奖：读取奖额设置失败");
+        e
+    })?;
     if prizes.0 <= 0 {
         return Ok(0);
     }
     let mut acted = 0u64;
+    let mut failed = 0u32;
     let kinds = prize_kinds(db).await;
     for (kind, label, board_sql) in &kinds {
         // 榜单 SQL 由注册表行提供（{week} 占位替换为周锚字符串）
         let sql = board_sql.replace("{week}", &week);
         let winners: Vec<(i64, i64)> =
-            sqlx::query_as(&sql).fetch_all(db).await.unwrap_or_default();
+            sqlx::query_as(&sql).fetch_all(db).await.map_err(|e| {
+                tracing::error!(?e, kind, %week, "周榜派奖：读取榜单失败");
+                e
+            })?;
         for (i, (uid, v)) in winners.iter().enumerate() {
             let spark = [prizes.0, prizes.1, prizes.2][i.min(2)];
             if spark <= 0 {
@@ -86,18 +98,18 @@ pub(crate) async fn arcade_week_prize(db: &PgPool) -> anyhow::Result<u64> {
             let mut tx = match db.begin().await {
                 Ok(t) => t,
                 Err(e) => {
-                    tracing::warn!(?e, kind, %week, "周榜派奖事务失败");
-                    continue;
+                    tracing::error!(?e, kind, %week, "周榜派奖事务失败");
+                    return Err(e.into());
                 }
             };
             let credited = match sqlx::query(
-                "INSERT INTO spark_ledger \\
-                    (id, user_id, amount, kind, idempotency_key, \\
-                     balance_after) \\
-                  SELECT nextval('spark_ledger_id_seq'), $1, $2, \\
-                    'arcade_week', $3, u.spark_balance + $2 \\
-                  FROM users u WHERE u.id = $1 \\
-                  AND NOT EXISTS (SELECT 1 FROM spark_ledger \\
+                "INSERT INTO spark_ledger \
+                    (id, user_id, amount, kind, idempotency_key, \
+                     balance_after) \
+                  SELECT nextval('spark_ledger_id_seq'), $1, $2, \
+                    'arcade_week', $3, u.spark_balance + $2 \
+                  FROM users u WHERE u.id = $1 \
+                  AND NOT EXISTS (SELECT 1 FROM spark_ledger \
                                   WHERE idempotency_key = $3)",
             )
             .bind(uid)
@@ -108,14 +120,17 @@ pub(crate) async fn arcade_week_prize(db: &PgPool) -> anyhow::Result<u64> {
             {
                 Ok(r) => r.rows_affected() > 0,
                 Err(e) => {
-                    tracing::warn!(?e, kind, %week, uid, "周榜奖励流水失败");
+                    tracing::error!(
+                        ?e, kind, %week, uid, "周榜奖励流水失败"
+                    );
                     let _ = tx.rollback().await;
+                    failed += 1;
                     continue;
                 }
             };
             if credited {
                 if let Err(e) = sqlx::query(
-                    "UPDATE users SET spark_balance = spark_balance + $2 \\
+                    "UPDATE users SET spark_balance = spark_balance + $2 \
                      WHERE id = $1",
                 )
                 .bind(uid)
@@ -123,28 +138,50 @@ pub(crate) async fn arcade_week_prize(db: &PgPool) -> anyhow::Result<u64> {
                 .execute(&mut *tx)
                 .await
                 {
-                    tracing::warn!(?e, kind, %week, uid, "周榜余额更新失败");
+                    tracing::error!(
+                        ?e, kind, %week, uid, "周榜余额更新失败"
+                    );
                     let _ = tx.rollback().await;
+                    failed += 1;
                     continue;
                 }
-                let _ = sqlx::query(
-                    "INSERT INTO messages \\
-                     (sender_id, receiver_id, subject, body) \\
+                if let Err(e) = sqlx::query(
+                    "INSERT INTO messages \
+                     (sender_id, receiver_id, subject, body) \
                      VALUES (NULL, $1, $2, $3)",
                 )
                 .bind(uid)
                 .bind(format!("{label}周榜 TOP{}", i + 1))
                 .bind(format!(
-                    "上周娱乐屋{label}榜你排第 {}（值 {v}），\\
+                    "上周娱乐屋{label}榜你排第 {}（值 {v}），\
                      周榜奖励 {spark} 魔力已入账。本周榜单已重置——继续冲！",
                     i + 1
                 ))
                 .execute(&mut *tx)
-                .await;
+                .await
+                {
+                    // 通知与入账同事务：通知写不进去就整笔回滚，绝不出现
+                    // 「钱到了但没有任何告知」的半截状态
+                    tracing::error!(
+                        ?e, kind, %week, uid, "周榜奖励通知写入失败（已回滚）"
+                    );
+                    let _ = tx.rollback().await;
+                    failed += 1;
+                    continue;
+                }
             }
-            let _ = tx.commit().await;
+            if let Err(e) = tx.commit().await {
+                tracing::error!(?e, kind, %week, uid, "周榜派奖提交失败");
+                failed += 1;
+                continue;
+            }
             acted += 1;
         }
+    }
+    if failed > 0 {
+        anyhow::bail!(
+            "周榜派奖：{week} 有 {failed} 笔获奖记录未能入账（见上方 error 日志）"
+        );
     }
     Ok(acted)
 }

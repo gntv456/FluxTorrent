@@ -22,6 +22,9 @@ pub(crate) async fn contest_settle(db: &PgPool) -> anyhow::Result<u64> {
     .fetch_all(db)
     .await?;
     let mut acted = 0u64;
+    // 2026-12-09：奖励写失败的笔数。>0 时函数返回 Err（job_status.last_ok
+    // 置 false），不再「奖励没发出去、作业却显示成功」。
+    let mut failed = 0u32;
     for (cid, prizes, metric) in contests {
         // 赛榜：窗口内按赛制计分 TOP20（含未报名者也可上榜——
         // 报名只是参与资格的仪式性动作，奖励看成绩）
@@ -105,7 +108,8 @@ pub(crate) async fn contest_settle(db: &PgPool) -> anyhow::Result<u64> {
                 let mut tx = match db.begin().await {
                     Ok(t) => t,
                     Err(e) => {
-                        tracing::warn!(?e, cid, uid, "竞赛奖励事务开启失败");
+                        tracing::error!(?e, cid, uid, "竞赛奖励事务开启失败");
+                        failed += 1;
                         continue;
                     }
                 };
@@ -127,8 +131,9 @@ pub(crate) async fn contest_settle(db: &PgPool) -> anyhow::Result<u64> {
                 {
                     Ok(r) => r.rows_affected() > 0,
                     Err(e) => {
-                        tracing::warn!(?e, cid, uid, "竞赛奖励流水写入失败");
+                        tracing::error!(?e, cid, uid, "竞赛奖励流水写入失败");
                         let _ = tx.rollback().await;
+                        failed += 1;
                         continue;
                     }
                 };
@@ -144,33 +149,60 @@ pub(crate) async fn contest_settle(db: &PgPool) -> anyhow::Result<u64> {
                     {
                         tracing::warn!(?e, cid, uid, "竞赛奖励余额更新失败");
                         let _ = tx.rollback().await;
+                        failed += 1;
+                        continue;
+                    }
+                    // 2026-12-09：通知与入账同事务。此前通知在 commit 之后、
+                    // 且 SQL 续行被写成字面量 `\\`（PG 语法错）又被 `let _`
+                    // 吞掉 ⇒ 钱到了、获奖者永远不知道。写不进去就整笔回滚。
+                    if let Err(e) = sqlx::query(
+                        "INSERT INTO messages \
+                         (sender_id, receiver_id, subject, body) \
+                         VALUES (NULL, $1, $2, $3)",
+                    )
+                    .bind(uid)
+                    .bind(format!("竞赛「#{cid}」名次奖励"))
+                    .bind(format!(
+                        "竞赛结算：你以第 {rank} 名完成比赛，奖励 {sparks} 魔力已入账。\
+                         感谢参与——下一场竞赛见。"
+                    ))
+                    .execute(&mut *tx)
+                    .await
+                    {
+                        tracing::error!(
+                            ?e, cid, uid, "竞赛奖励通知写入失败（已回滚）"
+                        );
+                        let _ = tx.rollback().await;
+                        failed += 1;
                         continue;
                     }
                 }
-                let _ = tx.commit().await;
-                let _ = sqlx::query(
-                    "INSERT INTO messages \
-                     (sender_id, receiver_id, subject, body) \\
-                     VALUES (NULL, $1, $2, $3)",
-                )
-                .bind(uid)
-                .bind(format!("竞赛「#{cid}」名次奖励"))
-                .bind(format!(
-                    "竞赛结算：你以第 {rank} 名完成比赛，奖励 {sparks} 魔力已入账。\\
-                     感谢参与——下一场竞赛见。"
-                ))
-                .execute(db)
-                .await;
+                if let Err(e) = tx.commit().await {
+                    tracing::error!(?e, cid, uid, "竞赛奖励提交失败");
+                    failed += 1;
+                    continue;
+                }
             }
         }
-        let _ = sqlx::query(
+        if let Err(e) = sqlx::query(
             "UPDATE contests SET settled_at = now(), \
              is_active = FALSE WHERE id = $1",
         )
         .bind(cid)
         .execute(db)
-        .await;
+        .await
+        {
+            tracing::error!(
+                ?e,
+                cid,
+                "竞赛标记已结算失败（下轮将重试，入账幂等）"
+            );
+            return Err(e.into());
+        }
         acted += 1;
+    }
+    if failed > 0 {
+        anyhow::bail!("竞赛结算：有 {failed} 笔奖励未能入账（见上方日志）");
     }
     Ok(acted)
 }

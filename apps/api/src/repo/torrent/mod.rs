@@ -10,7 +10,7 @@
 //! - `download`：`.torrent` 构建链取数
 //! - `detail`：详情聚合个人段（viewer 态布尔 / 保种认领位）
 //!
-//! 四个下载函数在本层 re-export：调用方写 `repo::torrent::torrent_name`
+//! 下载函数在本层 re-export：调用方写 `repo::torrent::torrent_name`
 //! 即可，不必知道它住在哪个子文件。
 
 pub mod dedupe;
@@ -18,6 +18,6 @@ pub mod detail;
 pub mod download;
 
 pub use download::{
-    extra_trackers, own_pending_raw, raw_torrent_file, torrent_exists,
-    torrent_name,
+    extra_trackers, own_pending_raw, raw_torrent_file,
+    record_download_placeholder, torrent_exists, torrent_name,
 };
