@@ -64,6 +64,10 @@ node scripts/error_registry.mjs --check
 node scripts/view_layout_guard.mjs
 python3 scripts/sql_comment_guard.py apps
 python3 scripts/sql_continuation_guard.py apps
+# 五问评审门禁（R1~R12）。2026-12-09 补：它是 CI web job 里唯一没被本脚本
+# 镜像的一步——第四轮发版 push 后 CI 才报 R4（裸 toast.error 只减不增），
+# 本地 31 项全绿却漏了它。脚本按自身位置定位仓库根，直接从根跑即可。
+node scripts/ui_review_guard.mjs
 
 if [ "${1:-}" = "--with-install" ]; then
   step "空库装站闸门（会 down -v 清掉本地数据卷）"

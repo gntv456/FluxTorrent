@@ -141,9 +141,10 @@ function SideActions({
     } catch (e) {
       setter(cur);
       count((x) => x + (next ? -1 : 1));
-      toast.error(apiErrorMessage(dict, e), {
-        requestId: e instanceof ApiError ? e.requestId : undefined,
-      });
+      // rid 先算、与 toast.error 同行：ui_review_guard 的 R4 逐行判定只认同行的
+      // requestId（多行写法会被记成「裸 toast」），口径同 forum-post-pin.tsx。
+      const rid = e instanceof ApiError ? e.requestId : undefined;
+      toast.error(apiErrorMessage(dict, e), { requestId: rid });
     }
   }
 
