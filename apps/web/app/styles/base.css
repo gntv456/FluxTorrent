@@ -1268,13 +1268,19 @@ h2 {
 /* ===== 双栏骨架（设计稿 §4：head 通栏 / 主栏 / 右信息栏） =====
    右栏整体收进 .td-rail（flex 列）：曾把 side/rel 拆成两行网格区，
    但 td-main 跨行项的剩余高度会被均摊给被跨的行——左栏越长，
-   rel 行顶越往下坠，与策展卡之间拉出大空挡（2026-12-03 实录）。 */
+   rel 行顶越往下坠，与策展卡之间拉出大空挡（2026-12-03 实录）。
+   同一个坑在 rail 跨两行后换了个位置：rail 比 head+main 高时（简介折叠、
+   主栏变矮最明显），剩余高度被均摊进被跨的两行，head 行被撑高而 head 卡片
+   顶对齐 ⇒ 头部卡片与规格条之间拉出大空挡（2026-12-08 站长截图实录）。
+   修法：head 行用 min-content（增长上限=自身，不再被撑高），剩余高度全部
+   落到 main 行——main 内容顶对齐，多出来的空白落在左栏末尾，肉眼不可见。 */
 .td-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
   grid-template-areas:
     "head rail"
     "main rail";
+  grid-template-rows: min-content 1fr;
   gap: 0 20px;
   align-items: start;
 }
@@ -1605,6 +1611,9 @@ h2 {
       "side"
       "main"
       "rel";
+    /* 单栏五行全部按内容：撤掉桌面档的 min-content 1fr，否则 anchor 行会
+       吃掉剩余高度、在锚点条与主栏之间拉出空挡 */
+    grid-template-rows: none;
   }
   /* rail 退化成透明容器：side/rel 子块按原网格区回落（side 在主栏前，
      rel 殿后——原移动端顺序不变） */
