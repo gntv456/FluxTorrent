@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>FluxTorrent · 魔力银行重设计样图 · 2026-12-08</title>
+<style>
+:root{--seed-fg:#101722;--seed-muted:#5b6675;--border-subtle:#e7ebf1;--card-bg:#fff;--inset-bg:#f4f6f9;--seed-primary:#0f62c4}
+@media (prefers-color-scheme:dark){:root{--seed-fg:#e8edf5;--seed-muted:#93a0b4;--border-subtle:#232b3a;--card-bg:#161b24;--inset-bg:#11151d;--seed-primary:#47b3ff}}
+body{margin:0;padding:24px;background:var(--card-bg);color:var(--seed-fg)}
+</style>
+</head>
+<body>
+<div id="bk-rd">
+<style>
+/* ===== 外层说明区 ===== */
+#bk-rd{font-family:"Segoe UI",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--seed-fg);line-height:1.6;display:flex;flex-direction:column;gap:16px}
+#bk-rd .rd-kicker{margin:0;font-size:12px;color:var(--seed-muted);letter-spacing:.04em}
+#bk-rd .rd-h{margin:0;font-size:18px;font-weight:500;letter-spacing:-.01em}
+#bk-rd .rd-lede{margin:0;font-size:13px;max-width:80ch}
+#bk-rd .rd-legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--seed-muted);padding:0;margin:0;list-style:none}
+#bk-rd .rd-legend li{display:flex;gap:7px;align-items:baseline;max-width:46ch}
+#bk-rd .rd-legend i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--seed-primary);color:#fff;font-size:11px;font-weight:700;flex:none;transform:translateY(3px)}
+#bk-rd .rd-tabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--border-subtle)}
+#bk-rd .rd-tabs button{font:inherit;font-size:13px;padding:7px 12px 9px;cursor:pointer;border:0;background:transparent;color:var(--seed-muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+#bk-rd .rd-tabs button[aria-selected="true"]{color:var(--seed-fg);font-weight:600;border-bottom-color:var(--seed-primary)}
+#bk-rd .rd-pane{display:none}
+#bk-rd .rd-pane[data-on="1"]{display:block}
+#bk-rd .frame{border:1px solid var(--border-subtle);border-radius:10px;overflow:hidden;background:#f6f8fc;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+#bk-rd .cap{margin:0 0 8px;font-size:12.5px;color:var(--seed-muted)}
+#bk-rd .cap b{display:block;font-size:13px;font-weight:600;color:var(--seed-fg)}
+#bk-rd .rail{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+
+/* ===== 产品令牌层：TIDE 线上实测值（apps/web/app/styles/theme-tide.css） ===== */
+#bk-rd .scr{
+  --sky:#0f62c4;--sky-deep:#0a3d6b;--sky-soft:#e3edf9;
+  --sun:#b4790a;--sun-soft:#fbf0da;--sun-line:#ebd9a8;
+  --coral:#c0392b;--coral-soft:#fbeae7;--coral-line:#f1c7c1;
+  --mint:#147d5f;--mint-soft:#dff1eb;--mint-line:#a9d8c9;
+  --candy:#0091a8;--candy-soft:#ddf2f5;
+  --ink:#0e1b2a;--th:#08131f;--tb:#33445c;--tm:#5a6b85;
+  --line:#e1e8f2;--line2:#c3d2e4;
+  --page:#f6f8fc;--card:#fff;--sunken:#edf2f9;--hover:#f1f6fc;
+  --r-xl:18px;--r-lg:14px;--r-md:10px;--r-sm:6px;
+  --shadow:0 1px 2px rgba(14,27,42,.04),0 10px 24px -12px rgba(14,27,42,.12);
+  --num:"IBM Plex Mono","Cascadia Mono",Consolas,"SF Mono",Menlo,monospace;
+  font-family:"Noto Sans SC","Segoe UI",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  width:100%;background:var(--page);color:var(--tb);font-size:14px;line-height:1.5;position:relative;
+}
+#bk-rd .scr *{box-sizing:border-box}
+#bk-rd .scr h1,#bk-rd .scr h2,#bk-rd .scr h3,#bk-rd .scr p,#bk-rd .scr ul{margin:0;padding:0}
+#bk-rd .scr ul{list-style:none}
+#bk-rd .scr .num{font-family:var(--num);font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+
+/* ===== 外壳 ===== */
+#bk-rd .hd{background:var(--card);border-bottom:1px solid var(--line)}
+#bk-rd .hd-in{max-width:1760px;margin:0 auto;min-height:72px;display:flex;align-items:center;gap:20px;padding:8px 24px}
+#bk-rd .brand{display:flex;align-items:center;gap:8px}
+#bk-rd .lg{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-size:23px}
+#bk-rd .bname{font-family:"Bricolage Grotesque","Noto Serif SC","Songti SC",serif;font-size:24px;font-weight:700;color:var(--ink)}
+#bk-rd .mn{display:flex;gap:2px;flex:1}
+#bk-rd .mn span{display:flex;align-items:center;min-height:56px;padding:0 13px;font-size:15px;font-weight:600;color:var(--ink);position:relative}
+#bk-rd .mn span.on{background:var(--hover)}
+#bk-rd .mn span.on::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2px;background:var(--sky)}
+#bk-rd .mn span.more{color:var(--tm)}
+#bk-rd .tools{display:flex;align-items:center;gap:12px;color:var(--tm)}
+#bk-rd .ava{width:36px;height:36px;border-radius:50%;background:linear-gradient(140deg,#f0a13c,#e2622a);display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px}
+#bk-rd .ct{max-width:1760px;margin:0 auto;padding:24px 24px 96px}
+
+/* ===== 页头 ===== */
+#bk-rd .pghd{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px;position:relative}
+#bk-rd .eyebrow{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--tm);font-weight:700}
+#bk-rd .pghd h1{font-family:"Bricolage Grotesque","Noto Serif SC","Songti SC",serif;font-size:24px;color:var(--ink);line-height:1.25}
+#bk-rd .pghd .sub{font-size:13px;color:var(--tm)}
+#bk-rd .ghost{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--tm);font-size:13px;white-space:nowrap}
+#bk-rd .ghost b{color:var(--mint);font-weight:700}
+
+/* ===== ① 资产总览条 ===== */
+#bk-rd .net{background:linear-gradient(135deg,#0a3d6b 0%,#0f62c4 55%,#2e86e0 100%);color:#fff;border-radius:var(--r-xl);box-shadow:0 12px 28px -14px rgba(10,61,107,.7)}
+#bk-rd .net-in{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,2fr);gap:8px 28px;align-items:center;padding:20px 26px}
+#bk-rd .net .lbl{font-size:12.5px;opacity:.82;letter-spacing:.04em}
+#bk-rd .net .big{font-family:var(--num);font-variant-numeric:tabular-nums;font-size:44px;font-weight:600;line-height:1.12;letter-spacing:-.5px;margin-top:4px}
+#bk-rd .net .big small{font-size:15px;font-weight:500;opacity:.82;margin-left:8px;letter-spacing:0}
+#bk-rd .net .est{margin-top:8px;font-size:12.5px;opacity:.92}
+#bk-rd .net .est b{font-family:var(--num);font-weight:600}
+#bk-rd .brk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#bk-rd .brk a{display:flex;flex-direction:column;justify-content:center;gap:5px;min-height:84px;padding:12px 13px;border-radius:var(--r-md);background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);color:#fff;text-decoration:none}
+#bk-rd .brk .k{font-size:12px;opacity:.82;white-space:nowrap}
+#bk-rd .brk .v{font-family:var(--num);font-variant-numeric:tabular-nums;font-size:16.5px;font-weight:600;white-space:nowrap}
+
+/* ===== ② 页签 ===== */
+#bk-rd .tbs{display:flex;flex-wrap:wrap;gap:2px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--sunken);margin:18px 0 14px;width:fit-content}
+#bk-rd .tbs span{min-height:44px;display:inline-flex;align-items:center;gap:7px;padding:0 16px;border-radius:7px;font-size:13.5px;font-weight:700;color:var(--tm)}
+#bk-rd .tbs span[aria-selected="true"]{background:var(--card);color:var(--sky-deep);box-shadow:0 1px 2px rgba(14,27,42,.08)}
+#bk-rd .tbs i{font-style:normal;font-family:var(--num);font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:99px;background:var(--sunken);color:var(--tm)}
+#bk-rd .tbs span[aria-selected="true"] i{background:var(--sky-soft);color:var(--sky)}
+#bk-rd .tbs i.hot{background:var(--coral);color:#fff}
+
+/* ===== 通用卡 ===== */
+#bk-rd .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow)}
+#bk-rd .chd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px 0;flex-wrap:wrap}
+#bk-rd .chd h2{font-size:15.5px;font-weight:700;color:var(--th);display:flex;align-items:center;gap:9px}
+#bk-rd .chd .aux{font-size:12.5px;color:var(--tm)}
+#bk-rd .cbd{padding:14px 18px 18px}
+
+/* ===== ③ 存款：利率表 + 表单 ===== */
+#bk-rd .dep{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px;align-items:stretch}
+#bk-rd .rates{width:100%;border-collapse:separate;border-spacing:0}
+#bk-rd .rates th,#bk-rd .rates td{padding:0 12px;text-align:right;white-space:nowrap}
+#bk-rd .rates th{font-size:12px;font-weight:500;color:var(--tm);height:34px;border-bottom:1px solid var(--line)}
+#bk-rd .rates th:first-child,#bk-rd .rates td:first-child{text-align:left;padding-left:0}
+#bk-rd .rates th:last-child,#bk-rd .rates td:last-child{padding-right:0}
+#bk-rd .rates tbody tr{position:relative}
+#bk-rd .rates tbody tr::before{content:"";position:absolute;left:-8px;right:-8px;top:3px;bottom:3px;border-radius:8px;border:1px solid transparent}
+#bk-rd .rates tbody tr.on::before{background:var(--sky-soft);border-color:var(--line2)}
+#bk-rd .rates tbody td{position:relative;height:49px;font-size:14px}
+#bk-rd .rates .term{font-weight:700;color:var(--th)}
+#bk-rd .rates .rate{font-family:var(--num);font-size:16px;font-weight:600;color:var(--sky-deep)}
+#bk-rd .rates .earn{color:var(--tm);font-size:13px}
+#bk-rd .rates .tag{display:inline-block;margin-left:7px;padding:1px 7px;border-radius:99px;background:var(--candy-soft);color:var(--candy);font-size:11px;font-weight:700}
+#bk-rd .rates tr.div td{height:10px;padding:0;border:0}
+#bk-rd .rates .div-line td{border-top:1px dashed var(--line2)}
+#bk-rd .rates .note{font-size:12px;color:var(--tm);padding-top:10px}
+#bk-rd .seg{display:flex;padding:3px;border:1px solid var(--line);border-radius:9px;background:var(--sunken)}
+#bk-rd .seg span{flex:1;display:grid;place-items:center;min-height:36px;border-radius:6px;font-size:13px;font-weight:700;color:var(--tm)}
+#bk-rd .seg span[aria-selected="true"]{background:var(--card);color:var(--sky-deep);box-shadow:0 1px 2px rgba(14,27,42,.08)}
+#bk-rd .fld{margin-top:13px}
+#bk-rd .fld label{display:flex;justify-content:space-between;font-size:12.5px;color:var(--tm);margin-bottom:6px}
+#bk-rd .fld label b{color:var(--sky);font-weight:600}
+#bk-rd .box{display:flex;align-items:center;border:1px solid var(--line2);border-radius:var(--r-md);background:var(--card);height:46px}
+#bk-rd .box input{flex:1;min-width:0;border:0;outline:0;background:transparent;padding:0 12px;font-family:var(--num);font-size:16px;color:var(--ink)}
+#bk-rd .box .u{padding:0 12px 0 4px;font-size:12.5px;color:var(--tm);border-left:1px solid var(--line);align-self:stretch;display:flex;align-items:center}
+#bk-rd .chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}
+#bk-rd .chips span{display:grid;place-items:center;min-height:32px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;color:var(--tm);background:var(--card)}
+#bk-rd .chips span.on{border-color:var(--sky);color:var(--sky);background:var(--sky-soft);font-weight:700}
+#bk-rd .pick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+#bk-rd .pick span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:52px;border:1px solid var(--line);border-radius:var(--r-md);font-size:11.5px;color:var(--tm);background:var(--card)}
+#bk-rd .pick span b{font-size:13px;font-weight:700;color:var(--tb)}
+#bk-rd .pick span.on{border-color:var(--sky);background:var(--sky-soft);color:var(--sky)}
+#bk-rd .pick span.on b{color:var(--sky-deep)}
+#bk-rd .sum{display:flex;justify-content:space-between;align-items:baseline;margin-top:13px;padding:12px 14px;border-radius:var(--r-md);background:var(--sunken);font-size:13px;color:var(--tm);gap:10px}
+#bk-rd .sum b{font-family:var(--num);font-size:19px;font-weight:600;color:var(--mint)}
+#bk-rd .go{display:grid;place-items:center;width:100%;min-height:46px;margin-top:12px;border:0;border-radius:99px;background:var(--sky-deep);color:#fff;font-size:14.5px;font-weight:700}
+#bk-rd .fine{margin-top:11px;font-size:12px;color:var(--tm);line-height:1.6}
+#bk-rd .fine b{color:var(--coral);font-weight:600}
+
+/* ===== 存单表 ===== */
+#bk-rd .tbl{width:100%;border-collapse:collapse}
+#bk-rd .tbl th,#bk-rd .tbl td{padding:10px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line);font-size:13.5px}
+#bk-rd .tbl th{font-size:12px;font-weight:500;color:var(--tm);height:34px}
+#bk-rd .tbl th:first-child,#bk-rd .tbl td:first-child{text-align:left;padding-left:18px}
+#bk-rd .tbl th:last-child,#bk-rd .tbl td:last-child{padding-right:18px}
+#bk-rd .tbl tbody tr:last-child td{border-bottom:0}
+#bk-rd .tbl tr.act td{background:var(--sun-soft)}
+#bk-rd .tbl .id{font-family:var(--num);color:var(--tm);font-size:12.5px;margin-right:6px}
+#bk-rd .tbl .amt{font-family:var(--num);font-weight:600;color:var(--ink)}
+#bk-rd .tbl .pos{font-family:var(--num);font-weight:600;color:var(--mint)}
+#bk-rd .tbl .mut{color:var(--tm)}
+#bk-rd .pbar{display:inline-flex;align-items:center;gap:8px}
+#bk-rd .bar{width:76px;height:5px;border-radius:99px;background:var(--sunken);overflow:hidden;flex:none}
+#bk-rd .bar i{display:block;height:100%;border-radius:99px;background:var(--sky)}
+#bk-rd .lnk{color:var(--sky);font-weight:600;font-size:13px}
+#bk-rd .bd{display:inline-block;padding:1px 9px;border-radius:9px;font-size:12px;font-weight:700;border:1px solid var(--line)}
+#bk-rd .bd.w{background:var(--sun-soft);border-color:var(--sun-line);color:var(--sun)}
+#bk-rd .bd.s{background:var(--mint-soft);border-color:var(--mint-line);color:var(--mint)}
+#bk-rd .bd.n{background:var(--sunken);color:var(--tm)}
+#bk-rd .bd.c{background:var(--coral-soft);border-color:var(--coral-line);color:var(--coral)}
+#bk-rd .ft{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:11px 18px;border-top:1px solid var(--line);font-size:12.5px;color:var(--tm)}
+#bk-rd .sumline{display:flex;gap:22px;flex-wrap:wrap}
+#bk-rd .sumline b{font-family:var(--num);font-weight:600;color:var(--th)}
+
+/* ===== ④ 贷款 ===== */
+#bk-rd .loan{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:start}
+#bk-rd .duerow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;border-radius:var(--r-md);background:var(--coral-soft);border:1px solid var(--coral-line)}
+#bk-rd .duerow .t{font-size:13.5px;color:var(--coral);font-weight:700}
+#bk-rd .duerow .d{font-size:12.5px;color:var(--tb);margin-top:3px}
+#bk-rd .duerow .x{font-family:var(--num);font-size:24px;font-weight:600;color:var(--coral);white-space:nowrap}
+#bk-rd .kv{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#bk-rd .kv div{padding:11px 13px;border-radius:var(--r-md);background:var(--sunken)}
+#bk-rd .kv .k{font-size:12px;color:var(--tm)}
+#bk-rd .kv .v{font-family:var(--num);font-size:17px;font-weight:600;color:var(--th);margin-top:2px}
+#bk-rd .kv .v small{font-size:12px;font-weight:500;color:var(--tm);font-family:inherit}
+#bk-rd .kv .v.r{color:var(--coral)}
+#bk-rd .his li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+#bk-rd .his li:last-child{border-bottom:0;padding-bottom:0}
+#bk-rd .his .a{font-family:var(--num);font-weight:600;color:var(--ink)}
+#bk-rd .his .m{color:var(--tm);font-size:12.5px}
+#bk-rd .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* ===== ⑤ 记录 ===== */
+#bk-rd .flt{display:flex;gap:6px}
+#bk-rd .flt span{display:inline-grid;place-items:center;min-height:34px;padding:0 13px;border:1px solid var(--line);border-radius:99px;font-size:12.5px;color:var(--tm);background:var(--card)}
+#bk-rd .flt span.on{background:var(--sky-deep);border-color:var(--sky-deep);color:#fff;font-weight:700}
+#bk-rd .day{font-size:12px;font-weight:700;color:var(--tm);padding:8px 12px 5px 18px;background:var(--sunken);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#bk-rd .tbl.rec th,#bk-rd .tbl.rec td{padding-top:8px;padding-bottom:8px}
+#bk-rd .rec .pos{font-family:var(--num);font-weight:600;color:var(--mint)}
+#bk-rd .rec .neg{font-family:var(--num);font-weight:600;color:var(--coral)}
+#bk-rd .rec .src{display:inline-flex;align-items:center;gap:9px}
+#bk-rd .rec .ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:13px}
+#bk-rd .rec .ic.d{background:var(--candy-soft)}
+#bk-rd .rec .ic.f{background:var(--sky-soft)}
+#bk-rd .rec .ic.l{background:var(--coral-soft)}
+
+/* ===== 站点概览弹层 ===== */
+#bk-rd .pop{position:absolute;top:46px;right:0;z-index:20;width:340px;padding:16px 18px;border-radius:var(--r-lg);background:var(--card);border:1px solid var(--line);box-shadow:0 18px 40px -18px rgba(10,61,107,.45)}
+#bk-rd .pop h3{font-size:13.5px;font-weight:700;color:var(--th);display:flex;justify-content:space-between;align-items:center;gap:10px}
+#bk-rd .pop dl{margin:10px 0 0;display:grid;grid-template-columns:1fr auto;gap:8px 12px;font-size:13px}
+#bk-rd .pop dt{color:var(--tm)}
+#bk-rd .pop dd{margin:0;font-family:var(--num);font-weight:600;color:var(--th);text-align:right}
+#bk-rd .pop .h{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;display:flex;align-items:flex-start;gap:8px;color:var(--tm)}
+#bk-rd .dot{width:8px;height:8px;border-radius:50%;background:var(--mint);flex:none;margin-top:6px}
+</style>
+
+<p class="rd-kicker">REDESIGN MOCKUP · 银行 /bank · 2026-12-08</p>
+<h1 class="rd-h">魔力银行重设计样图</h1>
+<p class="rd-lede"><b>现状问题：</b>站点横幅 + 6 格资产 + 2 个操作面板 + 3 张无限长列表全部竖排平铺，没有重点。存单最多的一人 100 笔，要滚十几屏才找到操作入口；全站运营数字和自己的钱平起平坐。</p>
+<p class="rd-lede"><b>新结构：</b>首屏只留一个焦点（净资产条）→ 三个页签分流（存款 / 贷款 / 记录）→ 站点概览收进页头按钮。全部复用现有原语（PageHeader / Tabs / Badge / DataTable），颜色、圆角、字体取线上 TIDE 令牌实测值。</p>
+<ul class="rd-legend">
+  <li><i>1</i>净资产做大数字；四个分解项可点，跳到对应页签</li>
+  <li><i>2</i>页签默认进「存款」；到期单 / 逾期直接挂在标签上</li>
+  <li><i>3</i>点利率表哪一行，右侧表单就选哪一档</li>
+  <li><i>4</i>存单拆成「已发利息 / 到期再收」两列（现页只显示一个数）</li>
+</ul>
+<p class="rd-lede" style="font-size:12px">样图数据：取自生产库一个真实账户（已脱敏）：余额 145,832、活期 1,128,339、5 笔在存定期。其中 <b>#800、#801</b> 两笔为示意补入（真实账户没有「已到期/临期」状态），贷款页签取真实违约单 #15。</p>
+<p class="rd-lede" style="font-size:12px"><b>做样图时顺带查到的三个现存问题（不是排版，是数据展示/逻辑）：</b><br/>
+① 存单利息只有一个数——全站 585 笔在存定期里 <b>362 笔到期利息显示为 0</b>（老单利息已在存期内按旧利率发完），现页面只写「到期利息： 0」，用户会以为利息没了。新版拆成「存期内已发 / 到期再收」两列。<br/>
+② 利息流水把贷款计提（你欠的，库里是负数）无条件显示成「+」。<br/>
+③ 违约贷款的罚息停计：<code>bank_overdue_penalty</code> 只捞 <code>status='active'</code>，贷款翻成 <code>defaulted</code> 后不再计罚息——#15 的欠款 247,083 已冻结 32 天（按口径应再计约 39,534）。这是资金逻辑 bug，需单独修。</p>
+
+<div class="rd-tabs" role="tablist" aria-label="视图">
+  <button role="tab" aria-selected="true" data-p="save">① 存款（默认）</button>
+  <button role="tab" aria-selected="false" data-p="loan">② 贷款（有贷）</button>
+  <button role="tab" aria-selected="false" data-p="rec">③ 记录</button>
+  <button role="tab" aria-selected="false" data-p="mobile">④ 手机版</button>
+  <button role="tab" aria-selected="false" data-p="pop">⑤ 站点概览弹层</button>
+</div>
+
+<!-- ============ ① 存款 ============ -->
+<section class="rd-pane" data-on="1" data-key="save"><p class="cap"><b>桌面 · 默认视图（1440 宽）</b>净资产条 → 页签 → 利率表 + 表单 → 我的存单（到期/临期靠前）</p>
+<div class="frame"><div class="scr">
+  <div class="hd"><div class="hd-in">
+    <div class="brand"><span class="lg">🦉</span><span class="bname">好学</span></div>
+    <div class="mn"><span>首页</span><span>资源库</span><span>论坛</span><span>娱乐屋</span><span class="on">魔力银行</span><span class="more">更多 ▾</span></div>
+    <div class="tools"><span>🔍</span><span>🌙</span><span>🌐</span><span class="ava">匿</span></div>
+  </div></div>
+  <div class="ct">
+    <div class="pghd">
+      <div>
+        <div class="eyebrow">Bank</div>
+        <h1>魔力银行</h1>
+        <div class="sub">活期随存随取 · 定期 0.5%–4% · 贷款年化 18%</div>
+      </div>
+      <span class="ghost">🏦 站点银行 · <b>今日已结息</b></span>
+    </div>
+
+    <div class="net"><div class="net-in">
+      <div>
+        <div class="lbl">净资产</div>
+        <div class="big">7,374,171<small>魔力</small></div>
+        <div class="est">存单到期预计再收利息 <b>162,300</b> · 活期日息约 <b>30</b></div>
+      </div>
+      <div class="brk">
+        <a><span class="k">魔力余额</span><span class="v">145,832</span></a>
+        <a><span class="k">活期账户 · 1%</span><span class="v">1,128,339</span></a>
+        <a><span class="k">定期在投 · 7 笔</span><span class="v">6,100,000</span></a>
+        <a><span class="k">贷款负债</span><span class="v">无欠款</span></a>
+      </div>
+    </div></div>
+
+    <div class="tbs">
+      <span aria-selected="true">存款 <i>1 笔到期</i></span>      <span>贷款</span>
+      <span>记录</span>
+    </div>
+
+    <div class="dep">
+      <div class="card">
+        <div class="chd"><h2>利率与存期</h2><span class="aux">到期一次性还本付息 · 每日 00:00 结算</span></div>
+        <div class="cbd">
+          <table class="rates">
+            <thead><tr><th>类型 / 存期</th><th>年利率</th><th>按 100 万存满可得</th></tr></thead>
+            <tbody>
+              <tr><td class="term">活期<span class="tag">随存随取</span></td><td class="rate">1%</td><td class="earn num">27 / 日 · 按日复利</td></tr>
+              <tr class="div"><td colspan="3"></td></tr>
+              <tr class="div-line"><td class="term">7 天</td><td class="rate">0.5%</td><td class="earn num">95</td></tr>
+              <tr class="on"><td class="term">30 天</td><td class="rate">1%</td><td class="earn num">821</td></tr>
+              <tr><td class="term">90 天</td><td class="rate">2%</td><td class="earn num">4,931</td></tr>
+              <tr><td class="term">180 天</td><td class="rate">3%</td><td class="earn num">14,794</td></tr>
+              <tr><td class="term">365 天</td><td class="rate">4%</td><td class="earn num">40,000</td></tr>
+            </tbody>
+          </table>
+          <p class="note">同一档期限越长利率越高；提前支取扣本金 0.5% 手续费且不计息。</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="chd"><h2>存入</h2></div>
+        <div class="cbd">
+          <div class="seg"><span aria-selected="true">定期</span><span>活期</span></div>
+          <div class="fld">
+            <label>存入金额<b>可用 1,274,171</b></label>
+            <div class="box"><input value="1,000,000" readonly /><span class="u">魔力</span></div>
+            <div class="chips"><span>10 万</span><span>50 万</span><span class="on">100 万</span><span>全部</span></div>
+          </div>
+          <div class="fld">
+            <label>存期</label>
+            <div class="pick"><span><b>7天</b>0.5%</span><span class="on"><b>30天</b>1%</span><span><b>90天</b>2%</span><span><b>180天</b>3%</span><span><b>365天</b>4%</span></div>
+          </div>
+          <div class="sum"><span>到期 2027-01-07<br/>到期本息</span><b>1,000,821</b></div>
+          <button class="go">确认存入</button>
+          <p class="fine">定期单笔 100 ~ 1,000,000 魔力；活期单笔 ≥ 100。<br/><b>提前支取扣 0.5% 手续费</b>（本单为 5,000）。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="chd"><h2>我的存单<span class="bd w">1 笔已到期</span></h2><span class="aux">到期后由系统在次日 00:00 自动结清入账</span></div>
+      <table class="tbl">
+        <thead><tr><th>存单</th><th>本金</th><th>年利率</th><th>到期日</th><th>存期内已发利息</th><th>到期再收利息</th><th>进度</th><th></th></tr></thead>
+        <tbody>
+          <tr class="act"><td><span class="id">#800</span>30 天</td><td class="amt">1,000,000</td><td class="num">1%</td><td class="num">2026-12-06</td><td class="mut">0</td><td class="pos">821</td><td><span class="pbar"><span class="bar"><i style="width:100%;background:var(--sun)"></i></span><span class="bd w">已到期</span></span></td><td><span class="lnk">立即支取</span></td></tr>
+          <tr><td><span class="id">#801</span>90 天</td><td class="amt">300,000</td><td class="num">2%</td><td class="num">2027-01-06</td><td class="mut">0</td><td class="pos">1,479</td><td><span class="pbar"><span class="bar"><i style="width:68%"></i></span>29 天</span></td><td><span class="mut">支取 · 扣 1,500</span></td></tr>
+          <tr><td><span class="id">#267</span>365 天</td><td class="amt">800,000</td><td class="num">4%</td><td class="num">2027-06-02</td><td class="pos">150,720</td><td class="mut" title="本单利息已在存期内按日发完，到期只还本金">0 · 已发完</td><td><span class="pbar"><span class="bar"><i style="width:52%"></i></span>176 天</span></td><td><span class="mut">支取 · 扣 4,000</span></td></tr>
+          <tr><td><span class="id">#793</span>365 天</td><td class="amt">1,000,000</td><td class="num">4%</td><td class="num">2027-11-16</td><td class="mut">0</td><td class="pos">40,000</td><td><span class="pbar"><span class="bar"><i style="width:6%"></i></span>343 天</span></td><td><span class="mut">支取 · 扣 5,000</span></td></tr>
+          <tr><td><span class="id">#794</span>365 天</td><td class="amt">1,000,000</td><td class="num">4%</td><td class="num">2027-11-16</td><td class="mut">0</td><td class="pos">40,000</td><td><span class="pbar"><span class="bar"><i style="width:6%"></i></span>343 天</span></td><td><span class="mut">支取 · 扣 5,000</span></td></tr>
+        </tbody>
+      </table>
+      <div class="ft"><div class="sumline"><span>在投 7 笔 · 本金 <b>6,100,000</b></span><span>已发利息 <b>150,720</b></span><span>到期再收 <b>162,300</b></span></div><span>展开全部 7 笔 ▾</span></div>
+    </div>
+  </div>
+</div></div>
+</section>
+
+<!-- ============ ② 贷款 ============ -->
+<section class="rd-pane" data-key="loan">
+<p class="cap"><b>桌面 · 贷款页签（有贷）</b>数据取生产真实违约单 #15。还款卡置顶；无贷时同位置换成「额度 + 申请表单」</p><div class="frame"><div class="scr">
+  <div class="hd"><div class="hd-in">
+    <div class="brand"><span class="lg">🦉</span><span class="bname">好学</span></div>
+    <div class="mn"><span>首页</span><span>资源库</span><span>论坛</span><span>娱乐屋</span><span class="on">魔力银行</span><span class="more">更多 ▾</span></div>
+    <div class="tools"><span>🔍</span><span>🌙</span><span>🌐</span><span class="ava">匿</span></div>
+  </div></div>
+  <div class="ct">
+    <div class="pghd">
+      <div><div class="eyebrow">Bank</div><h1>魔力银行</h1><div class="sub">活期随存随取 · 定期 0.5%–4% · 贷款年化 18%</div></div>
+      <span class="ghost">🏦 站点银行 · <b>今日已结息</b></span>
+    </div>
+    <div class="net"><div class="net-in">
+      <div>
+        <div class="lbl">净资产</div>
+        <div class="big">7,127,088<small>魔力</small></div>
+        <div class="est">已扣除贷款负债 <b>247,083</b> · 该笔已逾期，请尽快结清</div>
+      </div>
+      <div class="brk">
+        <a><span class="k">魔力余额</span><span class="v">145,832</span></a>
+        <a><span class="k">活期账户</span><span class="v">1,128,339</span></a>
+        <a><span class="k">定期在投</span><span class="v">6,100,000</span></a>
+        <a style="background:rgba(192,57,43,.3);border-color:rgba(255,205,203,.45)"><span class="k">贷款负债 · 已逾期</span><span class="v" style="color:#ffc9c4">247,083</span></a>
+      </div>
+    </div></div>
+    <div class="tbs"><span>存款 <i>1 笔到期</i></span><span aria-selected="true">贷款 <i class="hot">逾期</i></span><span>记录</span></div>
+
+    <div class="loan">
+      <div class="card">
+        <div class="chd"><h2>当前贷款<span class="bd c">已逾期</span></h2><span class="aux">贷款 #15 · 7 天期 · 2026-10-26 放款</span></div>
+        <div class="cbd">
+          <div class="duerow"><div><div class="t">已逾期 36 天，请尽快结清</div><div class="d">逾期超过期限一半（4 天）已转为违约；长期不还将影响后续贷款额度</div></div><div class="x">247,083</div></div>
+          <div class="kv" style="margin-top:10px">
+            <div><div class="k">应结清总额</div><div class="v r">247,083</div></div>
+            <div><div class="k">其中已计提利息</div><div class="v">205,159</div></div>
+            <div><div class="k">放款本金</div><div class="v" style="font-size:15px">50,422</div></div>
+            <div><div class="k">到期日</div><div class="v" style="font-size:15px">2026-11-02</div></div>
+          </div>
+          <div class="fld"><label>还款金额<b>可分多次部分还款</b></label>
+            <div class="box"><input value="247,083" readonly /><span class="u">魔力</span></div>
+            <div class="chips" style="grid-template-columns:repeat(3,minmax(0,1fr))"><span>先还利息</span><span class="on">一次结清</span><span>自定义</span></div>
+          </div>
+          <div class="row2"><button class="go">确认还款</button><button class="go" style="background:transparent;border:1px solid var(--line2);color:var(--sky-deep)">去活期取款</button></div>
+          <p class="fine">部分还款先冲利息再还本金。逾期超 7 天，系统每日自动从活期与余额扣款。</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="chd"><h2>额度与历史</h2></div>
+        <div class="cbd">
+          <div class="kv"><div><div class="k">当前可贷</div><div class="v">0 <small>有未结清贷款</small></div></div><div><div class="k">单笔范围</div><div class="v" style="font-size:15px">100 ~ 额度</div></div></div>
+          <p class="fine" style="margin-top:10px">额度 = 近 1 小时做种收益 × 200 + 50,000。还清本笔后自动恢复。</p>
+          <div class="chd" style="padding:16px 0 0"><h2 style="font-size:14px">贷款历史</h2></div>
+          <ul class="his" style="margin-top:4px">
+            <li><span><span class="a">50,422</span> <span class="m">· 7 天</span></span><span class="bd c">已逾期</span><span class="m">2026-11-02 到期</span></li>
+            <li><span><span class="a">14 笔</span> <span class="m">· 已结清</span></span><span class="bd s">已结清</span><span class="m">共付利息 3,409</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div></div>
+</section>
+
+<!-- ============ ③ 记录 ============ -->
+<section class="rd-pane" data-key="rec">
+<p class="cap"><b>桌面 · 记录页签</b>按日分组 + 类型筛选。顺带修一个现存错误：贷款计提是「你欠的」，现页面却无条件显示成「+」</p>
+<div class="frame"><div class="scr">
+  <div class="hd"><div class="hd-in">
+    <div class="brand"><span class="lg">🦉</span><span class="bname">好学</span></div>
+    <div class="mn"><span>首页</span><span>资源库</span><span>论坛</span><span>娱乐屋</span><span class="on">魔力银行</span><span class="more">更多 ▾</span></div>
+    <div class="tools"><span>🔍</span><span>🌙</span><span>🌐</span><span class="ava">匿</span></div>
+  </div></div>
+  <div class="ct">
+    <div class="pghd">
+      <div><div class="eyebrow">Bank</div><h1>魔力银行</h1><div class="sub">活期随存随取 · 定期 0.5%–4% · 贷款年化 18%</div></div>
+      <span class="ghost">🏦 站点银行 · <b>今日已结息</b></span>
+    </div>
+    <div class="net"><div class="net-in">
+      <div>
+        <div class="lbl">净资产</div>
+        <div class="big">7,374,171<small>魔力</small></div>
+        <div class="est">存单到期预计再收利息 <b>162,300</b> · 活期日息约 <b>30</b></div>
+      </div>
+      <div class="brk">
+        <a><span class="k">魔力余额</span><span class="v">145,832</span></a>
+        <a><span class="k">活期账户 · 1%</span><span class="v">1,128,339</span></a>
+        <a><span class="k">定期在投 · 7 笔</span><span class="v">6,100,000</span></a>
+        <a><span class="k">贷款负债</span><span class="v">无欠款</span></a>
+      </div>
+    </div></div>
+    <div class="tbs"><span>存款 <i>1 笔到期</i></span><span>贷款</span><span aria-selected="true">记录</span></div>
+
+    <div class="card">
+      <div class="chd"><h2>利息流水</h2><div class="flt"><span class="on">全部</span><span>活期</span><span>定期</span><span>贷款</span></div></div>
+      <div class="day">12-07 · 昨天</div>
+      <table class="tbl rec"><tbody>
+        <tr><td><span class="src"><span class="ic d">💧</span>活期结息</span></td><td class="num mut">日利率 0.01%</td><td class="pos">+112</td></tr>
+      </tbody></table>
+      <div class="day">12-06</div>
+      <table class="tbl rec"><tbody>
+        <tr><td><span class="src"><span class="ic d">💧</span>活期结息</span></td><td class="num mut">日利率 0.01%</td><td class="pos">+112</td></tr>
+      </tbody></table>
+      <div class="day">12-05</div>
+      <table class="tbl rec"><tbody>
+        <tr><td><span class="src"><span class="ic d">💧</span>活期结息</span></td><td class="num mut">日利率 0.01%</td><td class="pos">+112</td></tr>
+      </tbody></table>
+      <div class="day">12-04</div>
+      <table class="tbl rec"><tbody>
+        <tr><td><span class="src"><span class="ic d">💧</span>活期结息</span></td><td class="num mut">日利率 0.01%</td><td class="pos">+112</td></tr>
+      </tbody></table>
+      <div class="ft"><span class="sumline"><span>近 7 天利息 <b>+784</b></span></span><span>更多 ▾</span></div>
+    </div>
+    <p class="fine" style="margin-top:12px;max-width:80ch">贷款利息计提在库里是负数（你欠的）。现页面把它和活期、定期利息一起无条件显示成「+」，新版按符号显示：收入为绿色「+」，贷款计提为红色「−」。本例账户无贷款，故无此类记录。</p>
+  </div>
+</div></div>
+</section>
+
+<!-- ============ ④ 手机 ============ -->
+<section class="rd-pane" data-key="mobile">
+<p class="cap"><b>手机 · 390 宽</b>净资产条压扁（大数字 + 一行三格）；存期用横向滑动档位；存单改卡片，到期卡置顶。底部固定 5 Tab 沿用全站现有 MobileTabBar。</p>
+<div class="rail">
+<div class="frame" style="width:390px;flex:none"><div class="scr" style="font-size:13px">
+  <div class="hd"><div class="hd-in" style="min-height:56px;padding:6px 14px;gap:10px">
+    <div class="brand"><span class="lg" style="width:34px;height:34px;font-size:19px">🦉</span><span class="bname" style="font-size:18px">好学</span></div>
+    <div class="tools" style="margin-left:auto;gap:10px"><span>🔍</span><span>🌙</span><span class="ava" style="width:30px;height:30px;font-size:12px">匿</span></div>
+  </div></div>
+  <div class="ct" style="padding:14px 14px 88px">
+    <div class="pghd" style="margin-bottom:12px">
+      <div><div class="eyebrow">Bank</div><h1 style="font-size:22px">魔力银行</h1></div>
+      <span class="ghost" style="min-height:32px;font-size:12px;padding:0 10px">🏦 <b>已结息</b></span>
+    </div>
+    <div class="net"><div class="net-in" style="grid-template-columns:minmax(0,1fr);padding:15px 16px 14px;gap:10px">
+      <div>
+        <div class="lbl">净资产</div>
+        <div class="big" style="font-size:31px">7,374,171<small style="font-size:13px">魔力</small></div>
+        <div class="est" style="font-size:11.5px;margin-top:5px">存单到期再收 <b>162,300</b> · 活期日息约 <b>30</b> · 无贷款</div>
+      </div>
+      <div class="brk" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:7px">
+        <a style="padding:8px 10px;min-height:0;gap:3px"><span class="k" style="font-size:11px">魔力余额</span><span class="v" style="font-size:14px">145,832</span></a>
+        <a style="padding:8px 10px;min-height:0;gap:3px"><span class="k" style="font-size:11px">活期 · 1%</span><span class="v" style="font-size:14px">1,128,339</span></a>
+        <a style="padding:8px 10px;min-height:0;gap:3px"><span class="k" style="font-size:11px">定期 · 7 笔</span><span class="v" style="font-size:14px">6,100,000</span></a>
+      </div>
+    </div></div>
+    <div class="tbs" style="margin:12px 0;width:100%"><span style="flex:1;justify-content:center;padding:0 6px">存款 <i>1</i></span><span style="flex:1;justify-content:center;padding:0 6px">贷款</span><span style="flex:1;justify-content:center;padding:0 6px">记录</span></div>
+
+    <div class="card">
+      <div class="chd" style="padding:13px 14px 0"><h2 style="font-size:14.5px">存入</h2></div>
+      <div class="cbd" style="padding:12px 14px 14px">
+        <div class="seg"><span aria-selected="true">定期</span><span>活期</span></div>
+        <div class="fld" style="margin-top:11px"><label>存入金额<b>可用 1,274,171</b></label>
+          <div class="box" style="height:44px"><input value="1,000,000" readonly /><span class="u">魔力</span></div>
+          <div class="chips" style="gap:5px"><span style="font-size:12px">10万</span><span style="font-size:12px">50万</span><span class="on" style="font-size:12px">100万</span><span style="font-size:12px">全部</span></div>
+        </div>
+        <div class="fld" style="margin-top:11px"><label>存期 · 年利率</label>
+          <div style="display:flex;gap:5px;overflow-x:auto;padding-bottom:2px">
+            <span class="pick" style="display:flex;flex:0 0 auto;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:50px;min-width:60px;padding:0 8px;border:1px solid var(--line);border-radius:var(--r-md);font-size:11.5px;color:var(--tm)"><b style="font-size:13px;color:var(--tb)">7天</b>0.5%</span>
+            <span style="display:flex;flex:0 0 auto;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:50px;min-width:60px;padding:0 8px;border:1px solid var(--sky);border-radius:var(--r-md);font-size:11.5px;color:var(--sky);background:var(--sky-soft)"><b style="font-size:13px;color:var(--sky-deep)">30天</b>1%</span>
+            <span style="display:flex;flex:0 0 auto;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:50px;min-width:60px;padding:0 8px;border:1px solid var(--line);border-radius:var(--r-md);font-size:11.5px;color:var(--tm)"><b style="font-size:13px;color:var(--tb)">90天</b>2%</span>
+            <span style="display:flex;flex:0 0 auto;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:50px;min-width:60px;padding:0 8px;border:1px solid var(--line);border-radius:var(--r-md);font-size:11.5px;color:var(--tm)"><b style="font-size:13px;color:var(--tb)">180天</b>3%</span>
+            <span style="display:flex;flex:0 0 auto;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:50px;min-width:60px;padding:0 8px;border:1px solid var(--line);border-radius:var(--r-md);font-size:11.5px;color:var(--tm)"><b style="font-size:13px;color:var(--tb)">365天</b>4%</span>
+          </div>
+        </div>
+        <div class="sum" style="margin-top:11px"><span>到期本息</span><b>1,000,821</b></div>
+        <button class="go" style="min-height:44px">确认存入</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:10px">
+      <div class="chd" style="padding:13px 14px 0"><h2 style="font-size:14.5px">我的存单<span class="bd w">1 笔已到期</span></h2><span class="aux" style="font-size:12px">全部 7 笔 ▾</span></div>
+      <div style="padding:11px 14px 14px;display:flex;flex-direction:column;gap:8px">
+        <div style="padding:11px 12px;border-radius:10px;background:var(--sun-soft);border:1px solid var(--sun-line);display:grid;grid-template-columns:1fr auto;gap:3px 10px;align-items:center">
+          <div style="font-weight:700;color:var(--th);font-size:14px" class="num">1,000,000 <span style="font-weight:500;color:var(--tm);font-size:12.5px;font-family:inherit">· 30 天</span></div>
+          <span class="bd w">已到期</span>
+          <div style="font-size:12.5px;color:var(--tm)">12-06 到期 · 到期再收 <b class="num" style="color:var(--sun)">821</b></div>
+          <span class="lnk" style="font-size:12.5px">立即支取 ▸</span>
+        </div>
+        <div style="padding:11px 12px;border-radius:10px;border:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:3px 10px;align-items:center">
+          <div style="font-weight:700;color:var(--th);font-size:14px" class="num">300,000 <span style="font-weight:500;color:var(--tm);font-size:12.5px;font-family:inherit">· 90 天</span></div>
+          <span class="bd n">剩 29 天</span>
+          <div style="font-size:12.5px;color:var(--tm)">2027-01-06 到期 · 到期再收 <b class="num" style="color:var(--mint)">1,479</b></div>
+          <span style="font-size:12px;color:var(--tm)">支取扣 1,500</span>
+        </div>
+        <div style="padding:11px 12px;border-radius:10px;border:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:3px 10px;align-items:center">
+          <div style="font-weight:700;color:var(--th);font-size:14px" class="num">800,000 <span style="font-weight:500;color:var(--tm);font-size:12.5px;font-family:inherit">· 365 天</span></div>
+          <span class="bd n">剩 176 天</span>
+          <div style="font-size:12.5px;color:var(--tm)">利息已在存期内发完 <b class="num" style="color:var(--mint)">150,720</b> · 到期只还本</div>
+          <span style="font-size:12px;color:var(--tm)">支取扣 4,000</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div></div>
+</div>
+<p class="cap" style="margin-top:10px">底部固定 5 Tab（首页 / 资源 / 发布 / 消息 / 我的）沿用全站现有 MobileTabBar，不另画。</p>
+</section>
+
+<!-- ============ ⑤ 站点概览弹层 ============ -->
+<section class="rd-pane" data-key="pop">
+<p class="cap"><b>站点银行弹层</b>点页头「站点银行」展开。运营数字不再占首屏；数据为生产真值</p>
+<div class="frame"><div class="scr" style="min-height:340px">
+  <div class="ct">
+    <div class="pghd">
+      <div><div class="eyebrow">Bank</div><h1>魔力银行</h1><div class="sub">活期随存随取 · 定期 0.5%–4% · 贷款年化 18%</div></div>
+      <div style="position:relative">
+        <span class="ghost" style="border-color:var(--sky);color:var(--sky-deep)">🏦 站点银行 · <b>今日已结息</b></span>
+        <div class="pop">
+          <h3>站点银行 <span style="font-size:11.5px;color:var(--mint);font-weight:700">运行正常</span></h3>
+          <dl>
+            <dt>活期总额</dt><dd>332,253,949</dd>
+            <dt>有余额账户</dt><dd>96 户</dd>
+            <dt>定期在投</dt><dd>249,023,113</dd>
+            <dt>在存定期</dt><dd>585 笔</dd>
+            <dt>在贷总额 · 1 笔</dt><dd>247,083</dd>
+            <dt>今日结息记录</dt><dd>89 条</dd>
+          </dl>
+          <div class="h"><span class="dot"></span><span>今日 00:00 已完成结息，下次 12-09 00:00（UTC+8）</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div></div>
+</section>
+
+</div>
+<script>
+(() => {
+  const root = document.getElementById("bk-rd");
+  const tabs = [...root.querySelectorAll(".rd-tabs [role=tab]")];
+  const panes = [...root.querySelectorAll(".rd-pane")];
+  const show = (k) => {
+    tabs.forEach((t) => t.setAttribute("aria-selected", String(t.dataset.p === k)));
+    panes.forEach((p) => p.setAttribute("data-on", p.dataset.key === k ? "1" : "0"));
+  };
+  tabs.forEach((t) => t.addEventListener("click", () => show(t.dataset.p)));
+  show("save");
+})();
+</script>
+</body>
+</html>

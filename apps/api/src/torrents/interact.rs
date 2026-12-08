@@ -90,9 +90,13 @@ pub async fn edit_torrent(
                 THEN approval_status ELSE 0 END,
             approved_at = CASE WHEN $11::bool OR approval_status <> 1
                 THEN approved_at ELSE NULL END,
+            -- 基值必须先归一为对象：JSON null/字符串/数字是「标量」，
+            -- COALESCE(标量,'{}') 不生效（JSON null 不是 SQL NULL），合并/摘键
+            -- 会撞「cannot delete from scalar」或拼成数组写坏列（2026-12-08 实测）。
             media_info = CASE
                 WHEN $12::text IS NULL AND $13::text IS NULL THEN media_info
-                ELSE COALESCE(media_info, '{}'::jsonb)
+                ELSE (CASE WHEN jsonb_typeof(media_info) = 'object'
+                           THEN media_info ELSE '{}'::jsonb END)
                      || CASE WHEN $12::text IS NULL THEN '{}'::jsonb
                              WHEN $12::text = ''
                                  THEN jsonb_build_object('poster', NULL)
@@ -242,7 +246,8 @@ pub async fn edit_meta_ids(
         // 拼出 `SETmedia_info` 这种语法错（2026-12-07 实测编辑口
         // PUT /torrents/{id} 100% 500）。SQL 串内折行一律写满整行。
         "UPDATE torrents SET \
-         media_info = (COALESCE(media_info, '{}'::jsonb) \
+         media_info = ((CASE WHEN jsonb_typeof(media_info) = 'object' \
+                              THEN media_info ELSE '{}'::jsonb END) \
            - CASE WHEN $5::bool THEN ARRAY['douban_id'] \
                   ELSE ARRAY[]::text[] END \
            - CASE WHEN $6::bool THEN ARRAY['tmdb_id', 'tmdb_url'] \
@@ -276,12 +281,14 @@ pub async fn edit_hr_punish(
     let q = if on {
         // 同 edit_meta_ids：`\` 续行吞空格，折行处必须带行尾空格兜住词界
         "UPDATE torrents SET hr_policy = \
-         COALESCE(hr_policy, '{}'::jsonb) || \
+         (CASE WHEN jsonb_typeof(hr_policy) = 'object' \
+               THEN hr_policy ELSE '{}'::jsonb END) || \
          jsonb_build_object('publisher_enabled', true), \
          mtime = now() WHERE id = $1"
     } else {
         "UPDATE torrents SET hr_policy = \
-         COALESCE(hr_policy, '{}'::jsonb) - 'publisher_enabled', \
+         (CASE WHEN jsonb_typeof(hr_policy) = 'object' \
+               THEN hr_policy ELSE '{}'::jsonb END) - 'publisher_enabled', \
          mtime = now() WHERE id = $1"
     };
     sqlx::query(q)
