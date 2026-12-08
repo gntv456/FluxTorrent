@@ -168,7 +168,7 @@
 .bank-chip[aria-pressed="true"] {
   border-color: var(--sky);
   background: var(--sky-soft);
-  color: var(--sky);
+  color: var(--sky-text);
   font-weight: 700;
 }
 /* 期限档位：两行（天数 / 年利率）的方块选择器 */
@@ -192,7 +192,7 @@
 .bank-term[aria-pressed="true"] {
   border-color: var(--sky);
   background: var(--sky-soft);
-  color: var(--sky);
+  color: var(--sky-text);
 }
 .bank-term[aria-pressed="true"] b {
   color: var(--sky-deep);

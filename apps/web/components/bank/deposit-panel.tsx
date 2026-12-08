@@ -161,7 +161,7 @@ export function DepositPanel({
           <>
             <label className="mt-3 flex justify-between text-xs text-sub">
               {b.amountPlaceholder}
-              <span className="font-bold text-[var(--sky)]">
+              <span className="font-bold text-[var(--sky-text)]">
                 {b.bankAvailable.replace("{n}", fmtNum(available))}
               </span>
             </label>
