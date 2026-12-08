@@ -96,18 +96,18 @@ async fn upload_core(
     // 站外取源键（HTTP seed / DHT 提示）入库这一侧直接拒收；下载侧另有剥离
     crate::bencode::reject_off_tracker_sources(&body.torrent)
         .map_err(DomainError::TorrentInvalid)?;
-    // 重复检测（M04：info_hash 唯一）。同一作者的墓碑（status=3）不算重复，
-    // 走复活路径——否则「删了再发」被唯一索引永久锁死（P0-4 实测）。
-    // 判重用**原始 hash**（盖戳前，见 source_stamp.rs）。
-    let existing: Option<(i64, Option<i64>, i16)> = sqlx::query_as(
-        "SELECT id, owner_id, approval_status FROM torrents \
-         WHERE info_hash = $1 OR raw_info_hash = $2 ORDER BY id LIMIT 1",
-    )
-    .bind(&parsed.info_hash_hex)
-    .bind(&parsed.raw_info_hash_hex)
-    .fetch_optional(&state.repo.db)
-    .await
-    .map_err(|e| DomainError::Internal(e.into()))?;
+    // 判重（M04：info_hash 唯一）：同一作者的墓碑（status=3）走复活路径。**必须
+    // 先盖 source 旗再判重**：stamp_source 把两个 hash 字段双写成盖戳后的值
+    // （库里存的就是那一对），盖戳前按原始 hash 查不到既有行 ⇒ 复活与异主墓碑
+    // 兜底全失效（2026-12-08 实测：作者删种后重发恒回 3004）。两种 hash 都查。
+    let mut hash_keys = vec![parsed.info_hash_hex.clone()];
+    let raw = parsed.raw_info_hash_hex.clone();
+    let parsed = super::source_stamp::stamped(&state, parsed).await?;
+    hash_keys.extend([raw, parsed.info_hash_hex.clone()]);
+    hash_keys.dedup();
+    let existing =
+        crate::repo::torrent::dedupe::find_existing(&state.repo.db, &hash_keys)
+            .await?;
     let revive_id: Option<i64> = match existing {
         Some((id, owner, status)) if status == 3 && owner == Some(auth.id) => {
             Some(id)
@@ -145,8 +145,6 @@ async fn upload_core(
         .clone()
         .filter(|n| !n.trim().is_empty())
         .unwrap_or(parsed.name.clone());
-    // 站点 source 旗（NP 口径，抽件 source_stamp.rs：判重已按原始 hash 完成）
-    let parsed = super::source_stamp::stamped(&state, parsed).await?;
     // 封面外链 + IMDb 链接 → media_info（JSONB 键合并；搜索区 4 按 imdb 键命中）
     let media_info: Option<serde_json::Value> = build_media_info(&form);
     // 命中「自动过审」分类同样免审（categories.auto_approve）

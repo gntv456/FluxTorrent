@@ -67,7 +67,7 @@ async fn user_assign_jixiao(
     });
     let dup: bool = sqlx::query_scalar(
         "SELECT EXISTS(SELECT 1 FROM jixiao_claims WHERE user_id = $1 \
-         AND type_id = $2 AND period = $3)",
+         AND type_id = $2 AND period = $3 AND status <> 3)",
     )
     .bind(uid)
     .bind(body.type_id)
@@ -82,26 +82,46 @@ async fn user_assign_jixiao(
             "该用户本期已登记此考核岗位".into(),
         ));
     }
-    sqlx::query(
-        // metrics_snapshot 记 source='admin'（0106 单行设计：登记与发放是同一行的
-        // 状态流转，settled_at IS NULL 即未发放）。base_* 基线快照与批量分配
-        // （/admin/jixiao/assign-batch）同口径——compute_metrics / jixiao_settle 的
-        // 差值口径依赖它。
+    // 撤销（移除 = status 3）的登记行不算「已登记」：UNIQUE(user_id,type_id,
+    // period) 挡着 INSERT，所以登记走 UPSERT——冲突行是撤销行才覆盖（清结算
+    // 痕迹 + 按本次定薪重设金额与基线快照），`xmax <> 0` 区分「复活」与「新建」。
+    // 2026-12-08 实测：移除后重新登记恒回「该用户本期已登记此考核岗位」，
+    // 误登记一次就把这个岗位本期永久锁死。
+    // metrics_snapshot 记 source='admin'（0106 单行设计：登记与发放是同一行的
+    // 状态流转，settled_at IS NULL 即未发放）。base_* 基线快照与批量分配
+    // （/admin/jixiao/assign-batch）同口径——compute_metrics / jixiao_settle 的
+    // 差值口径依赖它。
+    let row: Option<(i64, bool)> = sqlx::query_as(
         "INSERT INTO jixiao_claims \
             (user_id, type_id, period, amount, metrics_snapshot, base_seed_seconds, base_uploaded, base_uploads) \
          SELECT $1, $2, $3, $4, '{\"source\":\"admin\"}'::jsonb, \
                 COALESCE((SELECT sum(s.seeded_seconds) FROM snatches s WHERE s.user_id = $1), 0)::bigint, \
                 u.uploaded, \
                 (SELECT count(*) FROM torrents tr WHERE tr.owner_id = $1 AND tr.approval_status = 1) \
-         FROM users u WHERE u.id = $1",
+         FROM users u WHERE u.id = $1 \
+         ON CONFLICT (user_id, type_id, period) DO UPDATE SET \
+                amount = EXCLUDED.amount, status = 0, settled_at = NULL, \
+                bonus_paid = 0, metrics_at_settle = NULL, claimed_at = now(), \
+                metrics_snapshot = EXCLUDED.metrics_snapshot, \
+                base_seed_seconds = EXCLUDED.base_seed_seconds, \
+                base_uploaded = EXCLUDED.base_uploaded, \
+                base_uploads = EXCLUDED.base_uploads \
+         WHERE jixiao_claims.status = 3 \
+         RETURNING id, (xmax <> 0)",
     )
     .bind(uid)
     .bind(body.type_id)
     .bind(&period)
     .bind(amount)
-    .execute(&state.repo.db)
+    .fetch_optional(&state.repo.db)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
+    // 并发：冲突行刚被别人登记/结算（不是撤销行）→ 回落成重复登记
+    let Some((_, revived)) = row else {
+        return Err(DomainError::Validation(
+            "该用户本期已登记此考核岗位".into(),
+        ));
+    };
     state
         .repo
         .audit_detail(
@@ -110,10 +130,12 @@ async fn user_assign_jixiao(
             Some(uid),
             None,
             Some(serde_json::json!({"type_id": body.type_id,
-                "period": period.clone(), "amount": amount})),
+                "period": period.clone(), "amount": amount,
+                "revived": revived})),
         )
         .await;
-    Ok(ok(
-        serde_json::json!({ "user_id": uid, "type_id": body.type_id, "period": period }),
-    ))
+    Ok(ok(serde_json::json!({
+        "user_id": uid, "type_id": body.type_id,
+        "period": period, "revived": revived,
+    })))
 }

@@ -40,7 +40,12 @@ pub(super) async fn jixiao_claim(
         if elapsed < 0 {
             return Err(DomainError::Validation("该期尚未结束".into()));
         }
-        if elapsed > window {
+        // 口径必须与读侧（/jixiao/me 的 `days_into_month <= window`）逐日对齐：
+        // elapsed 是「本月已过天数」（月初=0），读侧用的是「今天是本月第几天」
+        // （月初=1），两者差 1。旧写法 `elapsed > window` 让窗口最后一天多放行
+        // 一天——页面已不列出补领按钮，接口却照样发钱（2026-12-08 实测：窗口 7
+        // 天时第 8 天仍补领成功）。改成 `>=` 后两侧同一天关闭。
+        if elapsed >= window {
             return Err(DomainError::Validation(format!(
                 "补领窗口（{window} 天）已过"
             )));

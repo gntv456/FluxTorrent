@@ -60,6 +60,7 @@ async fn jixiao_assign_batch(
         .map_err(|e| DomainError::Internal(e.into()))?;
     let mut assigned = Vec::new();
     let mut skipped = Vec::new();
+    let mut revived = Vec::new();
     for &uid in &body.user_ids {
         // 等级护栏：与单人分配同口径（操作者等级须严格高于目标）
         // ensure_outranks 是 admin_http 的私有函数，这里用同语义直查
@@ -80,7 +81,7 @@ async fn jixiao_assign_batch(
         }
         let dup: bool = sqlx::query_scalar(
             "SELECT EXISTS(SELECT 1 FROM jixiao_claims WHERE \
-             user_id = $1 AND type_id = $2 AND period = $3)",
+             user_id = $1 AND type_id = $2 AND period = $3 AND status <> 3)",
         )
         .bind(uid)
         .bind(body.type_id)
@@ -92,23 +93,45 @@ async fn jixiao_assign_batch(
             skipped.push(uid);
             continue;
         }
+        // 撤销（移除 = status 3）的行重新分配：UNIQUE(user_id,type_id,period) 挡着
+        // INSERT，所以走 UPSERT——冲突行是撤销行才覆盖（清结算痕迹 + 重设基线
+        // 快照），`xmax <> 0` 区分「复活」与「新建」。与单人登记口同口径；
+        // 2026-12-08 实测：批量口此前把撤销成员静默塞进 skipped_dup。
         // 基线快照（与 /jixiao/me compute_metrics 的行级兜底同源）
-        sqlx::query(
+        let row: Option<(i64, bool)> = sqlx::query_as(
             "INSERT INTO jixiao_claims \
                 (user_id, type_id, period, amount, metrics_snapshot, base_seed_seconds, base_uploaded, base_uploads) \
              SELECT $1, $2, $3, 0, '{\"source\":\"admin\"}'::jsonb, \
                     COALESCE((SELECT sum(s.seeded_seconds) FROM snatches s WHERE s.user_id = $1), 0)::bigint, \
                     u.uploaded, \
                     (SELECT count(*) FROM torrents tr WHERE tr.owner_id = $1 AND tr.approval_status = 1) \
-             FROM users u WHERE u.id = $1",
+             FROM users u WHERE u.id = $1 \
+             ON CONFLICT (user_id, type_id, period) DO UPDATE SET \
+                    amount = EXCLUDED.amount, status = 0, settled_at = NULL, \
+                    bonus_paid = 0, metrics_at_settle = NULL, \
+                    claimed_at = now(), \
+                    metrics_snapshot = EXCLUDED.metrics_snapshot, \
+                    base_seed_seconds = EXCLUDED.base_seed_seconds, \
+                    base_uploaded = EXCLUDED.base_uploaded, \
+                    base_uploads = EXCLUDED.base_uploads \
+             WHERE jixiao_claims.status = 3 \
+             RETURNING id, (xmax <> 0)",
         )
         .bind(uid)
         .bind(body.type_id)
         .bind(&period)
-        .execute(&mut *tx)
+        .fetch_optional(&mut *tx)
         .await
         .map_err(|e| DomainError::Internal(e.into()))?;
-        assigned.push(uid);
+        match row {
+            Some((_, true)) => {
+                assigned.push(uid);
+                revived.push(uid);
+            }
+            Some((_, false)) => assigned.push(uid),
+            // 并发：冲突行不是撤销行（刚被别人登记/结算）→ 按重复处理
+            None => skipped.push(uid),
+        }
     }
     tx.commit()
         .await
@@ -127,7 +150,7 @@ async fn jixiao_assign_batch(
                 None,
                 Some(serde_json::json!({
                     "type_id": body.type_id, "period": period.as_str(),
-                    "skipped": false,
+                    "skipped": false, "revived": revived.contains(uid),
                 })),
             )
             .await;
@@ -149,5 +172,6 @@ async fn jixiao_assign_batch(
     }
     Ok(ok(serde_json::json!({
         "period": period, "assigned": assigned, "skipped_dup": skipped,
+        "revived": revived,
     })))
 }

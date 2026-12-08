@@ -61,9 +61,15 @@ pub async fn reply_reward(repo: &Repo) -> i64 {
 
 /// 当初真发放了多少（无流水行 = 当时没发过，回 0 = 没有可收回的）。
 /// 读失败必须出声：吞掉错误会退化成「不收回」，白拿火花没人知道。
+///
+/// `sum(bigint)` 在 Postgres 里返回 **numeric**，直接解成 `Option<i64>` 会
+/// 报类型不匹配 ⇒ 整条收回链（删主题/删帖）静默跳过，只留一条 WARN。
+/// 2026-12-08 实测：删主题后楼主余额一分没少、流水无 clawback 行。
+/// 必须显式 `::bigint`（全仓其它 sum 口径都带这个转换）。
 pub async fn granted_by_idem(repo: &Repo, key: &str) -> DomainResult<i64> {
     let v: Option<i64> = sqlx::query_scalar(
-        "SELECT sum(amount) FROM spark_ledger WHERE idempotency_key = $1",
+        "SELECT COALESCE(sum(amount), 0)::bigint FROM spark_ledger \
+         WHERE idempotency_key = $1",
     )
     .bind(key)
     .fetch_one(&repo.db)

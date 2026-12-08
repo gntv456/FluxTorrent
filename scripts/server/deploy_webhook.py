@@ -49,18 +49,29 @@ def log(msg: str) -> None:
 
 
 def pin_version(env_path: str, version: str) -> str:
-    """把 FLUX_VERSION 钉进 .env，返回**改前原文**（失败时原样还原）。
+    """把版本钉进 .env，返回**改前原文**（失败时原样还原）。
+
+    三个键一起钉：`FLUX_VERSION` 恒写；`FLUX_TRACKER_VERSION` /
+    `FLUX_WEB_VERSION` **只在 .env 里已经存在时**跟着写（不主动新增——没这两个
+    键的站点靠 compose 的 `${FLUX_VERSION}` 回落，新增等于把回落改成硬钉）。
+
+    2026-12-08 实测（百灵）：只钉 FLUX_VERSION 时，api/worker 升到新版本而
+    tracker/web 仍停在旧 tag，`.flux-version` 也没更新，update.sh 走 stale 分支
+    直接 die——每次自动升级都只升一半。站点 .env 里显式钉着这两个键时必须同写。
 
     写盘走 temp + os.replace：直接 `open(path,'w')` 是截断后写，进程在中途
     被杀就留下一份残缺 .env——那里面是全站口令与密钥。
     """
     src = open(env_path, encoding="utf-8").read()
     lines = src.splitlines()
+    follow = ("FLUX_TRACKER_VERSION=", "FLUX_WEB_VERSION=")
     out, hit = [], False
     for ln in lines:
         if ln.startswith("FLUX_VERSION="):
             out.append(f"FLUX_VERSION={version}")
             hit = True
+        elif ln.startswith(follow):
+            out.append(f"{ln.split('=', 1)[0]}={version}")
         else:
             out.append(ln)
     if not hit:

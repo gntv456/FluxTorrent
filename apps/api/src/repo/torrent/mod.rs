@@ -13,6 +13,7 @@
 //! 四个下载函数在本层 re-export：调用方写 `repo::torrent::torrent_name`
 //! 即可，不必知道它住在哪个子文件。
 
+pub mod dedupe;
 pub mod detail;
 pub mod download;
 
