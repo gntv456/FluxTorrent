@@ -1,5 +1,18 @@
 # 更新日志（Changelog）
 
+## [0.5.21-dev.14] - 2026-12-08
+
+定位：**dev.13 双站验收挖出的后台作业崩溃修复**（作业层，不涉及前台模块）。
+
+### 修复（后台作业）
+- **`multi_ip_check` / `leak_scan` 遇到空用户事件就整条失败**：`login_events.user_id`
+  可空（登录失败 / 用户不存在的事件就是 NULL），两个作业都 `GROUP BY user_id`
+  后按 `i64` 解列 0 ⇒ 只要窗口内有 NULL 用户事件凑够阈值，整条作业报
+  「error occurred while decoding column 0: unexpected null」并记 `last_ok=false`。
+  2026-12-08 主站实测：近 24h 有 14 行 NULL 用户事件，`multi_ip_check` 自 01:01
+  起持续失败（本地用 8 行 NULL 事件复现，两个作业同时炸）。内层 WHERE 加
+  `user_id IS NOT NULL`。
+
 ## [0.5.21-dev.13] - 2026-12-08
 
 定位：**第二轮「以各组身份实测 → 全量整改」dev 版**。薪资全生命周期 + 论坛 /

@@ -242,11 +242,15 @@ pub async fn ratio_watch(db: &PgPool) -> anyhow::Result<u64> {
 /// 纯近似（无 GeoIP 依赖，教育网 DHCP 换段是常态），只记录供人工参考，不自动处置。
 pub async fn multi_ip_check(db: &PgPool) -> anyhow::Result<u64> {
     let threshold: i64 = 8;
+    // `login_events.user_id` 可空（登录失败/用户不存在的事件就是 NULL），GROUP BY
+    // 会给出一个 user_id=NULL 的组，而这里按 i64 解列 0 ⇒ 整条作业每次都炸
+    // （2026-12-08 主站实测：last_result=「unexpected null」，作业从不成功）。
     let rows: Vec<(i64, i64)> = sqlx::query_as(
         r#"
         SELECT user_id, COUNT(DISTINCT split_part(host(ip), '.', 1) || '.' || split_part(host(ip), '.', 2) || '.' || split_part(host(ip), '.', 3)) AS segments
         FROM login_events
         WHERE created_at > now() - interval '24 hours' AND ip IS NOT NULL AND host(ip) LIKE '%.%'
+          AND user_id IS NOT NULL
         GROUP BY user_id
         HAVING COUNT(DISTINCT split_part(host(ip), '.', 1) || '.' || split_part(host(ip), '.', 2) || '.' || split_part(host(ip), '.', 3)) >= $1
         "#,

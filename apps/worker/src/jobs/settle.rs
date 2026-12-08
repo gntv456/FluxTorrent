@@ -142,6 +142,8 @@ pub(crate) async fn funding_settle(db: &PgPool) -> anyhow::Result<u64> {
 /// 数据源 login_events（已有 IP 记录）+ traffic_ledger。只写 leak_events 供 staff 复核，不自动处罚。
 pub(crate) async fn leak_scan(db: &PgPool) -> anyhow::Result<u64> {
     // ① passkey 多段 IP（登录侧证据）：7 天内成功登录跨 ≥3 个 /16（v6 为 /32）网段
+    // `login_events.user_id` 可空：GROUP BY 会产出 user_id=NULL 的组，外层按 i64
+    // 解列 0 会炸（同 multi_ip_check 的坑），内层先滤掉。
     let susp1: Vec<(i64, i16, serde_json::Value)> = sqlx::query_as(
         r#"
         WITH grouped AS (
@@ -150,7 +152,8 @@ pub(crate) async fn leak_scan(db: &PgPool) -> anyhow::Result<u64> {
                  count(DISTINCT CASE WHEN family(ip) = 6 THEN set_masklen(ip, 32) END) AS v6_segs,
                  count(DISTINCT ip) AS ips
           FROM login_events
-          WHERE ok AND ip IS NOT NULL AND created_at > now() - interval '7 days'
+          WHERE ok AND ip IS NOT NULL AND user_id IS NOT NULL
+            AND created_at > now() - interval '7 days'
           GROUP BY user_id
         )
         SELECT user_id,
