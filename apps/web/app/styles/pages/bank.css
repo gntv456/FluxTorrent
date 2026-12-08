@@ -1,0 +1,915 @@
+/* pages/bank.css —— 魔力银行（2026-12-08 重设计）
+ *
+ * 本页组件里的长样式串一律收成语义类（.bank-*），TSX 只留布局类。
+ * 颜色只读 TIDE 令牌，不写 hex（仅净资产条上的两个叠加色例外：
+ * 它们是「白/红叠在品牌蓝上」的半透明层，令牌里没有对应项）。 */
+
+/* ===== 净资产条：首屏唯一焦点 =====
+ * 品牌蓝阶做底（--sky-deep → --sky，单色渐层随主题变深浅）；
+ * 不用 --grad-aurora——base 主题下它是彩虹渐变，会喧宾夺主。 */
+.bank-net {
+  background: linear-gradient(135deg, var(--sky-deep) 0%, var(--sky) 100%);
+  border-radius: var(--r-xl);
+  color: var(--text-on-accent);
+  box-shadow: var(--shadow-card);
+}
+/* 布局：大数字块与四格网格并排；并排放不下时网格整体换到下一行占满整行。
+ * 用 flex-wrap + 两者的 flex-basis 决定换行点，而不是让左块「无限伸展」——
+ * 旧写法左块 lg:flex-1 把网格挤到只剩三格宽，第四格掉到第二行。 */
+.bank-net__wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 20px;
+  gap: 16px 28px;
+}
+.bank-net__main {
+  flex: 1 1 300px;
+  min-width: 0;
+}
+.bank-net__grid {
+  display: grid;
+  flex: 1 1 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-width: 0;
+  gap: 8px;
+}
+@media (min-width: 1024px) {
+  .bank-net__wrap {
+    padding: 24px;
+  }
+  /* 容器放得下「300 + 28 + 560」时四格与资产并排；否则仍占满整行（4 格一行） */
+  .bank-net__grid {
+    flex: 1 1 560px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.bank-net__cell {
+  container-type: inline-size;
+  container-name: bank-cell;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, 0.1);
+  color: inherit;
+  text-align: left;
+  transition: opacity 0.16s ease;
+}
+.bank-net__cell:hover {
+  opacity: 0.9;
+}
+.bank-net__cell--danger {
+  border-color: rgba(255, 205, 203, 0.45);
+  background: rgba(192, 57, 43, 0.3);
+}
+.bank-net__cell--danger .bank-net__num {
+  color: #ffc9c4;
+}
+/* 标签：允许换行（「活期余额 · 1%」「贷款负债 · 已逾期」在窄格里有省略号
+ * 会丢掉利率/逾期这两个关键信息），但不许在「·」前断开词 */
+.bank-net__label {
+  display: block;
+  font-size: 12px;
+  line-height: 1.35;
+  opacity: 0.85;
+  overflow-wrap: anywhere;
+}
+/* 数字：不截断。放不下就缩字号，绝不显示成「16,591,…」 */
+.bank-net__num {
+  display: block;
+  margin-top: 2px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+@container bank-cell (max-width: 130px) {
+  .bank-net__num {
+    font-size: 14px;
+  }
+}
+/* 资产大数字：唯一一处超大字号，压住整页视线 */
+.bank-net__asset {
+  margin-top: 4px;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+@media (min-width: 1024px) {
+  .bank-net__asset {
+    font-size: 44px;
+  }
+}
+.bank-net__unit {
+  margin-left: 8px;
+  font-size: 14px;
+  font-weight: 400;
+  opacity: 0.8;
+}
+.bank-net__est {
+  margin-top: 8px;
+  font-size: 12px;
+  opacity: 0.9;
+}
+
+/* ===== 卡片 / 标题 / 辅助说明 ===== */
+.bank-card {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-card);
+  padding: 16px;
+}
+.bank-card__title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-heading);
+}
+.bank-card__aux {
+  font-size: 12px;
+  color: var(--text-sub);
+}
+.bank-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* ===== 表单控件 ===== */
+.bank-input {
+  min-height: 44px;
+  width: 100%;
+  padding: 0 12px;
+  border: 1px solid var(--border-deep);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 16px;
+}
+.bank-input:focus {
+  border-color: var(--sky);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--sky-soft);
+}
+.bank-chip {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-card);
+  color: var(--text-sub);
+  font-size: 12px;
+}
+.bank-chip[aria-pressed="true"] {
+  border-color: var(--sky);
+  background: var(--sky-soft);
+  color: var(--sky);
+  font-weight: 700;
+}
+/* 期限档位：两行（天数 / 年利率）的方块选择器 */
+.bank-term {
+  display: flex;
+  min-height: 52px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  color: var(--text-sub);
+  font-size: 11px;
+  gap: 1px;
+}
+.bank-term b {
+  font-size: 13px;
+  color: var(--text-body);
+}
+.bank-term[aria-pressed="true"] {
+  border-color: var(--sky);
+  background: var(--sky-soft);
+  color: var(--sky);
+}
+.bank-term[aria-pressed="true"] b {
+  color: var(--sky-deep);
+}
+/* 结算预览条：左说明、右金额 */
+.bank-sum {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--surface-sunken);
+  color: var(--text-sub);
+  font-size: 12px;
+  gap: 10px;
+}
+.bank-sum__date {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 12px;
+  color: var(--text-sub);
+}
+.bank-sum__value {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--success);
+}
+/* 贷款「到手金额」：是负债不是收益，用红色而非绿色 */
+.bank-sum__value--loan {
+  color: var(--danger);
+}
+.bank-btn {
+  min-height: 46px;
+  width: 100%;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sky-deep);
+  color: var(--text-on-accent);
+  font-size: 14px;
+  font-weight: 700;
+}
+.bank-btn:disabled {
+  opacity: 0.5;
+}
+.bank-btn--ghost {
+  border: 1px solid var(--border-deep);
+  background: transparent;
+  color: var(--sky-deep);
+}
+.bank-btn--danger-ghost {
+  border-color: var(--warning-border);
+  background: var(--surface-card);
+  color: var(--warning);
+}
+.bank-note {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-sub);
+}
+/* 输入框上方的说明行：左标签、右辅助（如可用余额） */
+.bank-form__label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-sub);
+  gap: 12px;
+}
+.bank-form__label > span:last-child:not(:first-child) {
+  text-align: right;
+}
+
+/* ===== 利率表 ===== */
+.bank-rates {
+  margin-top: 12px;
+  width: 100%;
+  font-size: 14px;
+}
+.bank-rates th {
+  height: 36px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-sub);
+  text-align: right;
+}
+.bank-rates th:first-child {
+  text-align: left;
+}
+.bank-rates td {
+  padding: 12px;
+  text-align: right;
+  white-space: nowrap;
+}
+.bank-rates td:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.bank-rates td:last-child,
+.bank-rates th:last-child {
+  padding-right: 0;
+}
+.bank-rates tbody tr {
+  cursor: pointer;
+}
+.bank-rates tbody tr[aria-selected="true"] {
+  background: var(--sky-soft);
+}
+.bank-rates__term {
+  font-weight: 700;
+  color: var(--text-heading);
+}
+.bank-rates__rate {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--sky-deep);
+}
+.bank-rates__earn {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text-sub);
+}
+.bank-rates__div {
+  padding: 0;
+  border-top: 1px dashed var(--border-deep);
+}
+
+/* ===== 存单表 ===== */
+/* 无内边距的「面板」卡片：表格、流水这类通栏内容用它，标题行自带留白 */
+.bank-panel {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-card);
+}
+.bank-panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 16px 0;
+  gap: 12px;
+}
+.bank-panel__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bank-panel__scroll {
+  overflow-x: auto;
+  margin-top: 4px;
+}
+.bank-panel__btn {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-card);
+  color: var(--sky-deep);
+  font-size: 13px;
+  font-weight: 700;
+}
+.bank-panel__btn:hover:not(:disabled) {
+  border-color: var(--sky);
+  background: var(--sky-soft);
+}
+.bank-panel__btn:disabled {
+  opacity: 0.5;
+}
+/* 提前支取（未到期）：次要动作——描边 + 常规字重，手续费写在按钮上 */
+.bank-panel__btn--text {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--text-sub);
+  font-size: 12px;
+  font-weight: 400;
+}
+.bank-panel__btn--text:hover:not(:disabled) {
+  color: var(--sky-deep);
+}
+.bank-panel__empty {
+  padding: 32px 16px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-sub);
+}
+.bank-panel__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--text-sub);
+  gap: 8px;
+}
+.bank-panel__foot b {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--ink);
+}
+.bank-panel__foot b.is-neg {
+  color: var(--danger);
+}
+.bank-panel__more {
+  min-height: 44px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sky-deep);
+}
+.bank-panel__tip {
+  padding: 0 16px 12px;
+  font-size: 12px;
+  color: var(--text-sub);
+}
+.bank-table {
+  width: 100%;
+  font-size: 13px;
+}
+.bank-table th {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-sub);
+  text-align: right;
+  white-space: nowrap;
+}
+.bank-table th:first-child {
+  padding-left: 16px;
+  text-align: left;
+}
+.bank-table th:last-child {
+  padding-right: 16px;
+}
+.bank-table td {
+  padding: 10px 12px;
+  text-align: right;
+  white-space: nowrap;
+}
+.bank-table td:first-child {
+  padding-left: 16px;
+  text-align: left;
+}
+.bank-table td:last-child {
+  padding-right: 16px;
+}
+.bank-table tr:last-child td {
+  border-bottom: 0;
+}
+.bank-table tr.is-due td {
+  background: var(--warning-soft);
+}
+.bank-table__id {
+  margin-right: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-sub);
+}
+.bank-table__amt {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--ink);
+}
+.bank-table__due {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--success);
+}
+/* 「利息已发完 · 到期只还本」是说明不是金额：常规字重、次要色，
+   绿色粗体只留给真正的到期利息，免得读成「到期还能拿这么多」 */
+.bank-table__due.is-note {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-sub);
+  /* 说明比数字长得多：允许换行，否则它把整张表撑宽 */
+  white-space: normal;
+  line-height: 1.4;
+  min-width: 7em;
+}
+/* 剩余天数：桌面在进度列里，窄屏进度列省略后显示在存期后面 */
+.bank-table__left {
+  display: none;
+}
+.bank-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.bank-progress__bar {
+  display: inline-block;
+  width: 72px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+}
+.bank-progress__fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--sky);
+}
+.bank-progress__fill.is-done {
+  background: var(--warning);
+}
+.bank-table__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+  color: var(--text-sub);
+  font-size: 12px;
+  gap: 8px;
+}
+.bank-table__foot b {
+  font-family: var(--font-mono);
+  color: var(--ink);
+}
+.bank-more {
+  min-height: 44px;
+  width: 100%;
+  padding: 0 16px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  color: var(--sky-deep);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+}
+
+/* ===== 贷款 / 记录 ===== */
+.bank-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border: 1px solid var(--warning-border);
+  border-radius: var(--r-md);
+  background: var(--warning-soft);
+  gap: 16px;
+}
+.bank-alert.is-overdue {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+}
+.bank-alert__title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--warning);
+}
+.bank-alert__desc {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-body);
+}
+.bank-alert__amount {
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--warning);
+  white-space: nowrap;
+}
+.bank-alert.is-overdue .bank-alert__title,
+.bank-alert.is-overdue .bank-alert__amount {
+  color: var(--danger);
+}
+.bank-kv {
+  border-radius: var(--r-md);
+  background: var(--surface-sunken);
+  padding: 11px 13px;
+}
+.bank-kv__k {
+  font-size: 12px;
+  color: var(--text-sub);
+}
+.bank-kv__v {
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-heading);
+}
+/* 「10,000 ~ 50,000」这类区间值字号略收，免得在半栏里换行 */
+.bank-kv__v--sm {
+  font-size: 15px;
+}
+.bank-list {
+  margin-top: 12px;
+}
+.bank-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  gap: 12px;
+}
+.bank-list li:last-child {
+  border-bottom: 0;
+}
+.bank-list__amt {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--ink);
+}
+.bank-filter {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-card);
+  color: var(--text-sub);
+  font-size: 12px;
+}
+.bank-filter[aria-pressed="true"] {
+  border-color: var(--sky-deep);
+  background: var(--sky-deep);
+  color: var(--text-on-accent);
+  font-weight: 700;
+}
+.bank-day {
+  margin-top: 12px;
+  padding: 8px 16px 5px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-sunken);
+  color: var(--text-sub);
+  font-size: 12px;
+  font-weight: 700;
+}
+.bank-rec {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  gap: 12px;
+}
+.bank-rec:last-child {
+  border-bottom: 0;
+}
+.bank-rec__icon {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  place-items: center;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.bank-rec__icon--demand {
+  background: var(--candy-soft);
+}
+.bank-rec__icon--fixed {
+  background: var(--sky-soft);
+}
+.bank-rec__icon--loan {
+  background: var(--danger-soft);
+}
+.bank-rec__main {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+}
+.bank-rec__kind {
+  overflow: hidden;
+  color: var(--text-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 流水按符号显示：收入绿、贷款计提（你欠的）红 */
+.bank-rec__amt {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--success);
+  white-space: nowrap;
+}
+.bank-rec__amt.is-neg {
+  color: var(--danger);
+}
+
+/* ===== 页签 / 站点银行弹层 ===== */
+.bank-tabs {
+  width: fit-content;
+  max-width: 100%;
+}
+.bank-pill__wrap {
+  position: relative;
+}
+.bank-pill {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-card);
+  color: var(--text-sub);
+  font-size: 13px;
+  cursor: pointer;
+  list-style: none;
+  gap: 8px;
+}
+.bank-pill::-webkit-details-marker {
+  display: none;
+}
+.bank-pill__ok {
+  font-weight: 700;
+  color: var(--success);
+}
+.bank-pill__warn {
+  font-weight: 700;
+  color: var(--warning);
+}
+.bank-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  width: min(340px, 90vw);
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-hover);
+}
+.bank-pop__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.bank-pop dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  margin: 12px 0 0;
+  font-size: 13px;
+  gap: 8px 12px;
+}
+.bank-pop dt {
+  color: var(--text-sub);
+}
+.bank-pop dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--ink);
+  text-align: right;
+}
+.bank-pop__next {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--text-sub);
+}
+
+/* ===== 加载失败：显式错误态 + 重试（不与「暂无记录」混为一谈） ===== */
+.bank-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-sub);
+  gap: 12px;
+}
+.bank-error__btn {
+  min-height: 44px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sky-deep);
+  color: var(--text-on-accent);
+  font-size: 14px;
+}
+.bank-error__btn:disabled {
+  opacity: 0.5;
+}
+
+@media (max-width: 640px) {
+  .bank-card {
+    padding: 14px;
+  }
+  .bank-alert {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  /* 存单表 8 列在手机上放不下（量过：6 列也要 577px > 可用 364px）。
+     不靠横向滚动（滚动的表在手机上很难意识到、也很难点），而是把每一行
+     重排成「两层」：上层存期与剩余天数，下层本金 / 到期利息 / 支取。
+     利率与进度条两列在窄屏省略（各档利率见上方利率表；进度以「剩 N 天」
+     文字保留）。表格语义不变，读屏仍按表格朗读。 */
+  .bank-table thead {
+    /* 列标题改为每格自带的小标签（data-label），表头整行隐藏。
+       th 是 nowrap：只设 1px 宽不裁内容的话，它仍按内容宽度撑宽文档
+       （量过：探出视口 25~77px），所以 max-width + overflow 一起上。 */
+    position: absolute;
+    width: 1px;
+    max-width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: normal;
+  }
+  .bank-table thead th {
+    display: none;
+  }
+  /* 行 = 一张小卡：两行结构 */
+  .bank-table,
+  .bank-table tbody,
+  .bank-table tr,
+  .bank-table td {
+    display: block;
+    width: auto;
+  }
+  .bank-table tr {
+    padding: 10px 14px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .bank-table td {
+    padding: 0;
+    text-align: left;
+    white-space: normal;
+  }
+  /* 省略的列（利率 / 进度）：写在 display:block 之后，确保它赢 */
+  .bank-table td.bank-table__opt {
+    display: none;
+  }
+  /* 第一行：#id · 存期 · 剩余天数 */
+  .bank-table tr > td:first-child {
+    margin-bottom: 6px;
+    font-weight: 700;
+    color: var(--text-heading);
+  }
+  .bank-table__id {
+    display: inline;
+    margin-right: 8px;
+    font-weight: 400;
+  }
+  .bank-table__left {
+    display: inline;
+    margin-left: 10px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-sub);
+  }
+  .bank-table tr.is-due .bank-table__left {
+    color: var(--warning);
+    font-weight: 700;
+  }
+  /* 第二行：本金（独占，金额大） */
+  .bank-table tr > td:nth-child(2) {
+    display: block;
+    font-size: 16px;
+  }
+  .bank-table tr > td:nth-child(2)::before,
+  .bank-table tr > td:nth-child(4)::before,
+  .bank-table tr > td:nth-child(5)::before,
+  .bank-table tr > td:nth-child(6)::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 1px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-sub);
+  }
+  /* 第三行：到期日 / 已发 / 到期再收 三个小栏并排，各自带标签 */
+  .bank-table tr > td:nth-child(4),
+  .bank-table tr > td:nth-child(5),
+  .bank-table tr > td:nth-child(6) {
+    display: inline-block;
+    margin-right: 12px;
+    vertical-align: top;
+    font-size: 12px;
+  }
+  .bank-table__due,
+  .bank-table__due.is-note {
+    min-width: 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-body);
+  }
+  .bank-table__due.is-note {
+    max-width: 9em;
+    font-family: inherit;
+    font-weight: 400;
+    color: var(--text-sub);
+  }
+  /* 第四行：支取 */
+  .bank-table tr > td:last-child {
+    margin-top: 8px;
+    text-align: right;
+  }
+  .bank-table .bank-panel__btn {
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+}

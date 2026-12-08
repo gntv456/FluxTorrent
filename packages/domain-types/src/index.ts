@@ -866,10 +866,15 @@ export interface BankDeposit {
   id: number;
   amount: number;
   term_days: number;
+  /** 存单年利率（小数，0.03 = 3%） */
+  rate: number;
+  /** 到期应计利息（已扣除存期内已发的部分） */
   interest: number;
   paid_interest: number;
   settle_mode: "maturity" | "daily";
+  /** 0=在存 1=已结清 */
   status: number;
+  start_at: string;
   maturity_at: string;
 }
 
@@ -902,10 +907,11 @@ export interface BankLoanHistoryItem {
   created_at: string;
 }
 
-/** 利息流水行（kind: demand 活期 / fixed 定期 / loan 贷款计提） */
+/** 利息流水行（kind: demand 活期 / fixed 定期 / loan 贷款计提 /
+ *  loan_penalty 逾期罚息——0048 建表即有的第 4 种，前端此前漏声明） */
 export interface BankInterestRecord {
   id: number;
-  kind: "demand" | "fixed" | "loan";
+  kind: "demand" | "fixed" | "loan" | "loan_penalty";
   reference_id: number;
   amount: number;
   rate_bp: number;
@@ -914,7 +920,8 @@ export interface BankInterestRecord {
 
 export interface BankOverview {
   spark_balance: number;
-  demand: { balance: number; daily_rate_bp: number };
+  /** 0561 起活期按年化计息：annual_rate_bp 为万分比（100 = 1%/年） */
+  demand: { balance: number; annual_rate_bp: number };
   fixed: { active_total: number; active_count: number };
   loan: BankLoan | null;
   total_asset: number;

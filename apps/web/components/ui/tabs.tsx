@@ -19,7 +19,9 @@ import { useRef, type ReactNode } from "react";
  */
 export interface TabItem {
   key: string;
-  label: string;
+  /** 标签文案。可以是节点（如「存款 + 到期数角标」）；
+   *  链接档建议仍用纯文本——它是 SSR 导航，读屏只读文字 */
+  label: ReactNode;
 }
 
 export function Tabs({

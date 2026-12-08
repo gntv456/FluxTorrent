@@ -127,27 +127,56 @@ async fn bank_deposit(
     })))
 }
 
+/// bank_deposits.rate 的桥接类型：NUMERIC → text → f64（serde 按 number 输出）
+struct RateText(f64);
+
+impl std::convert::TryFrom<String> for RateText {
+    type Error = std::num::ParseFloatError;
+    fn try_from(s: String) -> Result<Self, Self::Error> {
+        s.trim().parse::<f64>().map(Self)
+    }
+}
+
+impl serde::Serialize for RateText {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        ser: S,
+    ) -> Result<S::Ok, S::Error> {
+        ser.serialize_f64(self.0)
+    }
+}
+
 #[derive(sqlx::FromRow, serde::Serialize)]
 struct DepositRow {
     id: i64,
     amount: i64,
     term_days: i32,
+    /// 年利率（小数）。rate 列是 NUMERIC，sqlx 不直接解 NUMERIC→f64：
+    /// 取 text 自行解析（与 worker bank_fixed_daily_settle 同法），失败按 0
+    #[sqlx(try_from = "String")]
+    rate: RateText,
+    /// 到期应计利息（已扣除存期内已发的部分）
     interest: i64,
     paid_interest: i64,
     settle_mode: String,
     status: i16,
+    start_at: chrono::DateTime<chrono::Utc>,
     maturity_at: chrono::DateTime<chrono::Utc>,
 }
 
+/// 我的存单。LIMIT 200：旧值 50 截断——现网单人最多 100 笔在存定期，
+/// 第 51 笔起前端根本拿不到，用户以为存单丢了。
 #[get("/bank/deposits")]
 async fn bank_list(
     req: HttpRequest,
     state: web::Data<std::sync::Arc<AppState>>,
 ) -> DomainResult<impl Responder> {
     let auth = require_auth(&req, &state).await?;
+    // status=0（在存）排前，按到期日升序——到期/临期最先被看到
     let rows = sqlx::query_as::<_, DepositRow>(
-        "SELECT id, amount, term_days, interest, paid_interest, settle_mode, status, maturity_at FROM bank_deposits \
-         WHERE user_id = $1 ORDER BY id DESC LIMIT 50",
+        "SELECT id, amount, term_days, rate::text, interest, paid_interest, \
+         settle_mode, status, start_at, maturity_at FROM bank_deposits \
+         WHERE user_id = $1 ORDER BY status, maturity_at, id LIMIT 200",
     )
     .bind(auth.id)
     .fetch_all(&state.repo.db)

@@ -4,13 +4,21 @@ use sqlx::PgPool;
 
 /// 活期结息：利息滚入活期本金（复利）+ 利息明细。
 /// last_interest_date < 今天 的账户按天数补结；幂等靠日期游标。
-/// 利息为 0 的账户也要推进游标（否则天数会在游标里累积后一次补结，口径变成"按存入日复利"）。
+/// 0561 起按**年化万分比**计息（annual_rate_bp，100 = 1%/年）：
+/// 日息 = floor(余额 × 年化 / 365 / 10000)。
+///
+/// 零息不推游标（2026-12-08）：旧口径「利息为 0 也推进游标」在年化 1% 下会让
+/// 余额 < 36,500 的账户**永久零利息**（每天算出 0 且天数被吞掉）。现网 96 个
+/// 有余额账户里 25 个落在这个区间。改为零息时保留天数，攒够 1 魔力那天一次结清。
+/// 对每天都能算出 ≥1 的大额账户零影响（它们本就逐日结清，口径仍是按日复利）。
 pub async fn bank_demand_settle(db: &PgPool) -> anyhow::Result<u64> {
     let res = sqlx::query(
         r#"
         WITH due AS (
-            SELECT a.id, a.user_id, a.balance, a.daily_rate_bp,
-                   (CURRENT_DATE - COALESCE(a.last_interest_date, CURRENT_DATE)) AS days
+            SELECT a.id, a.user_id, a.balance, a.annual_rate_bp,
+                   a.last_interest_date AS seen_date,
+                   (CURRENT_DATE
+                    - COALESCE(a.last_interest_date, CURRENT_DATE)) AS days
             FROM bank_demand_accounts a
             -- 被封/已注销的账号不再计息（0285）：旧版无此 join，
             -- 封禁后利息照发并 1:1 兑回火花，等于给被封账号留了台提款机
@@ -22,21 +30,28 @@ pub async fn bank_demand_settle(db: &PgPool) -> anyhow::Result<u64> {
                    OR a.last_interest_date < CURRENT_DATE)
         ),
         calc AS (
-            SELECT id, user_id, daily_rate_bp,
-                   (balance * daily_rate_bp * days / 10000)::bigint AS interest
+            SELECT id, user_id, annual_rate_bp, seen_date, days,
+                   (balance * annual_rate_bp * days
+                    / 3650000)::bigint AS interest
             FROM due
         ),
         upd AS (
+            -- 只推进「今日算出利息」或「游标为 NULL（修复残留）」的行；
+            -- 算出 0 的保留游标，天数累积到够 1 魔力再结。
+            -- seen_date 是 CAS：读取后若用户存取已把游标推进（api
+            -- settle_demand_accrued），此处 0 行——旧快照的天数不会再付一次。
             UPDATE bank_demand_accounts a
             SET balance = a.balance + c.interest,
                 last_interest_date = CURRENT_DATE,
                 updated_at = now()
             FROM calc c
             WHERE a.id = c.id
+              AND (c.interest > 0 OR a.last_interest_date IS NULL)
+              AND a.last_interest_date IS NOT DISTINCT FROM c.seen_date
             RETURNING a.id
         )
         INSERT INTO bank_interest_records (user_id, kind, reference_id, amount, rate_bp)
-        SELECT c.user_id, 'demand', c.id, c.interest, c.daily_rate_bp
+        SELECT c.user_id, 'demand', c.id, c.interest, c.annual_rate_bp
         FROM calc c JOIN upd ON upd.id = c.id AND c.interest > 0
         "#,
     )

@@ -9,9 +9,10 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::dto::ok;
-use crate::economy::DEMAND_RATE_BP;
+use crate::economy::DEMAND_ANNUAL_BP;
 use crate::errors::{DomainError, DomainResult};
 use crate::http::require_auth;
+use crate::repo::bank::settle_demand_accrued;
 use crate::state::AppState;
 
 /// 银行参数（site_settings 可配，缺省与 0048 迁移一致）
@@ -22,7 +23,8 @@ pub(super) struct BankSettings {
     pub(super) loan_ratio: i64,
     pub(super) loan_constant: i64,
     pub(super) min_loan: i64,
-    pub(super) demand_rate_bp: i32,
+    /// 活期年化利率（万分比，100 = 1%/年）。0561 起取代日利率口径。
+    pub(super) demand_annual_bp: i32,
     pub(super) penalty_bp: i32,
     pub(super) overdue_penalty_bp: i32,
     #[allow(dead_code)] // worker 读 site_settings，API 侧仅透传给前端不需要
@@ -67,10 +69,10 @@ pub(super) async fn bank_settings(db: &PgPool) -> BankSettings {
             .await
             .and_then(|v| v.parse().ok())
             .unwrap_or(100),
-        demand_rate_bp: get(db, "bank_demand_rate_bp")
+        demand_annual_bp: get(db, "bank_demand_annual_bp")
             .await
             .and_then(|v| v.parse().ok())
-            .unwrap_or(DEMAND_RATE_BP),
+            .unwrap_or(DEMAND_ANNUAL_BP),
         penalty_bp: get(db, "bank_penalty_rate_bp")
             .await
             .and_then(|v| v.parse().ok())
@@ -151,15 +153,23 @@ async fn demand_deposit(
             "该笔请求已受理，请勿重复提交".into(),
         ));
     }
+    // 余额变动前先结清累积天数（0561 零息不推游标的配套）：
+    // 小额账户的游标会停在「上次结出利息」那天，累积天数对应的是**旧余额**。
+    // 不先结清就加钱，当晚会按「新余额 × 旧天数」付息（可反复存取套利）。
+    settle_demand_accrued(&mut tx, auth.id).await?;
+    // 续行 `\` 会吞掉折行处的空格：每段结尾自带一个空格兜住词界
     sqlx::query(
-        "INSERT INTO bank_demand_accounts (user_id, balance, daily_rate_bp, last_interest_date) \
+        "INSERT INTO bank_demand_accounts \
+         (user_id, balance, annual_rate_bp, last_interest_date) \
          VALUES ($1, $2, $3, CURRENT_DATE) \
-         ON CONFLICT (user_id) DO UPDATE SET balance = bank_demand_accounts.balance + $2, \
-         daily_rate_bp = $3, updated_at = now()",
+         ON CONFLICT (user_id) DO UPDATE SET \
+         balance = bank_demand_accounts.balance + $2, \
+         annual_rate_bp = $3, last_interest_date = CURRENT_DATE, \
+         updated_at = now()",
     )
     .bind(auth.id)
     .bind(body.amount)
-    .bind(bs.demand_rate_bp)
+    .bind(bs.demand_annual_bp)
     .execute(&mut *tx)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
@@ -215,6 +225,8 @@ async fn demand_withdraw(
             "该笔支取已受理，请勿重复提交".into(),
         ));
     }
+    // 扣减前先按旧余额结清累积天数（理由见 settle_demand_accrued）
+    settle_demand_accrued(&mut tx, auth.id).await?;
     let row: Option<i64> = sqlx::query_scalar(
         "UPDATE bank_demand_accounts SET balance = balance - $2, updated_at = now() \
          WHERE user_id = $1 AND balance >= $2 RETURNING balance",

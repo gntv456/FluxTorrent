@@ -183,6 +183,7 @@ pub mod account;
 pub mod admin_metrics;
 pub mod attendance;
 pub mod auth;
+pub mod bank;
 pub mod categories;
 pub mod cheat_accuracy;
 pub mod cheat_appeals;

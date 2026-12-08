@@ -1,17 +1,18 @@
 //! 银行每日结算（0048 火花银行对齐）：活期复利结息、贷款计息、逾期罚息与
 //! 自动扣款、定期到期自动结清、站内信通知。由 worker 日循环调度一次。
 //!
-//! 按域拆分：deposit（活期/定期结算）、loan（贷款计息/罚息/扣款/提醒）。
+//! 按域拆分：deposit（活期/定期结算）、loan（贷款计息/罚息/提醒）、
+//! loan_deduct（严重逾期自动扣款）。
 
 mod deposit;
 mod loan;
+mod loan_deduct;
 
 pub use deposit::{
     bank_demand_settle, bank_fixed_daily_settle, bank_fixed_mature,
 };
-pub use loan::{
-    bank_auto_deduct, bank_due_notify, bank_loan_interest, bank_overdue_penalty,
-};
+pub use loan::{bank_due_notify, bank_loan_interest, bank_overdue_penalty};
+pub use loan_deduct::bank_auto_deduct;
 
 use sqlx::PgPool;
 

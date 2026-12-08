@@ -13,14 +13,16 @@ pub use bank::*;
 /// 定期利率（年化）——内置阶梯是**回退默认**；
 /// 站长配置 rule_bank_term_rate 表达式（规则包 M3）后按公式求值
 /// （lint 白名单：算术/比较/min/max，变量 term_days；失败回落阶梯并告警）。
-/// 2026-12-07 站长拍板：定期年化封顶 4%（原阶梯 1/3/6/10/18% 最高 18%）。
+/// 2026-12-08 站长拍板：定期年化封顶 3%，且逐档递增、长存明显更划算
+/// （0.5/0.8/1.2/2/3%）。前一日口径 0.5/1/2/3/4% 的 30→90 天与 180→365 天
+/// 两段差距过小，短期限性价比偏高，起不到「引导长存」的作用。
 pub fn term_rate(term_days: i32) -> f64 {
     match term_days {
         7 => 0.005,
-        30 => 0.01,
-        90 => 0.02,
-        180 => 0.03,
-        365 => 0.04,
+        30 => 0.008,
+        90 => 0.012,
+        180 => 0.02,
+        365 => 0.03,
         _ => 0.0,
     }
 }
@@ -162,23 +164,30 @@ mod tests {
 
     #[test]
     fn interest_math() {
-        // 10000 火花存 365 天 @4%：10000*0.04 = 400
-        assert_eq!(maturity_interest(10000, 365), 400);
-        // 10000 存 30 天 @1%：10000*0.01*30/365 = 8.21 → 8
-        assert_eq!(maturity_interest(10000, 30), 8);
+        // 10000 火花存 365 天 @3%：10000*0.03 = 300
+        assert_eq!(maturity_interest(10000, 365), 300);
+        // 10000 存 30 天 @0.8%：10000*0.008*30/365 = 6.57 → 6
+        assert_eq!(maturity_interest(10000, 30), 6);
+        // 10000 存 90 天 @1.2%：10000*0.012*90/365 = 29.58 → 29
+        assert_eq!(maturity_interest(10000, 90), 29);
         // 10000 存 7 天 @0.5%：10000*0.005*7/365 = 0.95 → 0（向下取整防超发）
         assert_eq!(maturity_interest(10000, 7), 0);
         assert_eq!(maturity_interest(0, 365), 0);
     }
 
     #[test]
-    fn term_rate_capped_at_4pct() {
-        // 2026-12-07 站长拍板：全站定期年化封顶 4%
+    fn term_rate_capped_at_3pct_and_monotonic() {
+        // 2026-12-08 站长拍板：定期年化封顶 3%，且逐档严格递增
         for t in VALID_TERMS {
-            assert!(term_rate(t) <= 0.04, "term {t} 超 4%");
+            assert!(term_rate(t) <= 0.03, "term {t} 超 3%");
             assert!(term_rate(t) > 0.0, "term {t} 应有利率");
         }
-        assert_eq!(term_rate(365), 0.04);
+        let mut prev = 0.0;
+        for t in VALID_TERMS {
+            assert!(term_rate(t) > prev, "term {t} 利率未高于更短档（{prev}）");
+            prev = term_rate(t);
+        }
+        assert_eq!(term_rate(365), 0.03);
         assert_eq!(term_rate(7), 0.005);
     }
 

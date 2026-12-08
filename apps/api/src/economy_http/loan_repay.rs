@@ -54,7 +54,7 @@ async fn loan_repay(
     .fetch_one(&mut *tx)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
-    // 结清额 = 剩余本金 + 计提至今利息（含当日，一次性结清）；rate 列显式 cast 防解码 i64
+    // 结清额 = 剩余本金 + 计提至今利息（含当日）；rate 列显式 cast 防解码 i64。
     // P-83：last_interest_date 可空（legacy 残留），COALESCE 与 worker 同口径：
     // 无游标按 created_at::date - 1 起算。0554 起计息改年化（annual_rate_bp）。
     let loan: Option<(i64, i64, i64, i32, chrono::NaiveDate)> = sqlx::query_as(
@@ -196,7 +196,7 @@ struct BankLoanRow {
 #[derive(serde::Serialize, sqlx::FromRow)]
 struct DemandRow {
     balance: i64,
-    daily_rate_bp: i32,
+    annual_rate_bp: i32,
     last_interest_date: Option<chrono::NaiveDate>,
 }
 
@@ -256,7 +256,7 @@ async fn bank_overview_inner(
     let bs = bank_settings(&state.repo.db).await;
 
     let demand: DemandRow = sqlx::query_as(
-        "SELECT balance, daily_rate_bp, \
+        "SELECT balance, annual_rate_bp, \
          last_interest_date FROM bank_demand_accounts WHERE user_id = $1",
     )
     .bind(auth.id)
@@ -265,7 +265,7 @@ async fn bank_overview_inner(
     .map_err(|e| DomainError::Internal(e.into()))?
     .unwrap_or(DemandRow {
         balance: 0,
-        daily_rate_bp: bs.demand_rate_bp,
+        annual_rate_bp: bs.demand_annual_bp,
         last_interest_date: None,
     });
 
@@ -348,7 +348,7 @@ async fn bank_overview_inner(
     }
     Ok(ok(serde_json::json!({
         "spark_balance": spark,
-        "demand": { "balance": demand.balance, "daily_rate_bp": demand.daily_rate_bp },
+        "demand": { "balance": demand.balance, "annual_rate_bp": demand.annual_rate_bp },
         "fixed": { "active_total": fixed.map(|f| f.0).unwrap_or(0), "active_count": fixed.map(|f| f.1).unwrap_or(0) },
         "loan": loan,
         "total_asset": total_asset,

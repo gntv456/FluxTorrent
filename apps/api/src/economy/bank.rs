@@ -1,10 +1,11 @@
 //! 银行利率原语（从 economy.rs 按域拆出，守 300 行门禁）。
 //!
-//! 口径：活期与逾期罚息仍是「日利率万分比」；贷款正常期自 0554 起按**年化**计息
-//! （18%/365 = 4.93bp 无法用整数日 bp 精确表示）。
+//! 口径：**全部按年化万分比**（annual_rate_bp，100 = 1%/年）——活期 0561 起、
+//! 贷款 0554 起。整数日 bp 无法精确表达 1%/365、18%/365 这类非整除利率。
+//! 仅逾期罚息仍是「日利率万分比」（罚息本身就是按日计的惩罚）。
 
-/// 活期日利率（万分比）：0.01%/日
-pub const DEMAND_RATE_BP: i32 = 1;
+/// 活期年化利率（万分比）：1%/年（2026-12-08 站长拍板，原 0.01%/日 = 3.65%/年）
+pub const DEMAND_ANNUAL_BP: i32 = 100;
 
 /// 贷款年化利率（万分比）：全期限统一 18%（2026-12-07 站长拍板）。
 /// 旧的「日利率万分比」阶梯（8~22bp/日 = 年化 29.2%~80.3%）已废弃。
@@ -53,12 +54,17 @@ pub async fn loan_annual_bp_with_rules(
     (v * 10_000.0).round() as i32
 }
 
-/// 活期结息（整数火花，向下取整防超发）：本金 × 日利率 × 天数
+/// 活期结息（年化口径，整数火花，向下取整防超发）：
+/// floor(本金 × 年化bp × 天数 / (10000 × 365))
 /// （活期批量结息的权威实现在 worker/bank_jobs 的 SQL 内联计算；
 ///  此函数保留作口径参考与单测基准，防止两处公式漂移）
 #[cfg_attr(not(test), allow(dead_code))]
-pub fn demand_interest(principal: i64, rate_bp: i32, days: i64) -> i64 {
-    principal * rate_bp as i64 * days / 10_000
+pub fn demand_interest_annual(
+    principal: i64,
+    annual_bp: i32,
+    days: i64,
+) -> i64 {
+    (principal as i128 * annual_bp as i128 * days as i128 / 3_650_000) as i64
 }
 
 /// 贷款计息（整数火花，向上取整防逃息）：本金 × 日利率 × 天数
@@ -85,11 +91,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn demand_interest_floors() {
-        // 10000 火花 @0.01%/日 × 3 天 = 3
-        assert_eq!(demand_interest(10_000, 1, 3), 3);
-        // 99 火花 @0.01%/日 × 1 天 = 0.0099 → 0（防超发）
-        assert_eq!(demand_interest(99, 1, 1), 0);
+    fn demand_interest_annual_floors() {
+        // 1%/年：整年恰好 本金×1%
+        assert_eq!(demand_interest_annual(10_000, 100, 365), 100);
+        // 100 万 × 1% / 365 = 27.39 → 27/日
+        assert_eq!(demand_interest_annual(1_000_000, 100, 1), 27);
+        // 36,500 是「单日能结出 1 魔力」的门槛：36500×100/3650000 = 1
+        assert_eq!(demand_interest_annual(36_500, 100, 1), 1);
+        // 门槛以下单日为 0 —— 靠「零息不推游标」攒天数（见 worker 注释）
+        assert_eq!(demand_interest_annual(36_499, 100, 1), 0);
+        // 攒 37 天后一次结清：36499×100×37/3650000 = 36.99 → 36
+        assert_eq!(demand_interest_annual(36_499, 100, 37), 36);
+        // 旧口径对照（防有人误改回日 bp 分母）
+        assert_eq!(demand_interest_annual(0, 100, 30), 0);
     }
 
     #[test]
