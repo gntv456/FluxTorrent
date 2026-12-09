@@ -3355,7 +3355,7 @@ const zhTwBase: Omit<
   },
 
   top: {
-    sub: "Top Charts · 六榜口徑（top.php）",
+    sub: "總魔力 · 上傳 · 下載 · 做種 · 發種，六類榜首實力榜",
     badgeSix: "六榜 · 每榜 Top 5",
     title: "排行榜",
     boardBonus: "最多{magic}",

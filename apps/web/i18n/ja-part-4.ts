@@ -78,7 +78,7 @@ export const jaPart4 = {
   },
 
   top: {
-    sub: "トップチャート · 6ランキング基準（top.php）",
+    sub: "魔力・アップロード・ダウンロードなど6つのランキング",
     badgeSix: "6ランキング · 各トップ5",
     title: "ランキング",
     boardBonus: "最大{magic}",

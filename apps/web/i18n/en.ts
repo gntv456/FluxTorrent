@@ -3465,7 +3465,7 @@ const enBase: Omit<
   },
 
   top: {
-    sub: "Top charts · six boards (top.php)",
+    sub: "Magic, upload, download, seed-time and more — six leaderboards",
     badgeSix: "6 boards · top 5 each",
     title: "Leaderboard",
     boardBonus: "Top {magic}",

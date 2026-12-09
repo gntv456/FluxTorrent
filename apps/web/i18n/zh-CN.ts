@@ -3380,7 +3380,7 @@ const zhCnBase = {
   },
 
   top: {
-    sub: "Top Charts · 六榜口径（top.php）",
+    sub: "总魔力 · 上传 · 下载 · 做种 · 发种，六类榜首实力榜",
     badgeSix: "六榜 · 每榜 Top 5",
     title: "排行榜",
     boardBonus: "最多{magic}",

@@ -610,6 +610,30 @@
     );
   }
 }
+
+/* ===== 手机端勋章卡去「巨卡/平铺」空高（2026-12-09 界面体检）=====
+ * 实测 360 宽：单卡「开站勋章」= 图标行 + 单行描述 + 一大段空白 + 规格摘要
+ *  + 页脚动作，约 330–350px；二十枚就是七八屏。空高主要来自三处：
+ *  1) .mcard-desc min-height:44px（描述是不可点的说明文字，44px 触控下限
+ *     用不到——手机上正常按文字行高收，长描述自然撑开）；
+ *  2) .mcard-bd gap:10px + padding 15px（两列布局变单列后无需这么松）；
+ *  3) .mcard-ft padding 11px。
+ *  桌面（≥768）一律不动。 */
+@media not all and (min-width: 768px) {
+  .mcard-desc {
+    min-height: 0;
+  }
+  .mcard-bd {
+    gap: 7px;
+    padding: 12px 13px 10px;
+  }
+  .mcard-ft {
+    padding: 9px 13px;
+  }
+  .mcard-sum {
+    margin: 5px 0 0;
+  }
+}
 .shop-bal {
   display: flex;
   align-items: center;
