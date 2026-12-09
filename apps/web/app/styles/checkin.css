@@ -303,3 +303,34 @@
     box-shadow: none;
   }
 }
+
+/* ===== 手机端：hero 卡压缩（2026-12-09 界面体检）=====
+ * 实测 360 宽下 ck-hero「今日已签到」态：大 ✓（34px）+ 空转 actions 列 +
+ * 周期刻度三行堆叠占 ~262px，日历被挤到 y≈470。手机上把卡内边距、
+ * 已签态 ✓ 字号、块间距收一档；未签态的大数字（+N 魔力）保持大字。
+ * 只动 <768，桌面原样。 */
+@media not all and (min-width: 768px) {
+  .ck-hero {
+    padding: 12px 14px 10px;
+    gap: 10px;
+  }
+  .ck-hero__main {
+    gap: 10px 14px;
+  }
+  /* 已签态：✓ 从 34px 收到 22px、与「今日已签到」标签同行，不再独占一列 */
+  .ck-hero__gain-num.is-done {
+    font-size: 22px;
+    line-height: 1.2;
+  }
+  .ck-hero__gain {
+    min-width: 0;
+  }
+  .ck-hero__gain-num {
+    font-size: 28px;
+  }
+  .ck-hero__done {
+    min-height: 40px;
+    padding: 0 18px;
+    font-size: 14px;
+  }
+}

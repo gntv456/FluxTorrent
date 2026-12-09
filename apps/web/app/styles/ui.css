@@ -1886,6 +1886,16 @@
     padding: 10px 12px;
     gap: 8px;
   }
+  /* 手机端页头再压一档：h1 24→20px、副标题上距 3→2px、卡片内边距
+     上下各再收 2px。银行/签到/我的魔力等页的页头实测 95px，压到 ~76px，
+     让首屏业务内容上移近 20px（重点内容之上少占一行）。 */
+  .pghd h1 {
+    font-size: 20px;
+    line-height: 1.25;
+  }
+  .pghd .sub {
+    margin-top: 2px;
+  }
   .pghd .aside {
     padding-bottom: 0;
   }

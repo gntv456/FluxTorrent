@@ -197,7 +197,13 @@ export default function MySparkPage() {
       {/* 四个去向都是站内真路由：/donate 充值、/invites 兑换邀请名额、
           /shop 道具、/magic-pool 魔力池。样图 § my-spark 有这一排，
           此前整块缺失，用户看完余额不知道能干什么。 */}
-      <div className="flex flex-wrap gap-2">
+      {/* 2026-12-09 手机端：四个去向原为 flex-wrap，宽度不等的按钮被挤成
+          「2 + 2」且第二行参差。手机改 2×2 等宽网格更整齐也更省高，
+          桌面(md+)仍是自动换行的行内按钮。 */}
+      <div
+        className="grid grid-cols-2 gap-2 md:flex md:flex-wrap
+          [&>a]:w-full [&>a]:justify-center md:[&>a]:w-auto"
+      >
         <Link href="/donate" className={BTN_SM_BOLD}>
           {fmtCur(t.ctaRecharge, {}, currency)}
         </Link>

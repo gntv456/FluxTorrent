@@ -1,4 +1,4 @@
-﻿/* ===== FluxTorrent 全局样式 · 导航/用户条/登录画布/控制面板/首页板块 =====
+/* ===== FluxTorrent 全局样式 · 导航/用户条/登录画布/控制面板/首页板块 =====
    （从 globals.css 按域拆出；本文件是 @import 链的一环，顺序不可调换） */
 /* ============ 首页最新资源海报墙（匀速滚动 + 悬停暂停放大） ============ */
 @keyframes poster-marquee {
@@ -2814,4 +2814,29 @@ button.navdrawer__link {
     min-height: 36px;
   }
 }
+
+/* ============ 手机端首屏占用压缩（2026-12-09 界面体检）============
+ *  实测（360×780，可视高 720，底栏 ~58）：
+ *    .site-news-banner 57px + .tide-header 57px = 顶到 <main> 前 114px，
+ *    再加 main 的 pt-6(24) → 首条内容才到 y=126，占可视区 ~17%。
+ *  公告条只是一行字，却因为链接/关闭钮的 44px 最小高撑到 57px。
+ *  这里只改手机档（>=768 桌面保持现状），把公告条收到 36px 行高、
+ *  正文上边距收到 pt-3，把省下的高度让给真正的重点内容。
+ *  与上方「横屏矮屏」块同一取舍：竖屏留白在手机上也是纯浪费。 */
+@media not all and (min-width: 768px) {
+  /* 公告条：链接/关闭钮 44→32px、外距收紧，整条 ~57→~36px */
+  .site-news-banner {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  .site-news-banner > a,
+  .site-news-banner > button {
+    min-height: 32px;
+  }
+  /* 主容器上边距 pt-6(24)→pt-3(12)：重点内容整体上移 12px */
+  #main-content {
+    padding-top: 12px;
+  }
+}
+
 
