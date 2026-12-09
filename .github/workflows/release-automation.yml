@@ -73,8 +73,14 @@ jobs:
         if: steps.tag.outputs.valid == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          # 正文走环境变量注入，不内联进脚本文本——release 正文里有反引号/
+          # 括号/引号时，${{ }} 内联展开会被 bash 当语法解析（v0.5.22 实测
+          # 「syntax error near unexpected token '('」整步炸掉，Release 没
+          # 转正、webhook 没发）。
+          NOTES: ${{ steps.notes.outputs.body }}
+          TAG: ${{ github.event.workflow_run.head_branch }}
+          REPO: ${{ github.repository }}
         run: |
-          TAG="${{ github.event.workflow_run.head_branch }}"
           # 已有同 tag release 则只补 latest 标记，不重复发。三态：
           #   非 draft → 直接 --latest 补标记（幂等）
           #   draft    → 先转正再标 latest。⚠️ 必须两条命令：gh release edit
@@ -83,17 +89,16 @@ jobs:
           #              API 拒绝「Latest release cannot be draft」422——
           #              v0.5.4 实测踩坑，webhook 部署通知整步被跳过。
           #   不存在   → create --latest 一步到位
-          if gh release view "$TAG" -R "${{ github.repository }}" \
+          if gh release view "$TAG" -R "$REPO" \
               --json isDraft --jq '.isDraft' 2>/dev/null | grep -q true; then
-            gh release edit "$TAG" -R "${{ github.repository }}" --draft=false
-            gh release edit "$TAG" -R "${{ github.repository }}" --latest
-          elif gh release view "$TAG" -R "${{ github.repository }}" \
+            gh release edit "$TAG" -R "$REPO" --draft=false
+            gh release edit "$TAG" -R "$REPO" --latest
+          elif gh release view "$TAG" -R "$REPO" \
               >/dev/null 2>&1; then
-            gh release edit "$TAG" -R "${{ github.repository }}" --latest
+            gh release edit "$TAG" -R "$REPO" --latest
           else
-            gh release create "$TAG" -R "${{ github.repository }}" \
-              --title "$TAG" --latest \
-              --notes "${{ steps.notes.outputs.body }}"
+            gh release create "$TAG" -R "$REPO" \
+              --title "$TAG" --latest --notes-file <(printf '%s' "$NOTES")
           fi
 
       - name: 通知部署端自动更新
