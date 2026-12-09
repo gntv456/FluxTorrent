@@ -17,11 +17,16 @@ export interface Frame {
 }
 
 // 挂件卡片网格（自适应列；M6.2：<768 降单列——紧凑卡信息密度可读）
+// 2026-12-09 界面体检：手机原强制单列（max-md:grid-cols-1），每个挂件占一整行
+// ——头像+名+价+按钮本是方卡，360 宽两列完全放得下，又省一半纵向。手机改两列、
+// 卡内边距收紧；≥md 仍自适应多列。
 const FRAME_GRID =
   "grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] " +
-  "gap-3 max-md:grid-cols-1";
+  "gap-3 max-md:grid-cols-2 max-md:gap-2";
 // 卡片容器 / 卡片上的两种操作按钮
-const FRAME_CARD = "brand-panel flex flex-col items-center gap-2 p-4";
+const FRAME_CARD =
+  "brand-panel flex flex-col items-center gap-2 p-4 " +
+  "max-md:gap-1.5 max-md:p-2.5";
 const FRAME_BTN_OFF =
   "min-h-11 rounded-full border border-line px-3 " +
   "text-xs font-bold disabled:opacity-50";

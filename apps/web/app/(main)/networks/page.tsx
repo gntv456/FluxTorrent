@@ -5,7 +5,7 @@ import { getDict } from "@/i18n/server";
 export const dynamic = "force-dynamic";
 
 const CARD_CLS =
-  "block rounded-xl border border-line bg-card p-4 " +
+  "block rounded-xl border border-line bg-card p-4 max-sm:p-2.5 " +
   "transition-transform hover:-translate-y-0.5";
 
 interface NetworkItem {
@@ -43,7 +43,12 @@ export default async function NetworksPage() {
       {!failed && items.length === 0 && (
         <p className="py-8 text-center text-sub">{t.empty}</p>
       )}
-      <ul className="grid list-none gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3">
+      {/* 2026-12-09 界面体检：手机原单列——出品方卡片只有「名称+收录数」一行，
+           360 宽两列放得下，单列等于一行一个长龙。手机改两列。 */}
+      <ul
+        className="grid grid-cols-2 list-none gap-3 p-0
+          sm:grid-cols-2 xl:grid-cols-3"
+      >
         {items.map((n) => (
           <li key={n.id} data-network-id={n.id}>
             <Link href={`/networks/${n.id}`} className={CARD_CLS}>

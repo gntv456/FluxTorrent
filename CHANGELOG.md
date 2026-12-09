@@ -1,5 +1,29 @@
 # 更新日志（Changelog）
 
+## [0.5.24-dev.4] - 2026-12-09
+
+定位：第三轮界面体检——把两处「一行一个」的方卡列表在手机上改成两列网格，
+省纵向、突出内容密度。桌面档不动。
+
+### 调整
+- **头像挂件（/avatar-frames）手机端改两列**：原 FRAME_GRID 强制 max-md 单列，
+  每个挂件占一整行（头像+名+价+按钮本是方卡）。360 宽两列完全放得下，
+  卡内边距同步收紧——首屏可见挂件数翻倍，桌面（≥md）仍自适应多列不变。
+- **出品方（/networks）手机端改两列**：原 `sm:grid-cols-2` 在 <640 走单列，
+  出品方卡片只有「名称 + 收录数」一行，单列即一行一个长龙（14 家滑很长）。
+  手机改 grid-cols-2、卡内边距 max-sm 收紧，14 家一屏收拢。
+
+### 核实（非缺陷，不改）
+- /offers、/subtitles 表格：包在 .brand-wide-table-scroll(overflow-x:auto) 内，
+  窄屏在容器内横滑，页面本身零横向溢出——是设计内的横滚，不是破版。
+- /dressup 装扮为「图标+多行文案+按钮」横排卡，非方卡，保持单列更可读。
+- /clients 客户端指南为长文本卡，单列正确。
+
+### 验证
+- 真机实测（Playwright 登录态，水合后）：avatar-frames 手机 2 列/桌面 6 列；
+  networks 手机 2 列（14 家、卡高 42px）。40+ 页全量扫描 ovx 均为 0。
+- 门禁全绿：ui_design/ui_review/dom/hex/view_layout/明暗对比/tap/tiny/
+  design_cov/i18n/line_limit/repo_hygiene 全 exit 0；next build + tsc 通过。
 ## [0.5.24-dev.3] - 2026-12-09
 
 定位：第二轮全站界面体检（手机 360 / 桌面 1280 逐页真机实测），清理余下
