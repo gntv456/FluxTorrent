@@ -1,5 +1,17 @@
 # 更新日志（Changelog）
 
+## [0.5.24-dev.2] - 2026-12-09
+
+定位：修复百灵站（ft.ptang.top）左上角站点 logo 破图（/brand/bailing-logo.png 404）。
+
+### 修复
+- **百灵站 logo 404**：站点设置 site_logo=/brand/bailing-logo.png、
+  site_favicon=/icons/bailing-favicon.ico，但这两个文件从未进入 web 镜像的
+  public/（镜像只含 hxpt-logo.png 等通用图），故恒 404。非本轮升级引入——
+  旧镜像 0.5.23-dev.1 同样缺该文件；后经对照两站配置定位到构建链只打包
+  apps/web/public。现把百灵自有品牌图补齐进仓库：
+  public/brand/bailing-logo.png、public/icons/bailing-favicon.ico，随镜像发布。
+  好学站 site_logo=/brand/hxpt-logo.png 本就在镜像内，不受影响。
 ## [0.5.24-dev.1] - 2026-12-09
 
 定位：**手机端首屏占用与「平铺 / 一行一个」体检整改**——以资深 PT 用户
