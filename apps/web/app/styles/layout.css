@@ -2776,14 +2776,36 @@ button.navdrawer__link {
   border-top: 1px dashed var(--line);
 }
 
-/* ============ M6.5 统计条 compact 两列（pgstats，/my-spark /donate 共用） ============
- * auto-fit(150px) 在 390px 会挤成三断列；compact 档固定两列更可读。 */
+/* ============ M6.5 统计条 compact（pgstats，多页共用） ============
+ * auto-fit(150px) 在 390px 会挤成三断列；compact 档固定列数更可读。
+ * 2026-12-09 第五轮界面体检：两列 → 三列并收紧内边距 / 数值字号。
+ * 实测 360 宽统计条高：5 格（/myhr /my-spark）215 → 115；3 格
+ * （/me/achievements）144 → 58；4 格（/medal-wall）144 → 115。
+ * 标签 12px 不缩（中文可读下限）、允许换行不裁切——信息零删减。 */
 @media not all and (min-width: 768px) {
   .pgstats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .pgstats > div:nth-child(2n + 1) {
+  .pgstats > div {
+    min-width: 0;
+    padding: 8px 10px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  /* 竖线：每行前两格；横线：除最后一行外都有 */
+  .pgstats > div:nth-child(3n + 1),
+  .pgstats > div:nth-child(3n + 2) {
     border-right: 1px solid var(--line);
+  }
+  .pgstats > div:nth-last-child(-n + 3) {
+    border-bottom: 0;
+  }
+  .pgstats .k {
+    letter-spacing: 0;
+  }
+  .pgstats .v {
+    font-size: 18px;
+    line-height: 1.25;
   }
 }
 
@@ -2820,11 +2842,15 @@ button.navdrawer__link {
  *    .site-news-banner 57px + .tide-header 57px = 顶到 <main> 前 114px，
  *    再加 main 的 pt-6(24) → 首条内容才到 y=126，占可视区 ~17%。
  *  公告条只是一行字，却因为链接/关闭钮的 44px 最小高撑到 57px。
- *  这里只改手机档（>=768 桌面保持现状），把公告条收到 36px 行高、
- *  正文上边距收到 pt-3，把省下的高度让给真正的重点内容。
+ *  这里只改手机档（>=768 桌面保持现状），把公告条收到 ~36px 行高
+ *  （链接/关闭钮 min-height 32px + 上下各 2px 内边距，实测整条 37px），
+ *  把省下的高度让给真正的重点内容。
+ *  主容器上边距（24 → 12）不在这里：写在 ui.css 的 #main-content 简写
+ *  padding 里（ID 特异性 + 晚加载）。此处曾有一条同值的 padding-top，
+ *  恒被那边覆盖，2026-12-09 第五轮体检删除。
  *  与上方「横屏矮屏」块同一取舍：竖屏留白在手机上也是纯浪费。 */
 @media not all and (min-width: 768px) {
-  /* 公告条：链接/关闭钮 44→32px、外距收紧，整条 ~57→~36px */
+  /* 公告条：链接/关闭钮 44→32px、外距收紧，整条 ~57→~37px */
   .site-news-banner {
     padding-top: 2px;
     padding-bottom: 2px;
@@ -2832,10 +2858,6 @@ button.navdrawer__link {
   .site-news-banner > a,
   .site-news-banner > button {
     min-height: 32px;
-  }
-  /* 主容器上边距 pt-6(24)→pt-3(12)：重点内容整体上移 12px */
-  #main-content {
-    padding-top: 12px;
   }
 }
 

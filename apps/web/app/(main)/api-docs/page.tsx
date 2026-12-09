@@ -2,6 +2,7 @@ import { getDict } from "@/i18n/server";
 import { rawFetchHelpers } from "@/lib/api-client";
 import { fmt } from "@/i18n/config";
 import { PageHeader } from "@/components/ui/page-header";
+import { FoldMobile } from "@/components/fold-mobile";
 import { ReadState } from "@/components/ui/read-state";
 import {
   codesLine,
@@ -96,10 +97,18 @@ export default async function ApiDocsPage() {
       </div>
 
       {/* 样图 § api-docs 顶部那条灰底说明：讲清这页的数据从哪来、
-          徽章按方法分、展开里有什么 */}
-      <p className="brand-panel px-4 py-3 text-xs leading-relaxed text-sub">
-        {t.howTo}
-      </p>
+          徽章按方法分、展开里有什么。
+          2026-12-09 第五轮界面体检：手机上收进折叠壳。实测 360 宽这段
+          104px，端点列表被压到 y=435；收起后只剩一行「使用说明」。
+          ⚠ 桌面保留原来的 <p>，不用 FoldMobile：它的桌面态带卡片外壳 +
+          「使用说明」标题行，说明段 46 → 103px（实测），违反「桌面观感
+          不动」。两段都渲染、靠 md: 显隐——屏读器只读可见的那份。 */}
+      <p className={`${HOWTO_P} hidden md:block`}>{t.howTo}</p>
+      <div className="md:hidden">
+        <FoldMobile title={t.howToToggle}>
+          <p className="text-xs leading-relaxed text-sub">{t.howTo}</p>
+        </FoldMobile>
+      </div>
 
       <ReadState
         failed={spec.failed}
@@ -171,3 +180,6 @@ export default async function ApiDocsPage() {
 const LINK_SRC =
   "rounded-full border border-line px-3 py-1 font-bold " +
   "hover:border-[var(--sky)] hover:text-[var(--sky-text)]";
+/* 说明段（桌面态）：原灰底卡皮的类名，2026-10 起未变 */
+const HOWTO_P =
+  "brand-panel px-4 py-3 text-xs leading-relaxed text-sub";

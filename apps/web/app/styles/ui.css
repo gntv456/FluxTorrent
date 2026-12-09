@@ -1899,6 +1899,55 @@
   .pghd .aside {
     padding-bottom: 0;
   }
+  /* 2026-12-09 第五轮界面体检：页头再降一级——眉标与标题同行（原来三层
+     纵向堆叠成 4 行），36 个用 PageHeader 原语的页面同时受益。
+     实测 360 宽（页头高 → 内容块起始 y）：
+       · 无右侧槽：87 → 67（内容 y 205 → 185）
+       · 窄右侧槽（/invites /me/achievements）：87 → 67、119 → 85
+       · 宽右侧槽（/about /api-docs /my-spark）：119 → 97、120 → 99
+         （放不下就折到下一行，标题不被挤）
+     ⚠ 左栏 min-width: 56% 是防挤压的关键：没有它，「眉标 + 标题」会贪婪
+     占满整行把右侧槽挤下去（/invites 反而 87 → 97）；改成 flex-basis: 0
+     则左侧被压到副标题竖排（/my-spark 页头 120 → 230）。两种都实测踩过。
+     ⚠ 只匹配原语结构（> div > .pg-eyebrow）：games/fun、games/odds、
+     games/career（右侧是裸 Link）与 help（副标题是 p）结构不同，不受影响。
+     结构若调整须同步 page-header.tsx 文档注释。 */
+  .pghd:has(> div > .pg-eyebrow) {
+    row-gap: 6px;
+  }
+  .pghd:has(> div > .pg-eyebrow) > div:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .pghd:has(> div > .pg-eyebrow):has(> .aside) > div:first-child {
+    flex: 1 1 0;
+    min-width: 56%;
+  }
+  .pghd:has(> div > .pg-eyebrow):not(:has(> .aside)) > div:first-child {
+    flex: 0 1 auto;
+  }
+  .pghd > div:first-child > .pg-eyebrow {
+    margin-bottom: 0;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+  }
+  .pghd > div:first-child > h1 {
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+  .pghd > div:first-child > .sub {
+    flex-basis: 100%;
+    margin-top: 2px;
+  }
+  .pghd > .aside {
+    flex: 0 0 auto;
+    margin-left: auto;
+    max-width: 100%;
+  }
   #main-content > .flex.flex-col.gap-4 {
     gap: 12px;
   }

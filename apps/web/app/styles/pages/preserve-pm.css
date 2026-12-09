@@ -76,6 +76,66 @@
   font-size: 12px;
   white-space: nowrap;
 }
+/* 手机端 hero 重排（2026-12-09 第五轮界面体检）。保种区 / 复活区共用本类。
+   实测：桌面版把「图标 + 文案 + 统计」横向排成三列，手机上三列硬挤在
+   320~366px 里——文案列只剩 79~112px，「保种区规则」被挤成 162px 高的窄条，
+   6 个统计项在 123px 里排成 2×3，整块 379px（320 宽下 453px），占首屏一半，
+   列表被挤到 y=635~710。
+   手机上改为单列纵排：标题 → 副标题 → 统计（3 列 × 2 行占满宽）→ 规则；
+   统计项「数字 标签」同行。图标与眉标（KEEP SHARING · KEEP GROWING）纯
+   装饰，手机上不占位。信息零删减。
+   实测结果（hero 高 / 列表 y）：320 宽 453→243 / 710→500；
+   360 宽 379→207 / 635→464；390 宽 358→207 / 590→439。无横向溢出。
+   ⚠ .preserve-hero__copy 用 display: contents 打散，让其子元素直接当
+   flex 项参与 order——改结构时别给它加 padding/background（不会生效）。 */
+@media not all and (min-width: 768px) {
+  .preserve-hero {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 12px 14px;
+  }
+  .preserve-hero__mark,
+  .preserve-hero__copy > small:not(.preserve-hero__rule) {
+    display: none;
+  }
+  .preserve-hero__copy {
+    display: contents;
+  }
+  .preserve-hero__copy strong {
+    order: 1;
+    font-size: 18px;
+  }
+  .preserve-hero__copy > span:not(.preserve-hero__rule) {
+    order: 2;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-on-accent);
+  }
+  .preserve-hero__stats {
+    order: 3;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px 6px;
+    margin: 2px 0 0;
+    padding: 6px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--border-soft);
+  }
+  .preserve-hero__stat {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 5px;
+  }
+  .preserve-hero__stat strong {
+    font-size: 16px;
+  }
+  .preserve-hero__rule {
+    order: 4;
+    max-width: none;
+    font-size: 12px;
+  }
+}
 .preserve-tools summary {
   cursor: pointer;
 }

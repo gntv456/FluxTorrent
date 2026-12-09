@@ -249,6 +249,36 @@
   font-size: 13px;
   font-weight: 700;
 }
+/* 2026-12-09 第五轮界面体检：友链申请表在手机上「标签行 + 输入行」并回
+   一行。base.css 的窄屏表单堆叠（M5.7）把每个字段的 rowhead / rowfollow
+   上下排成两行——6 个纯文本字段各吃 104px（标签 38 + 输入 44 + 备注），
+   表格 912px。本页字段都是短标签 + 单行输入，标签固定 5.5em、输入占满
+   余下宽度：每字段 104 → 66px，表格 912 → 684px，无横滚。
+   ⚠ 只作用于 .linkapply，不做全站规则：实测全站 tr 改 flex 后，控制面板
+   「默认分类」多选行 842 → 874、「电影…」级联行 514 → 688（富控件被挤窄
+   反而变高），发布页的资源简介/标签行输入只剩 0~98px。富控件表单保持
+   上下堆叠是对的。 */
+@media not all and (min-width: 768px) {
+  .linkapply .nexus-table tbody tr:has(> td.rowhead) {
+    display: flex;
+    align-items: flex-start;
+  }
+  .linkapply .nexus-table td.rowhead {
+    flex: 0 0 5.5em;
+    width: auto;
+    padding: 12px 10px 12px 12px;
+    line-height: 1.4;
+  }
+  .linkapply .nexus-table td.rowfollow {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  /* 提交 / 重置两个钮统一 44px：brand-button 没有 min-height，实高只有
+     33px（紧贴 32px 下限），旁边的重置钮却是 44px，一高一低。 */
+  .linkapply .toolbox input[type="submit"] {
+    min-height: 44px;
+  }
+}
 
 /* ============ 聊天盒 + 我的 H&R ============ */
 .shoutbox__list {

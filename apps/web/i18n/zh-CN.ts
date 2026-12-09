@@ -1715,6 +1715,7 @@ const zhCnBase = {
     colDetail: "详情",
     howTo:
       "本页直挂 OpenAPI 规范文件（openapi.json），按模块分组展示端点；方法徽章区分 GET / POST / PATCH / DELETE，点「展开」查看该端点的参数与已声明的响应码。",
+    howToToggle: "使用说明",
     expand: "展开",
     noParams: "无参数",
     noResponses: "规范未声明响应码",

@@ -3,6 +3,7 @@ import { api } from "@/lib/api-client";
 import { getDict } from "@/i18n/server";
 import { getSiteProfile } from "@/lib/site-profile";
 import { PageHeader } from "@/components/ui/page-header";
+import "@/app/styles/about-mobile.css";
 
 export const dynamic = "force-dynamic";
 
@@ -48,7 +49,10 @@ export default async function AboutPage() {
         }
       />
 
-      <section className="longform text-sm leading-relaxed">
+      {/* 2026-12-09 第五轮界面体检：手机上这段介绍排到信息卡之后
+          （.about-intro 的 order，见 about-mobile.css）——用户来这页先看
+          「版本 / 站点 / 站组」三张卡，技术栈介绍是背景说明。桌面原顺序。 */}
+      <section className="about-intro longform text-sm leading-relaxed">
         <p>{t.intro}</p>
       </section>
 

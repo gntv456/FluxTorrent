@@ -397,17 +397,49 @@
   /* 长副标省略号别钻到行尾金胶囊底下（胶囊宽 ~48 + right 10） */
   padding-right: 18px;
 }
-/* 窄屏（≤680）：迎宾台标题单行 + 数字宝石缩小，样图①的横幅比例 */
+/* 窄屏（≤768）：迎宾台标题单行 + 数字宝石缩小，样图①的横幅比例
+ * 2026-12-09 第五轮界面体检：眉标与标题同行（原来三层纵向堆叠），内边距
+ * 与数字再收一档。实测 360 宽 hero 175 → 144px、390 宽 175 → 124px。
+ * ⚠ h1 的 white-space: nowrap 保留：sweet 层给了 letter-spacing 0.08em 的
+ * 衬线字，「今日好运已刷新」单行才压得住云雾横幅比例；左栏因此设
+ * min-width: 0 + flex-wrap，统计块 flex: 0 0 auto——放不下时统计块整体
+ * 折到下一行，标题不被挤。 */
 @media (max-width: 768px) {
   [data-arcade="sweet"] .gc-hero {
-    padding: 22px 18px;
+    padding: 12px 14px;
+    gap: 10px;
+  }
+  [data-arcade="sweet"] .gc-hero-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 8px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  [data-arcade="sweet"] .gc-hero .pg-eyebrow {
+    white-space: nowrap;
+    letter-spacing: 0.08em;
   }
   [data-arcade="sweet"] .gc-hero h1 {
-    font-size: 22px;
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.25;
     white-space: nowrap;
   }
   [data-arcade="sweet"] .gc-hero-sub {
+    flex-basis: 100%;
+    margin-top: 2px;
     font-size: 12px;
+    line-height: 1.45;
+  }
+  [data-arcade="sweet"] .gc-hero-cta {
+    margin-top: 6px;
+  }
+  [data-arcade="sweet"] .gc-hero-stat {
+    flex: 0 0 auto;
+    min-width: 64px;
+    padding: 6px 8px;
   }
   [data-arcade="sweet"] .gc-hero-stat b.num {
     font-size: 30px;

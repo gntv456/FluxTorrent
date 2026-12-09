@@ -305,7 +305,11 @@
 }
 
 /* 手机版审计 2026-12-06：大厅「门禁自检」summary 实测 286×20、快捷链接
-   63–116×16，均低于 44px 触控底线。 */
+   63–116×16，均低于 44px 触控底线。
+   2026-12-09 第五轮界面体检：五个快捷入口在手机上排成一行。原每个
+   74px 宽（画布 52 + 左右 padding 各 10 + 边框），5 个 + 间距 402px，
+   326px 宽下折成 2 行（155px），第二行只有 2 个。入口均分、画布收到
+   44×32：一行 69px，320 宽下标签也不折行。 */
 @media not all and (min-width: 768px) {
   body:has(.gc-hero) summary {
     display: flex;
@@ -316,6 +320,24 @@
     display: inline-flex;
     min-height: 44px;
     align-items: center;
+  }
+  .gc-quick {
+    flex-wrap: nowrap;
+    gap: 3px;
+    padding: 2px 0;
+  }
+  .gc-qi {
+    flex: 1 1 0;
+    min-width: 0;
+    gap: 2px;
+    padding: 6px 3px;
+  }
+  .gc-qi-ic {
+    width: 44px;
+    height: 32px;
+  }
+  .gc-qi-lb {
+    white-space: nowrap;
   }
 }
 

@@ -1770,6 +1770,7 @@ const zhTwBase: Omit<
     colDetail: "詳情",
     howTo:
       "本頁直掛 OpenAPI 規範檔案（openapi.json），依模組分組展示端點；方法徽章區分 GET / POST / PATCH / DELETE，點「展開」檢視該端點的參數與已宣告的回應碼。",
+    howToToggle: "使用說明",
     expand: "展開",
     noParams: "無參數",
     noResponses: "規範未宣告回應碼",

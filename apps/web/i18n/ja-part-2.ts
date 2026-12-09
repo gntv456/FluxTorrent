@@ -729,6 +729,7 @@ export const jaPart2 = {
     colDetail: "詳細",
     howTo:
       "このページは OpenAPI 定義ファイル（openapi.json）を直接読み込み、モジュールごとにエンドポイントを表示します。メソッドのバッジで GET / POST / PATCH / DELETE を区別し、「展開」を押すとそのエンドポイントのパラメータと宣言済みのレスポンスコードを確認できます。",
+    howToToggle: "使い方",
     expand: "展開",
     noParams: "パラメータなし",
     noResponses: "レスポンスコードは定義されていません",

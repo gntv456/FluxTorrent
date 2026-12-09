@@ -1831,6 +1831,7 @@ const enBase: Omit<
     colDetail: "Detail",
     howTo:
       'This page renders the OpenAPI document (openapi.json) directly, grouped by module; the badges separate GET / POST / PATCH / DELETE, and "Expand" shows that endpoint\'s parameters and declared response codes.',
+    howToToggle: "How to use",
     expand: "Expand",
     noParams: "No parameters",
     noResponses: "No response codes declared",

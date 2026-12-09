@@ -1174,7 +1174,7 @@
   "h1First": null,
   "palette": [],
   "color": [
-   166
+   178
   ]
  },
  "app/(main)/games/pet/log/loading.tsx": {
@@ -3992,7 +3992,7 @@
   "h1": [],
   "h1First": null,
   "palette": [
-   29
+   34
   ],
   "color": []
  },
@@ -5725,23 +5725,17 @@
  "app/(main)/games/slot/_inner.tsx": {
   "h1": [],
   "h1First": null,
-  "palette": [
-   333,
-   335
-  ],
+  "palette": [],
   "color": [
-   275
+   243
   ]
  },
  "app/(main)/games/fruit/_inner.tsx": {
   "h1": [],
   "h1First": null,
-  "palette": [
-   331,
-   333
-  ],
+  "palette": [],
   "color": [
-   272
+   240
   ]
  },
  "components/game/slot-symbols.tsx": {
