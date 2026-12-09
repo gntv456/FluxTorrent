@@ -93,11 +93,17 @@
   --border-strong: #7fb6f0;
 
   /* ===== 状态 ===== */
-  --success: #147d5f;
+  /* 文字位语义色按级联后的各表面校准到 ≥4.8（2026-12-09）：本块晚于
+     base.css 导入、覆盖其 [data-theme="brand"] 值，是运行时真正生效的
+     一套——校准要在这里做，门禁（check_*_contrast）量的也是级联后的值。
+     原 warning（与下方 --sun 同值）白底 3.70 / 软底 3.27；原 success 软底
+     4.34。同色相只降亮度：琥珀仍是琥珀、青绿仍是青绿。
+     --sun 是装饰/促销色（非正文），不在此口径内，未动。 */
+  --success: #137559;
   --success-bright: #1b9573;
   --success-soft: #dff1eb;
   --success-border: #a9d8c9;
-  --warning: #b4790a;
+  --warning: #8d5f08;
   --warning-soft: #fbf0da;
   --warning-border: #ebd9a8;
   --danger: #c0392b;

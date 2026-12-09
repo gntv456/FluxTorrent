@@ -80,6 +80,11 @@ export function TorrentsTable({
                 </a>
               </th>
               {/* 表头点击排序（NP colhead 口径）：同列再点反转升降序 */}
+              {/* 评论列 2026-12-09 与同排各列对齐：此前用 sr-only，明眼用户
+                  桌面端只看到一个 15×15 的气泡图标、没有列名，点击区也只有
+                  图标本身。改为 .tcol-label（宽屏显示文字、≤1024 隐藏，与
+                  大小/做种/下载/完成列同一模式），桌面端列名可见、点击区
+                  随之撑开。 */}
               {!hd.has("comments") && (
                 <th className="w-16" title={t.colComments}
                   aria-sort={ariaSort("comments")}>
@@ -92,7 +97,7 @@ export function TorrentsTable({
                     className="inline-flex items-center gap-1"
                   >
                     <Icon name="messages" size={15} />
-                    <span className="sr-only">{t.colComments}</span>
+                    <span className="tcol-label">{t.colComments}</span>
                   </a>
                 </th>
               )}

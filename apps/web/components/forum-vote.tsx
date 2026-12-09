@@ -203,7 +203,7 @@ export function PostTipButton({
                    hover:text-[var(--compat-orange)]"
       >
         <span aria-hidden="true">☕</span>
-        <span className="sm:hidden">{dict.forums.tipTitle}</span>
+        <span className="max-sm:hidden">{dict.forums.tipTitle}</span>
         {n > 0 && (
           <span className="num opacity-80">
             {total} {currency} · {n}

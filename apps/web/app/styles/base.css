@@ -120,12 +120,17 @@
   /* ===== 状态 ===== */
   /* D4 决议（2026-10-14，按建议 A）：三族语义色在浅色块加深至
      白底/软底双双 ≥4.5（原 2.07-2.78，债主见 metrics-log）；同色相
-     加深、暗色块不受影响。 */
+     加深、暗色块不受影响。
+     ⚠ 这里是「根默认」：brand 主主题运行时生效的是 theme-tide.css 的
+     同名块（晚导入、覆盖 79 个令牌）——要改 brand 的实际观感去 tide 改；
+     门禁 check_*_contrast 量的是级联后的生效值。
+     --warning 2026-12-09 再加深一档（原 D4 校准值在沉降面 / 表头底只有
+     4.44 / 4.46，够不到本注释承诺的 4.5；新值各表面 ≥5.0）。 */
   --success: #167c63;
   --success-bright: #3dd2ab;
   --success-soft: #dff7f0;
   --success-border: #a9e5d4;
-  --warning: #936800;
+  --warning: #8a5f00;
   --warning-soft: #fff4d6;
   --warning-border: #f0dca0;
   --danger: #d60000;

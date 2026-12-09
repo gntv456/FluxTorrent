@@ -23,7 +23,10 @@ import {
  *  （CSS 隐去）不该再每 15 秒轮询一次；抽屉里那份是独立实例，照常轮询。
  *
  *  2026-11-15：NP 惯例四件接线——发言冷却倒计时（后端 10s rate_window
- *  可见化）/ 行内删除（本人 2 分钟内+职员）/ 快捷表情 / /me 动作。 */
+ *  可见化）/ 行内删除（本人 2 分钟内+职员）/ 快捷表情 / /me 动作。
+ *
+ *  2026-12-09：排序改「最新在上」（新→旧）。接口按 id DESC 返回，前端
+ *  不再 reverse；机器人回话是本会话刚产生的，置顶。 */
 export function ShoutBox({ active = true }: { active?: boolean } = {}) {
   const { dict, locale } = useI18n();
   const t = dict.shoutbox;
@@ -214,25 +217,29 @@ export function ShoutBox({ active = true }: { active?: boolean } = {}) {
       </header>
       <AskDialog {...ask} />
       <ul className="shoutbox__list">
-        {(items ?? [])
+        {/* 2026-12-09 排序改为「最新在上」（站长口径）：接口本身就按
+            id DESC 返回（新→旧），此前这里再 reverse 一次成了旧→新。
+            机器人回话只在「本会话」产生、恒为最新，所以放在列表最前；
+            旧序里它追加在末尾才是「最新位」，反转后不能跟着留在末尾。 */}
+        {bot.replies
           .slice()
           .reverse()
-          .map((s) => (
-            <ShoutRow
-              key={s.id}
-              s={s}
-              meId={meId}
-              staff={staff}
-              busy={busy}
-              onDel={(id) => void delOne(id)}
+          .map((r) => (
+            <ShoutBotRow
+              key={`bot-${r.key}`}
+              r={r}
+              botName={tb.botName}
               timeStr={timeStr}
             />
           ))}
-        {bot.replies.map((r) => (
-          <ShoutBotRow
-            key={`bot-${r.key}`}
-            r={r}
-            botName={tb.botName}
+        {(items ?? []).map((s) => (
+          <ShoutRow
+            key={s.id}
+            s={s}
+            meId={meId}
+            staff={staff}
+            busy={busy}
+            onDel={(id) => void delOne(id)}
             timeStr={timeStr}
           />
         ))}

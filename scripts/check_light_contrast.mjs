@@ -8,9 +8,15 @@
  *
  * 用法：node scripts/check_light_contrast.mjs [--update] [--strict]
  * 退出码：0=通过 1=恶化或 strict 下仍有债
+ *
+ * 令牌取值（2026-12-09 起）：按 globals.css 的 @import 顺序做级联合并
+ * （scripts/theme_cascade.mjs）。此前只读 base.css，而 theme-tide.css 的
+ * 同名 [data-theme="brand"] 块晚导入、覆盖了 79 个令牌——门禁量的是
+ * 运行时用不到的值，`--warning` 因此「门禁 4.98 OK、线上 3.70」。
  */
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import path from "node:path";
+import { cascadeVars } from "./theme_cascade.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const BASELINE = path.resolve(
@@ -19,22 +25,8 @@ const BASELINE = path.resolve(
 );
 const UPDATE = process.argv.includes("--update");
 const STRICT = process.argv.includes("--strict");
-const css = readFileSync(
-  path.join(ROOT, "apps/web/app/styles/base.css"),
-  "utf8",
-);
 
-function blockVars(selector) {
-  const start = css.indexOf(selector);
-  if (start < 0) throw new Error("block not found: " + selector);
-  const body = css.slice(start, css.indexOf("}", start));
-  const vars = {};
-  for (const m of body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
-    vars[m[1]] = m[2].trim();
-  }
-  return vars;
-}
-const light = blockVars('[data-theme="brand"] {');
+const light = cascadeVars('[data-theme="brand"] {');
 function resolve(name, seen = new Set()) {
   let v = light[name];
   if (!v) return null;

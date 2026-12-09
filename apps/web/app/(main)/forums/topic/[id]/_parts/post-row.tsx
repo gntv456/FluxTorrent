@@ -213,7 +213,7 @@ export function PostRow({
               aria-label={dict.forums.submitReply}
             >
               <span aria-hidden="true">↩</span>
-              <span className="sm:hidden">{dict.forums.submitReply}</span>
+              <span className="max-sm:hidden">{dict.forums.submitReply}</span>
             </Link>
           )}
           {/* 置顶（0542）：楼主/版主；首楼不渲染 */}

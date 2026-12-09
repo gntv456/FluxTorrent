@@ -45,7 +45,7 @@ export function AttendanceHeatmap({
                 className={`heat-cell heat-cell--l${level}`}
                 style={{ height: `${14 + (c.days / max) * 30}px` }}
               />
-              <span className="text-[10px] opacity-60">
+              <span className="text-xs heat-month">
                 {c.month.slice(5)}
               </span>
             </div>
@@ -80,7 +80,7 @@ export function AttendanceHeatmap({
                 className={`heat-cell heat-cell--l${level}`}
                 style={{ height: `${20 + (c.days / max) * 44}px` }}
               />
-              <span className="text-[10px] opacity-60">
+              <span className="text-xs">
                 {c.month.slice(5)}
               </span>
             </div>

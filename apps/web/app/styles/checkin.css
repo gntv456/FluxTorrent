@@ -226,12 +226,19 @@
   font-size: 12px;
   line-height: 1.55;
 }
-/* 热力足迹并入日历卡尾：标题左、条带右的一行带 */
+/* 热力足迹并入日历卡尾。原为「标题左、条带右」一行带：12 格宽约 282px，
+   360 宽的卡里条带只剩 ~146px，超过一半月份要横滚才看得到，月份标签也
+   被压成 10px/60% 透明（2026-12-09 实测）。改为标题在上、条带独占一行：
+   每个月的「列」flex 均分满宽（320 宽卡内 252px → 每列约 17px，零横滚），
+   标签 12px 不透明。
+   ⚠ 均分必须加在「列」上（条带的直接子元素）。色块是列内纵向 flex 的
+   子项，给它 flex: 1 1 0 会让它的高度被压成 0——整个色块不可见（首版
+   即踩此坑，实测 w=0 h=0）。色块只负责：填满列宽 + 保留 JS 给的行高。 */
 .checkin-page__heat {
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
   margin-top: 10px;
   padding-top: 10px;
   border-top: 1px solid var(--border-soft, var(--line));
@@ -248,6 +255,17 @@
 }
 .checkin-page__heat > div {
   min-width: 0;
+  gap: 4px;
+}
+.checkin-page__heat > div > div {
+  flex: 1 1 0;
+  max-width: 28px;
+}
+.checkin-page__heat .heat-cell {
+  width: 100%;
+}
+.checkin-page__heat .heat-month {
+  white-space: nowrap;
 }
 .checkin-page__almanac {
   display: grid;

@@ -9,8 +9,14 @@
 // 登记进 baseline 只许减不许增——防新增更差的配对，存量清偿另批。
 // 用法：node scripts/check_dark_contrast.mjs [--update]
 //   退出码：0=通过（暗色无回潮、明色债未扩大）；1=恶化。
+//
+// 令牌取值（2026-12-09 起）：按 globals.css 的 @import 顺序做级联合并
+// （scripts/theme_cascade.mjs）。此前只读 base.css，而 theme-tide.css 的
+// 同名 [data-theme="brand"] 块晚导入、覆盖了 79 个令牌——门禁量的是
+// 运行时用不到的值。明暗两套现在都量级联后的生效值。
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import path from "node:path";
+import { cascadeVars } from "./theme_cascade.mjs";
 
 const UPDATE = process.argv.includes("--update");
 const BASELINE = path.resolve(
@@ -18,25 +24,8 @@ const BASELINE = path.resolve(
   "dark_contrast_baseline.json",
 );
 
-const css = readFileSync(
-  path.resolve(import.meta.dirname, "..", "apps/web/app/styles/base.css"),
-  "utf8",
-);
-
-// 取某选择器块（到下一个顶级 } 前）里的变量表
-function blockVars(selector) {
-  const start = css.indexOf(selector);
-  if (start < 0) throw new Error(`block not found: ${selector}`);
-  const body = css.slice(start, css.indexOf("}", start));
-  const vars = {};
-  for (const m of body.matchAll(/(--[a-zA-Z0-9-]+)\s*:\s*([^;]+);/g)) {
-    vars[m[1]] = m[2].trim();
-  }
-  return vars;
-}
-
-const light = blockVars('[data-theme="brand"] {');
-const dark = blockVars('[data-theme="brand-night"] {');
+const light = cascadeVars('[data-theme="brand"] {');
+const dark = cascadeVars('[data-theme="brand-night"] {');
 
 function resolve(vars, name, seen = new Set()) {
   let v = vars[name] ?? light[name];
