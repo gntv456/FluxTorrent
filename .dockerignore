@@ -27,6 +27,13 @@ scripts/__pycache__
 .workbuddy
 _apilog*.txt
 
+# 抽卡卡面原图（2026-12-11）：public/gacha/ 是图床上传脚本的本地暂存目录（gitignore 已排除，
+# 合计 ~1.9GB），不进 git、也没有任何代码引用。此前未在此排除 ⇒ 从主工作区本地构建时
+# web.Dockerfile 的 `COPY --from=builder /build/apps/web/public` 把 1.5GB 原画烤进镜像层
+# （本地 web 镜像 6.69GB vs CI 正式镜像 610MB）。只排除这一个子目录：public/ 其余已跟踪
+# 资源（图标/字体/主题 CSS）是运行时要用的，不能连带排除。
+apps/web/public/gacha/
+
 # 安全审计卫生（2026-10-07）
 _jwt*
 *.jwt
