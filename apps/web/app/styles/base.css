@@ -2595,3 +2595,16 @@ button.td-tag--off {
 :root[data-theme="brand-night"] .pwa-install-bar {
   background: #141a2e;
 }
+/* 2026-12-10 第六轮界面体检：条内两个按钮原 24px 高（✕ 仅 24 宽），手机上
+ * 点不中。等量内边距 + 负外边距外扩到 32px 命中区，条高不变：
+ * 原 py-1（上下 4px）+ 16px 行高 = 24px；内边距改 8px → 32px，负外边距取
+ * 被替换掉的那 4px（不是取 8px），占位仍为 24px。 */
+@media not all and (min-width: 768px) {
+  .pwa-install-bar button {
+    padding-block: 8px;
+    margin-block: -4px;
+  }
+  .pwa-install-bar button[aria-label] {
+    min-width: 32px;
+  }
+}

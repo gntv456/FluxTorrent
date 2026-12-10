@@ -73,6 +73,44 @@
 .ui-empty__action {
   margin-top: 2px;
 }
+/* 2026-12-10 第六轮界面体检：手机上空态按紧凑档排。默认档上下各 40px
+   留白 + 56px 图标 = 167px，在 360×780 的屏上占五分之一屏，而它只是
+   一句「暂无记录」（全站量得 /collections 223px、/my/torrentlist 167px ×3）。
+   手机档内边距 24/16、图标 40px、间距 6px → 约 110px。桌面不动。
+   ⚠ 通用档规则不带 .ui-empty--compact：紧凑变体本来就更小（20/7/38），
+   首版通用规则把它盖成了 24/6/40，反而撑高 4px（/jixiao 实测 108→112）。
+   紧凑变体在手机档单独再收一档（14/4/32）。 */
+@media not all and (min-width: 768px) {
+  .ui-empty:not(.ui-empty--compact) {
+    gap: 6px;
+    padding: 24px 16px;
+  }
+  .ui-empty:not(.ui-empty--compact) .ui-empty__icon {
+    width: 40px;
+    height: 40px;
+  }
+  .ui-empty--compact {
+    gap: 4px;
+    padding: 14px 16px;
+  }
+  .ui-empty--compact .ui-empty__icon {
+    width: 32px;
+    height: 32px;
+  }
+}
+/* 2026-12-10 第六轮界面体检：面板里「每格一条 <progress>」的进度卡网格
+   （全站仅 /classes「我的进度」一处）在手机上是单列，4 个指标竖排 365px，
+   而每格只有一行文字 + 一条 6px 进度条。手机档改两列：365 → 161。
+   桌面原本就是 sm:grid-cols-2，不受影响。 */
+@media not all and (min-width: 768px) {
+  .brand-panel .grid:has(> div > progress) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .brand-panel .grid > div:has(> progress) {
+    padding: 9px 10px;
+  }
+}
 
 /* ---------- 按钮变体 ----------
    解决「同一页面 5 种按钮样式」：圆角从 0/6/8/10/999/50% 六种收敛到
@@ -1882,6 +1920,63 @@
     padding-block: 12px;
     margin-block: -12px;
   }
+  /* 2026-12-10 第六轮界面体检（全站量得可点高度 <32px 的目标 152 处 / 30 页，
+     几乎全部来自三个通用件，从源头修）：
+     · .brand-button：基础规则没有 min-height，实高 28~33px（/tasks「领取任务」
+       28px）。preserve-filter / task 卡早已各自补过 --tap-min，基础规则漏了。
+       实心按钮加高是可见的框变高，这里只补到 36px（/tasks 页高 +48）。
+     · 数据表右对齐的操作列（/users「查看主页」48×17 ×25、/ban-log「申诉」
+       24×17 ×20）：单元格做 flex 容器、链接纵向撑满。行高 ≥44 的页零代价
+       （/users 行高 48 不变）；行高不足的行会被顶到 47（/ban-log 35→47，
+       每行 +12）——35px 的密集行在手机上本来就点不中，这是修缺陷不是回归。 */
+  .brand-button {
+    min-height: 36px;
+  }
+  /* ⚠ 只作用于「右对齐、且里面只有一个链接」的单元格——数据表的操作列
+     （查看主页 / 申诉 / 复制…）。别放宽到所有单元格：实测 /my 的帖子表里
+     版块名链接（两行文字）所在单元格被改成 flex 后行高 50 → 79（页高 +88）。
+     ⚠ 再排除手机上已卡片化/堆叠的表格：.profilet / .bank-table / .linkapply
+     的 td 是 display:block，.nexus-form 表单表格的 td.rowfollow 也是 block
+     （M5.7 堆叠）。这条特异性更高，不排除会把它们改成 flex。 */
+  td.text-right:has(> a:only-child):not(
+      .profilet td,
+      .bank-table td,
+      .nexus-form td
+    ) {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  td.text-right:has(> a:only-child):not(
+      .profilet td,
+      .bank-table td,
+      .nexus-form td
+    )
+    > a {
+    display: inline-flex;
+    align-items: center;
+    align-self: stretch;
+    min-height: 32px;
+    padding-inline: 4px;
+    margin-inline: -4px;
+  }
+  /* 列表头像行里的用户名链接（/users /top 的「头像 + 用户名 + 等级/UID」）：
+     链接 20~22px 高。等量 padding + 负 margin 上下各扩到 32px，排版不变
+     （/users 行高 48、/top 行高 37，实测都不变；/top 链接下方是头衔行，
+     不可点，被压到无妨）。链接是头像旁文字块里的第一个元素。 */
+  td a[href^="/users/"]:first-child {
+    padding-block: 7.5px;
+    margin-block: -7.5px;
+  }
+  /* 友链申请页列表里的站点名（纯文字链接，20px，无内边距无边框）：上下各扩
+     6px 到 32px。⚠ 作用域必须是 .linkapply-list（页面专有类）：首版写成全局的
+     li > a.block:only-of-type，命中了 /subtitle-groups /networks /classes 共 40
+     个「自带 16/10px 内边距的卡片链接」——把内边距覆盖成 6px 再叠负外边距，
+     卡片被压成 22px、上下重叠（页面总高反而变矮，对比报告里看着像优化）。 */
+  .linkapply-list > li > a.block:only-of-type {
+    padding-block: 6px;
+    margin-block: -6px;
+  }
   .pghd {
     padding: 10px 12px;
     gap: 8px;
@@ -1892,6 +1987,15 @@
   .pghd h1 {
     font-size: 20px;
     line-height: 1.25;
+  }
+  /* 2026-12-10 第六轮界面体检：页头右侧的裸返回链接（games/fun、games/odds
+     手写页头的「← 娱乐屋」）只有 16px 高。inline-flex 撑到 32px，多出的
+     高度用负 margin 抵消——页头高度不变（实测 47 → 47）。 */
+  .pghd > a[class*="sky-deep"] {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    margin-block: -4px;
   }
   .pghd .sub {
     margin-top: 2px;
@@ -2018,6 +2122,37 @@
      看不见）；显式恢复横滚。 */
   .brand-panel.overflow-x-auto {
     overflow-x: auto;
+  }
+  /* 2026-12-10 第六轮界面体检：会员侧宽表（/users 要横滚 656px、/donate 569、
+   * /classes 456、/ban-log 230）在手机上滚动条不可见，右缘被裁的半截数字
+     看不出「还能往右滑」。右缘画 14px 渐隐作提示。
+     基础值 --edge: 0 = 无渐隐；渐隐宽度只由滚动驱动动画给出，而 scroll()
+     时间线仅在容器确实溢出时才活跃——不溢出的表（/requests 空态、/my 的
+     窄表）保持 0，右缘不被削；滚到头动画走到 100% 归零，末列完整可读。
+     后台宽表的 16px 静态渐隐在 requests.css，本条只管会员侧。
+     不支持 animation-timeline 的浏览器整条 @supports 丢弃 = 无提示、无副作用。 */
+  @supports (animation-timeline: scroll()) {
+    .brand-panel.overflow-x-auto,
+    .brand-wide-table-scroll,
+    .brand-panel .overflow-x-auto {
+      --edge: 0px;
+      mask-image: linear-gradient(
+        to right,
+        #000 calc(100% - var(--edge)),
+        transparent
+      );
+      animation: tbl-edge-on steps(1, end) both;
+      animation-timeline: scroll(self x);
+    }
+    @keyframes tbl-edge-on {
+      0%,
+      99% {
+        --edge: 14px;
+      }
+      100% {
+        --edge: 0px;
+      }
+    }
   }
   /* /torrents 搜索弹层：<768 把整块搜索（常驻行/摘要/高级面板）收进
      底部抽屉，由右下角「搜索」唤起；≥768 表单原样内联在前文位置。 */

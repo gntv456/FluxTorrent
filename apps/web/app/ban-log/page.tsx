@@ -74,7 +74,10 @@ export default function BanLogPage() {
           <h2>{dict.banlog.lookupTitle}</h2>
           <span className="text-xs text-sub">{dict.banlog.subtitle}</span>
         </div>
-        <form onSubmit={submit} className="flex flex-col gap-3 px-4 pb-4">
+        <form
+          onSubmit={submit}
+          className="banlog-lookup flex flex-col gap-3 px-4 pb-4"
+        >
           <label className="flex flex-col gap-1">
             <span className="text-sm text-sub">{dict.banlog.username}</span>
             <input

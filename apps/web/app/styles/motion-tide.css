@@ -330,7 +330,12 @@
   .fade-in,
   .slide-in,
   .tide-toast,
-  .tide-bump {
+  .tide-bump,
+  /* 2026-12-10：主题 / 语言下拉的 tide-rise 入场。只靠 base.css 把时长
+     归 1ms 不够——动画仍在运行，动效检查在 reduced-motion 下照样判
+     「弹层仍在位移」。位移类入场必须在这里整条关掉。 */
+  .thmenu__drop,
+  .langmenu__drop {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;

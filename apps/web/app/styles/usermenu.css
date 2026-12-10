@@ -479,6 +479,10 @@
   border-radius: 12px;
   background: var(--surface-card);
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
+  /* 2026-12-10 第六轮界面体检（动效检查）：面板是条件渲染，打开即闪现。
+     挂载时上浮淡入一次；只动 transform / opacity，时长与曲线走令牌，
+     prefers-reduced-motion 下由 base.css 把时长归零。离场仍是直接卸载。 */
+  animation: tide-rise var(--motion-normal) var(--motion-ease) both;
 }
 .thmenu__opt {
   display: flex;

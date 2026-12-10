@@ -298,6 +298,23 @@
   color: var(--text-fainter);
   font-variant-numeric: tabular-nums;
 }
+/* 2026-12-10 第六轮界面体检：荣誉墙的用户名链接（22px）与「查看用户档案 →」
+   （17px）在手机上点不中（全站小目标清点里 /medal-wall 占 19 处）。
+   用户名：等量 padding + 负 margin 外扩到 32px，占位不变。
+   页脚链接：inline-flex 撑到 32px，多出的 15px 从页脚上下内边距里借
+   （各 7.5px）——卡片高度零变化（实测 3380 → 3380）。 */
+@media not all and (min-width: 768px) {
+  .honor-nm {
+    padding-block: 5px;
+    margin-block: -5px;
+  }
+  .honor-ft .lk {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    margin-block: -7.5px;
+  }
+}
 
 /* 徽章槽位 + 悬停档案 */
 .slots {
@@ -574,6 +591,22 @@
   }
   .shop-tabs .tide-tab,
   .medal-tabs .tide-tab {
+    flex: 0 0 auto;
+  }
+  /* 2026-12-10 第六轮界面体检：工具行里那排 aria-hidden 装饰（分类图标 +
+     头像框样张，42px 一个）在 360 宽折成 2 行、占约 100px，全压在商品区
+     上面；它不参与筛选（筛选是上面的 .shop-tabs）。手机档收成单行横滚，
+     高度固定一行；装饰不配滚动条。桌面保持折行靠右。 */
+  .shop-decor {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .shop-decor::-webkit-scrollbar {
+    display: none;
+  }
+  .shop-decor > * {
     flex: 0 0 auto;
   }
   /* 2026-12-06 手机版审计：390 宽下勋章页签前 4 个正好占满一行，第 5 个

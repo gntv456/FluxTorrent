@@ -292,7 +292,7 @@ export function ShopCatalog({
           ))}
         </div>
         {/* 分类图标 + 头像框样张：首屏视觉锚点（装饰性，不参与筛选语义） */}
-        <div className="ml-auto flex flex-wrap items-center gap-1.5" aria-hidden>
+        <div className="shop-decor ml-auto flex flex-wrap items-center gap-1.5" aria-hidden>
           {grouped.map((x) => (
             <span key={x.g} className="gicon" data-group={x.g}>
               {GROUP_ICON[x.g]}

@@ -106,6 +106,27 @@
   text-decoration: none;
   color: var(--text-faint);
 }
+/* 2026-12-10 第六轮界面体检：320 档日历横向溢出 6px——悬了两轮的遗留。
+ * 根因：干支行「廿三己酉」四字 39px 不换行，而 1fr 轨道的最小宽是内容宽，
+ * 7 列被撑到 287px > 容器 252px。
+ * 解法不靠断点：轨道改 minmax(0,1fr) 收回容器宽，干支行放开换行并限制
+ * 在格宽内——放得下就一行（360 及以上不变），放不下自动折成「廿三 / 己酉」
+ * 两行，信息一字不丢。实测：320 文档宽 316 → 310（溢出 6 → 0），格高 54 → 64；
+ * 360 / 390 / 414 / 768 逐项不变。
+ * ⚠ 不要改成按断点切：340 是门禁禁止的野断点；用合规的 640 会让 360~414
+ * 也折行（多数手机无端每格高 7~9px）。 */
+.alm-cal__grid {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.alm-cal__cell {
+  min-width: 0;
+}
+.alm-cal__cell s {
+  max-width: 100%;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .alm-cal__cell.is-done::before {
   content: "";
   position: absolute;

@@ -58,8 +58,15 @@ export function PwaInstallBar() {
       {deferred && (
         <button
           type="button"
-          className={"rounded-[var(--r-sm)] bg-[var(--sky-deep)] " +
-            "px-3 py-1 font-bold"}
+          // 2026-12-10 第六轮界面体检：原先没写文字色，继承了条上的深色正文——
+          // tide 主题族 --sky-deep 是深海军蓝（与正文同色），「安装」二字直接
+          // 沉进底色（对比度 1.57:1）。改用 --text-on-accent（tide 11.1:1）。
+          // 高度：py-1 + 16px 行高只有 24px；手机档由 base.css 的
+          // .pwa-install-bar button 外扩到 32px（占位不变）。
+          className={
+            "rounded-[var(--r-sm)] bg-[var(--sky-deep)] px-3 py-1 " +
+            "font-bold text-[var(--text-on-accent)]"
+          }
           onClick={async () => {
             await deferred.prompt();
             setHidden(true);
@@ -71,6 +78,7 @@ export function PwaInstallBar() {
       <button
         type="button"
         aria-label={t.dismiss}
+        // 同轮：✕ 命中区原 24×24，手机上点不中；同一规则外扩到 32×32。
         className="px-2 py-1 text-sub"
         onClick={() => {
           localStorage.setItem("flux-pwa-dismiss", "1");

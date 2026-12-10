@@ -60,7 +60,7 @@ export default async function LinkApplyPage() {
               emptyDesc={t.listEmptyHint}
               emptyIcon="link"
             >
-              <ul className="divide-y divide-line">
+              <ul className="linkapply-list divide-y divide-line">
                 {(links ?? []).map((l) => (
                   <li key={l.url} className="px-4 py-2">
                     <a
