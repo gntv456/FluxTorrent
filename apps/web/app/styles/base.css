@@ -2608,3 +2608,31 @@ button.td-tag--off {
     min-width: 32px;
   }
 }
+
+/* 2026-12-10 第八轮界面体检：宽屏（≥768px）控件纵向收紧。
+ * 背景：全站 44px 是 --tap-min 的触屏底线；但桌面/平板用鼠标+键盘，
+ * 44px 高的功能按钮（切换标签、快捷金额、行内操作等）占地过多、上下留白
+ * 远大于字高。WCAG 2.2 指针目标 AA 级仅要求 ≥24px，故宽屏收到 32px 合规
+ * 且更省空间。只压高度的纵向 padding、字号一律不动；手机档（<768）仍守
+ * 44px 触控底线，不受影响。只命中下列已枚举的功能按钮类，不碰导航菜单行
+ * （.nd-row 保持 44）。用 !important 压过各组件自己的 min-height:var(--tap-min)
+ * （同特异度、组件 CSS 后加载会胜出）。实测 1280：shop -138px、bank -33、torrents -12。 */
+@media (min-width: 768px) {
+  .tide-tab,
+  .bank-chip,
+  .torrents-action,
+  .arc-btn,
+  .btn-sm,
+  .gsearch__btn,
+  .thmenu__trigger,
+  .density-toggle,
+  .tsb-submit,
+  .tsb-adv-btn,
+  .torrents-colset__btn,
+  .ux-facets__save-btn {
+    min-height: 32px !important;
+    height: auto !important;
+    padding-top: 3px !important;
+    padding-bottom: 3px !important;
+  }
+}

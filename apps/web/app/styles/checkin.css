@@ -250,6 +250,7 @@
   font-weight: 700;
 }
 .checkin-page__heat-t small {
+  font-size: 12px;
   font-weight: 500;
   opacity: 0.75;
 }
