@@ -45,4 +45,4 @@ export default async function OfflinePage() {
 
 const GHOST_LINK =
   "min-h-[44px] inline-flex items-center rounded-full border border-line px-6 font-bold";
-const TEXT_LINK = "font-bold text-[var(--sky-text)] underline";
+const TEXT_LINK = "tapx font-bold text-[var(--sky-text)] underline";

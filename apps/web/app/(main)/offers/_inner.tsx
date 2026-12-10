@@ -141,7 +141,10 @@ export default function OffersPage() {
               {(rows ?? []).map((o) => (
                 <tr key={o.id}>
                   <td>
-                    <a href={`/torrent/${o.torrent_id}`} className="text-sky">
+                    <a
+                      href={`/torrent/${o.torrent_id}`}
+                      className="tapx text-sky"
+                    >
                       {o.torrent_name ?? `#${o.torrent_id}`}
                     </a>
                   </td>

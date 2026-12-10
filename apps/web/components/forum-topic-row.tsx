@@ -125,7 +125,10 @@ export function ForumTopicRow({
       <div className="fh-topic__main">
         <div className="fh-topic__title">
           <RowMarks topic={topic} labels={marks} />
-          <Link href={`/forums/topic/${topic.id}`} className="fh-topic__t">
+          <Link
+            href={`/forums/topic/${topic.id}`}
+            className="fh-topic__t tapx--x"
+          >
             {topic.title}
           </Link>
           {slots.afterTitle}

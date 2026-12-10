@@ -484,6 +484,12 @@
      prefers-reduced-motion 下由 base.css 把时长归零。离场仍是直接卸载。 */
   animation: tide-rise var(--motion-normal) var(--motion-ease) both;
 }
+/* 离场：关闭后节点先带 data-closing 播下落淡出，播完再卸载
+   （usePresence，lib/hooks/use-presence.ts）。关闭期间不再拦点击。 */
+.thmenu__drop[data-closing] {
+  pointer-events: none;
+  animation: tide-sink var(--motion-fast) var(--motion-ease) both;
+}
 .thmenu__opt {
   display: flex;
   align-items: center;

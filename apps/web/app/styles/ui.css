@@ -1977,6 +1977,68 @@
     padding-block: 6px;
     margin-block: -6px;
   }
+  /* 2026-12-10 第七轮：长尾小目标（37 处 / 15 页，上一轮大面清完后的零散
+     文字链接：返回链接 16~20px 高、版块名/用户名 24~29px 宽、概率公示等）。
+     做成显式工具类而不是通配选择器：这批元素分属十几种结构，按「main 里的
+     矮链接」之类的模式匹配必然误伤（见上一条 .linkapply-list 的教训）。
+       .tapx      矮链接：inline-flex 撑到 32px，多出的高度用负 margin 抵消
+       .tapx--x   窄链接：左右各扩 6px 可点区（padding + 等量负 margin）
+     ⚠ 两条都只在手机档生效，桌面端零变化。
+     ⚠ 负 margin 让可点区域溢出自身盒子：同一行里相邻两个 .tapx 的间距小于
+       14px 时区域会重叠（后一个赢）。并排的链接组只给最靠边的挂，或保持
+       间距 ≥14px。
+     ⚠ .tapx--x 的宽度来自两条互补的声明，缺一不可（实测三种排版环境）：
+       · min-width: 32px —— 对 block 与 flex 子项有效（/top 用户名、/forums 标题），
+         但对表格单元格里的行内链接无效（display: inline 不认 min-width）；
+       · 横向 padding 6px + 等量负 margin —— 对 inline / inline-block 有效
+         （/my 版块名 24 → 42），但在「flex: 0 1 auto + 省略号」的被压缩子项上
+         会被挤掉（/forums 标题仍 25px）。
+       首版只写 min-width、二版只写 padding，各漏一种；两版都被全站扫描抓出。 */
+  .tapx {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    margin-block: -7px;
+  }
+  .tapx--x {
+    min-width: 32px;
+    padding-inline: 6px;
+    margin-inline: -6px;
+  }
+  /* .tapx 的「块级 flex 容器」版：给本身就是 flex 的整行可点元素用
+     （如 /bank 的「存款金额 … 可用」label）。不改 display，只补最小高度、
+     居中对齐，并用负 margin 抵消多出的高度——行高与上下间距不变。 */
+  .tapx-row {
+    align-items: center;
+    min-height: 32px;
+    margin-block: -8px;
+  }
+  /* BBCode 工具栏（/contactstaff 等富文本表单）的单字母钮 B/I/U：高 44 够、
+     宽只有 22~27。按钮间距 4px，不能靠负 margin 横向扩（会互相重叠），
+     直接补到 32px 宽——3 个钮合计多约 18px，工具栏仍在一行。 */
+  .bbcode-toolbar .codebuttons {
+    min-width: 32px;
+  }
+  /* 保种区/拯救区的标签药丸（LibraryTabs，24px 高）：可点区扩到 32px，
+     药丸外观与行高不变。资源库同款药丸在 .pgtools 里已有 36px 规则，
+     这两页不走 .pgtools，所以单列。 */
+  .libtab {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    margin-block: -4px;
+  }
+  /* /subtitles 的三个行内原生下拉（26px 高）：上传表单里的「语言」、字幕卡里的
+     「评分」×2。两处都没有任何 CSS 规则，全靠浏览器默认样式，所以一直漏着。
+     补到 32px，负 margin 抵消——实测三处父容器高度不变（26 / 26 / 78），
+     页高 1312 不变。
+     ⚠ 作用域只到这两个容器：顶部搜索表单 .subtitles-search-form 里的那组
+     下拉本就是 40px（全局规则给的），不能连带命中（注入验证时当场抓到）。 */
+  .subtitles-wrap form.mb-2 select,
+  .subtitles-wrap li select {
+    min-height: 32px;
+    margin-block: -3px;
+  }
   .pghd {
     padding: 10px 12px;
     gap: 8px;

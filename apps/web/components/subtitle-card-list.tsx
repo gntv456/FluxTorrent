@@ -56,7 +56,10 @@ export function SubtitleCardList({
               <span className="subtitles-flag" aria-hidden="true">
                 {flagText(s.lang)}
               </span>
-              <a href={`/subtitles/${s.id}`} className="ml-1 font-bold">
+              <a
+                href={`/subtitles/${s.id}`}
+                className="tapx ml-1 font-bold"
+              >
                 {s.title}
               </a>
               {s.verified && (

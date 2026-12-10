@@ -243,6 +243,10 @@
   /* 2026-12-10 第六轮界面体检（动效检查）：同主题面板，挂载时上浮淡入。 */
   animation: tide-rise var(--motion-normal) var(--motion-ease) both;
 }
+.langmenu__drop[data-closing] {
+  pointer-events: none;
+  animation: tide-sink var(--motion-fast) var(--motion-ease) both;
+}
 .langmenu__item {
   display: flex;
   align-items: center;
@@ -2493,7 +2497,18 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 .chip-sel[aria-pressed="true"] {
   background: var(--sky-deep);
   border-color: transparent;
-  color: #fff;
+  /* 字色走令牌（原 #fff 字面量）：山海经的 --text-on-accent 是深墨，
+     写死白色会压成 2:1。圆点 .dot 取 currentColor，随之一并修正。 */
+  color: var(--text-on-accent);
+}
+/* 夜间主题（14 套：brand-night + 13 套淡彩夜款）的 --sky-deep 是浅色
+   （深底上的浅强调），白字压上去只有 1.2~2:1。这批主题里选中态改为
+   「--sky-soft 深胶囊 + --text-strong 字 + --sky-deep 描边」：
+   实测 11.2~13.5:1，且描边仍用强调色，选中态依旧醒目。 */
+[data-theme$="-night"] .chip-sel[aria-pressed="true"] {
+  background: var(--sky-soft);
+  border-color: var(--sky-deep);
+  color: var(--text-strong);
 }
 .chip-sel .dot {
   width: 7px;

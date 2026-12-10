@@ -35,7 +35,7 @@ export default async function FishingPondPage() {
           <div className="flex items-center gap-2 text-xs text-sub">
             <Link
               href="/games/fishing"
-              className="underline-offset-2 hover:underline"
+              className="tapx underline-offset-2 hover:underline"
             >
               {tf.pondBack}
             </Link>
@@ -53,7 +53,7 @@ export default async function FishingPondPage() {
             href="/arcade/fishing/index.html"
             target="_blank"
             rel="noreferrer"
-            className="underline-offset-2 hover:underline"
+            className="tapx underline-offset-2 hover:underline"
           >
             {tf.pondOpenAlone}
           </a>

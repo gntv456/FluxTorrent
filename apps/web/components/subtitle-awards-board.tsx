@@ -76,7 +76,7 @@ export function SubtitleAwardsBoard() {
                 <span aria-hidden="true">{medals[r.rank - 1] ?? "•"}</span>
                 <a
                   href={`/api/v1/subtitles/${r.subtitle_id}/download`}
-                  className="ml-1 font-bold"
+                  className="tapx ml-1 font-bold"
                   target="_blank"
                   rel="noreferrer"
                 >

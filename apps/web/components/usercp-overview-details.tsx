@@ -15,6 +15,9 @@ import { BTN_XS_GHOST } from "@/lib/ui-classes";
 import type { Overview } from "@/components/usercp";
 import type { DictProp } from "@/components/usercp-overview-panels";
 
+/** 「我的」页帖子标题链接：手机上可点区撑到 32×32（tapx / tapx--x 仅手机档生效） */
+const TOPIC_LINK_CLS = "tapx tapx--x text-[var(--sky-deep)] hover:underline";
+
 function daysSince(iso: string | null): number {
   if (!iso) return 0;
   const ms = Date.now() - new Date(iso).getTime();
@@ -187,16 +190,15 @@ export function RecentTopics({
                 <td className="max-w-[360px] truncate">
                   <Link
                     href={`/forums/topic/${r.topic_id}`}
-                    className="text-[var(--sky-deep)] hover:underline"
+                    className={TOPIC_LINK_CLS}
                     title={r.title}
                   >
                     {r.title}
-                  </Link>
-                </td>
+                  </Link>                </td>
                 <td>
                   <Link
                     href={`/forums/${r.forum_id}`}
-                    className="text-sub hover:underline"
+                    className="tapx--x text-sub hover:underline"
                   >
                     {r.forum_name}
                   </Link>

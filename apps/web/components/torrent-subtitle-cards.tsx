@@ -39,7 +39,10 @@ export function TorrentSubtitleCards({
           <div className="flex items-start justify-between gap-2">
             <span className="min-w-0 text-sm">
               <span aria-hidden="true">{flagText(s.lang)}</span>
-              <a href={`/subtitles/${s.id}`} className="ml-1 font-bold">
+              <a
+                href={`/subtitles/${s.id}`}
+                className="tapx ml-1 font-bold"
+              >
                 {s.title}
               </a>
               {s.torrent_id !== torrentId && (

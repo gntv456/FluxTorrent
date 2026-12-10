@@ -13,15 +13,19 @@ UA = (
 OUT_DIR = pathlib.Path(__file__).resolve().parents[1] / "apps/web/public/fonts"
 CSS_OUT = pathlib.Path(__file__).resolve().parents[1] / "apps/web/app/styles/fonts-tide.css"
 
-# 实际用到的字重：display 可变 400..700 + mono 400/500 + Noto Serif **仅 700**
-# （2026-11-11 提速批实测：全站衬线消费点只有标题层 font-weight≥700——
-#   --font-serif 的 400 场景仅 medal-shop 3 处且已改系统衬线栈；400 的
-#   101 分片/5.7MB 从未被 700 之外的路由命中，删除后首屏零变化）。
-# 再跑本脚本会重新生成 400 分片——若维持瘦身，改回前先确认消费面。
+# 实际用到的字重：display 可变 400..700 + mono 400/500。
+# Noto Serif SC 已整体退出自托管（2026-12-10）：11f80679 删了 400 分片却
+#   没重新生成本 CSS，101 条 700 声明留在仓里指向已删文件 = 每页 101 个
+#   404。实测补回 700 分片的代价是全站每页多下 100~400KB（品牌名与
+#   sr-only 标题在 400 字重也会命中 700 面），换来的只是十来个小标题的
+#   衬线观感——中文衬线一律走系统字体栈，故从 FAMILIES 摘除。
+#   若要恢复：加回 ("Noto+Serif+SC:wght@700", "notoserifsc") 重跑，并先
+#   确认主题字体栈里的消费面与体积代价。
+# ⚠️ 重跑会按 Google Fonts 当日分片表重写全部三族的声明与文件名，并下载
+#   缺失分片——不要用「重跑」来验证小改动，diff 会波及另外两族。
 FAMILIES = [
     ("Bricolage+Grotesque:opsz,wght@12..96,400..700", "bricolage"),
     ("IBM+Plex+Mono:wght@400;500", "plexmono"),
-    ("Noto+Serif+SC:wght@700", "notoserifsc"),
 ]
 
 
@@ -63,10 +67,13 @@ def main() -> None:
         blocks.append(f"/* ===== {slug}（自托管分片）===== */\n{css.strip()}\n")
 
     header = (
-        "/* TIDE 字体自托管（由 _tide_fonts.py 生成，勿手改）\n"
-        "   来源：Google Fonts（Bricolage Grotesque / IBM Plex Mono / Noto Serif SC）\n"
+        "/* TIDE 字体自托管（由 scripts/tide-fonts.py 生成，勿手改）\n"
+        "   来源：Google Fonts（Bricolage Grotesque / IBM Plex Mono）\n"
         "   说明：保留原始 unicode-range 分片，浏览器按需加载；文件在 public/fonts/。\n"
-        "   更新方式：改 _tide_fonts.py 的 FAMILIES 后重跑。 */\n\n"
+        "   Noto Serif SC 不自托管：11f80679 已删其全部分片，中文衬线走系统字体栈\n"
+        "   （ Songti SC / Source Han Serif SC / SimSun ），本文件不再声明该族——\n"
+        "   声明而不带文件 = 每页 101 个 404。\n"
+        "   更新方式：改 scripts/tide-fonts.py 的 FAMILIES 后重跑。 */\n\n"
     )
     CSS_OUT.write_text(header + "\n".join(blocks), encoding="utf-8")
     mb = total_bytes / 1024 / 1024

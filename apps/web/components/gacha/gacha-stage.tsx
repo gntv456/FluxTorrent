@@ -756,7 +756,7 @@ export function GachaStage({
                     )}
                     <span className="meta-dot" aria-hidden="true" />
                     <a
-                      className="rate-link"
+                      className="rate-link tapx"
                       href="#"
                       onClick={(e) => (e.preventDefault(), setView("rates"))}
                     >

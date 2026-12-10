@@ -178,7 +178,7 @@ export default async function ApiDocsPage() {
 }
 
 const LINK_SRC =
-  "rounded-full border border-line px-3 py-1 font-bold " +
+  "tapx-row rounded-full border border-line px-3 py-1 font-bold " +
   "hover:border-[var(--sky)] hover:text-[var(--sky-text)]";
 /* 说明段（桌面态）：原灰底卡皮的类名，2026-10 起未变 */
 const HOWTO_P =

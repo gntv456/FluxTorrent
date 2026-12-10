@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePresence } from "@/lib/hooks/use-presence";
 import { Icon } from "@/components/icons";
 import { useI18n } from "@/i18n/client";
 import {
@@ -34,8 +35,7 @@ import {
   prefetchVisibleCatIcons,
   THEME_SYNC_EVENT,
 } from "@/lib/theme-dom";
-import { PastelGroups } from "@/components/theme-pastel-groups";
-import { ClassicGroup } from "@/components/theme-classic-group";
+import { ThemePanelBody } from "@/components/theme-panel-body";
 
 /** 主题选择（客户端）：分组卡片面板（QQ 超级调色盘对标，2026-11-14）。
  *  初值由 layout 里的 no-flash 内联脚本在首绘前设定（localStorage >
@@ -65,6 +65,7 @@ export function ThemeToggle({
   const [customColor, setCustomColor] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
+  const panel = usePresence(open); // 面板离场动画期间延迟卸载
   const rootRef = useRef<HTMLDivElement>(null);
   // 应用一档（预设/auto）：DOM 侧封装见 lib/theme-dom.ts
   const applyTheme = useCallback(applyThemeDom, []);
@@ -264,32 +265,26 @@ export function ThemeToggle({
         ) : null}
         <span className="thmenu__caret" aria-hidden />
       </button>
-      {open ? (
+      {panel.mounted ? (
         <div
           className="thmenu__drop thmenu__drop--panel"
           role="menu"
           aria-label={label}
+          data-closing={panel.closing || undefined}
+          onAnimationEnd={panel.onExit}
         >
-          {/* 经典组：行式（4 档 + auto，沿用原下拉选项契约） */}
-          <ClassicGroup
-            ids={classicIds}
-            choice={choice}
-            nameOf={nameOf}
-            autoName={autoName}
-            classicLabel={groupName("classic")}
-            onPick={pick}
-          />
-
-          {/* 淡彩三组：色卡网格（fresh 5 / ink 4 / dream 4）+ 自选颜色卡 */}
-          <PastelGroups
+          <ThemePanelBody
+            classicIds={classicIds}
             groups={groups}
             byGroup={byGroup}
             choice={choice}
             customColor={customColor}
             nameOf={nameOf}
+            autoName={autoName}
             groupName={groupName}
-            customLabel={customName}
-            isActive={isFamilyActive}
+            customName={customName}
+            classicLabel={groupName("classic")}
+            isFamilyActive={isFamilyActive}
             onPick={pick}
             onPickCustom={pickCustom}
           />

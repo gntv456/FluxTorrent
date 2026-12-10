@@ -13,7 +13,8 @@
    作用域化的 theme-shanhaijing.css 只服务该主题两档——现在改为
    ThemeNoFlash / theme-toggle 按需注入 <link>（public/theme-css/，见
    scripts/gen-theme-css.mjs），默认主题用户不再下载这 ~105KB gzip。
-   Noto Serif SC 仍由上方 fonts-tide.css 全局注册（山海经正文栈引用它）。 */
+   Noto Serif SC 不自托管（11f80679 起无文件、2026-12-10 起无声明）：山海经
+   正文栈里的该族回落到系统衬线（Songti SC / Source Han Serif SC / SimSun）。 */
 @import "./styles/base.css";
 @import "./styles/layout.css";
 @import "./styles/layout-tab-auth.css";

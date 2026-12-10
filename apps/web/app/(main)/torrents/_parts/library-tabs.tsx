@@ -47,7 +47,7 @@ export function LibraryTabs({
             key={t.key}
             href={href(t.key)}
             aria-current={on ? "page" : undefined}
-            className={`${PILL_CLS} ${on ? ON_CLS : OFF_CLS}`}
+            className={`libtab ${PILL_CLS} ${on ? ON_CLS : OFF_CLS}`}
           >
             {t.label}
           </a>

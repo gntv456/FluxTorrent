@@ -219,7 +219,7 @@ export default function AppealsPage() {
       {!guest && <AppealRows rows={rows} kinds={kinds} />}
 
       <p className="text-sm text-sub">
-        <Link href="/login" className="font-bold text-sky">
+        <Link href="/login" className="tapx font-bold text-sky">
           {dict.appeals.backToLogin}
         </Link>
       </p>

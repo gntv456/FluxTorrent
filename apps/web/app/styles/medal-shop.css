@@ -289,8 +289,14 @@
   font-size: 12px;
 }
 .honor-ft .lk {
-  color: var(--sky-text);
+  /* 2026-12-10 第七轮：原 var(--sky-text)——13 套夜间淡彩没定义该令牌，回落到
+     为白底设计的深蓝；另有多套主题的强调色与 --surface-raised 明度相近。
+     实测 30 套主题里 16 套不足 4.5:1（最低 1.58）。卡片页脚的文字链接用主题
+     主文字色 + 下划线表意（不靠颜色单独传达「可点」），30 套全部 7.6:1 以上。 */
+  color: var(--text-strong);
   font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 .honor-ft .tail {
   margin-left: auto;

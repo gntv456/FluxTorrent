@@ -948,6 +948,14 @@
   align-items: center;
   gap: 3px;
 }
+/* 2026-12-10 第七轮：手机上「详情 ›」只有 15px 高（/gacha 长尾小目标）。
+   可点高扩到 32px，负 margin 抵消——.extra-h 是居中 flex 行，行高不变。 */
+@media (max-width: 768px) {
+  .gx .extra-h a {
+    min-height: 32px;
+    margin-block: -8px;
+  }
+}
 .gx .extra-prog {
   display: flex;
   align-items: baseline;

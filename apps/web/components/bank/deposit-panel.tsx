@@ -26,6 +26,9 @@ export const termYield = (amount: number, rate: number, days: number) =>
 
 const pct = (r: number) => `${(r * 100).toFixed(1).replace(/\.0$/, "")}%`;
 
+/** 金额行的 label（整行可点、聚焦输入框）；tapx-row 在手机上把可点高补到 32px */
+const AMOUNT_LABEL_CLS = "tapx-row mt-3 flex justify-between text-xs text-sub";
+
 export function DepositPanel({
   dict,
   currency,
@@ -159,7 +162,7 @@ export function DepositPanel({
 
         {mode === "fixed" ? (
           <>
-            <label className="mt-3 flex justify-between text-xs text-sub">
+            <label className={AMOUNT_LABEL_CLS}>
               {b.amountPlaceholder}
               <span className="font-bold text-[var(--sky-text)]">
                 {b.bankAvailable.replace("{n}", fmtNum(available))}

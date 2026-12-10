@@ -69,7 +69,7 @@ export function SwRules({
     <div className="sw-rules">
       <span className="sw-rules-t">{left}</span>
       {linkLabel && linkHref && (
-        <Link href={linkHref}>
+        <Link href={linkHref} className="tapx">
           {linkLabel}
         </Link>
       )}

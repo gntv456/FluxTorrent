@@ -61,7 +61,7 @@ export default async function FeedPage({
         title={t.feedTitle}
         sub={t3.feedDesc}
         aside={
-          <Link href="/forums" className="text-sky hover:underline">
+          <Link href="/forums" className="tapx text-sky hover:underline">
             {t.backToForums}
           </Link>
         }

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { LOCALES, LOCALE_COOKIE, type Locale } from "@/i18n/config";
 import { Icon } from "@/components/icons";
 import { useI18n } from "@/i18n/client";
+import { usePresence } from "@/lib/hooks/use-presence";
 
 /** 语言切换器（0148 下拉版）：地球图标按钮 + 弹出菜单（同类站/财神口径）。
  *  选中写 cookie + router.refresh()（RSC 重取，无 URL 变化）；
@@ -21,6 +22,8 @@ export function LocaleSwitcher({ current }: { current: Locale }) {
   const { dict } = useI18n();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  // 菜单节点在离场动画期间延迟卸载（见 lib/hooks/use-presence.ts）
+  const menu = usePresence(open);
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -64,8 +67,13 @@ export function LocaleSwitcher({ current }: { current: Locale }) {
           ▾
         </span>
       </button>
-      {open && (
-        <div className="langmenu__drop" role="menu">
+      {menu.mounted && (
+        <div
+          className="langmenu__drop"
+          role="menu"
+          data-closing={menu.closing || undefined}
+          onAnimationEnd={menu.onExit}
+        >
           {LOCALES.map((l) => (
             <button
               key={l}

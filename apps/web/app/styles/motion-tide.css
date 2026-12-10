@@ -22,6 +22,18 @@
     transform: none;
   }
 }
+/* tide-rise 的反向：浮层离场（下落 + 淡出）。位移取入场的 7px 而非 14px——
+   离场要干脆，观众的注意力已经移到别处。 */
+@keyframes tide-sink {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+}
 @keyframes tide-fade {
   from {
     opacity: 0;

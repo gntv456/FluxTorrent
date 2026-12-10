@@ -78,10 +78,10 @@ export default async function MyPage({
       />
       <UsercpPanel initialTab={tab} nav={nav} />
       <p className="flex flex-wrap gap-x-3 text-xs text-sub">
-        <Link href="/account-health" className="faqlink">
+        <Link href="/account-health" className="faqlink tapx">
           {accountHealthCopy[locale].title}
         </Link>
-        <Link href="/faq" className="faqlink">
+        <Link href="/faq" className="faqlink tapx">
           {dict.faq.title}
         </Link>
       </p>

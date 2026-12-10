@@ -142,7 +142,7 @@ function Board({
                     <div className="min-w-0">
                       <a
                         href={`/users/${u.id}`}
-                        className="block max-w-[160px] truncate text-sm font-bold text-ink hover:text-[var(--compat-orange)]"
+                        className="tapx--x block max-w-[160px] truncate text-sm font-bold text-ink hover:text-[var(--compat-orange)]"
                       >
                         {u.username}
                       </a>
