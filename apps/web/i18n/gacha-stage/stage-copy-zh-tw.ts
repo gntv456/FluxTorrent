@@ -40,6 +40,7 @@ export const zhTW: StageCopy = {
   single: "單抽",
   ten: "十連",
   skip: "跳過演出",
+  done: "完成",
   gained: "本次獲得",
   again: "再抽十連",
   viewAlbum: "查看卡冊",

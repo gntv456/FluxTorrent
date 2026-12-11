@@ -40,6 +40,7 @@ export const ja: StageCopy = {
   single: "単発",
   ten: "10連",
   skip: "演出をスキップ",
+  done: "完了",
   gained: "今回の獲得",
   again: "もう一度10連",
   viewAlbum: "アルバムを見る",

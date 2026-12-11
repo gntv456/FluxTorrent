@@ -1095,12 +1095,13 @@ export function GachaStage({
               <span className="hide-sm">
                 {t.shards} <b>{me?.shardBalance ?? "—"}</b>
               </span>
+              {/* 二选一：演出中「跳过演出」只翻牌；牌全翻开后它已无事可做，换成「完成」回卡池。 */}
               <button
                 type="button"
-                className="skip-btn"
-                onClick={() => setFlipped(true)}
+                className={flipped ? "skip-btn rev-done" : "skip-btn"}
+                onClick={() => (flipped ? setView("pool") : setFlipped(true))}
               >
-                {t.skip}
+                {flipped ? t.done : t.skip}
               </button>
             </div>
           </div>
@@ -1675,9 +1676,7 @@ export function GachaStage({
           starsOf={starsOf}
           act={act}
         />
-        {/* 抽卡券直购弹窗自持数据，不在三个 StageModals 里。2026-12-11 前 TicketBuyModal 只被
-         * import、从未渲染——setModal("buyTicket") 把状态置上了却没有对应的弹窗，卡牌页的购买
-         * 入口自 11-27 重制以来点了没有任何反应。 */}
+        {/* 抽卡券直购弹窗自持数据，不在三个 StageModals 里。 */}
         <TicketBuyModal
           open={modal === "buyTicket"}
           onClose={() => setModal(null)}

@@ -57,6 +57,7 @@ export const en: StageCopy = {
   costText: "{n} tickets used",
   restTickets: "Tickets left",
   skip: "Skip animation",
+  done: "Done",
   skipOn: "Skip animation",
   gained: "Obtained",
   again: "Ten more",
