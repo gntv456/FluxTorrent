@@ -1716,6 +1716,20 @@
   border-color: var(--hair-3);
   color: var(--t1);
 }
+/* 「完成」＝牌全翻开后的收起按钮（与「跳过演出」同一位置二选一）。它是结果页的主
+ 操作，用页头 .btn-buy 同一套金色令牌（实心），和描边的次要按钮区分主次。 */
+.gx .skip-btn.rev-done {
+  padding: 7px 18px;
+  border-color: var(--gold);
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--gold-l), var(--gold));
+  color: var(--gold-ink);
+  font-weight: 700;
+}
+.gx .skip-btn.rev-done:hover {
+  color: var(--gold-ink);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--gold) 22%, transparent);
+}
 .gx .pull-wrap {
   padding: 34px 30px 18px;
   position: relative;

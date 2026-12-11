@@ -63,6 +63,7 @@ export type StageCopy = {
   costText: string;
   restTickets: string;
   skip: string;
+  done: string;
   skipOn: string;
   gained: string;
   again: string;

@@ -57,6 +57,7 @@ export const zhCN: StageCopy = {
   costText: "本次消耗 {n} 券",
   restTickets: "剩余券",
   skip: "跳过演出",
+  done: "完成",
   skipOn: "跳过演出",
   gained: "本次获得",
   again: "再抽十连",
