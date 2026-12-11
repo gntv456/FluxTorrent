@@ -9,6 +9,7 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api-client";
 import { useI18n } from "@/i18n/client";
+import { stackableAllowed } from "@/lib/domain/shop-stackable";
 import { BuyButton } from "@/components/buy-button";
 import { toast } from "@/components/ui/toast";
 import { Modal } from "@/components/gacha/gacha-modal";
@@ -61,7 +62,7 @@ export function TicketBuyModal({
               name: r.name,
               price: r.price,
               qty: Number(r.config?.qty ?? 1),
-              stackable: Boolean(r.config?.stackable),
+              stackable: stackableAllowed(r.kind, r.config?.stackable),
               stockLeft: r.stock_left ?? null,
             })),
         ),
@@ -110,10 +111,14 @@ export function TicketBuyModal({
                     })
                   : null
               }
-              onBought={() => {
-                setSparkBal((b) => (b === null ? null : b - sku.price));
+              onBought={(total) => {
+                // 按实际总价（单价 × 件数）扣本地火花：只扣单价会让余额虚高，
+                // 下一单的「余额不足」预判失准（BuyButton 回传 total 即为此）。
+                setSparkBal((b) => (b === null ? null : b - total));
                 toast.success(t.buyTicketDone, {
-                  desc: fill(t.buyTicketDoneSub, { n: sku.qty }),
+                  desc: fill(t.buyTicketDoneSub, {
+                    n: sku.qty * Math.max(1, Math.round(total / sku.price)),
+                  }),
                 });
                 onBought();
               }}

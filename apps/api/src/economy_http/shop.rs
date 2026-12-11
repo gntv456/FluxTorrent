@@ -68,12 +68,10 @@ async fn shop_buy(
     let kind = item.kind;
     let config = item.config;
 
-    // 数量口径（0207）：stackable 类可 1..=100；其余一律 1（唯一性道具
-    // 叠加购买 = 花钱买空气，由 stackable 缺省挡住）。
-    let stackable = config
-        .get("stackable")
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false);
+    // 数量口径（0207）：可叠加类 1..=100；其余一律 1（唯一性道具叠加购买 =
+    // 花钱买空气，由 stackable 缺省挡住）。抽卡券是消耗品不设限购，见规则处。
+    let cfg_stackable = config.get("stackable").and_then(|v| v.as_bool());
+    let stackable = stackable_allowed(&kind, cfg_stackable);
     let qty = body.qty.unwrap_or(1);
     if qty < 1 || qty > 100 {
         return Err(DomainError::Validation("购买数量须在 1-100 之间".into()));

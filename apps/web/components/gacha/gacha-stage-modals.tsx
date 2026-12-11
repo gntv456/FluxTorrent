@@ -93,22 +93,21 @@ export function StageModals(d: StageModalsDeps) {
       </Modal>
 
       <Modal {...modalProps("wallet")}>
+        {/* 2026-12-11 核对：原三条说明与系统实际规则不符——任务与银行都不发券
+         * （券流水只有 daily_free / milestone / shop / grant），且写着「每周限 5 次」
+         * 而商店并无次数限制。按 checkin.rs 与 economy_http/shop.rs 的真实口径改写。
+         * 价格不写死：SKU 价格由后台配置，购买弹窗实时读取。 */}
         <div className="rule-card">
           <h4>{t.tickets}</h4>
           <RuleStep
             no="01"
             b={t.daily}
-            span="完成 3 项当日任务 +1 券，每日 04:00 刷新。"
+            span={t.dailySpan}
           />
           <RuleStep
             no="02"
             b={t.shop}
-            span="1200 魔力兑换 1 券，每周限 5 次。"
-          />
-          <RuleStep
-            no="03"
-            b={t.bank}
-            span="每 5000 魔力利息结算 1 券，上限 10 券 / 月。"
+            span={t.shopSpan}
           />
         </div>
         <div className="rule-card">
