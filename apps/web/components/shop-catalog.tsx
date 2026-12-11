@@ -5,9 +5,9 @@ import type { ShopItem } from "@fluxtorrent/domain-types";
 import { useI18n } from "@/i18n/client";
 import { dateLocale, fmt } from "@/i18n/config";
 import { BuyButton } from "@/components/buy-button";
+import { stackableAllowed } from "@/lib/domain/shop-stackable";
 import {
-  FramePreview,
-  AnimatedAvatarPreview,
+  FramePreview, AnimatedAvatarPreview,
 } from "@/components/frame-preview";
 
 // 魔力商店目录（客户端）：按 kind 归 5 组 + 组内筛选 + 余额预判。
@@ -249,7 +249,7 @@ export function ShopCatalog({
               <BuyButton
                 itemId={it.id}
                 unitPrice={it.price}
-                stackable={it.config?.stackable === true}
+                stackable={stackableAllowed(it.kind, it.config?.stackable)}
                 affordable={!short}
                 shortBy={
                   short && bal !== null

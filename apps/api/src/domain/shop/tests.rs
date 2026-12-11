@@ -170,3 +170,30 @@ fn validate_step_requires_max() {
     assert!(validate_step(Some(10), Some(-1), 0).is_err());
     assert!(validate_step(Some(10), Some(500), -1).is_err());
 }
+
+/// 可叠加口径：抽卡券是消耗品，不设购买数量限制——即便 SKU 漏配 stackable 也放行。
+/// 其余类仍以 config.stackable 为准，缺省 false 挡住唯一性道具的重复购买。
+#[test]
+fn gacha_tickets_are_always_stackable() {
+    assert!(
+        stackable_allowed("gacha_ticket", None),
+        "抽卡券漏配 stackable 也会被限成一次一份（线上十连包曾如此）"
+    );
+    assert!(stackable_allowed("gacha_ticket", Some(false)));
+    assert!(stackable_allowed("gacha_ticket", Some(true)));
+}
+
+/// 非抽卡券：标记为真才可叠加，缺省 / false 一律不可。
+#[test]
+fn other_kinds_follow_the_flag() {
+    assert!(stackable_allowed("upload", Some(true)));
+    assert!(
+        !stackable_allowed("upload", None),
+        "其余类缺省不可叠加，否则唯一性道具能重复购买"
+    );
+    assert!(
+        !stackable_allowed("dressup", None),
+        "装扮类缺省必须挡住重复购买"
+    );
+    assert!(!stackable_allowed("dressup", Some(false)));
+}

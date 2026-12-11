@@ -423,6 +423,46 @@
   color: var(--t4);
   font-weight: 500;
 }
+/* 2026-12-11 抽卡券购买入口：此前唯一入口是一个无文字的 + 图标钮（与旁边的 i 同款），
+ * 等于没有入口。券余额药丸本身可点开购买，末尾用 ::after 画一个加号提示（不占标记行）。 */
+.gx .res-buy {
+  border-color: color-mix(in srgb, var(--gold) 42%, var(--hair-2));
+}
+.gx .res-buy::after {
+  content: "+";
+  margin-left: 2px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--gold-l);
+}
+.gx .res-buy:hover {
+  border-color: var(--gold);
+}
+.gx .btn-buy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 13px;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--gold-l), var(--gold));
+  color: var(--gold-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 16%, transparent);
+  transition:
+    transform var(--motion-fast) var(--ease),
+    box-shadow var(--motion-fast) var(--ease);
+}
+.gx .btn-buy:hover {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--gold) 22%, transparent);
+}
+.gx .btn-buy:active {
+  transform: scale(0.96);
+}
 .gx .icon-btn {
   width: 32px;
   height: 32px;

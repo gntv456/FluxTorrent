@@ -37,28 +37,9 @@
   .gx .rail-r .pity-big b {
     font-size: 28px;
   }
-  .gx .src-h,
-  .gx .src-body {
-    display: none;
-  }
-  .gx .app .src-line {
-    display: block;
-  }
-  .gx .app .src-line b {
-    display: block;
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--t1);
-    margin-bottom: 5px;
-    letter-spacing: 0.02em;
-  }
-  .gx .app .src-line span {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 10.5px;
-    color: var(--t3);
-  }
+  /* 2026-12-11：此处曾有 `.src-h, .src-body { display:none }`，把「获取抽卡券」面板（含
+   * 「魔力商店 → 购买」入口）在 ≤1280 整块藏掉，替代件 .src-line 从未实现——购买入口
+   * 因此只剩页头一个无文字的 + 图标。已移除；面板恢复显示。 */
   .gx .arena-title {
     font-size: clamp(32px, 3.9vw, 44px);
   }
@@ -300,6 +281,14 @@
   }
   .gx .icon-btn.opt {
     display: none;
+  }
+  /* 购买按钮跟随同排控件收窄：与 .res 同高同内边距（它比 i 钮重要，手机上保留） */
+  .gx .btn-buy {
+    height: 28px;
+    padding: 0 9px 0 10px;
+    gap: 4px;
+    font-size: 12px;
+    box-shadow: none;
   }
 
   .gx .v-pool {
@@ -912,9 +901,6 @@
 }
 
 /* 窄屏：舞台底部信息带（替代被隐藏的右栏） */
-.gx .src-line {
-  display: none;
-}
 .gx .arena-extra {
   display: none;
 }
@@ -1568,9 +1554,9 @@ body:has(.gacha-page) #main-content {
   .gx .rail-r .mine-row {
     padding: 5px 0;
   }
-  .gx .rail-r .src-panel {
-    display: none;
-  }
+  /* 2026-12-11：此处曾把 .rail-r .src-panel 整块 display:none（768~1280）。「获取抽卡券」
+   * 面板是卡牌页购买抽卡券的入口之一，已恢复显示；.rail-r 自身 overflow:auto，内容多时
+   * 右栏内滚动，不会撑破舞台。 */
 }
 /* 680 折叠屏：舞台底部抬到站点悬浮发布键之上，避免遮挡抽卡主按钮 */
 @media (max-width: 768px) and (min-width: 640px) {

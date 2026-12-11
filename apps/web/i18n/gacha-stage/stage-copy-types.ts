@@ -42,8 +42,9 @@ export type StageCopy = {
   ticketSource: string;
   poolRules: string;
   daily: string;
+  dailySpan: string;
+  shopSpan: string;
   shop: string;
-  bank: string;
   buyTicketTitle: string;
   buyTicketCta: string;
   buyTicketGo: string;

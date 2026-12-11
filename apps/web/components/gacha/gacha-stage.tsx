@@ -536,10 +536,10 @@ export function GachaStage({
             ))}
           </nav>
           <div className="hud-r">
-            <a
-              className="res"
-              href="#"
-              onClick={(e) => (e.preventDefault(), setModal("wallet"))}
+            {/* 券余额药丸直接开购买弹窗（2026-12-11 前开的是说明弹窗，购买入口只剩无文字的
+                + 图标）。获取途径说明仍在右栏与 src-panel。 */}
+            <a className="res res-buy" href="#" aria-label={t.buyTicketCta}
+              onClick={(e) => (e.preventDefault(), setModal("buyTicket"))}
             >
               <span className="res-ic">
                 <Icon name="ticket" size={12} />
@@ -565,12 +565,10 @@ export function GachaStage({
             >
               <Icon name="gauge" size={14} />
             </button>
-            <button
-              className="icon-btn"
-              onClick={() => setModal("buyTicket")}
-              aria-label={t.ticketSource}
-            >
-              <Icon name="plus" size={14} />
+            {/* 原为无文字的 + 图标钮，与旁边的 i 同款，肉眼分不出是购买入口 */}
+            <button className="btn-buy" onClick={() => setModal("buyTicket")}>
+              <Icon name="plus" size={13} />
+              {t.buyTicketCta}
             </button>
             <button
               className="icon-btn opt"
@@ -1005,11 +1003,9 @@ export function GachaStage({
                 <b>{t.ticketSource}</b>
               </div>
               <div className="src-body">
-                <a
-                  className="gain-row"
-                  href="#"
-                  onClick={(e) => (e.preventDefault(), setModal("wallet"))}
-                >
+                {/* 券的真实来源只有三个：签到（每日 +1）、连签档位（+1）、商店购买。
+                 * 原第三行「银行结算 +1」并不存在（代码里银行不发券），已删。 */}
+                <a className="gain-row" href="/checkin">
                   <Icon name="task" size={13} />
                   {t.daily}
                   <span className="arr">+1</span>
@@ -1022,15 +1018,6 @@ export function GachaStage({
                   <Icon name="bag" size={13} />
                   {t.shop}
                   <span className="arr">{t.buyTicketGo}</span>
-                </a>
-                <a
-                  className="gain-row"
-                  href="#"
-                  onClick={(e) => (e.preventDefault(), setModal("wallet"))}
-                >
-                  <Icon name="bank" size={13} />
-                  {t.bank}
-                  <span className="arr">+1</span>
                 </a>
               </div>
             </div>
@@ -1687,6 +1674,14 @@ export function GachaStage({
           ownedById={ownedById}
           starsOf={starsOf}
           act={act}
+        />
+        {/* 抽卡券直购弹窗自持数据，不在三个 StageModals 里。2026-12-11 前 TicketBuyModal 只被
+         * import、从未渲染——setModal("buyTicket") 把状态置上了却没有对应的弹窗，卡牌页的购买
+         * 入口自 11-27 重制以来点了没有任何反应。 */}
+        <TicketBuyModal
+          open={modal === "buyTicket"}
+          onClose={() => setModal(null)}
+          onBought={() => void reloadMe()}
         />
       </div>
     </section>

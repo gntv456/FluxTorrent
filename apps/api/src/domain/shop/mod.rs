@@ -130,6 +130,16 @@ pub fn advance(i: &Input) -> Action {
     }
 }
 
+/// 商品可否按数量叠加购买（0207 的数量口径）。
+///
+/// `stackable` 是 SKU 的 `config.stackable`，缺省（None / false）——这个缺省对
+/// 装扮 / 头衔这类唯一性道具是对的（重复买 = 花钱买空气）。但抽卡券是消耗品，
+/// 不应限购：`kind` 为 `gacha_ticket` 时一律按可叠加处理，不看那个标记——线上
+/// 「十连包」曾因漏配被限成一次只能买 1 包。
+pub fn stackable_allowed(kind: &str, stackable: Option<bool>) -> bool {
+    kind == "gacha_ticket" || stackable.unwrap_or(false)
+}
+
 /// 计算订单总价（含递增价格）。
 ///
 /// 递增规则：已售 `sold` 份、阶梯起点 `anchor`、每份涨 `step`、
