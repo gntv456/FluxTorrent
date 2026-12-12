@@ -12,6 +12,11 @@ dist/
 # 部署密钥（绝不入库）
 docker/.env
 .trae/
+# 竞品调研抓取到的第三方站点登录凭据（evidence/ 下的 *token*.txt 等），
+# 只供本地探针用，绝不入库；docs/research/ 整目录未跟踪时 git add 会连带收编。
+docs/research/**/evidence/*token*
+docs/research/**/evidence/*credential*
+docs/research/**/evidence/*cookie*
 # RS256 密钥自动落盘目录（JWT_RS_KEY_DIR 默认值；测试/开发自动生成，生产走密钥管理）
 apps/api/data/
 

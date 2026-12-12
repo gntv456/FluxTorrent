@@ -14,6 +14,8 @@ import { getMenuItems } from "@/lib/data";
 import { buildNav } from "@/lib/nav-menu";
 import { MobileNavShell } from "@/components/mobile-nav-shell";
 import { GlobalSearch } from "@/components/global-search";
+import { CommandPalette } from "@/components/command-palette";
+import { buildPaletteSections, makeNavKeywords } from "@/lib/nav-keywords";
 import { TabLink } from "@/components/tab-link";
 import { api } from "@/lib/api-client";
 
@@ -62,6 +64,15 @@ export async function Header() {
     customItems,
     libraryCats: libCats,
   });
+
+  // 导航命令面板数据（⌘K）：把已构建的导航扁平化为可检索入口。
+  // 一级菜单 + 二级 sub + 三级 children 全部纳入；每组保留分组显示名。
+  const paletteSections = buildPaletteSections(
+    primary,
+    groups,
+    dict.common.cpSectionMain,
+    makeNavKeywords(dict.nav.alias),
+  );
 
   return (
     <>
@@ -125,6 +136,18 @@ export async function Header() {
               goFullSearch={dict.common.gsFullSearch}
             />
           </div>
+          {/* ⌘K 导航命令面板（2026-12-12）：与放大镜内容搜索分工，纯本地跳转 */}
+          <CommandPalette
+            sections={paletteSections}
+            openLabel={dict.common.cpOpen}
+            placeholder={dict.common.cpPlaceholder}
+            emptyText={dict.common.cpEmpty}
+            hintNavigate={dict.common.cpNavigate}
+            hintOpen={dict.common.cpOpenHint}
+            hintClose={dict.common.cpClose}
+            triggerHint={dict.common.cpTriggerHint}
+            triggerHintMac={dict.common.cpTriggerHintMac}
+          />
           <div className="ml-auto flex shrink-0 items-center gap-2">
             {/* 移动/平板汉堡（<lg）：抽屉与桌面同源配置；摘要行回落游客。
                 2026-10-19 平板收敛：768–1023 也收进抽屉（实测该宽度段

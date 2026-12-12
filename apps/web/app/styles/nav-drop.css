@@ -256,3 +256,196 @@
 [hidden] {
   display: none;
 }
+
+
+/* ══════════════════════════════════════════════════════════════
+   导航命令面板 CommandPalette（⌘K / Ctrl+K）
+   对标 HHanClub 命令面板；与 GlobalSearch（内容搜索）分工：
+   本面板纯本地导航跳转，零请求。令牌取 base.css Aurora 体系，
+   明暗由主题层切换，本文件不写死颜色。
+   ══════════════════════════════════════════════════════════════ */
+
+/* 顶栏触发按钮：与放大镜同尺寸的次级图标按钮 */
+.cp-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-soft);
+  background: var(--surface-raised);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--motion-ease),
+    border-color var(--motion-fast) var(--motion-ease),
+    color var(--motion-fast) var(--motion-ease);
+}
+.cp-trigger:hover {
+  background: var(--surface-hover);
+  color: var(--text-strong);
+  border-color: var(--border-deep);
+}
+.cp-trigger:focus-visible {
+  outline: 2px solid var(--sky);
+  outline-offset: 2px;
+}
+/* 键位提示：小胶囊 */
+.cp-trigger__hint {
+  font-size: 11px;
+  line-height: 1;
+  padding: 3px 5px;
+  border-radius: 5px;
+  border: 1px solid var(--border-soft);
+  background: var(--surface-page);
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+/* 触屏/窄屏无物理键盘：隐藏命令面板入口（底部 Tab + 放大镜承担导航）。
+   断点与全站 <lg 口径一致（1024），不另立野断点。 */
+@media (max-width: 1024px), (hover: none) {
+  .cp-trigger { display: none; }
+}
+
+/* 遮罩。层级取嵌套弹窗档：压过抽屉/弹窗（90），留在 toast 之下。
+   遮罩色用 --overlay-scrim，主题层已分明暗。 */
+.cp-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal-nested);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12vh 16px 16px;
+  background: var(--overlay-scrim);
+  backdrop-filter: blur(3px);
+  animation: cp-fade-in var(--motion-fast) ease-out;
+}
+@keyframes cp-fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* 面板 */
+.cp-panel {
+  width: 100%;
+  max-width: 620px;
+  max-height: 66vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-soft);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-hover);
+  overflow: hidden;
+  animation: cp-pop var(--motion-fast) var(--motion-ease);
+}
+@keyframes cp-pop {
+  from { opacity: 0; transform: translateY(-6px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 输入行 */
+.cp-input-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.cp-input-icon { color: var(--text-faint); flex-shrink: 0; }
+.cp-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-strong);
+  font-size: 15px;
+  outline: none;
+}
+.cp-input::placeholder { color: var(--text-faint); }
+.cp-close {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.cp-close:hover { background: var(--surface-hover); color: var(--text-strong); }
+
+/* 列表 */
+.cp-list {
+  overflow-y: auto;
+  padding: 6px;
+  margin: 0;
+  list-style: none;
+}
+.cp-section {
+  padding: 8px 10px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-faint);
+}
+.cp-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  cursor: pointer;
+  color: var(--text-body);
+  scroll-margin: 8px;
+}
+.cp-opt.is-active {
+  background: var(--sky-soft);
+  color: var(--text-strong);
+}
+.cp-opt__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cp-opt__hint {
+  font-size: 12px;
+  color: var(--text-faint);
+  flex-shrink: 0;
+}
+.cp-opt.is-active .cp-opt__hint { color: var(--text-muted); }
+
+.cp-empty {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+/* 底部键位提示 */
+.cp-footer {
+  display: flex;
+  gap: 18px;
+  padding: 9px 14px;
+  border-top: 1px solid var(--border-soft);
+  background: var(--surface-page);
+  font-size: 11px;
+  color: var(--text-faint);
+}
+.cp-footer kbd {
+  display: inline-block;
+  min-width: 16px;
+  padding: 1px 5px;
+  margin-right: 3px;
+  border-radius: 4px;
+  border: 1px solid var(--border-soft);
+  background: var(--surface-card);
+  font-family: inherit;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-overlay, .cp-panel { animation: none; }
+}

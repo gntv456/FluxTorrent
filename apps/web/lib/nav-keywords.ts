@@ -1,0 +1,105 @@
+/**
+ * 导航命令面板数据层（2026-12-12，承接 HHanClub 补充分析第 6 节）
+ *
+ * 两件事，都是纯函数、零文案：
+ *  1. buildPaletteSections —— 把已构建的导航树（primary / groups）压成
+ *     面板分组。此前内联在 layout.tsx，压扁逻辑留在服务端组件里既长行
+ *     又难测；layout 现在只调一次。
+ *  2. navKeywords —— ⌘K 面板默认只匹配 label + href，中/英/拼音混合检索
+ *     命中差。这里按 href 前缀补一组别名，让「top / 排行 / 榜单」
+ *     「checkin / 签到」都能命中同一条目。
+ *
+ * 别名文案**不写在本文件**：i18n_guard 不许 lib/ 新增中文字面量，而且
+ * 别名本就该随语言走（日语用户搜的是「ランキング」而不是「排行」）。
+ * 词条来自词典 `nav.alias`，格式见 parseAlias。
+ *
+ * 设计：**不改 NavItem 契约**（避免波及全站导航渲染），只按 href 前缀匹配。
+ * 长前缀优先，避免 /top 抢走 /torrents 之类的误配。
+ */
+
+import type { NavGroup, NavItem } from "@/lib/nav-menu";
+import type { PaletteSection } from "@/components/command-palette-core";
+
+/** 一条别名：`[路径前缀, 别名串]` */
+export type AliasEntry = [prefix: string, words: string];
+
+/**
+ * 别名表序列化格式：`路径=别名串` 用 `;` 分隔，别名串内部空格分词。
+ * 例："/top=rank top 排行 榜单;/checkin=checkin 签到"
+ * 用单个词典键承载整张表，免去几十个 i18n 键的四面同步。
+ */
+export function parseAlias(spec: string): AliasEntry[] {
+  const out: AliasEntry[] = [];
+  for (const part of spec.split(";")) {
+    const eq = part.indexOf("=");
+    if (eq <= 0) continue;
+    const prefix = part.slice(0, eq).trim();
+    const words = part.slice(eq + 1).trim();
+    if (prefix && words) out.push([prefix, words]);
+  }
+  return out;
+}
+
+/** 有序前缀（长优先）。空表返回的函数恒返回空串。 */
+export function makeNavKeywords(spec: string): (href: string) => string {
+  const table = parseAlias(spec);
+  const prefixes = [...table].sort((a, b) => b[0].length - a[0].length);
+  return (href: string): string => {
+    for (const [p, words] of prefixes) {
+      if (p === "/") {
+        if (href === "/") return words;
+        continue;
+      }
+      if (href === p || href.startsWith(p + "/") || href.startsWith(p + "?")) {
+        return words;
+      }
+    }
+    return "";
+  };
+}
+
+type Kid = { href: string; label: string; hint?: string; keywords?: string };
+
+/**
+ * 导航树 → 面板分组。一级菜单 + 二级 sub + 三级 children 全部纳入；
+ * 每组保留分组显示名，子级带「父级 · 自身」提示。
+ */
+export function buildPaletteSections(
+  primary: NavItem[],
+  groups: NavGroup[],
+  mainGroup: string,
+  navKeywords: (href: string) => string,
+): PaletteSection[] {
+  const main: PaletteSection = {
+    group: mainGroup,
+    items: primary.map(toItem(navKeywords)),
+  };
+  const rest = groups.map((g): PaletteSection => {
+    const items = g.items.flatMap((it) => {
+      const kids: Kid[] = [];
+      for (const s of it.sub ?? []) {
+        kids.push({ ...toItem(navKeywords)(s), hint: it.label });
+        for (const leaf of s.items ?? []) {
+          kids.push({
+            ...toItem(navKeywords)(leaf),
+            hint: `${it.label} · ${s.label}`,
+          });
+        }
+      }
+      for (const c of it.children ?? []) {
+        kids.push({ ...toItem(navKeywords)(c), hint: it.label });
+      }
+      return [toItem(navKeywords)(it), ...kids];
+    });
+    return { group: g.group, items };
+  });
+  return [main, ...rest];
+}
+
+function toItem(navKeywords: (href: string) => string) {
+  return (it: NavItem): Kid => ({
+    href: it.href,
+    label: it.label,
+    keywords: navKeywords(it.href),
+  });
+}

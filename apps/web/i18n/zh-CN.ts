@@ -80,6 +80,16 @@ const zhCnBase = {
     gsFullSearch: "去资源库全站精搜",
     gsOpen: "打开搜索",
     gsMore: "查看全部结果 →",
+    // 导航命令面板（⌘K / Ctrl+K）：与全局内容搜索（放大镜）分工，纯本地导航跳转
+    cpOpen: "快速导航",
+    cpPlaceholder: "搜索页面 / 功能入口…",
+    cpEmpty: "没有匹配的入口",
+    cpNavigate: "选择",
+    cpOpenHint: "打开",
+    cpClose: "关闭",
+    cpTriggerHint: "Ctrl K",
+    cpTriggerHintMac: "⌘ K",
+    cpSectionMain: "导航",
     yes: "是",
     no: "否",
     // 相对时间（求种/字幕列表共用 lib/time-ago.ts；{n}/{m} 为数值槽）
@@ -158,6 +168,48 @@ const zhCnBase = {
   },
   nav: {
     home: "首页",
+    // ⌘K 面板别名表（lib/nav-keywords.ts parseAlias 解析）：路径=别名串，分号分隔
+    alias:
+      "/=home index 首页 主页 控制台 dashboard;" +
+      "/torrents=seed torrent library 资源库 种子 影视 电影 剧集 影片 下载 browse;" +
+      "/top=rank top leaderboard 排行 排行榜 榜单 排名;" +
+      "/forums=forum bbs 论坛 社区 讨论 帖子 topics;" +
+      "/forum=forum bbs 论坛 社区 讨论 帖子 topics;" +
+      "/checkin=checkin signin attendance 签到 签到日历 打卡 每日;" +
+      "/shop=shop store 商城 商店 购买 憨豆 魔力;" +
+      "/bank=bank 银行 魔力银行 存取;" +
+      "/medals=medal 勋章 徽章 我的勋章;" +
+      "/medal=medal 勋章 徽章;" +
+      "/invites=invite 邀请 邀请码 发邀请;" +
+      "/donate=donate donation 捐赠 赞助 黄星;" +
+      "/subtitles=subtitle 字幕 字幕区;" +
+      "/requests=request 求种 求片 悬赏;" +
+      "/offers=offer 候选 发种候选 提名;" +
+      "/tasks=task 任务 每日任务;" +
+      "/games=game arcade 娱乐屋 游戏 小游戏;" +
+      "/gacha=gacha 抽卡 抽卡屋 扭蛋;" +
+      "/farm=farm 农场 种田;" +
+      "/dressup=dressup 装扮 衣柜 时装;" +
+      "/frames=frame 头像挂件 挂件 头像框;" +
+      "/contests=contest 大赛 比赛 竞赛;" +
+      "/gomoku=gomoku 五子棋 棋;" +
+      "/messages=message pm 消息 私信;" +
+      "/friends=friend social 社交 好友 朋友;" +
+      "/clients=client 客户端 指南 下载器;" +
+      "/faq=faq help 常见问题 帮助 教程;" +
+      "/rules=rule 规则 站规 版规;" +
+      "/wiki=wiki 文档 百科 教程 规则;" +
+      "/myhr=hr hit and run 我的H&R 违规 做种契约;" +
+      "/contracts=contract 做种契约 契约;" +
+      "/magicpool=pool 站免池 魔力池 种子池;" +
+      "/textbooks=textbook 课本 教材;" +
+      "/preserve=preserve 保种区 保种;" +
+      "/user=user profile 我的 个人 用户 资料;" +
+      "/my=me my 我的 个人中心 账户;" +
+      "/upload=upload 发布 上传 发种;" +
+      "/settings=settings 设置 偏好 配置;" +
+      "/notifications=notification 通知 消息 未读;" +
+      "/staffbox=staff 管理 后台 工单",
     library: "资源库",
     eduRes: "教育资源",
     eduBack: "返回",

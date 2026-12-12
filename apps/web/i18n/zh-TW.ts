@@ -108,6 +108,15 @@ const zhTwBase: Omit<
     gsFullSearch: "去資源庫全站精搜",
     gsOpen: "打開搜尋",
     gsMore: "查看全部結果 →",
+    cpOpen: "快速導覽",
+    cpPlaceholder: "搜尋頁面 / 功能入口…",
+    cpEmpty: "沒有符合的入口",
+    cpNavigate: "選擇",
+    cpOpenHint: "開啟",
+    cpClose: "關閉",
+    cpTriggerHint: "Ctrl K",
+    cpTriggerHintMac: "⌘ K",
+    cpSectionMain: "導覽",
     yes: "是",
     no: "否",
     timeM: "{n}分鐘",
@@ -179,6 +188,48 @@ const zhTwBase: Omit<
   },
   nav: {
     home: "首頁",
+    // ⌘K 面板別名表（lib/nav-keywords.ts parseAlias 解析）：路徑=別名串，分號分隔
+    alias:
+      "/=home index 首頁 主頁 控制台 dashboard;" +
+      "/torrents=seed torrent library 資源庫 種子 影視 電影 劇集 影片 下載 browse;" +
+      "/top=rank top leaderboard 排行 排行榜 榜單 排名;" +
+      "/forums=forum bbs 論壇 社區 討論 文章 topics;" +
+      "/forum=forum bbs 論壇 社區 討論 文章 topics;" +
+      "/checkin=checkin signin attendance 簽到 簽到日曆 打卡 每日;" +
+      "/shop=shop store 商城 商店 購買 憨豆 魔力;" +
+      "/bank=bank 銀行 魔力銀行 存提;" +
+      "/medals=medal 勳章 徽章 我的勳章;" +
+      "/medal=medal 勳章 徽章;" +
+      "/invites=invite 邀請 邀請碼 發邀請;" +
+      "/donate=donate donation 捐贈 贊助 黃星;" +
+      "/subtitles=subtitle 字幕 字幕區;" +
+      "/requests=request 求種 求片 懸賞;" +
+      "/offers=offer 候選 發種候選 提名;" +
+      "/tasks=task 任務 每日任務;" +
+      "/games=game arcade 娛樂屋 遊戲 小遊戲;" +
+      "/gacha=gacha 抽卡 抽卡屋 轉蛋;" +
+      "/farm=farm 農場 種田;" +
+      "/dressup=dressup 裝扮 衣櫃 時裝;" +
+      "/frames=frame 頭像掛件 掛件 頭像框;" +
+      "/contests=contest 大賽 比賽 競賽;" +
+      "/gomoku=gomoku 五子棋 棋;" +
+      "/messages=message pm 訊息 私訊;" +
+      "/friends=friend social 社交 好友 朋友;" +
+      "/clients=client 用戶端 指南 下載器;" +
+      "/faq=faq help 常見問題 說明 教學;" +
+      "/rules=rule 規則 站規 版規;" +
+      "/wiki=wiki 文件 百科 教學 規則;" +
+      "/myhr=hr hit and run 我的H&R 違規 做種契約;" +
+      "/contracts=contract 做種契約 契約;" +
+      "/magicpool=pool 站免池 魔力池 種子池;" +
+      "/textbooks=textbook 課本 教材;" +
+      "/preserve=preserve 保種區 保種;" +
+      "/user=user profile 我的 個人 用戶 資料;" +
+      "/my=me my 我的 個人中心 帳戶;" +
+      "/upload=upload 發布 上傳 發種;" +
+      "/settings=settings 設定 偏好 選項;" +
+      "/notifications=notification 通知 訊息 未讀;" +
+      "/staffbox=staff 管理 後台 工單",
     library: "資源庫",
     eduRes: "教育資源",
     eduBack: "返回",

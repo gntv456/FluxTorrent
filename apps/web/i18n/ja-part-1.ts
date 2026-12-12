@@ -64,6 +64,15 @@ export const jaPart1 = {
     gsRetry: "再試行",
     gsOpen: "検索を開く",
     gsMore: "すべての結果を見る →",
+    cpOpen: "クイックナビ",
+    cpPlaceholder: "ページ / 機能を検索…",
+    cpEmpty: "一致する項目がありません",
+    cpNavigate: "選択",
+    cpOpenHint: "開く",
+    cpClose: "閉じる",
+    cpTriggerHint: "Ctrl K",
+    cpTriggerHintMac: "⌘ K",
+    cpSectionMain: "ナビゲーション",
     yes: "はい",
     no: "いいえ",
     timeM: "{n}分",
@@ -122,6 +131,49 @@ export const jaPart1 = {
   },
   nav: {
     home: "ホーム",
+    // ⌘K パレットのエイリアス表（lib/nav-keywords.ts parseAlias が解析）
+    // 書式：パス=別名群、セミコロン区切り
+    alias:
+      "/=home index ホーム トップ dashboard ダッシュボード;" +
+      "/torrents=seed torrent library ライブラリ トレント 種 動画 映画 ドラマ ダウンロード browse;" +
+      "/top=rank top leaderboard ランキング 順位 上位;" +
+      "/forums=forum bbs フォーラム 掲示板 コミュニティ 議論 トピック;" +
+      "/forum=forum bbs フォーラム 掲示板 コミュニティ 議論 トピック;" +
+      "/checkin=checkin signin attendance チェックイン 出勤 簽到 カレンダー 毎日;" +
+      "/shop=shop store ショップ 商店 購入 ボーナス;" +
+      "/bank=bank 銀行 預金 引き出し;" +
+      "/medals=medal メダル バッジ 徽章;" +
+      "/medal=medal メダル バッジ;" +
+      "/invites=invite 招待 招待コード;" +
+      "/donate=donate donation 寄付 スポンサー;" +
+      "/subtitles=subtitle 字幕 サブタイトル;" +
+      "/requests=request リクエスト 求種 賞金;" +
+      "/offers=offer 候補 推薦;" +
+      "/tasks=task タスク デイリー クエスト;" +
+      "/games=game アーケード ゲーム ミニゲーム;" +
+      "/gacha=gacha ガチャ 引き;" +
+      "/farm=farm ファーム 農場;" +
+      "/dressup=dressup 着せ替え ワードローブ コーデ;" +
+      "/frames=frame アバター枠 枠;" +
+      "/contests=contest コンテスト 大会 競争 イベント;" +
+      "/gomoku=gomoku 五目並べ 盤;" +
+      "/messages=message pm メッセージ チャット;" +
+      "/friends=friend フレンド 友達;" +
+      "/clients=client クライアント ダウンローダー ガイド;" +
+      "/faq=faq help よくある質問 ヘルプ 使い方;" +
+      "/rules=rule ルール 規約;" +
+      "/wiki=wiki ドキュメント マニュアル ガイド;" +
+      "/myhr=hr hit and run hnr 契約;" +
+      "/contracts=contract 契約;" +
+      "/magicpool=pool プール ボーナスプール;" +
+      "/textbooks=textbook 教科書 教材;" +
+      "/preserve=preserve 保持 リセュー;" +
+      "/user=user profile プロフィール マイページ アカウント;" +
+      "/my=me my マイページ アカウント 個人;" +
+      "/upload=upload アップロード 公開;" +
+      "/settings=settings 設定 環境設定 オプション;" +
+      "/notifications=notification 通知 未読 お知らせ;" +
+      "/staffbox=staff 管理者 パネル チケット",
     library: "ライブラリ",
     eduRes: "教育リソース",
     eduBack: "戻る",

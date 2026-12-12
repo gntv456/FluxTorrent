@@ -111,6 +111,15 @@ const enBase: Omit<
     gsFullSearch: "Full search in library",
     gsOpen: "Open search",
     gsMore: "See all results →",
+    cpOpen: "Quick navigation",
+    cpPlaceholder: "Search pages / features…",
+    cpEmpty: "No matching entries",
+    cpNavigate: "Select",
+    cpOpenHint: "Open",
+    cpClose: "Close",
+    cpTriggerHint: "Ctrl K",
+    cpTriggerHintMac: "⌘ K",
+    cpSectionMain: "Navigation",
     yes: "Yes",
     no: "No",
     timeM: "{n}m",
@@ -186,6 +195,49 @@ const enBase: Omit<
   },
   nav: {
     home: "Home",
+    // ⌘K palette alias table (parsed by lib/nav-keywords.ts parseAlias):
+    // path=alias-words, semicolon separated
+    alias:
+      "/=home index dashboard start;" +
+      "/torrents=seed torrent library browse films movies tv shows download;" +
+      "/top=rank top leaderboard ranking charts;" +
+      "/forums=forum bbs community discussion topics;" +
+      "/forum=forum bbs community discussion topics;" +
+      "/checkin=checkin signin attendance daily calendar;" +
+      "/shop=shop store buy purchase bonus;" +
+      "/bank=bank deposit withdraw savings;" +
+      "/medals=medal badges my medals;" +
+      "/medal=medal badge;" +
+      "/invites=invite invitation invite code;" +
+      "/donate=donate donation sponsor vip star;" +
+      "/subtitles=subtitle subs captions;" +
+      "/requests=request fill wanted bounty;" +
+      "/offers=offer candidate nominate;" +
+      "/tasks=task daily tasks quest;" +
+      "/games=game arcade funhouse mini games;" +
+      "/gacha=gacha draw pull capsule;" +
+      "/farm=farm farming;" +
+      "/dressup=dressup wardrobe outfit fashion;" +
+      "/frames=frame avatar frame border;" +
+      "/contests=contest competition tournament event;" +
+      "/gomoku=gomoku five in a row board;" +
+      "/messages=message pm mail inbox;" +
+      "/friends=friend social contacts buddy;" +
+      "/clients=client downloader guide software;" +
+      "/faq=faq help tutorial guide;" +
+      "/rules=rule rules policy;" +
+      "/wiki=wiki docs manual guide;" +
+      "/myhr=hr hit and run hnr seeding contract;" +
+      "/contracts=contract seeding contract;" +
+      "/magicpool=pool magic pool bonus pool;" +
+      "/textbooks=textbook books materials;" +
+      "/preserve=preserve resurrection rescue zone seeding;" +
+      "/user=user profile account my page;" +
+      "/my=me my account personal center;" +
+      "/upload=upload publish share;" +
+      "/settings=settings preferences config options;" +
+      "/notifications=notification notice unread alerts;" +
+      "/staffbox=staff admin panel tickets support",
     library: "Library",
     eduRes: "Education",
     eduBack: "Back",
