@@ -5327,6 +5327,10 @@ const enBase: Omit<
     promoops: { label: "Promo Ops", tip: "Attribution / auto-rules / contests" },
     contractstats: { label: "Contracts", tip: "Sign-up / settlement / penalty overview" },
     arcade: { label: "Arcade ops", tip: "EV / gates / params / defs" },
+    flxlottery: {
+      label: "Fixed Draw",
+      tip: "Campaigns / draw now / fulfillment / claim review",
+    },
     torrents: { label: "Torrents", tip: "Search and manage site torrents" },
     cats: { label: "Categories", tip: "Manage torrent category modes" },
     faq: { label: "FAQ", tip: "Add / edit / delete FAQ entries" },

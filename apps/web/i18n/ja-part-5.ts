@@ -470,6 +470,7 @@ export const jaPart5 = {
   adminNav: {
     contractstats: { label: "契約運用", tip: "契約/達成/罰金の概要" },
     arcade: { label: "エンタメハウス運用", tip: "各ゲームの EV / ゲート / パラメータ / 定義" },
+    flxlottery: { label: "固定抽選", tip: "キャンペーン / 今すぐ抽選 / 賞品の履行 / 受取審査" },
     torrents: { label: "シード管理", tip: "サイト内のシードを検索・管理" },
     cats: { label: "カテゴリ管理", tip: "シードカテゴリのモードを管理" },
     faq: { label: "よくある質問", tip: "FAQ の編集 / 追加 / 削除" },

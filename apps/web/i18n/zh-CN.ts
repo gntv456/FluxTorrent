@@ -5229,6 +5229,12 @@ const zhCnBase = {
     promoops: { label: "运营工作台", tip: "促销归因/自动规则/竞赛管理" },
     contractstats: { label: "契约运营", tip: "签约/达标/罚金总览" },
     arcade: { label: "娱乐屋运营", tip: "各玩法 EV / 门禁 / 参数 / 定义" },
+    // 0520 固定抽签：此前缺这一条，页头/导航回落 DB 文案（仅简体）。以下 name/info
+    // 与库里的 staff_panel_entries 行逐字相同，简体显示不变；其余三语才有译文。
+    flxlottery: {
+      label: "固定抽签",
+      tip: "活动 CRUD / 立即开奖 / 履约状态 / 领取审核",
+    },
     torrents: { label: "种子管理", tip: "搜索并管理站点种子" },
     cats: { label: "分类管理", tip: "管理种子分类模式" },
     faq: { label: "常见问题", tip: "编辑 / 新增 / 删除常见问题" },

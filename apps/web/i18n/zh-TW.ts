@@ -5188,6 +5188,10 @@ const zhTwBase: Omit<
     promoops: { label: "運營工作台", tip: "促銷歸因/自動規則/競賽管理" },
     contractstats: { label: "契約運營", tip: "簽約/達標/罰金總覽" },
     arcade: { label: "娛樂屋運營", tip: "各玩法 EV / 門禁 / 參數 / 定義" },
+    flxlottery: {
+      label: "固定抽籤",
+      tip: "活動 / 立即開獎 / 履約狀態 / 領取審核",
+    },
     torrents: { label: "種子管理", tip: "搜尋並管理站點種子" },
     cats: { label: "分類管理", tip: "管理種子分類模式" },
     faq: { label: "常見問題", tip: "編輯 / 新增 / 刪除常見問題" },
