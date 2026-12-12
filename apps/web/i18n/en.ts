@@ -5464,6 +5464,54 @@ const enBase: Omit<
       label: "Attendance",
       tip: "Check-in history and manual backfill",
     },
+    embedrules: {
+      label: "Video Embed",
+      tip: "Allowlist rules for embedded videos in forum posts",
+    },
+    userfields: {
+      label: "Custom Fields",
+      tip: "Define custom profile fields (text / single choice / signup placement)",
+    },
+    pages: {
+      label: "Custom Pages",
+      tip: "Create free-form pages (/p/slug); can be attached to custom menus",
+    },
+    terms: {
+      label: "Glossary",
+      tip: "Rename built-in terms (torrent / magic / seeding) across the whole site",
+    },
+    wiki: {
+      label: "Wiki",
+      tip: "Edit / add / delete wiki pages (with revision history)",
+    },
+    fundings: {
+      label: "Funding",
+      tip: "Targeted funding campaigns: list / progress / close (refundable)",
+    },
+    emaildomains: {
+      label: "Disposable Email Domains",
+      tip: "Signup gate: block disposable / temporary email domains (built-in list + import/export)",
+    },
+    regquiz: {
+      label: "Registration Quiz Bank",
+      tip: "Signup gate: question bank CRUD / scoring tickets / pass rate over N days",
+    },
+    autoreview: {
+      label: "Auto Review",
+      tip: "Machine review ledger: shadow agreement / replay dry-run / rule-based bulk restore",
+    },
+    applications: {
+      label: "Applications",
+      tip: "Manual review of apply-to-join requests (approval issues an invite bound to the email)",
+    },
+    gacha: {
+      label: "Gacha Ops",
+      tip: "Tickets / shards, pools and card definitions, draw history",
+    },
+    classes: {
+      label: "Class Rules",
+      tip: "Promotion / demotion thresholds and promotion rewards (granted and staff classes are read-only)",
+    },
   } as Record<string, { label: string; tip: string }>,
   adminDonate: {
     fStatus: "Status",
@@ -6089,7 +6137,7 @@ const enBase: Omit<
       mute: "Mute",
       ban_upload: "Block uploading",
       ban_pages: "Block selected permissions",
-      spark_fine: "{magic} fine",
+      spark_fine: "Magic fine",
       traffic_fine: "Traffic fine",
     } as Record<string, string>,
     penaltyAmtPh: "Amount",

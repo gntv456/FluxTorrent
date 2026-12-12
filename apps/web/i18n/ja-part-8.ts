@@ -69,6 +69,7 @@ export const jaPart8 = {
     required: "必要 {n} 時間",
     reward: "5000 {magic} + 無料券 1 枚 + 7 日間フリー",
     deadNote: "このシードにはシーダーがいません。復活を引き受けると報酬を獲得できます",
+    colRescue: "復活条件",
   },
 
   ticket: {

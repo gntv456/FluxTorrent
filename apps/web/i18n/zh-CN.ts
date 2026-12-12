@@ -5308,6 +5308,54 @@ const zhCnBase = {
     attendance: { label: "签到记录", tip: "签到流水与手工补签" },
     donateorders: { label: "捐赠订单", tip: "支付订单列表 / 对账 / 手工补单" },
     panelentries: { label: "面板条目", tip: "后台导航条目增删改与权限键" },
+    // 以下 12 条：staff_panel_entries 里有、此前 adminNav 里没有的后台工具。
+    // 缺条目时外壳回落 DB 文案（仅简体），英/繁/日下入口与页头显示中文。
+    // label/tip 与库里的行逐字相同——简体显示不变，其余三语才有译文。
+    embedrules: { label: "视频内嵌", tip: "论坛帖内视频白名单规则" },
+    userfields: {
+      label: "自定义字段",
+      tip: "定义用户资料自定义字段（文本/单选/注册页展示位）",
+    },
+    pages: {
+      label: "自定义页面",
+      tip: "创建任意内容页（/p/slug），可挂接自定义菜单",
+    },
+    terms: {
+      label: "术语表",
+      tip: "把「种子 / 魔力 / 保种」这类固有词改成本站的叫法（全站文案与提示同改）",
+    },
+    wiki: {
+      label: "Wiki 管理",
+      tip: "编辑/增加/删除 Wiki 页面（含版本历史）",
+    },
+    fundings: {
+      label: "众筹管理",
+      tip: "定向众筹列表 / 进度 / 关闭（可退款）",
+    },
+    emaildomains: {
+      label: "一次性邮箱域名",
+      tip: "注册准入：拦截一次性/临时邮箱域名（内置库 + 导入导出）",
+    },
+    regquiz: {
+      label: "注册答题题库",
+      tip: "注册闸：题库 CRUD / 判分票据 / 近 N 天通过率",
+    },
+    autoreview: {
+      label: "自动审种",
+      tip: "机器审种台账：影子一致率/回放预演/按规则批量恢复",
+    },
+    applications: {
+      label: "入站申请",
+      tip: "申请制入站人审（通过自动发绑定邮箱邀请码）",
+    },
+    gacha: {
+      label: "抽卡运营",
+      tip: "发券/发碎片、卡池与卡定义、抽取流水",
+    },
+    classes: {
+      label: "等级规则",
+      tip: "成长档升降级阈值与晋升奖励（贵宾/职务档只读）",
+    },
   } as Record<string, { label: string; tip: string }>,
   /** 论坛结构管理页（/admin/forums + 其 _parts/）。
    *  `noCategory` 是伪分区「未分组」——承载 category_id 为空的版块

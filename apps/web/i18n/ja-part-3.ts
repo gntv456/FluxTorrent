@@ -49,6 +49,7 @@ export const jaPart3 = {
     empty: "条件に一致する会員はいません",
     emptyHint: "キーワードを変えるか、等級を「すべて」に戻してください。",
     note: "停止・休止・削除済みのアカウントは一覧に表示されません。",
+    clearAll: "検索と等級の絞り込みを解除",
   },
   myhr: {
     tabAll: "すべて",
@@ -116,6 +117,7 @@ export const jaPart3 = {
     emptyBoardHint: "管理画面の「フォーラム構成」で追加してください。",
     emptyAll: "フォーラムに板がまだありません",
     hiddenTag: "非表示",
+    searchGoPost: "見つかりませんか？新しいスレッドを立てて聞く",
   },
   works: {
     title: "作品ライブラリ",
@@ -161,6 +163,8 @@ export const jaPart3 = {
     related: "関連おすすめ",
     openWork: "作品を見る",
     empty: "まとめられる作品がまだありません",
+    emptyFiltered: "現在の絞り込み条件に該当する作品はありません",
+    emptyClear: "絞り込みを解除してすべて表示",
   },
 
   /** 返信ピン留め＋トピック解決済み（0542）：投稿者/モデレーター操作 */
@@ -1263,6 +1267,7 @@ export const jaPart3 = {
     tokenPlainGone: "平文は取得できません（作成・ローテーション時にのみ表示）",
     tokenRotate: "ローテーション",
     tokenRevoke: "取り消し",
+    preserveOnly: "シード保存エリアのみ",
   },
   invites: {
     title: "招待管理",

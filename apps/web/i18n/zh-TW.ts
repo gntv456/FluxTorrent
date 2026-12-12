@@ -5268,6 +5268,51 @@ const zhTwBase: Omit<
     attendance: { label: "簽到記錄", tip: "簽到流水與手工補簽" },
     donateorders: { label: "捐贈訂單", tip: "支付訂單列表 / 對帳 / 手工補單" },
     panelentries: { label: "面板條目", tip: "後台導航條目增刪改與權限鍵" },
+    embedrules: { label: "影片內嵌", tip: "論壇帖內影片白名單規則" },
+    userfields: {
+      label: "自訂欄位",
+      tip: "定義使用者資料自訂欄位（文字/單選/註冊頁顯示位）",
+    },
+    pages: {
+      label: "自訂頁面",
+      tip: "建立任意內容頁（/p/slug），可掛接自訂選單",
+    },
+    terms: {
+      label: "術語表",
+      tip: "把「種子 / 魔力 / 保種」這類固有詞改成本站的叫法（全站文案與提示同改）",
+    },
+    wiki: {
+      label: "Wiki 管理",
+      tip: "編輯/增加/刪除 Wiki 頁面（含版本歷史）",
+    },
+    fundings: {
+      label: "眾籌管理",
+      tip: "定向眾籌列表 / 進度 / 關閉（可退款）",
+    },
+    emaildomains: {
+      label: "一次性信箱域名",
+      tip: "註冊准入：攔截一次性/臨時信箱域名（內建庫 + 匯入匯出）",
+    },
+    regquiz: {
+      label: "註冊答題題庫",
+      tip: "註冊閘：題庫 CRUD / 判分票據 / 近 N 天通過率",
+    },
+    autoreview: {
+      label: "自動審種",
+      tip: "機器審種台帳：影子一致率/回放預演/按規則批量恢復",
+    },
+    applications: {
+      label: "入站申請",
+      tip: "申請制入站人審（通過自動發綁定信箱邀請碼）",
+    },
+    gacha: {
+      label: "抽卡營運",
+      tip: "發券/發碎片、卡池與卡定義、抽取流水",
+    },
+    classes: {
+      label: "等級規則",
+      tip: "成長檔升降級門檻與晉升獎勵（貴賓/職務檔唯讀）",
+    },
   } as Record<string, { label: string; tip: string }>,
   adminDonate: {
     fStatus: "狀態",

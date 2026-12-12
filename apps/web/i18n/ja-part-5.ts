@@ -468,6 +468,10 @@ export const jaPart5 = {
       "EV はコード定数 + 設定キーの現在値からその場で再計算されます；確定側（週常/シーズン）の付与は{magic}で、arcade_budget_* 予算ゲートの対象です。",
   },
   adminNav: {
+    promoops: {
+      label: "運用ワークベンチ",
+      tip: "プロモの Attribution / 自動ルール / コンテスト管理",
+    },
     contractstats: { label: "契約運用", tip: "契約/達成/罰金の概要" },
     arcade: { label: "エンタメハウス運用", tip: "各ゲームの EV / ゲート / パラメータ / 定義" },
     flxlottery: { label: "固定抽選", tip: "キャンペーン / 今すぐ抽選 / 賞品の履行 / 受取審査" },
@@ -544,6 +548,54 @@ export const jaPart5 = {
     attendance: { label: "サインイン記録", tip: "サインイン履歴と手動補サイン" },
     donateorders: { label: "寄付注文", tip: "決済注文一覧 / 照合 / 手動補填" },
     panelentries: { label: "パネル項目", tip: "管理ナビ項目の追加・編集・削除と権限キー" },
+    embedrules: {
+      label: "動画埋め込み",
+      tip: "フォーラム投稿内の埋め込み動画の許可リストのルール",
+    },
+    userfields: {
+      label: "カスタムフィールド",
+      tip: "プロフィールのカスタムフィールドを定義（テキスト／単一選択／登録ページの表示位置）",
+    },
+    pages: {
+      label: "カスタムページ",
+      tip: "自由な内容のページを作成（/p/slug）。カスタムメニューに組み込めます",
+    },
+    terms: {
+      label: "用語集",
+      tip: "「シード／魔力／シード維持」などの固有名詞をサイト独自の呼び方に変更（サイト全体の文言に反映）",
+    },
+    wiki: {
+      label: "Wiki 管理",
+      tip: "Wiki ページの編集・追加・削除（版履歴付き）",
+    },
+    fundings: {
+      label: "クラウドファンディング管理",
+      tip: "対象を絞った資金調達の一覧 / 進捗 / 終了（返金可）",
+    },
+    emaildomains: {
+      label: "使い捨てメールドメイン",
+      tip: "登録ゲート：使い捨て／一時メールのドメインを遮断（内蔵リスト + インポート／エクスポート）",
+    },
+    regquiz: {
+      label: "登録クイズ問題集",
+      tip: "登録ゲート：問題集の CRUD / 採点チケット / 直近 N 日間の合格率",
+    },
+    autoreview: {
+      label: "自動審査",
+      tip: "自動審査台帳：シャドー一致率／リプレイ予行／ルールによる一括復元",
+    },
+    applications: {
+      label: "参加申請",
+      tip: "申請制入場の手動審査（承認すると登録メール宛ての招待コードを発行）",
+    },
+    gacha: {
+      label: "ガチャ運用",
+      tip: "チケット／欠片の付与、プールとカード定義、排出履歴",
+    },
+    classes: {
+      label: "クラス規則",
+      tip: "昇格・降格のしきい値と昇格報酬（付与・役職クラスは閲覧のみ）",
+    },
   } as Record<string, { label: string; tip: string }>,
   adminDonate: {
     fStatus: "状態",
@@ -961,6 +1013,8 @@ export const jaPart5 = {
       "実行時のキャッシュキー（レート制限カウンタなど）を削除します。データベースのデータには影響せず、サイトが自動で再構築します。",
     cacheCleared: "{n} 個のキャッシュキーを削除しました",
     cacheBtn: "今すぐ削除",
+    fldStartsAt: "開始日時（空欄 = 今すぐ）",
+    fldStartsHint: "予約した時刻に自動で開始し、期限に自動で終了します",
   },
   adminPromoIntents: {
     title: "プロモ申請キュー",
@@ -1110,10 +1164,12 @@ export const jaPart5 = {
       onboard: "新規正規化考課",
       periodic: "定期考課",
     } as Record<string, string>,
-    periods: { once: "一度きり", monthly: "毎月", quarterly: "四半期ごと" } as Record<
-      string,
-      string
-    >,
+    periods: {
+      once: "一度きり",
+      weekly: "毎週",
+      monthly: "毎月",
+      quarterly: "四半期ごと",
+    } as Record<string, string>,
     formTitleNew: "タスク/考課を作成",
     formTitleEdit: "#{id} を編集",
     metricHint:

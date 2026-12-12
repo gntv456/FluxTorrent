@@ -8,6 +8,7 @@
 
 import type { Dict } from "./zh-CN";
 import { reviewJa } from "./review";
+import { uxOptJa } from "./ux-opt";
 import { jaPart1 } from "./ja-part-1";
 import { jaPart2 } from "./ja-part-2";
 import { jaPart3 } from "./ja-part-3";
@@ -73,18 +74,22 @@ export const ja: DeepPartial<Dict> = {
     gapDays: "あと {n} 日（約 {m} か月）",
     gapCount: "あと {n} 件",
   },
-  uxOpt: {
-    dataExportTitle: "アカウントデータを書き出す",
-    dataExportDesc: "サイトに保存済みのプロフィール・統計・設定・記録をまとめてダウンロードします。パスワード、鍵、ログインセッションは含みません",
-    dataExportAction: "一括ダウンロード",
-    dataExportBusy: "準備中…",
-    dataExportDone: "書き出し済み",
-    dataExportPartial: "一部の取得に失敗しました（ファイル内の errors を参照）",
-    dataExportPrivacy: "クリック時にのみこのサイトから読み取り、第三者へアップロードしません",
-    masuTitle: "月間アクティブシーダー（MASU）",
-    mauTitle: "月間アクティブユーザー（MAU）",
-    masuRateTitle: "シード浸透率",
-    masuHint: "北極星指標：直近30日間にシード活動があった重複なしユーザー数。浸透率 = MASU / MAU",
+  // UX オプション段：2026-12-12 に全訳（ux-opt.ts の uxOptJa）。
+  // それまでここにあった 11 キーは同じ訳文ごと uxOptJa に移した。
+  uxOpt: uxOptJa,
+  // 二段階認証（アカウント設定）。2026-12-13 追加：それまで ja に無く簡体字
+  // 中国語へフォールバックしていた。usercp の twofaOn/twoStep と同じ呼び方。
+  security2fa: {
+    statusOn: "有効",
+    statusOff: "無効",
+    statusLoading: "確認中…",
+    setup: "2FA シークレットを生成",
+    secretLabel: "シークレット（認証アプリに手動入力する場合）",
+    codeLabel: "認証アプリの 6 桁コード",
+    enable: "有効にする",
+    disable: "二段階認証を無効にする",
+    enabledOk: "二段階認証を有効にしました",
+    disabledOk: "二段階認証を無効にしました",
   },
 };
 

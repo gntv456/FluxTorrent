@@ -85,6 +85,18 @@ export const jaPart1 = {
     notFoundTitle: "404 · ページが見つかりません",
     notFoundDesc: "リンクが無効になった、またはリソースが削除された可能性があります。シードページのURLは /torrent/{id} の形式です。ホームに戻ってキーワード検索すると同様のリソースが見つかります。",
     backIndex: "ホームに戻る",
+    gsGoRequest: "サイトにありませんか？リクエストを出す",
+    gsFullSearch: "ライブラリで全文検索",
+    errorRefId: "エラーID",
+    errorReport: "管理組に連絡して報告",
+    notFoundHintGames:
+      "エンタメルームのページは /games/ゲーム名 という形式です。ロビーに戻ってゲームを選んでください。",
+    notFoundHintPreserve:
+      "シード保存エリアのページは /preserve です。ホームの上部ナビ「シード保存エリア」から入れます。",
+    notFoundHintRescue:
+      "復活タスクのページは /resurrections です。ホームの上部ナビ「シード保存エリア ▾ → 復活タスク」から入れます。",
+    notFoundHintTorrent:
+      "シードページは /torrent/{id} という形式です。ホームに戻ってキーワード検索すると同様のリソースが見つかります。",
   },
   ui: {
     toastClose: "通知を閉じる",
@@ -242,6 +254,8 @@ export const jaPart1 = {
     offers: "オファー",
     jixiao: "実績",
     preserve: "シード保存エリア",
+    preserveZone: "シード保存エリア",
+    rescueZone: "復活タスク",
     endangered: "絶滅危惧アラート",
     teams: "シード保存チーム",
     networks: "制作元",
@@ -540,6 +554,8 @@ export const jaPart1 = {
     fileUnit: "個のファイル",
     thankersTitle: "感謝した人",
     thanksCount: "感謝",
+    emptyGoRequest:
+      "サイトにありませんか？リクエストを出すと投稿者に伝わります",
   },
   login: {
     showPwd: "パスワードを表示",
