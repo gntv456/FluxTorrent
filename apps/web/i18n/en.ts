@@ -8672,6 +8672,40 @@ const enBase: Omit<
   siteNews: {
     label: "Announcement",
   },
+  classes: {
+    title: "Class Requirements",
+    autoPromoteNote:
+      "Meeting every requirement promotes you automatically (applies within minutes, no application needed). Classes marked “Demotable” are demoted automatically if you drop below their thresholds.",
+    current: "Current",
+    demotable: "Demotable",
+    grantedLine:
+      "Granted classes (assigned by donation or appointment, not on the promotion ladder): {names}",
+    staffLine: "Staff classes (appointed by the site owner): {names}",
+    days: "{n} days",
+    progress: "My progress: {cur} → {next}",
+    metCount: "{met}/{total} requirements met",
+    met: "✓ Met",
+    allMetNote:
+      "All requirements are met. Your class is adjusted automatically by a background task (within minutes) — no application needed.",
+    notAllMetNote:
+      "Meet every requirement and you are promoted automatically — no application needed. Classes marked “Demotable” are demoted automatically if you drop below their thresholds.",
+    maxLevel:
+      "🎉 You have reached the highest class ({name}). Seeding and sharing are the next milestone in their own right.",
+    dimUploaded: "Uploaded",
+    dimDownloadCount: "Completed",
+    dimSeedHours: "Seed time",
+    dimAccountAge: "Account age",
+    dimDownloaded: "Downloaded",
+    dimSeedVolume: "Seed volume",
+    dimSeedCount: "Seeds",
+    dimRatio: "Ratio",
+    colClass: "Class",
+    colDemote: "Demote",
+    gapBytes: "{n} {unit} to go",
+    gapHours: "{n} h to go",
+    gapDays: "{n} days to go (~{m} months)",
+    gapCount: "{n} to go",
+  },
 };
 
 const apitokensEn: Dict["apitokens"] = {

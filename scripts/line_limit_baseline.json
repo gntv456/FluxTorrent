@@ -246,7 +246,6 @@
  "apps/web/app/(main)/donate/_inner-ledger.tsx::wide": 1,
  "apps/web/app/(main)/donate/_inner.tsx": 308,
  "apps/web/app/(main)/donate/_inner.tsx::wide": 12,
- "apps/web/app/(main)/classes/page.tsx::wide": 1,
  "apps/web/app/(main)/admin/page.tsx": 459,
  "apps/web/app/(main)/admin/_parts/admin-overview-panel.tsx::wide": 6,
  "apps/web/app/(main)/admin/_parts/admin-tool-panels.tsx::wide": 1,

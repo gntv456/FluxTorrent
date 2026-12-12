@@ -9005,6 +9005,43 @@ export const zhCN = {
   siteNews: {
     label: "站点公告",
   },
+
+  // 等级要求公开页（/classes，2026-12-12 多语言化：此前整页硬编码简体，
+  // en/zh-TW/ja 用户从导航进来看到的全是中文）。dim* 八维同时用作表头与
+  // 进度卡标签；gap* 是「差值文案」四类（{unit} 为 GB/TB 单位符，不译）。
+  classes: {
+    title: "等级要求",
+    autoPromoteNote:
+      "全部达标自动晋升（分钟级生效，无需申请）；「可降级」的等级跌破门槛会自动降回。",
+    current: "当前",
+    demotable: "可降级",
+    grantedLine: "授予等级（捐赠/任命发放，不进自动晋升线）：{names}",
+    staffLine: "职务等级（站长任命）：{names}",
+    days: "{n} 天",
+    progress: "我的进度：{cur} → {next}",
+    metCount: "{met}/{total} 维达标",
+    met: "✓ 达标",
+    allMetNote:
+      "全部维度已达标，等级调整由后台任务自动完成（分钟级），无需申请。",
+    notAllMetNote:
+      "全部达标即自动晋升，无需申请；「可降级」的等级跌破门槛会自动降回。",
+    maxLevel:
+      "🎉 你已达成最高等级（{name}）。做种与分享本身就是荣誉的下一站。",
+    dimUploaded: "上传量",
+    dimDownloadCount: "完成数",
+    dimSeedHours: "做种时长",
+    dimAccountAge: "账龄",
+    dimDownloaded: "下载量",
+    dimSeedVolume: "做种体积",
+    dimSeedCount: "做种数",
+    dimRatio: "分享率",
+    colClass: "等级",
+    colDemote: "降级",
+    gapBytes: "还差 {n} {unit}",
+    gapHours: "还差 {n} h",
+    gapDays: "还差 {n} 天（约 {m} 个月）",
+    gapCount: "还差 {n} 个",
+  },
 };
 
 export type Dict = typeof zhCN;

@@ -8390,6 +8390,39 @@ const zhTwBase: Omit<
   siteNews: {
     label: "站點公告",
   },
+  classes: {
+    title: "等級要求",
+    autoPromoteNote:
+      "全部達標自動晉升（分鐘級生效，無需申請）；「可降級」的等級跌破門檻會自動降回。",
+    current: "目前",
+    demotable: "可降級",
+    grantedLine: "授予等級（捐贈/任命發放，不進自動晉升線）：{names}",
+    staffLine: "職務等級（站長任命）：{names}",
+    days: "{n} 天",
+    progress: "我的進度：{cur} → {next}",
+    metCount: "{met}/{total} 維達標",
+    met: "✓ 達標",
+    allMetNote:
+      "全部維度已達標，等級調整由背景任務自動完成（分鐘級），無需申請。",
+    notAllMetNote:
+      "全部達標即自動晉升，無需申請；「可降級」的等級跌破門檻會自動降回。",
+    maxLevel:
+      "🎉 你已達成最高等級（{name}）。做種與分享本身就是榮譽的下一站。",
+    dimUploaded: "上傳量",
+    dimDownloadCount: "完成數",
+    dimSeedHours: "做種時長",
+    dimAccountAge: "帳齡",
+    dimDownloaded: "下載量",
+    dimSeedVolume: "做種體積",
+    dimSeedCount: "做種數",
+    dimRatio: "分享率",
+    colClass: "等級",
+    colDemote: "降級",
+    gapBytes: "還差 {n} {unit}",
+    gapHours: "還差 {n} h",
+    gapDays: "還差 {n} 天（約 {m} 個月）",
+    gapCount: "還差 {n} 個",
+  },
 };
 
 const apitokensTw: Dict["apitokens"] = {

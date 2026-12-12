@@ -37,6 +37,42 @@ export const ja: DeepPartial<Dict> = {
     catsTitle: "カテゴリ構成（容量別）",
     bucketsTitle: "シード時間の分布",
   },
+  // classes セグメント（/classes レベル要件ページ）。zh-CN にあるセグメントは
+  // ja にも必要（ja_coverage ゲートで検査。siteNews と同じ扱い）
+  classes: {
+    title: "レベル要件",
+    autoPromoteNote:
+      "すべての条件を満たすと自動的に昇格します（数分で反映、申請不要）。「降格あり」のレベルは条件を下回ると自動的に降格します。",
+    current: "現在",
+    demotable: "降格あり",
+    grantedLine:
+      "付与レベル（寄付・任命による付与で、自動昇格の対象外）：{names}",
+    staffLine: "役職レベル（サイト管理者による任命）：{names}",
+    days: "{n} 日",
+    progress: "自分の進捗：{cur} → {next}",
+    metCount: "{met}/{total} 項目を達成",
+    met: "✓ 達成",
+    allMetNote:
+      "すべての項目を達成済みです。レベルはバックグラウンド処理により自動で調整されます（数分程度）。申請は不要です。",
+    notAllMetNote:
+      "すべての条件を満たすと自動的に昇格します（申請不要）。「降格あり」のレベルは条件を下回ると自動的に降格します。",
+    maxLevel:
+      "🎉 最高レベル（{name}）に到達しました。シードと共有こそが次の栄誉です。",
+    dimUploaded: "アップロード量",
+    dimDownloadCount: "完了数",
+    dimSeedHours: "シード時間",
+    dimAccountAge: "登録からの日数",
+    dimDownloaded: "ダウンロード量",
+    dimSeedVolume: "シード容量",
+    dimSeedCount: "シード数",
+    dimRatio: "シェア率",
+    colClass: "レベル",
+    colDemote: "降格",
+    gapBytes: "あと {n} {unit}",
+    gapHours: "あと {n} 時間",
+    gapDays: "あと {n} 日（約 {m} か月）",
+    gapCount: "あと {n} 件",
+  },
   uxOpt: {
     dataExportTitle: "アカウントデータを書き出す",
     dataExportDesc: "サイトに保存済みのプロフィール・統計・設定・記録をまとめてダウンロードします。パスワード、鍵、ログインセッションは含みません",
