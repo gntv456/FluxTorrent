@@ -1,0 +1,145 @@
+import { describe, it, expect } from "vitest";
+import {
+  foldCount,
+  foldNavTree,
+  NAV_MIN_KEEP,
+} from "@/lib/nav-overflow";
+
+/** 顶栏一级菜单收纳计算（2026-12-13）。
+ *
+ *  数字取自真实测量（2026-12-13，日文/英文/简体 @1024 与 @1100 的一级项宽度），
+ *  这样用例退化成「算术对不对」，不依赖 DOM。 */
+
+type N = { id: string; label?: string; children: N[] };
+const node = (id: string, children: N[] = []): N => ({
+  id,
+  label: `label-${id}`,
+  children,
+});
+
+describe("foldCount：需要从末尾收起几个一级项", () => {
+  // 日文 @1024：ホーム フォーラム ライブラリ シード保存 公開 もっと，容器 481
+  const JA = [73, 103, 121, 121, 58, 91];
+  // 英文 @1024：Home Forums Library Preserve Upload More，容器 454
+  const EN = [72, 84, 99, 111, 81, 83];
+  // 简体 @1024：首页 论坛 资源库 保种区 发布 更多，容器 505
+  const ZH = [58, 58, 91, 91, 58, 76];
+
+  it("放得下时不收", () => {
+    expect(foldCount(ZH, 505, 2)).toBe(0);
+    expect(foldCount(JA, 1000, 2)).toBe(0);
+    expect(foldCount([100, 80], 180, 0)).toBe(0);
+  });
+
+  it("日文 @1024 收 2 项", () => {
+    expect(foldCount(JA, 481, 2)).toBe(2);
+  });
+
+  it("英文 @1024 收 2 项", () => {
+    expect(foldCount(EN, 454, 2)).toBe(2);
+  });
+
+  it("容器越宽收得越少（单调不增）", () => {
+    const seq = [1024, 1100, 1200, 1279, 1440].map((w) => {
+      // 近似：容器宽随视口变化，这里直接给几个容器宽度
+      return foldCount(JA, w - 543, 2);
+    });
+    for (let i = 1; i < seq.length; i++)
+      expect(seq[i]).toBeLessThanOrEqual(seq[i - 1]);
+    expect(seq[seq.length - 1]).toBe(0);
+  });
+
+  it("间隙计入总宽：同样的项，间隙大就得多收一个", () => {
+    // 四个 100 的项 + 间隙：gap=0 时 400 放进 400；gap=10 时 430 放不进
+    const W = [100, 100, 100, 100];
+    expect(foldCount(W, 400, 0, 1)).toBe(0);
+    expect(foldCount(W, 400, 10, 1)).toBe(1);
+  });
+
+  it("收到下限就停，不会把一级项收光", () => {
+    const W = [300, 300, 300, 300];
+    // 无论如何都放不下：最多收到只剩 NAV_MIN_KEEP 个
+    expect(foldCount(W, 10, 2)).toBe(W.length - 1 - NAV_MIN_KEEP);
+    expect(NAV_MIN_KEEP).toBe(2);
+  });
+
+  it("只有「更多」自己、或没有项：0", () => {
+    expect(foldCount([], 100, 2)).toBe(0);
+    expect(foldCount([90], 100, 2)).toBe(0);
+  });
+
+  it("刚好卡在边界：等于可用宽度算放得下", () => {
+    // 60 + 40 + gap 0 = 100
+    expect(foldCount([60, 40], 100, 0)).toBe(0);
+    expect(foldCount([60, 40], 99, 0, 1)).toBe(0); // 收无可收
+  });
+});
+
+describe("foldNavTree：把末尾几项挪进「更多」", () => {
+  const tree: N[] = [
+    node("p0"),
+    node("p1"),
+    node("p2", [node("p2s0", [node("p2s0l0")])]),
+    node("p3"),
+    node("more", [node("m0", [node("m0i0")]), node("m1")]),
+  ];
+
+  it("fold=0 原样返回（同一个引用）", () => {
+    expect(foldNavTree(tree, 0)).toBe(tree);
+  });
+
+  it("收 1 项：末尾的 p3 进「更多」最前面，原有分组跟在后面", () => {
+    const out = foldNavTree(tree, 1);
+    expect(out.map((n) => n.id)).toEqual(["p0", "p1", "p2", "more"]);
+    const more = out.find((n) => n.id === "more")!;
+    expect(more.children.map((c) => c.id)).toEqual(["p3", "m0", "m1"]);
+    // 「更多」自己的标签、href 等字段原样保留
+    expect(more.label).toBe("label-more");
+    expect(more).toMatchObject({ id: "more", label: "label-more" });
+  });
+
+  it("收 2 项：保持原顺序（p2 在 p3 前），带子级的项整棵搬过去", () => {
+    const out = foldNavTree(tree, 2);
+    expect(out.map((n) => n.id)).toEqual(["p0", "p1", "more"]);
+    const more = out.find((n) => n.id === "more")!;
+    expect(more.children.map((c) => c.id)).toEqual(["p2", "p3", "m0", "m1"]);
+    expect(more.children[0].children.map((c) => c.id)).toEqual(["p2s0"]);
+    expect(more.children[0].children[0].children.map((c) => c.id)).toEqual([
+      "p2s0l0",
+    ]);
+  });
+
+  it("不改原树（纯函数）", () => {
+    const before = JSON.stringify(tree);
+    foldNavTree(tree, 2);
+    expect(JSON.stringify(tree)).toBe(before);
+  });
+
+  it("最后一项不是「更多」时不收纳", () => {
+    const noMore: N[] = [node("p0"), node("p1"), node("p2")];
+    expect(foldNavTree(noMore, 2)).toBe(noMore);
+  });
+
+  it("叶子总数不变（入口不会丢）", () => {
+    const leaves = (list: N[]): number =>
+      list.reduce(
+        (s, n) => s + (n.children.length === 0 ? 1 : 0) + leaves(n.children),
+        0,
+      );
+    const base = leaves(tree);
+    for (const k of [0, 1, 2, 3])
+      expect(leaves(foldNavTree(tree, k))).toBe(base);
+  });
+
+  it("所有 href/入口 id 在收纳前后是同一集合", () => {
+    const ids = (list: N[], out = new Set<string>()): Set<string> => {
+      for (const n of list) {
+        out.add(n.id);
+        ids(n.children, out);
+      }
+      return out;
+    };
+    const base = ids(tree);
+    for (const k of [1, 2]) expect(ids(foldNavTree(tree, k))).toEqual(base);
+  });
+});

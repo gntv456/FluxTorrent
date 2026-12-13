@@ -23,6 +23,8 @@ import {
   leavesOf,
 } from "@/lib/nav-tree";
 import { NavDropList } from "@/components/nav-dropdown";
+import { foldNavTree } from "@/lib/nav-overflow";
+import { useNavFold } from "@/lib/hooks/use-nav-fold";
 
 type Props = {
   items: NavItem[];
@@ -58,6 +60,12 @@ export function MainMenu({
       leavesOf(n.children).some((c) => active(c.href)),
     [active],
   );
+
+  // 放不下时把末尾的一级项收进「更多」（日文/英文在 1024–1279px 下会溢出到
+  // 右侧按钮下面）。tree 是全量（给量尺与点亮口径用），shown 是实际铺出来的。
+  // 被收起的项只是换了位置，链接仍在 DOM 里，入口不丢。
+  const { fold, measureRef, menuRef } = useNavFold([tree]);
+  const shown = useMemo(() => foldNavTree(tree, fold), [tree, fold]);
 
   // 展开态：expanded=指针/焦点停留的一级项，pinned=点击展开的分组名。
   // suppressed=Esc 收起后的抑制位，避免鼠标仍悬停时 :hover 又把面板弹开。
@@ -113,8 +121,22 @@ export function MainMenu({
       }}
       onPointerMove={release}
     >
-      <ul className="mainmenu">
-        {tree.map((n, i) => {
+      {/* 量尺：全部一级标签（不收纳），只用来读自然宽度。纯 span、aria-hidden，
+          不占布局、不可聚焦、读屏不可见。类名与真实项相同以保证同字体同内边距 */}
+      <ul className="mainmenu-measure" aria-hidden="true" ref={measureRef}>
+        {tree.map((n) => (
+          <li key={n.id}>
+            <span className="mainmenu-link">
+              {n.label}
+              {n.children.length > 0 && (
+                <span className="nd-caret" aria-hidden>▾</span>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <ul className="mainmenu" ref={menuRef}>
+        {shown.map((n, i) => {
           const hasKids = n.children.length > 0;
           const openNow = pinned === n.id || expanded === n.id;
           const exact = active(n.href);
@@ -191,7 +213,7 @@ export function MainMenu({
                     setExpanded(null);
                     setPinned(null);
                   }}
-                  flip={i === tree.length - 1}
+                  flip={i === shown.length - 1}
                 />
               )}
             </li>

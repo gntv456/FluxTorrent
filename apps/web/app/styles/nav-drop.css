@@ -101,6 +101,45 @@
   --nvc-r: 6px;
   --nvc-row-r: 3px;
 }
+
+/* ---------- 顶栏量尺（2026-12-13） ----------
+ * 顶栏一级项平铺不换行，日文/英文比中文长，1024–1279px 下末尾的「更多」
+ * 会溢出到右侧搜索按钮下面、点不到。做法：量出每个一级标签的自然宽度，
+ * 放不下就从末尾把几项收进「更多」（算术 lib/nav-overflow.ts）。
+ *
+ * 量尺：全部一级标签另铺一条看不见的尺子（纯 span），只用来读宽度。
+ * ⚠ 不能用 display:none 藏：none 量不到宽度。
+ * ⚠ 每个 <li> 必须按内容收缩（flex:0 0 auto + width:max-content）：少了它，
+ *   flex 子项会被拉伸成整条容器的宽，量出来四语全是「容器宽」，一律收成
+ *   只剩 2 项——连放得下的简繁也被误收（2026-12-13 实测踩中）。
+ * ⚠ 这段样式是功能的命门：丢了它量尺量出的全是容器宽（同上）。
+ * 不可聚焦、不可点、aria-hidden 对读屏不可见。 */
+.nvc-anchor {
+  position: relative;
+}
+.mainmenu-measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 2px;
+  width: max-content;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  list-style: none;
+}
+.mainmenu-measure > li {
+  flex: 0 0 auto;
+  width: max-content;
+}
+.mainmenu-measure .mainmenu-link {
+  min-height: 0;
+}
 .nd-list {
   position: absolute;
   top: 100%;
