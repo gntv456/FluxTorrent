@@ -85,7 +85,7 @@
  "apps/web/components/community-extra.tsx::wide": 3,
  "apps/web/components/endangered-panel.tsx::wide": 4,
  "apps/web/components/file-tree.tsx::wide": 1,
- "apps/web/components/footer.tsx::wide": 4,
+ "apps/web/components/footer.tsx::wide": 3,
  "apps/web/components/forum-bits.tsx::wide": 1,
  "apps/web/components/forum-composer.tsx": 396,
  "apps/web/components/forum-composer.tsx::wide": 2,
