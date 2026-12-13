@@ -204,4 +204,34 @@ describe("顶栏收纳：末尾一级项进「更多」", () => {
       cleanup();
     }
   });
+
+  it("收纳后「更多」面板仍是右缘反手（nd-list--flip），其它一级不带", () => {
+    // flip 由「是不是铺出来的最后一项」决定，必须跟 shown 走而不是 tree：
+    // 用 tree 的话收纳 2 项时条件永假，「更多」面板在 1024 宽会出屏。
+    for (const f of [0, 1, 2, 3]) {
+      h.fold = f;
+      const { container } = mount();
+      const panels = Array.from(
+        container.querySelectorAll<HTMLElement>(
+          ".mainmenu > li > .nd-list",
+        ),
+      );
+      const flipped = panels.map((p) =>
+        p.classList.contains("nd-list--flip"),
+      );
+      // 恰好最后一个是 flip，其余都不是
+      expect(flipped.filter(Boolean).length, `fold=${f}`).toBe(1);
+      expect(flipped[flipped.length - 1], `fold=${f}`).toBe(true);
+      // flip 的那个面板确实是「更多」的
+      const moreLi = container.querySelector(
+        ".mainmenu > li:last-child",
+      )!;
+      expect(
+        moreLi.querySelector(":scope > .nd-list")?.classList.contains(
+          "nd-list--flip",
+        ),
+      ).toBe(true);
+      cleanup();
+    }
+  });
 });

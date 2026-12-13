@@ -73,6 +73,36 @@ describe("foldCount：需要从末尾收起几个一级项", () => {
     expect(foldCount([60, 40], 100, 0)).toBe(0);
     expect(foldCount([60, 40], 99, 0, 1)).toBe(0); // 收无可收
   });
+
+  it("至少保留 minKeep 个一级项（不含「更多」）——默认 2", () => {
+    // minKeep 数的是「一级项」，「更多」不算：
+    //   两项 = 1 个一级 + 「更多」  ⇒ 收了就不满 2 ⇒ 永远 0
+    //   三项 = 2 个一级 + 「更多」  ⇒ 一个都不能收
+    //   四项 = 3 个一级 + 「更多」  ⇒ 最多收 1
+    expect(foldCount([300, 300], 10, 2)).toBe(0);
+    expect(foldCount([300, 300, 300], 10, 2)).toBe(0);
+    expect(foldCount([300, 300, 300, 300], 10, 2)).toBe(1);
+  });
+
+  it("minKeep 参数真的生效（不是写死的 2）", () => {
+    const W = [300, 300, 300, 300]; // 3 个一级 + 「更多」
+    expect(foldCount(W, 10, 2)).toBe(1); // 默认留 2
+    expect(foldCount(W, 10, 2, 1)).toBe(2); // 留 1 ⇒ 可以多收一个
+    expect(foldCount(W, 10, 2, 0)).toBe(3); // 留 0 ⇒ 一级项可以收光
+    expect(foldCount(W, 10, 2, 3)).toBe(0); // 留 3 ⇒ 一个都不许收
+  });
+
+  it("可用宽度为 0 / 负数 / NaN：按「放不下」走到下限，不返回负数或 NaN", () => {
+    // 三项（2 个一级 + 「更多」）：无论如何都放不下，但受 minKeep=2 限制 ⇒ 0
+    expect(foldCount([100, 100, 100], 0, 2)).toBe(0);
+    expect(foldCount([100, 100, 100], -50, 2)).toBe(0);
+    // NaN 参与比较恒为 false ⇒ 每一步都算「放不下」⇒ 同样走到下限
+    expect(foldCount([100, 100, 100], NaN, 2)).toBe(0);
+    // 四项时同样的输入：能收到下限 1，且是整数
+    expect(foldCount([100, 100, 100, 100], 0, 2)).toBe(1);
+    expect(foldCount([100, 100, 100, 100], -50, 2)).toBe(1);
+    expect(foldCount([100, 100, 100, 100], NaN, 2)).toBe(1);
+  });
 });
 
 describe("foldNavTree：把末尾几项挪进「更多」", () => {
@@ -141,5 +171,68 @@ describe("foldNavTree：把末尾几项挪进「更多」", () => {
     };
     const base = ids(tree);
     for (const k of [1, 2]) expect(ids(foldNavTree(tree, k))).toEqual(base);
+  });
+
+  it("fold 把一级项收光时（顶栏会只剩「更多」）：原样返回，一项都不收", () => {
+    // tree 有 4 个一级（p0..p3）。fold=4 ⇒ cut = 5-1-4 = 0 ⇒ 命中 cut<=0 兜底。
+    // 这个兜底的语义是「顶栏至少留一项」：宁可完全不收，也不让顶栏只剩一个「更多」。
+    // 再大的 fold 同理。
+    for (const k of [4, 5, 99]) {
+      expect(foldNavTree(tree, k), `fold=${k}`).toBe(tree);
+    }
+  });
+
+  it("fold=3：顶栏留 p0（foldCount 的上界就是 n-1-minKeep）", () => {
+    const out = foldNavTree(tree, 3);
+    expect(out.map((n) => n.id)).toEqual(["p0", "more"]);
+    const more = out.find((n) => n.id === "more")!;
+    expect(more.children.map((c) => c.id)).toEqual([
+      "p1",
+      "p2",
+      "p3",
+      "m0",
+      "m1",
+    ]);
+  });
+
+  it("fold 为负数：原样返回（不会被当成「收」）", () => {
+    expect(foldNavTree(tree, -1)).toBe(tree);
+    expect(foldNavTree(tree, -99)).toBe(tree);
+  });
+
+  it("fold 不是整数：按 slice 的语义截断，入口一个不少", () => {
+    // 生产里 fold 来自 foldCount，恒为整数；这里只钉住「异常输入也不会丢入口」
+    const leavesOf = (list: N[], out: string[] = []): string[] => {
+      for (const n of list) {
+        if (n.children.length === 0) out.push(n.id);
+        leavesOf(n.children, out);
+      }
+      return out;
+    };
+    const base = leavesOf(tree).sort();
+    for (const k of [1.5, NaN, Infinity]) {
+      const out = foldNavTree(tree, k);
+      expect(leavesOf(out).sort(), `fold=${k}`).toEqual(base);
+      // 顶栏最后一项永远是「更多」
+      expect(out[out.length - 1].id, `fold=${k}`).toBe("more");
+      // 顶栏里出现的项不会在「更多」里再出现一次
+      const top = new Set(out.slice(0, -1).map((n) => n.id));
+      const inMore = new Set(out[out.length - 1].children.map((c) => c.id));
+      for (const id of top)
+        expect(inMore.has(id), `fold=${k} ${id}`).toBe(false);
+    }
+    const topIds = (t: N[]) => t.map((n) => n.id);
+    // 具体值：1.5 ⇒ cut=3 ⇒ 顶栏 p0 p1；NaN ⇒ cut 为 NaN，slice(0,NaN)=[] ⇒ 全进「更多」
+    expect(topIds(foldNavTree(tree, 1.5))).toEqual(["p0", "p1", "more"]);
+    expect(topIds(foldNavTree(tree, NaN))).toEqual(["more"]);
+    // Infinity：cut = -Infinity，命中 cut<=0 兜底 ⇒ 原样返回
+    expect(topIds(foldNavTree(tree, Infinity))).toEqual(tree.map((n) => n.id));
+  });
+
+  it("空树、只有「更多」：原样返回", () => {
+    const empty: N[] = [];
+    expect(foldNavTree(empty, 2)).toBe(empty);
+    const onlyMore = [node("more", [node("m0")])];
+    expect(foldNavTree(onlyMore, 1)).toBe(onlyMore);
   });
 });
