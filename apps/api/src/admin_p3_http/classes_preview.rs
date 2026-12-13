@@ -182,7 +182,7 @@ pub async fn admin_class_impact_preview(
                    COALESCE(p.sc, 0)::bigint AS sc,
                    CASE WHEN u.downloaded = 0 THEN 2147483647
                         ELSE (u.uploaded * 10000
-                              / NULLIF(u.downloaded, 0))::int
+                              / NULLIF(u.downloaded, 0))::bigint
                    END AS rbp,
                    EXTRACT(DAY FROM now() - u.created_at)::bigint AS age
             FROM users u LEFT JOIN agg a ON a.user_id = u.id

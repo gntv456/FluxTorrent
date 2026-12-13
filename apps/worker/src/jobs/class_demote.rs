@@ -29,10 +29,12 @@ pub(super) async fn demote_with_notice(db: &PgPool) -> anyhow::Result<()> {
                    COALESCE(p.sv, 0)::bigint AS sv,
                    COALESCE(p.sc, 0)::bigint AS sc,
                    -- 分享率万分比；downloaded=0 视为∞（与全站 ratio 口径
-                   -- 一致：0 下载新号不惩罚）——用最大整数放行所有门槛
+                   -- 一致：0 下载新号不惩罚）——用最大整数放行所有门槛。
+                   -- ::bigint 同 class_adj.rs：::int 会在极端分享率上溢出，
+                   -- 而这是一条全站 UPDATE，溢出即整条回滚、降级预告停摆。
                    CASE WHEN u.downloaded = 0 THEN 2147483647
                         ELSE (u.uploaded * 10000
-                              / NULLIF(u.downloaded, 0))::int
+                              / NULLIF(u.downloaded, 0))::bigint
                    END AS rbp,
                    EXTRACT(DAY FROM now() - u.created_at)::bigint AS age
             FROM users u JOIN class_rules cr ON cr.class_id = u.class_id
