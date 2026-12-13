@@ -58,7 +58,11 @@ export async function Footer() {
   ];
 
   return (
-    <footer className="mt-10 border-t border-line bg-[var(--compat-bg)] pb-20 lg:pb-6">
+    // mt：内容与页脚之间唯一的间隔（2026-12-13 由 40 收到 24——此前与 main 的
+    // 底部内边距叠成 96+px 空档，见 (main)/layout.tsx）。手机端页脚在底部菜单
+    // 之上，同样不需要更大的间隔。pb：手机端避开底部菜单由 ui.css 的
+    // --tabbar-safe 规则覆盖。
+    <footer className="mt-6 border-t border-line bg-[var(--compat-bg)] pb-20 lg:pb-6">
       <div className="mx-auto w-full max-w-[1760px] px-4 pt-6 md:px-6">
         {/* 三栏信息卡片。手机端（2026-12-06 站长拍板）四块全收起——页尾
             太占地方，只留末尾一行版权；入口抽屉/底部菜单里都有。 */}
@@ -153,20 +157,58 @@ export async function Footer() {
           </div>
         )}
 
-        {/* 免责声明 + 版权条（免责声明手机端收起） */}
-        <div className="mt-4 border-t border-dashed border-[var(--compat-line-soft)] pt-3 text-center">
+        {/* 免责声明 + 版权条（免责声明手机端收起）。
+            手机端（2026-12-13 站长：手机页脚太高，三轮）只留版权、靠左：
+            「Powered by …」手机端不显示（关于页入口由版权行本身承担），
+            宽度上限到中间「发布」圆钮左缘之前（ui.css 的 .footer-copyright
+            规则），与圆钮横向错开——页脚不必再靠垫高避开它。放不下就折行，
+            不截断（经过与取舍写在 ui.css 那段注释里）。
+            桌面三栏卡片 + 免责声明 + 居中上下两排照旧。 */}
+        <div
+          className="mt-2 text-center md:mt-4 md:border-t md:border-dashed
+                     md:border-[var(--compat-line-soft)] md:pt-3"
+        >
           <p className="hidden text-[12px] leading-relaxed text-sub md:block">
             {dict.footer.disclaimer}
           </p>
-          <p className="mt-1 text-[12px] text-sub">
-            {fmt(dict.footer.copyright, {
-              site: siteName,
-              date: foundedDate,
-            })}{" "}
+          <p
+            className="text-[12px] leading-snug text-sub md:mt-1
+                       md:leading-normal"
+          >
+            {/* 可点高度保持 44（项目 --tap-min）：曾试过手机端收到 36，低于
+                base.css 的触控下限——触控门禁是棘轮式只拦「变多」，新出现的
+                小尺寸类它不报，门禁绿 ≠ 合格。手机端的 44 由 .footer-copyright
+                的 min-height 给出。
+                两段（站名 / 日期）分别包 span：手机端宽度不够时日期整体掉到
+                第二行。四语模板都是「(c) {site} {date}」，日期在末尾；站名段
+                用 date="" 渲染模板再去掉尾部空格，保持各语言的标点写法。 */}
             <Link
               href="/about"
-              className="inline-flex min-h-11 items-center text-link
-                         hover:text-[var(--compat-orange)]"
+              className="footer-copyright max-w-full text-sub
+                         hover:text-[var(--compat-orange)]
+                         md:inline-flex md:min-h-11 md:items-center"
+            >
+              <span className="fc-site">
+                {fmt(dict.footer.copyright, {
+                  site: siteName,
+                  date: "",
+                }).trimEnd()}
+                {/* 站名与日期的间隔：flex 容器会丢弃子项之间的纯空白文本节点
+                    （JSX 的 {" "} 不占宽度），所以在站名段末尾放一个不换行
+                    空格——一行时它是间隔；日期掉到第二行时第二行从日期自身
+                    开始、仍然左对齐。别改用只写在手机块里的 margin-left：
+                    桌面端会粘成「FluxTorrent2026-09-01」。 */}
+                {"\u00a0"}
+              </span>
+              <span className="fc-date">{foundedDate}</span>
+            </Link>
+            <span aria-hidden className="hidden md:inline">
+              {" · "}
+            </span>
+            <Link
+              href="/about"
+              className="hidden min-h-11 items-center text-link
+                         hover:text-[var(--compat-orange)] md:inline-flex"
             >
               {about
                 ? `Powered by ${about.product} ${about.version}`
