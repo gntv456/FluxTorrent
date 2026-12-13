@@ -4,8 +4,18 @@ import { zhTW } from "@/i18n/zh-TW";
 import { en } from "@/i18n/en";
 import { ja } from "@/i18n/ja";
 import type { Dict } from "@/i18n/zh-CN";
-import { auditLabelsZh, auditLabelsTw, auditLabelsEn, auditLabelsJa } from "@/i18n/audit-labels";
-import { termsPanelZh, termsPanelTw, termsPanelEn, termsPanelJa } from "@/i18n/terms-panel";
+import {
+  auditLabelsZh,
+  auditLabelsTw,
+  auditLabelsEn,
+  auditLabelsJa,
+} from "@/i18n/audit-labels";
+import {
+  termsPanelZh,
+  termsPanelTw,
+  termsPanelEn,
+  termsPanelJa,
+} from "@/i18n/terms-panel";
 
 /** 字典键级覆盖（2026-12-12）。
  *
@@ -114,62 +124,8 @@ describe("字典键级覆盖", () => {
     expect(show(bad), "日文占位符与简体不一致").toEqual([]);
   });
 
-  it("日文：同一概念只有一个译名（旧译名不许回潮）", () => {
-    // 2026-12-13 统一。此前同一个词在日文里有 2~3 种译法：从导航点进娱乐屋，
-    // 页面标题却换了名字。这里用「旧译名不许再出现」而不是「必须等于某词」，
-    // 以后整体改名时只需把这些行删掉。
-    //   娱乐屋        → エンタメルーム（nav.games / uxOpt.funHub 一直用它）
-    //                 旧：ゲームセンター（games 段 5 处）、エンタメハウス（后台 3 处）
-    //   两步验证      → 二段階認証（usercp / review 共 14 处）
-    //                 旧：二要素認証（adminUsers 与 2 条 API 文案）
-    //   考核（绩效）  → 考課（后台 16 处）
-    //                 旧：考核（中文词原样留下）
-    const BANNED: [string, RegExp][] = [
-      ["娱乐屋的旧译名", /ゲームセンター|エンタメハウス/],
-      ["两步验证的旧译名", /二要素認証/],
-      ["未翻译的「考核」", /考核/],
-    ];
-    const hits: string[] = [];
-    for (const [path, v] of leaves(ja)) {
-      if (typeof v !== "string") continue;
-      // ⚠ 键名不是文案：adminNav 里有一个键就叫「考核」（值是 "考課と実績"）。
-      // 搜索别名表（nav.alias）是给用户输入用的检索词，多一个词只有好处，豁免。
-      const seg = topSeg(path);
-      if (seg === "nav" && path.split(SEP).includes("alias")) continue;
-      for (const [name, re] of BANNED) {
-        if (re.test(v)) hits.push(`${name}：${show([path])[0]} = ${v}`);
-      }
-    }
-    expect(hits, "日文译名分叉").toEqual([]);
-  });
-
-  it("日文：值里不许出现简体专用字", () => {
-    // 判据的来历（2026-12-13）：先按「只在简体出现、不在繁体出现」机械地筛，
-    // 结果 881 条——其中绝大多数是日文新字体（数 当 状 画 体 国 学 点…），与简体
-    // 同形、与繁体不同，是**正常日文**。所以不能用简繁差集当日文判据。
-    // 下表只收「日文里从不这么写」的字，而且**每一条都是当天在日文值里实际
-    // 抓到的**。新抓到一个就加一个；不要凭印象往里加（「点」是日文常用字，
-    // 加进去会让几十条正常日文变红）。
-    const SIMPLIFIED_ONLY = "签悬产额" as const;
-    // 每个字对应的正常日文写法，失败信息里带上，方便直接改
-    const FIX: Record<string, string> = {
-      签: "チェックイン／追加記録",
-      悬: "懸",
-      产: "産",
-      额: "額",
-    };
-    const hits: string[] = [];
-    for (const [path, v] of leaves(ja)) {
-      if (typeof v !== "string") continue;
-      for (const c of v) {
-        if ((SIMPLIFIED_ONLY as string).includes(c)) {
-          hits.push(`${show([path])[0]} = ${v}   ← 「${c}」→ ${FIX[c]}`);
-          break;
-        }
-      }
-    }
-    expect(hits, "日文里混入了简体字").toEqual([]);
-  });
+  // 日文的「译名统一」「简体字混入」两条质量守卫在 ja-quality.test.ts（本文件贴
+  // 300 行门禁顶，拆出去的）。
 
   it("auditLabels / termsPanel：四语键集与简体逐键相同", () => {
     // ⚠ 为什么要在运行时再核一遍：auditLabelsZh 自带 `as Record<string, string>`，
@@ -178,10 +134,12 @@ describe("字典键级覆盖", () => {
     // 或整条删掉，tsc 都是 0 报错。这两段各自成文件、不经过 Dict，上面的
     // leaves() 对比也只看得到 zhCN（它引用的是同一个对象）。所以在这里按
     // 运行时对象逐键比。termsPanel 没有 `as`，tsc 本来就能守住，一并核无妨。
-    const pairs: [string, Record<string, string>, Record<string, string>][] = [
-      ["auditLabels.tw", auditLabelsZh as Record<string, string>, auditLabelsTw as Record<string, string>],
-      ["auditLabels.en", auditLabelsZh as Record<string, string>, auditLabelsEn as Record<string, string>],
-      ["auditLabels.ja", auditLabelsZh as Record<string, string>, auditLabelsJa as Record<string, string>],
+    type Bag = Record<string, string>;
+    const audit = auditLabelsZh as Bag;
+    const pairs: [string, Bag, Bag][] = [
+      ["auditLabels.tw", audit, auditLabelsTw as Bag],
+      ["auditLabels.en", audit, auditLabelsEn as Bag],
+      ["auditLabels.ja", audit, auditLabelsJa as Bag],
       ["termsPanel.tw", termsPanelZh, termsPanelTw],
       ["termsPanel.en", termsPanelZh, termsPanelEn],
       ["termsPanel.ja", termsPanelZh, termsPanelJa],
@@ -195,7 +153,8 @@ describe("字典键级覆盖", () => {
       expect(show(extra), `${name} 多出简体没有的键`).toEqual([]);
       for (const [k, v] of Object.entries(other)) {
         expect(typeof v, `${name}.${k} 的值应是字符串`).toBe("string");
-        expect((v as string).trim().length, `${name}.${k} 不应是空串`).toBeGreaterThan(0);
+        const len = (v as string).trim().length;
+        expect(len, `${name}.${k} 不应是空串`).toBeGreaterThan(0);
       }
     }
   });
