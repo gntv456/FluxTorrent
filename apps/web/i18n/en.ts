@@ -136,7 +136,7 @@ const enBase: Omit<
     notFoundDesc:
       "The link may have expired, or the resource was removed. Torrent URLs look like /torrent/{id}; go back home and search for similar resources.",
     notFoundHintGames:
-      "Arcade pages look like /games/{game}; pick a game from the arcade hall.",
+      "Arcade pages look like /games/game-name; pick a game from the arcade hall.",
     notFoundHintPreserve:
       "Preserve zone pages look like /preserve; enter from the top nav.",
     notFoundHintRescue:
@@ -2662,13 +2662,30 @@ const enBase: Omit<
       torrent_buy: "Torrent purchase",
       torrent_sell: "Torrent sale income",
       user_purge: "Account cleanup recovery",
+      // 2026-12-13：以下 16 条此前只有简体，英/繁用户的流水上显示「Other」
+      exam_penalty: "Exam penalty",
+      levelup: "Level-up reward",
+      week: "Weekly reward",
+      month: "Monthly reward",
+      shop_buy: "Shop purchase",
+      voucher: "Voucher redeemed",
+      games: "Arcade games",
+      gacha: "Gacha",
+      fishing: "Fishing",
+      farm: "Farm",
+      bank: "Bank",
+      request_refund: "Expired request refund",
+      bank_auto_deduct: "Bank auto-debit",
+      bonus: "Bonus payout",
+      amountbonus: "Magic bonus",
+      gift: "Gift",
     } as Record<string, string>,
   },
   shop: {
     medalZone: "Medal Exchange",
     itemZone: "Items",
     bonusSuffix: " {magic} bonus",
-    ledgerNote: "See the My {magic} page for full ledger details.",
+    ledgerNote: "See the My {magic} page for the full {magic} ledger.",
     title: "{magic} Shop",
     subtitle: "Trade seeding-earned {magic} for goodies",
     uploadCredit: "Upload credit",
@@ -4067,7 +4084,7 @@ const enBase: Omit<
         "The board reads the backend pool; odds are per pop and follow any tier change.",
       bombName: "Bomb",
       bombNote:
-        "Two bombs every round cost you when hit; they are not part of the weighted pool above.",
+        "{n} bombs every round cost you when hit; they are not part of the weighted pool above.",
       ceiling:
         "A perfect board pays about {n} magic — flawless reflexes still can't break even; the golden mole is the only upside.",
       metaMiss: "Nothing",
@@ -4481,7 +4498,7 @@ const enBase: Omit<
     delPeers: "{seed} seeders + {leech} leechers = {peers} peers",
     delSpark: "Deduct uploader's {magic}",
     delSparkNote: "Reclaim the {magic} earned by publishing this torrent: {n}",
-    delDouble: "Double deduction",
+    delDouble: "Double {magic} deduction",
     delDoubleNote: "Double deduction: {n}",
     delBan: "Ban uploading",
     delBanNote: "Forbid this user from publishing torrents",
@@ -7229,6 +7246,20 @@ const enBase: Omit<
     makeup: "Makeup",
     normal: "Normal",
     empty: "No attendance records yet",
+  },
+  /** Applications review panel (admin-applications). Title reuses adminNav.applications */
+  adminApplications: {
+    statusPending: "Pending",
+    statusApproved: "Approved",
+    statusRejected: "Rejected",
+    approvedMsg: "Approved. Invite code {code} (sent by email)",
+    rejectedMsg: "Rejected (sent by email)",
+    empty: "No applications yet",
+    proof: "Proof: ",
+    notePh: "Note (the rejection reason is emailed; optional)",
+    approve: "Approve (issue invite)",
+    reject: "Reject",
+    opFail: "Action failed, please try again",
   },
   /** User management detail panel (admin-users-detail; field names reuse userDetail) */
   adminUsers: {

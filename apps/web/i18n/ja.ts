@@ -1,13 +1,16 @@
-/** 日本語辞書（全セグメント完全翻訳）
+/** 日本語辞書
  *
- *  以前は「高露出セグメントのみ翻訳 + 残りは簡体字中国語へフォールバック」
- *  という DeepPartial 方式だったが、全セグメントの翻訳が完了したため、
- *  8 つのパートファイルをここで合成する。型は従来どおり DeepPartial<Dict>。
- *  カバレッジ検証: node scripts/ja_coverage.mjs
+ *  ほとんどのセグメントは 8 つのパートファイルにあり、ここで合成する。
+ *  review / uxOpt / auditLabels / termsPanel は独立ファイル（三語並記・typeof 強制）。
+ *  型は DeepPartial<Dict>（段級フォールバック互換）。
+ *  ⚠ カバレッジの真偽は scripts/ja_coverage.mjs（段名のみ）でなく、
+ *  キー単位の apps/web/tests/dict-key-coverage.test.ts で確認すること。
  */
 
 import type { Dict } from "./zh-CN";
+import { auditLabelsJa } from "./audit-labels";
 import { reviewJa } from "./review";
+import { termsPanelJa } from "./terms-panel";
 import { uxOptJa } from "./ux-opt";
 import { jaPart1 } from "./ja-part-1";
 import { jaPart2 } from "./ja-part-2";
@@ -77,6 +80,11 @@ export const ja: DeepPartial<Dict> = {
   // UX オプション段：2026-12-12 に全訳（ux-opt.ts の uxOptJa）。
   // それまでここにあった 11 キーは同じ訳文ごと uxOptJa に移した。
   uxOpt: uxOptJa,
+  // 以下の 3 段は「三語を並べて typeof で強制」の独立ファイル（audit-labels.ts /
+  // terms-panel.ts）に日本語分を追加したもの。2026-12-13 までは ja が持たず、
+  // 簡体字中国語へフォールバックしていた。
+  auditLabels: auditLabelsJa,
+  termsPanel: termsPanelJa,
   // 二段階認証（アカウント設定）。2026-12-13 追加：それまで ja に無く簡体字
   // 中国語へフォールバックしていた。usercp の twofaOn/twoStep と同じ呼び方。
   security2fa: {

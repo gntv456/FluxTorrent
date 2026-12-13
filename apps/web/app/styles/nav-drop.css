@@ -137,27 +137,33 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
-/* 靠右的一级（「更多」）整体反手：面板右缘对齐 + 所有子层向左飞，
-   保证 1024 宽下任意层级都不出屏（2026-11-09 验收 I6）。 */
-.nd-list.nd-list--flip {
-  left: auto;
-  right: 0;
-}
-.nd-list--flip .nd-has > .nd-list {
-  top: -6px;
-  left: auto;
-  right: 100%;
-  margin-right: -1px;
-  margin-left: 0;
-}
 /* 子层右侧飞出：紧贴父列表右缘（零缝隙，鼠标斜穿不断链——
    参考图口径）。作用域严格限定在 .nd-list 内部的行（顶栏一级 li
-   也带 .nd-has 挂第一层，不能被本规则改 top）。 */
+   也带 .nd-has 挂第一层，不能被本规则改 top）。
+   ⚠ 必须写在下面的 .nd-list--flip 规则之前：两条的特异性相同，
+   靠后者覆盖（2026-11-09 的原始写法把 flip 写在了前面，被本条整个
+   覆盖——「flip 面板的子层向左飞」从未生效，日文界面 1024 宽下
+   「资源发现」的 5 个子层右缘到 1043px、出屏 19px）。 */
 .nd-list .nd-has { position: relative; }
 .nd-list .nd-has > .nd-list {
   top: -6px;
   left: 100%;
   margin-left: -1px;
+}
+/* 靠右的一级（「更多」/「资源发现」）整体反手：面板右缘对齐 + 所有子层向左飞，
+   保证 1024 宽下任意层级都不出屏（2026-11-09 验收 I6）。
+   特异性提到 0,4,0（.nd-list.nd-list--flip 两个类 + .nd-has + .nd-list），
+   不依赖与上一条的书写顺序。 */
+.nd-list.nd-list--flip {
+  left: auto;
+  right: 0;
+}
+.nd-list.nd-list--flip .nd-has > .nd-list {
+  top: -6px;
+  left: auto;
+  right: 100%;
+  margin-right: -1px;
+  margin-left: 0;
 }
 /* 右缘反手向左：屏幕 <1280 时最后一行子层向左飞（防出屏） */
 @media screen and (max-width: 1279.98px) {

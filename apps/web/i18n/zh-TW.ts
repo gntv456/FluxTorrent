@@ -132,7 +132,7 @@ const zhTwBase: Omit<
     notFoundTitle: "404 · 頁面不存在",
     notFoundDesc:
       "連結可能已失效，或資源已被刪除。種子頁地址形如 /torrent/{id}，可回首頁搜尋關鍵詞找到同類資源。",
-    notFoundHintGames: "娛樂屋頁面地址形如 /games/{玩法}，可回娛樂屋大廳選擇玩法。",
+    notFoundHintGames: "娛樂屋頁面地址形如 /games/遊戲名，可回娛樂屋大廳選擇玩法。",
     notFoundHintPreserve: "保種區頁面地址形如 /preserve，可回首頁從頂欄「保種區」進入。",
     notFoundHintRescue: "拯救區頁面地址形如 /resurrections，可回首頁從頂欄「保種區 ▾ → 拯救區」進入。",
     notFoundHintTorrent: "種子頁地址形如 /torrent/{id}，可回首頁搜尋關鍵詞找到同類資源。",
@@ -2578,6 +2578,23 @@ const zhTwBase: Omit<
       torrent_buy: "買種支出",
       torrent_sell: "賣種收入",
       user_purge: "帳號清理回收",
+      // 2026-12-13：以下 16 條此前只有簡體，英/繁使用者的流水上顯示「其他」
+      exam_penalty: "考試扣罰",
+      levelup: "升級獎勵",
+      week: "週常獎勵",
+      month: "月度獎勵",
+      shop_buy: "商店消費",
+      voucher: "券核銷",
+      games: "遊戲娛樂",
+      gacha: "抽卡",
+      fishing: "釣魚",
+      farm: "農場",
+      bank: "銀行",
+      request_refund: "求種過期退還",
+      bank_auto_deduct: "銀行帳戶代扣",
+      bonus: "獎勵發放",
+      amountbonus: "魔力獎勵",
+      gift: "贈送",
     } as Record<string, string>,
   },
   shop: {
@@ -6976,6 +6993,20 @@ const zhTwBase: Omit<
     makeup: "補簽",
     normal: "正常",
     empty: "暫無簽到記錄",
+  },
+  /** 入站申請審核面板（admin-applications）。標題與說明複用 adminNav.applications */
+  adminApplications: {
+    statusPending: "待審",
+    statusApproved: "已通過",
+    statusRejected: "已拒絕",
+    approvedMsg: "已通過，邀請碼 {code}（已郵件通知）",
+    rejectedMsg: "已拒絕（已郵件通知）",
+    empty: "暫無申請",
+    proof: "佐證：",
+    notePh: "備註（拒絕理由會隨郵件發出，可留空）",
+    approve: "通過（發邀請碼）",
+    reject: "拒絕",
+    opFail: "操作失敗，請重試",
   },
   /** 使用者管理·詳情面板特有鍵（admin-users-detail；欄位名複用 userDetail） */
   adminUsers: {

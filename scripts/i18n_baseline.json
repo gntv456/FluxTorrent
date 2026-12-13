@@ -185,16 +185,7 @@
  "app/(main)/admin/forums/_parts/use-category-dnd.ts": [],
  "lib/bbcode.tsx": [],
  "lib/format.tsx": [],
- "components/admin-applications.tsx": [
-  20,
-  21,
-  22,
-  58,
-  59,
-  76,
-  79,
-  113
- ],
+ "components/admin-applications.tsx": [],
  "components/admin-arcade-crops.tsx": [],
  "components/admin-arcade-items-new.tsx": [],
  "components/admin-arcade-items.tsx": [],

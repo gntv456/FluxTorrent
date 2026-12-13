@@ -1,11 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useI18n } from "@/i18n/client";
+import { fmt } from "@/i18n/config";
 import { api, ApiError } from "@/lib/api-client";
 import { ErrorPanel } from "@/components/ui/error-panel";
 
 /** 申请制入站后台队列（0227）：待审优先排序，通过/拒绝可附备注。
- *  通过后端自动生成绑定邮箱的邀请码并邮件通知申请人。 */
+ *  通过后端自动生成绑定邮箱的邀请码并邮件通知申请人。
+ *  文案走 dict.adminApplications；工具名由外壳按 adminNav.applications 渲染。 */
 
 interface ApplicationRow {
   id: number;
@@ -16,18 +19,17 @@ interface ApplicationRow {
   status: number; // 0 待审 1 通过 2 拒绝
 }
 
-const STATUS_LABEL: Record<number, string> = {
-  0: "待审",
-  1: "已通过",
-  2: "已拒绝",
-};
-
 export function AdminApplications() {
+  const { dict } = useI18n();
+  const t = dict.adminApplications;
   const [rows, setRows] = useState<ApplicationRow[] | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState<number | null>(null);
   const [err, setErr] = useState<unknown>(null);
+
+  const statusLabel = (s: number) =>
+    s === 1 ? t.statusApproved : s === 2 ? t.statusRejected : t.statusPending;
 
   const load = useCallback(async () => {
     setErr(null);
@@ -55,12 +57,12 @@ export function AdminApplications() {
       );
       setMsg(
         action === "approve"
-          ? `已通过，邀请码 ${r.invite_code ?? "?"}（已邮件通知）`
-          : "已拒绝（已邮件通知）",
+          ? fmt(t.approvedMsg, { code: r.invite_code ?? "?" })
+          : t.rejectedMsg,
       );
       await load();
     } catch (e) {
-      setMsg(e instanceof ApiError ? e.message : String(e));
+      setMsg(e instanceof ApiError ? e.message : t.opFail);
     } finally {
       setBusy(null);
     }
@@ -73,10 +75,10 @@ export function AdminApplications() {
 
   return (
     <section className="space-y-3">
-      <h2 className="font-display text-lg">入站申请审核</h2>
+      {/* 工具名与说明由外壳的 PageHeader 渲染（h1 + 副标题），这里不再重复标题 */}
       {msg && <p className="text-sm">{msg}</p>}
       {rows !== null && rows.length === 0 && (
-        <p className="py-6 text-center text-sub">暂无申请</p>
+        <p className="py-6 text-center text-sub">{t.empty}</p>
       )}
       {rows.map((a) => (
         <div key={a.id} className="brand-panel space-y-2 p-4">
@@ -92,11 +94,11 @@ export function AdminApplications() {
                     : "bg-danger/20"
               }`}
             >
-              {STATUS_LABEL[a.status]}
+              {statusLabel(a.status)}
             </span>
           </div>
           <p className="text-xs text-sub">
-            佐证：
+            {t.proof}
             {a.proof_links
               .split(/\n|,|\s{2,}/)
               .filter(Boolean)
@@ -110,7 +112,7 @@ export function AdminApplications() {
                 onChange={(e) =>
                   setNotes((p) => ({ ...p, [a.id]: e.target.value }))
                 }
-                placeholder="备注（拒绝理由会随邮件发出，可留空）"
+                placeholder={t.notePh}
                 className="min-w-0 flex-1 rounded border border-line
                   px-2 py-1.5 text-xs"
               />
@@ -121,7 +123,7 @@ export function AdminApplications() {
                 className="min-h-11 rounded-full bg-sky-deep px-3 text-xs
                   font-bold text-white disabled:opacity-50"
               >
-                通过（发邀请码）
+                {t.approve}
               </button>
               <button
                 type="button"
@@ -130,7 +132,7 @@ export function AdminApplications() {
                 className="min-h-11 rounded-full bg-coral px-3 text-xs
                   font-bold text-white disabled:opacity-50"
               >
-                拒绝
+                {t.reject}
               </button>
             </div>
           )}

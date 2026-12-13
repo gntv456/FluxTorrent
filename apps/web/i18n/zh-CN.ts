@@ -107,7 +107,7 @@ const zhCnBase = {
     notFoundTitle: "404 · 页面不存在",
     notFoundDesc:
       "链接可能已失效，或资源已被删除。种子页地址形如 /torrent/{id}，可回首页搜索关键词找到同类资源。",
-    notFoundHintGames: "娱乐屋页面地址形如 /games/{玩法}，可回娱乐屋大厅选择玩法。",
+    notFoundHintGames: "娱乐屋页面地址形如 /games/游戏名，可回娱乐屋大厅选择玩法。",
     notFoundHintPreserve: "保种区页面地址形如 /preserve，可回首页从顶栏「保种区」进入。",
     notFoundHintRescue: "拯救区页面地址形如 /resurrections，可回首页从顶栏「保种区 ▾ → 拯救区」进入。",
     notFoundHintTorrent: "种子页地址形如 /torrent/{id}，可回首页搜索关键词找到同类资源。",
@@ -5495,7 +5495,7 @@ const zhCnBase = {
     boardDelEmpty: "确定删除空版块「{name}」？",
     boardDelNonEmpty: "版块「{name}」还有 {n} 个主题，删除不可恢复，确定？",
     boardEmpty: "该分区下还没有版块",
-    catDelNonEmpty: "分区下还有版块，先删空版块再删分区",
+    catDelNonEmpty: "分区「{name}」下还有 {n} 个版块，删除后这些版块会归入「未分组」（版块内容不受影响）。",
     loadFailed: "加载失败，请刷新重试",
     close: "关闭",
     editTitle: "编辑版块",
@@ -7022,6 +7022,20 @@ const zhCnBase = {
     makeup: "补签",
     normal: "正常",
     empty: "暂无签到记录",
+  },
+  /** 入站申请审核面板（admin-applications）。标题与说明复用 adminNav.applications */
+  adminApplications: {
+    statusPending: "待审",
+    statusApproved: "已通过",
+    statusRejected: "已拒绝",
+    approvedMsg: "已通过，邀请码 {code}（已邮件通知）",
+    rejectedMsg: "已拒绝（已邮件通知）",
+    empty: "暂无申请",
+    proof: "佐证：",
+    notePh: "备注（拒绝理由会随邮件发出，可留空）",
+    approve: "通过（发邀请码）",
+    reject: "拒绝",
+    opFail: "操作失败，请重试",
   },
   /** 用户管理·详情面板特有键（admin-users-detail；字段名复用 userDetail） */
   adminUsers: {

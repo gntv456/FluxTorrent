@@ -92,9 +92,9 @@ export const jaPart1 = {
     notFoundHintGames:
       "エンタメルームのページは /games/ゲーム名 という形式です。ロビーに戻ってゲームを選んでください。",
     notFoundHintPreserve:
-      "シード保存エリアのページは /preserve です。ホームの上部ナビ「シード保存エリア」から入れます。",
+      "シード保存のページは /preserve です。ホームの上部ナビ「シード保存」から入れます。",
     notFoundHintRescue:
-      "復活タスクのページは /resurrections です。ホームの上部ナビ「シード保存エリア ▾ → 復活タスク」から入れます。",
+      "復活タスクのページは /resurrections です。ホームの上部ナビ「シード保存 ▾ → 復活タスク」から入れます。",
     notFoundHintTorrent:
       "シードページは /torrent/{id} という形式です。ホームに戻ってキーワード検索すると同様のリソースが見つかります。",
   },
@@ -253,8 +253,11 @@ export const jaPart1 = {
     requests: "リクエスト",
     offers: "オファー",
     jixiao: "実績",
-    preserve: "シード保存エリア",
-    preserveZone: "シード保存エリア",
+    // ヘッダー第一階層の名前。他言語はここを短く（保种区 / Preserve）しており、
+    // 長くすると幅 1024〜1279px でメニュー全体が右側のボタンに重なる。
+    // ページ見出しの正式名称は preserve* 各セグメントに別途ある。
+    preserve: "シード保存",
+    preserveZone: "シード保存",
     rescueZone: "復活タスク",
     endangered: "絶滅危惧アラート",
     teams: "シード保存チーム",

@@ -4,6 +4,8 @@ import { zhTW } from "@/i18n/zh-TW";
 import { en } from "@/i18n/en";
 import { ja } from "@/i18n/ja";
 import type { Dict } from "@/i18n/zh-CN";
+import { auditLabelsZh, auditLabelsTw, auditLabelsEn, auditLabelsJa } from "@/i18n/audit-labels";
+import { termsPanelZh, termsPanelTw, termsPanelEn, termsPanelJa } from "@/i18n/terms-panel";
 
 /** 字典键级覆盖（2026-12-12）。
  *
@@ -11,8 +13,8 @@ import type { Dict } from "@/i18n/zh-CN";
  *  日文因此缺了 800 个键（整段回落简体）却一直报「100%」。本文件改比**键**：
  *  任何语言相对简体少一个键，这里就红。
  *
- *  日文是 DeepPartial（段级回落是设计），所以对它只设「不许比现在更差」的
- *  棘轮；英文、繁体声明为完整 Dict，少键本来就过不了 tsc，这里再守占位符。 */
+ *  日文是 DeepPartial（段级回落是设计）。2026-12-13 起日文已**零缺键**，
+ *  所以不再有「已知缺口」清单——缺任何一个键都红。 */
 
 /** 展平成「路径 → 值」。数组叶子（如分段词表）当作一个值。
  *  ⚠ 键名本身可以带点（auditLabels 的 "2fa.admin_clear"、"adapter:delete"），
@@ -47,13 +49,9 @@ const ZH = leaves(zhCN);
 /** 失败信息里路径显示成点号（内部用 \u0000 分隔，不可见） */
 const show = (paths: string[]) => paths.map((p) => p.split(SEP).join("."));
 
-/** 日文已知的缺键段（2026-12-13 按精确键名实测，共 414 条，全是后台性质）。
- *  只许减不许增：补译一段就把它从这里删掉；要新增一个段名，先说明为什么
- *  这段可以暂时显示简体中文。
- *  - auditLabels 385（审计日志 action → 人话，仅管理员可见）
- *  - termsPanel 20（术语面板）
- *  - adminClasses 9（等级规则表的表头） */
-const JA_KNOWN_GAPS = ["adminClasses", "auditLabels", "termsPanel"];
+/** 日文已知的缺键段。**2026-12-13 起为空：日文零缺键。**
+ *  只许保持为空。要新增一个段名，先说明为什么这段可以暂时显示简体中文。 */
+const JA_KNOWN_GAPS: string[] = [];
 
 describe("字典键级覆盖", () => {
   it("zh-CN 有可观的文案量（防空字典假绿）", () => {
@@ -69,20 +67,14 @@ describe("字典键级覆盖", () => {
     expect(placeholders("{n} 个")).not.toEqual(placeholders("个"));
   });
 
-  it("日文：没有已知缺口之外的新缺键", () => {
+  it("日文：零缺键（棘轮已收到底，缺任何一个键都红）", () => {
     const missing = [...ZH.keys()].filter((k) => at(ja, k) === undefined);
-    const unexpected = missing.filter(
-      (k) => !JA_KNOWN_GAPS.includes(topSeg(k)),
-    );
     expect(
-      show(unexpected),
-      "日文新增缺键（请补译，或把段名登记进 JA_KNOWN_GAPS 并说明理由）",
+      show(missing),
+      "日文缺键（请补译）",
     ).toEqual([]);
-    // 清单里已经补掉的段要删掉（棘轮只收紧）
-    const stale = JA_KNOWN_GAPS.filter(
-      (seg) => !missing.some((k) => topSeg(k) === seg),
-    );
-    expect(stale, "这些日文段已补译，请从 JA_KNOWN_GAPS 删除").toEqual([]);
+    // 清单必须保持为空（棘轮只收紧）
+    expect(JA_KNOWN_GAPS, "日文已零缺键，JA_KNOWN_GAPS 必须为空").toEqual([]);
   });
 
   it("日文：已补译的段不许再退化（棘轮只收紧）", () => {
@@ -99,6 +91,9 @@ describe("字典键级覆盖", () => {
       "torrent",
       "works",
       "adminNav",
+      "auditLabels",
+      "termsPanel",
+      "adminClasses",
     ];
     for (const seg of fullyTranslated) {
       const keys = [...ZH.keys()].filter((k) => topSeg(k) === seg);
@@ -119,46 +114,106 @@ describe("字典键级覆盖", () => {
     expect(show(bad), "日文占位符与简体不一致").toEqual([]);
   });
 
-  it("英文、繁体：没有已知缺口之外的缺键，且占位符一致", () => {
-    // 已知缺口（2026-12-13 实测）：魔力流水的类型标签 my.kinds.* 有 16 种只写了
-    // 简体。消费点是 my-spark/_parts/ledger-panel.tsx 的
-    // `dict.my.kinds[r.kind] ?? t.otherKind` —— 英/繁用户在这 16 种流水上看到
-    // 「Other」。只许减不许增：补一条就从这里删一条。
-    const KNOWN: Record<string, string[]> = {
-      en: [
-        "exam_penalty", "levelup", "week", "month", "shop_buy", "voucher",
-        "games", "gacha", "fishing", "farm", "bank", "request_refund",
-        "bank_auto_deduct", "bonus", "amountbonus", "gift",
-      ].map((k) => ["my", "kinds", k].join(SEP)),
-      "zh-TW": [
-        "exam_penalty", "levelup", "week", "month", "shop_buy", "voucher",
-        "games", "gacha", "fishing", "farm", "bank", "request_refund",
-        "bank_auto_deduct", "bonus", "amountbonus", "gift",
-      ].map((k) => ["my", "kinds", k].join(SEP)),
+  it("日文：同一概念只有一个译名（旧译名不许回潮）", () => {
+    // 2026-12-13 统一。此前同一个词在日文里有 2~3 种译法：从导航点进娱乐屋，
+    // 页面标题却换了名字。这里用「旧译名不许再出现」而不是「必须等于某词」，
+    // 以后整体改名时只需把这些行删掉。
+    //   娱乐屋        → エンタメルーム（nav.games / uxOpt.funHub 一直用它）
+    //                 旧：ゲームセンター（games 段 5 处）、エンタメハウス（后台 3 处）
+    //   两步验证      → 二段階認証（usercp / review 共 14 处）
+    //                 旧：二要素認証（adminUsers 与 2 条 API 文案）
+    //   考核（绩效）  → 考課（后台 16 处）
+    //                 旧：考核（中文词原样留下）
+    const BANNED: [string, RegExp][] = [
+      ["娱乐屋的旧译名", /ゲームセンター|エンタメハウス/],
+      ["两步验证的旧译名", /二要素認証/],
+      ["未翻译的「考核」", /考核/],
+    ];
+    const hits: string[] = [];
+    for (const [path, v] of leaves(ja)) {
+      if (typeof v !== "string") continue;
+      // ⚠ 键名不是文案：adminNav 里有一个键就叫「考核」（值是 "考課と実績"）。
+      // 搜索别名表（nav.alias）是给用户输入用的检索词，多一个词只有好处，豁免。
+      const seg = topSeg(path);
+      if (seg === "nav" && path.split(SEP).includes("alias")) continue;
+      for (const [name, re] of BANNED) {
+        if (re.test(v)) hits.push(`${name}：${show([path])[0]} = ${v}`);
+      }
+    }
+    expect(hits, "日文译名分叉").toEqual([]);
+  });
+
+  it("日文：值里不许出现简体专用字", () => {
+    // 判据的来历（2026-12-13）：先按「只在简体出现、不在繁体出现」机械地筛，
+    // 结果 881 条——其中绝大多数是日文新字体（数 当 状 画 体 国 学 点…），与简体
+    // 同形、与繁体不同，是**正常日文**。所以不能用简繁差集当日文判据。
+    // 下表只收「日文里从不这么写」的字，而且**每一条都是当天在日文值里实际
+    // 抓到的**。新抓到一个就加一个；不要凭印象往里加（「点」是日文常用字，
+    // 加进去会让几十条正常日文变红）。
+    const SIMPLIFIED_ONLY = "签悬产额" as const;
+    // 每个字对应的正常日文写法，失败信息里带上，方便直接改
+    const FIX: Record<string, string> = {
+      签: "チェックイン／追加記録",
+      悬: "懸",
+      产: "産",
+      额: "額",
     };
-    // 已知的占位符不一致（2026-12-13 实测，均为既有文案；修一条删一条）：
-    //   common.notFoundHintGames（en）   简体 {玩法} 是字面量（中文键名，fmt 不替换），译文同理
-    //   shop.ledgerNote（en）             简体两个 {magic}，英文只留一个——语义重复，可接受
-    //   games.mole.bombNote（en）         代码 .replace("{n}", 炸弹数)；英文写死 Two ⇒
-    //                                     站长改炸弹数后英文数字不对
-    //   torrentManage2.delDouble（en）   代码 replaceAll("{magic}")；
-    //                                    英文没占位符 ⇒ 不显示货币名
-    //   adminForums.catDelNonEmpty（en/繁）经 fmt 渲染并传 name/n；译文用上了这两个值，
-    //                                     简体反而没用——译文更好，简体可对齐，不是缺陷
-    // 已修：adminTasks.penaltyKinds.spark_fine（en）原为 "{magic} fine"，而两处消费点都是
-    //       直接渲染（不经 fmt / magic()），英文后台会原样露出 {magic}。
-    const PH_KNOWN: Record<string, string[]> = {
-      en: [
-        "common.notFoundHintGames",
-        "shop.ledgerNote",
-        "games.mole.bombNote",
-        "torrentManage2.delDouble",
-        "adminForums.catDelNonEmpty",
-      ].map((p) => p.split(".").join(SEP)),
-      "zh-TW": ["adminForums.catDelNonEmpty"].map((p) =>
-        p.split(".").join(SEP),
-      ),
-    };
+    const hits: string[] = [];
+    for (const [path, v] of leaves(ja)) {
+      if (typeof v !== "string") continue;
+      for (const c of v) {
+        if ((SIMPLIFIED_ONLY as string).includes(c)) {
+          hits.push(`${show([path])[0]} = ${v}   ← 「${c}」→ ${FIX[c]}`);
+          break;
+        }
+      }
+    }
+    expect(hits, "日文里混入了简体字").toEqual([]);
+  });
+
+  it("auditLabels / termsPanel：四语键集与简体逐键相同", () => {
+    // ⚠ 为什么要在运行时再核一遍：auditLabelsZh 自带 `as Record<string, string>`，
+    // 于是 `typeof auditLabelsZh` 退化成 Record<string, string>——后面的 Tw/En/Ja
+    // 标注它等于什么都没约束。实测（2026-12-13 负控）：把日文的一个键改错名、
+    // 或整条删掉，tsc 都是 0 报错。这两段各自成文件、不经过 Dict，上面的
+    // leaves() 对比也只看得到 zhCN（它引用的是同一个对象）。所以在这里按
+    // 运行时对象逐键比。termsPanel 没有 `as`，tsc 本来就能守住，一并核无妨。
+    const pairs: [string, Record<string, string>, Record<string, string>][] = [
+      ["auditLabels.tw", auditLabelsZh as Record<string, string>, auditLabelsTw as Record<string, string>],
+      ["auditLabels.en", auditLabelsZh as Record<string, string>, auditLabelsEn as Record<string, string>],
+      ["auditLabels.ja", auditLabelsZh as Record<string, string>, auditLabelsJa as Record<string, string>],
+      ["termsPanel.tw", termsPanelZh, termsPanelTw],
+      ["termsPanel.en", termsPanelZh, termsPanelEn],
+      ["termsPanel.ja", termsPanelZh, termsPanelJa],
+    ];
+    const zhKeys = Object.keys(auditLabelsZh);
+    expect(zhKeys.length, "简体 auditLabels 不应空").toBeGreaterThan(300);
+    for (const [name, base, other] of pairs) {
+      const missing = Object.keys(base).filter((k) => !(k in other));
+      const extra = Object.keys(other).filter((k) => !(k in base));
+      expect(show(missing), `${name} 缺键`).toEqual([]);
+      expect(show(extra), `${name} 多出简体没有的键`).toEqual([]);
+      for (const [k, v] of Object.entries(other)) {
+        expect(typeof v, `${name}.${k} 的值应是字符串`).toBe("string");
+        expect((v as string).trim().length, `${name}.${k} 不应是空串`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("英文、繁体：零缺键，且占位符一致", () => {
+    // 已知缺键：**2026-12-13 起为空**。此前英/繁各缺 16 条魔力流水的类型标签
+    // （my.kinds.*，消费点 my-spark/_parts/ledger-panel.tsx 直接渲染、不经 fmt），
+    // 用户在这些流水上看到的是「Other」。只许保持为空。
+    const KNOWN: Record<string, string[]> = { en: [], "zh-TW": [] };
+    // 占位符不一致的已知清单：**2026-12-13 起为空**。此前登记过的 5 条都已处置：
+    //   games.mole.bombNote（en）        代码 .replace("{n}") 而英文写死 Two ⇒ 改回 {n}
+    //   torrentManage2.delDouble（en）   代码 replaceAll("{magic}") 而英文没占位符 ⇒ 补上
+    //   shop.ledgerNote（en）            对齐简体，两个 {magic}
+    //   adminForums.catDelNonEmpty       译文带 {name}/{n} 更完整 ⇒ 简体对齐译文
+    //   common.notFoundHintGames         {玩法}/{game} 是直接渲染的字面量 ⇒ 四语改成
+    //                                    不带花括号的「/games/游戏名」写法
+    // 以后占位符与简体不一致一律视为缺陷，不再登记。
+    const PH_KNOWN: Record<string, string[]> = { en: [], "zh-TW": [] };
     for (const [name, dict] of [
       ["en", en],
       ["zh-TW", zhTW],

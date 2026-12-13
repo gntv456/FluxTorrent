@@ -140,7 +140,7 @@ export const jaPart4 = {
     },
 
     arcade: {
-      boardTitle: "ゲームセンター週間ランキング",
+      boardTitle: "エンタメルーム週間ランキング",
       boardStubs: "チケット収集",
       boardPlays: "今週のプレイ回数",
       boardNote: "収集度とプレイ回数のみで順位付けし、純益では順位付けしません。純益で順位を付けることは賭けを奨励することになります。",
@@ -191,14 +191,14 @@ export const jaPart4 = {
       m3: "称号 · 常連客",
       m4: "プロフィール表示権",
     },
-    title: "ゲームセンター",
+    title: "エンタメルーム",
     subtitle: "少しの{magic}で、大きな楽しみ（適度な遊びを）",
     farmName: "{magic}農場",
     farmSub: "種をまいて、{magic}を収穫",
     rule: "ルール：1回のベット上限は1000 {magic}、1人あたり1時間に最大60回まで。遊びすぎず、シードが本道です～",
     bet: "ベット",
     betLabel: "ベット{magic}数",
-    back: "ゲームセンターに戻る",
+    back: "エンタメルームに戻る",
     enter: "ゲームを始める",
     hallHint: "ロビーではゲームを選ぶだけ、ベットは各ゲームページで行います。残高、本日の戦績、残り回数は各ゲームページの上部に常時表示されます。",
     hallSlow: "ゆっくり遊ぶ",
@@ -218,7 +218,7 @@ export const jaPart4 = {
     careerWageredCol: "ベット",
     careerNetCol: "純収益",
     careerNote: "回数と勝敗のみ集計し、順位は付けません。勝敗で順位を付けることはベットを奨励することになります。",
-    careerEmpty: "対局がありません。ゲームセンターで最初の1回を楽しみましょう。{magic} は楽しみに使いましょう。",
+    careerEmpty: "対局がありません。エンタメルームで最初の1回を楽しみましょう。{magic} は楽しみに使いましょう。",
     roadmap: "履歴（直近20回）",
     hintMany: "{n} 回プレイしました。少し休んでから再戦しませんか？（シード収益の方が安定しています）",
     hintLose: "本日の純損失は {n}。遊びすぎ注意～",
@@ -326,7 +326,9 @@ export const jaPart4 = {
       roomMine: "自分のベット {n} {magic}",
       roomClosed: "この回は締め切りました。次の回をお待ちください",
       roomLast: "前回の結果",
-      roomDemoNames: "大軍|上龍頭|li俊|発砇の蝸牛|Mike|夜行者|錦鯉",
+      // デモ部屋の BOT 名。簡体字版のニックネームをそのまま使うが、
+      // 4 番目だけは「发飙的蜗牛」の誤変換（存在しない字「砇」）だったので修正。
+      roomDemoNames: "大軍|上龍頭|li俊|暴走の蝸牛|Mike|夜行者|錦鯉",
     },
     // 闘地主（zh-CN の games.doudizhu。ja に無く簡体字中国語へフォールバック
     // していたため 2026-12-12 追加）。役名は日本語に定訳が無いため英語版
@@ -953,7 +955,7 @@ export const jaPart4 = {
       avatar: "アバター枠",
       username: "ユーザー名枠",
     },
-    fromPrize: "所持済み（ゲームセンターの賞品）",
+    fromPrize: "所持済み（エンタメルームの賞品）",
     wearing: "装着中",
     wear: "装着",
     unwear: "外す",
