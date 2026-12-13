@@ -27,6 +27,7 @@ mod contest_settle;
 pub(crate) use arcade_week_prize::arcade_week_prize;
 pub(crate) use contest_settle::contest_settle;
 mod contract;
+mod daily_jobs;
 mod dormant;
 mod game_coupons;
 pub(crate) mod group;

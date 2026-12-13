@@ -4,6 +4,8 @@
 use chrono::Datelike;
 use sqlx::PgPool;
 
+mod daily_partitions;
+
 /// 运行日志保留期（0218 G6）：14 天 + 20 万行硬顶（取严，防告警风暴撑爆库）。
 /// 小时级跑；DELETE 走 ts 索引与主键，代价可忽略。
 pub(crate) async fn purge_runtime_logs(db: &PgPool) -> anyhow::Result<u64> {
@@ -60,42 +62,10 @@ pub async fn ensure_partitions(db: &PgPool) -> anyhow::Result<()> {
             .await?;
         }
     }
-    ensure_daily_partitions(db).await?;
+    daily_partitions::ensure_daily_partitions(db).await?;
     super::partition_retire::drop_expired_partitions(db).await?;
     // 2026-12-06：此前漏调用——函数写好了从未进调度链（见其文档注释）。
     drop_expired_announce_partitions(db).await?;
-    Ok(())
-}
-
-/// announce_seen 日分区预建（0546，2026-12-04 性能巡检 P1-5）：
-/// [今日, +1 日] 两块（跨午夜安全；IF NOT EXISTS 幂等）。
-/// 该表写入速率 ~9.8 万行/小时、保留窗 3 天——此前 DELETE+autovacuum
-/// 模式累计清了 7600 万行死元组；改 DROP PARTITION 后清理零成本。
-/// 表尚未迁移（0546 未应用）时静默跳过，不阻塞其他分区维护。
-async fn ensure_daily_partitions(db: &PgPool) -> anyhow::Result<()> {
-    let today = chrono::Utc::now().date_naive();
-    for i in 0..2i64 {
-        let d = today + chrono::Duration::days(i);
-        let nd = d + chrono::Duration::days(1);
-        let sql = format!(
-            "CREATE TABLE IF NOT EXISTS announce_seen_{} PARTITION OF \
-             announce_seen FOR VALUES FROM ('{}') TO ('{}')",
-            d.format("%Y%m%d"),
-            d.format("%Y-%m-%d"),
-            nd.format("%Y-%m-%d")
-        );
-        sqlx::query(&sql).execute(db).await.or_else(|e| {
-            // 42P17 / 42710 类＝父表还是旧非分区形态（0546 未应用）：跳过
-            let s = format!("{e}");
-            if s.contains("is not a partitioned table")
-                || s.contains("already exists")
-            {
-                Ok(sqlx::postgres::PgQueryResult::default())
-            } else {
-                Err(e)
-            }
-        })?;
-    }
     Ok(())
 }
 

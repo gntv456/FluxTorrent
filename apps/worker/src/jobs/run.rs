@@ -166,6 +166,9 @@ pub async fn run_all(
     let mut tick1d = every(24 * 3600);
     let mut first_tick10 = true;
     let mut first_tick30 = true;
+    // 日任务首轮**不跳过**（2026-12-12 修复）：此前跳掉了 interval 的立即首
+    // tick，得等进程活满 24h 才跑；worker 每次发版都重启 ⇒ 8 个日任务在主站
+    // 静默停摆 216 小时。完整经过见 daily_jobs.rs。
     let mut first_tick1d = true;
     // 手动任务句柄收口（0224 G30）：停机时 drain 等待在跑任务，而非裸 spawn 弃置
     let mut manual_tasks = crate::shutdown::TaskSet::new();
@@ -268,31 +271,25 @@ pub async fn run_all(
             });
         }
         _ = tick1d.tick() => {
-            if first_tick1d { first_tick1d = false; continue; }
-            shard_lock!(&db, "job:ensure_partitions",
-                ensure_partitions(&db), &shard);
-            // 0368 M2 风险评分全量轮（权重调参安全网）
-            shard_lock!(&db, "job:risk_score_daily",
-                risk_score_daily(&db), &shard);
-            shard_lock!(&db, "job:reg_cleanup", reg_cleanup(&db), &shard);
-            // 匿名统计（0276）：体内自查开关
-            shard_lock!(&db, "job:usage_stats",
-                usage_stats_report(&db), &shard);
-            // 自动审种每日摘要（0400 §4.3）
-            shard_lock!(&db, "job:auto_review_digest",
-                auto_review_digest::auto_review_digest(&db), &shard);
-            // 月度契约结算（0424 同类站对标 A2）：月初跑，结算上月契约。
-            // 日频安全：只动 status='open' 且 month=上月的行，幂等。
-            shard_lock!(&db, "job:contract_settle",
-                contract_settle(&db), &shard);
-
-            // 反作弊规则集回测（P-471）：catalog 一直写着 24h，可这里从来没有
-            // 它的分支——只有面板手点才会跑。接上日频，版本取表里最高的两版。
-            shard_lock!(&db, "job:risk_backtest",
-                risk_backtest::backtest_latest(&db, 90), &shard);
-            // IYUU 辅种缓存孤儿清理（0487 配套）：删种后的死行，日频兜底
-            shard_lock!(&db, "job:iyuu_orphan_sweep",
-                iyuu_orphan_sweep(&db), &shard); }        }
+            // 首轮不跳过：interval 的首 tick 立即触发，跳掉它就得等进程活满
+            // 24h——而 worker 每次发版都重启，8 个日任务因此在主站静默停摆
+            // 216 小时（零报错，详见 daily_jobs.rs）。首轮延迟 90s 再补，不与
+            // 启动瞬间的迁移/缓存预热抢连接。整批始终丢后台：risk_score_daily
+            // 是全表任务，同步 await 会卡住同循环的计费消费。
+            let delay = if first_tick1d {
+                first_tick1d = false;
+                std::time::Duration::from_secs(90)
+            } else {
+                std::time::Duration::ZERO
+            };
+            let (db2, shard2) = (db.clone(), shard.clone());
+            tokio::spawn(async move {
+                tokio::time::sleep(delay).await;
+                // 全路径：`use super::*` 把同名模块 glob 进来了，裸写会撞名
+                super::daily_jobs::daily_jobs(&db2, &shard2).await;
+            });
+        }
+        }
     }
     manual_tasks.drain().await;
     tracing::info!("flux-worker 已排空，退出");

@@ -75,6 +75,14 @@ jobs:
       # 一路绿灯——本门此前只活在 ci_local.sh 里。红测：删任一 match 臂即红。
       - name: Job catalog guard
         run: node scripts/job_catalog_guard.mjs
+      # 长周期 tick 不许「首轮跳过」（2026-12-12）：interval 首 tick 立即触发，
+      # 跳掉后要等进程活满一个周期；worker 发版即重启 ⇒ tick1d 上 8 个日任务
+      # 在主站静默停摆 216 小时（job_status 停在 12-03、零报错），announce_seen
+      # 日分区因此一个没建。红测：scripts/long_tick_first_run_guard.selftest.mjs。
+      - name: Long-tick first-run guard
+        run: |
+          node scripts/long_tick_first_run_guard.mjs
+          node scripts/long_tick_first_run_guard.selftest.mjs
       # psql 从 stdin 读 SQL 吞错误门禁（P-552）：`-e ON_ERROR_STOP=1` 是设给
       # docker exec 的环境变量，psql 不读它——语句报错照样 rc=0、ERROR 只在
       # stderr，闸门拿着空读数继续判绿。2026-11-02 实测 20 支闸门正中了这一招
