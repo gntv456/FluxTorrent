@@ -97,9 +97,13 @@ pub(crate) async fn class_auto_adjust(db: &PgPool) -> anyhow::Result<()> {
                    COALESCE(p.sv, 0)::bigint AS sv,
                    COALESCE(p.sc, 0)::bigint AS sc,
                    -- 分享率万分比；downloaded=0 视为∞（0 下载新号不惩罚）
+                   -- 必须 ::bigint：uploaded 是 BIGINT，比率 > 2147483647 bp
+                   -- （上传/下载 > 约 21.5 万:1）时 ::int 直接抛 integer out of
+                   -- range，而这是一条覆盖全站的 UPDATE ⇒ 整条回滚、升降级停摆。
+                   -- 与 gaps_http/classes_public.rs 的 ::bigint 口径对齐。
                    CASE WHEN u.downloaded = 0 THEN 2147483647
                         ELSE (u.uploaded * 10000
-                              / NULLIF(u.downloaded, 0))::int
+                              / NULLIF(u.downloaded, 0))::bigint
                    END AS rbp,
                    EXTRACT(DAY FROM now() - u.created_at)::bigint AS age
             FROM users u LEFT JOIN agg a ON a.user_id = u.id

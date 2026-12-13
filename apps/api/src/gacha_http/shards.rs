@@ -16,10 +16,15 @@ pub(super) async fn ensure_shard_row(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     user_id: i64,
 ) -> DomainResult<()> {
+    // 播种值夹到 0：流水净额一旦为负（历史补发没写流水 / 手工改过余额），
+    // CHECK (balance >= 0) 在求值阶段就报错，ON CONFLICT DO NOTHING 吞不掉
+    // ⇒ 该用户抽卡/合成/升级/分解永久 500。票侧 ensure_ticket_row 早已这么
+    // 修过并实测复现，碎片侧同款漏洞。
     sqlx::query(
         "INSERT INTO gacha_shard_balance (user_id, balance) \
-         SELECT $1, COALESCE((SELECT sum(delta) FROM gacha_shard_ledger \
-                              WHERE user_id = $1), 0) \
+         SELECT $1, GREATEST(COALESCE((SELECT sum(delta) \
+                              FROM gacha_shard_ledger \
+                              WHERE user_id = $1), 0), 0)::int \
          ON CONFLICT (user_id) DO NOTHING",
     )
     .bind(user_id)
