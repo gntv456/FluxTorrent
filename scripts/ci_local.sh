@@ -35,6 +35,7 @@ node scripts/prop_wiring_guard.mjs
 node scripts/fake_switch_guard.mjs
 node scripts/user_pref_guard.mjs
 node scripts/job_catalog_guard.mjs
+node scripts/long_tick_first_run_guard.mjs
 node scripts/gacha_math_guard.mjs
 node scripts/gacha_pack_guard.mjs
 node scripts/terms_guard.mjs
