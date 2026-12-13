@@ -170,6 +170,7 @@ export function UploadForm({ initialName }: { initialName?: string }) {
     setBusy(true);
     setMsg(null);
     setFieldErrs({});
+    let submitted = false; // 成功后保持 busy 到跳转，防 2.5s 内重复发种
     try {
       const form = new FormData();
       form.append("file", file);
@@ -229,6 +230,7 @@ export function UploadForm({ initialName }: { initialName?: string }) {
           setMsg(fmt(dict.upload.success, { id: newId }));
         }
         toast.success(dict.review.publishAwaitReview);
+        submitted = true;
         // 900ms 一闪而过且被跳转吞掉，玩家不知道发成功没有；给 2.5s 读完
         setTimeout(() => {
           window.location.href = `/torrent/${newId}`;
@@ -236,9 +238,7 @@ export function UploadForm({ initialName }: { initialName?: string }) {
       }
     } catch {
       setMsg(dict.upload.networkError);
-    } finally {
-      setBusy(false);
-    }
+    } finally { if (!submitted) setBusy(false); }
   }
 
   return (

@@ -289,10 +289,10 @@ export default async function TorrentDetailPage({
         </div>
       </div>
       </div>
-
       {/* M3：<md 底部固定操作条（收藏/复制/下载/更多，键盘弹出自动让位） */}
       <TorrentActionBarMount
-        torrentId={t.id} name={t.name} price={ext?.price}
+        torrentId={t.id} name={t.name}
+        price={ext?.price} purchased={ext?.purchased} isOwner={ext?.is_owner}
         labels={{ fav: "☆", copy: "⧉", download: "⬇" }}
       />
     </article>

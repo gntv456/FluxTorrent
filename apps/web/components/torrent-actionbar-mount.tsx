@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { TorrentMobileActionBar } from "@/components/torrent-mobile-actionbar";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toast";
 import { useI18n, apiErrorMessage } from "@/i18n/client";
 
@@ -9,22 +11,33 @@ import { useI18n, apiErrorMessage } from "@/i18n/client";
  *  下载复用 /api/v1/torrents/{id}/download 的 blob 流（与桌面同一接口、
  *  同一 Bearer 凭证）；复制链接取 location.href。
  *  反馈通道（W-21）：失败走 toast（带 request_id 芯片），收藏成功
- *  走 toast 确认——此前 alert / 静默均不符合反馈协议。 */
+ *  走 toast 确认——此前 alert / 静默均不符合反馈协议。
+ *  付费口径（2026-12-12）：此前 price 只当 key 用——手机上点一下就扣魔力，
+ *  既看不到金额也没有确认。现与桌面 DownloadButton 同口径：真会扣费
+ *  （price>0 且未购、非本人）时先弹确认，按钮上直接显示价格。 */
 
 export function TorrentActionBarMount({
   torrentId,
   name,
   price,
+  purchased,
+  isOwner,
   labels,
 }: {
   torrentId: number;
   name: string;
   price?: number;
+  purchased?: boolean;
+  isOwner?: boolean;
   labels: { fav: string; copy: string; download: string };
 }) {
-  const { dict } = useI18n();
+  const { dict, currency } = useI18n();
+  const [ask, setAsk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const charged = (price ?? 0) > 0 && !purchased && !isOwner;
   const download = async () => {
     const { api, ApiError } = await import("@/lib/api-client");
+    setBusy(true);
     try {
       const data = await api.getBlob(
         `/api/v1/torrents/${torrentId}/download`,
@@ -45,6 +58,8 @@ export function TorrentActionBarMount({
       toast.error(apiErrorMessage(dict, e), {
         requestId: e instanceof ApiError ? e.requestId : undefined,
       });
+    } finally {
+      setBusy(false);
     }
   };
   const copy = async () => {
@@ -66,14 +81,31 @@ export function TorrentActionBarMount({
         .catch((e) => toast.error(apiErrorMessage(dict, e)));
     });
   };
+  // 付费时把金额直接摆到按钮上（此前只有一个 ⬇，用户看不到要扣多少）
+  const priceTag = charged ? ` ${price}${currency}` : "";
   return (
-    <TorrentMobileActionBar
-      torrentId={torrentId}
-      onDownload={download}
-      onFavorite={favorite}
-      onCopyLink={copy}
-      labels={labels}
-      key={price ?? 0}
-    />
+    <>
+      <TorrentMobileActionBar
+        torrentId={torrentId}
+        onDownload={() => (charged ? setAsk(true) : void download())}
+        onFavorite={favorite}
+        onCopyLink={copy}
+        labels={{ ...labels, download: `${labels.download}${priceTag}` }}
+      />
+      <ConfirmDialog
+        open={ask}
+        onClose={() => setAsk(false)}
+        onConfirm={() => {
+          setAsk(false);
+          void download();
+        }}
+        title={dict.torrents.download}
+        message={dict.review.downloadWillCharge
+          .replace("{n}", String(price ?? 0))
+          .replace("{magic}", currency)}
+        confirmLabel={dict.torrents.download}
+        busy={busy}
+      />
+    </>
   );
 }

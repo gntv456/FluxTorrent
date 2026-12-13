@@ -281,7 +281,7 @@ export function MessageCenter() {
               onReply={(m) => startReply(m, "reply")}
               onForward={(m) => startReply(m, "forward")}
             />
-            {compact && (
+            {pages > 1 && (
               <Pager
                 page={page}
                 pages={pages}

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
 import { useI18n, apiErrorMessage } from "@/i18n/client";
 import { toast } from "@/components/ui/toast";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 /** 磁力按钮（六维 2.4）：GET /torrents/{id}/magnet → 复制到剪贴板，
  *  announce 与 .torrent 同源（站点设定优先），无需再下文件。
@@ -65,7 +66,9 @@ export function MagnetButton({ torrentId }: { torrentId: number }) {
 
 /** 下载按钮：携带 Bearer token 以 blob 触发保存（后端 require_auth）
  *  付费种子（0086）：显示价格角标；扣费/已购由后端 download 原子处理，余额不足会弹错。
- *  showMagnet=false 时只出下载钮（磁力钮由调用方放进「更多操作」面板）。 */
+ *  showMagnet=false 时只出下载钮（磁力钮由调用方放进「更多操作」面板）。
+ *  付费下载二次确认（2026-12-12）：此前只有列表行确认，详情页点一下直接扣费——
+ *  三处口径不一。确认只对 `charged`（真会扣费）生效，已购/自己的种子不弹。 */
 export function DownloadButton({
   torrentId,
   name,
@@ -83,7 +86,13 @@ export function DownloadButton({
 }) {
   const { dict, currency } = useI18n();
   const [state, setState] = useState<"idle" | "busy" | "noauth">("idle");
+  const [ask, setAsk] = useState(false);
   const charged = (price ?? 0) > 0 && !purchased && !isOwner;
+
+  function onDownloadClick() {
+    if (charged) setAsk(true);
+    else void download();
+  }
 
   async function download() {
     setState("busy");
@@ -114,7 +123,7 @@ export function DownloadButton({
   return (
     <span className="inline-flex items-center gap-2">
       <button
-        onClick={download}
+        onClick={onDownloadClick}
         disabled={state === "busy"}
         className="td-dl-btn"
       >
@@ -138,6 +147,20 @@ export function DownloadButton({
           {dict.torrent.purchased}
         </span>
       )}
+      <ConfirmDialog
+        open={ask}
+        onClose={() => setAsk(false)}
+        onConfirm={() => {
+          setAsk(false);
+          void download();
+        }}
+        title={dict.torrents.download}
+        message={dict.review.downloadWillCharge
+          .replace("{n}", String(price ?? 0))
+          .replace("{magic}", currency)}
+        confirmLabel={dict.torrents.download}
+        busy={state === "busy"}
+      />
     </span>
   );
 }
