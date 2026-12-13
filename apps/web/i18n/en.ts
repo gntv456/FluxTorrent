@@ -9278,6 +9278,13 @@ export const en: Dict = {
     signing: "Signing…",
     signedOk: "Signed — settled in early next month",
     signFailed: "Could not sign, please retry later",
+    renewOn: "Turn on auto-renew",
+    renewOff: "Turn off auto-renew",
+    renewChanged: "Auto-renew updated — this month's tier stays the same",
+    lockedNote:
+      "Signed for {tier} this month, so the tier is locked; only auto-renew can be changed here",
+    lockedOther: "Signed for {tier} this month — to change tier, sign again next month",
+    signedTierTitle: "Your tier signed this month",
     historyTitle: "My Contracts",
     historyEmpty: "No contracts yet — start from a tier above",
     colMonth: "Month",

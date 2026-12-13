@@ -412,6 +412,14 @@ export const jaPart8 = {
     signing: "契約中…",
     signedOk: "契約完了。翌月初に前月分を精算します",
     signFailed: "契約に失敗しました。しばらくしてからもう一度お試しください",
+    renewOn: "自動更新をオンにする",
+    renewOff: "自動更新をオフにする",
+    renewChanged: "自動更新を更新しました。今月の段階は変わりません",
+    lockedNote:
+      "今月は {tier} を契約済みのため、段階は固定です。ここでは自動更新のみ変更できます",
+    lockedOther:
+      "今月は {tier} を契約済みです。段階を変えるには来月改めて契約してください",
+    signedTierTitle: "今月契約済みの段階",
     historyTitle: "自分の契約",
     historyEmpty: "まだ契約したことがありません——上の段階から始めましょう",
     colMonth: "月",
