@@ -2,8 +2,9 @@ import { api } from "@/lib/api-client";
 import { getDict } from "@/i18n/server";
 import { PageHeader } from "@/components/ui/page-header";
 import { ReadState } from "@/components/ui/read-state";
-import { ContractSignBoard } from "./_parts/sign-board";
+import { ContractSignBoard, type OpenContract } from "./_parts/sign-board";
 import { ContractHistory } from "./_parts/history";
+import { openOfThisMonth } from "./_parts/open-of-month";
 
 export const dynamic = "force-dynamic";
 
@@ -58,12 +59,20 @@ export default async function ContractsPage() {
     tiers = null;
     mine = null;
   }
+  // 当月进行中的契约（做种、发布各至多一份：同类型同月唯一）。
+  // 按月筛的原因见 open-of-month.ts：只看 status 会把上月未结算的行
+  // 也算进来，整类档位被锁死。
+  const open: OpenContract[] = openOfThisMonth(mine, new Date()).map((r) => ({
+    kind: r.kind,
+    target: r.target,
+    auto_renew: r.auto_renew,
+  }));
   return (
     <div className="flex flex-col gap-4">
       <PageHeader eyebrow="Contract" title={t.title} sub={t.sub} />
       <ReadState failed={tiers === null} dict={dict} emptyTitle={t.empty}>
         {tiers && (
-          <ContractSignBoard tiers={tiers} dict={dict} />
+          <ContractSignBoard tiers={tiers} open={open} dict={dict} />
         )}
         {mine && <ContractHistory rows={mine} dict={dict} />}
       </ReadState>
