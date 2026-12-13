@@ -1,7 +1,7 @@
 /* 山海经字体自托管（由 scripts/shanhaijing-fonts.py 生成，勿手改）
    来源：Google Fonts（Ma Shan Zheng / ZCOOL XiaoWei）
    说明：保留原始 unicode-range 分片，浏览器按需加载；文件在 public/fonts/。
-   Noto Serif SC 复用 fonts-tide.css 已注册族（400/700），此处不重复。
+   Noto Serif SC 不自托管（fonts-tide.css 已无该族声明），正文栈回落系统衬线。
    更新方式：改 shanhaijing-fonts.py 的 FAMILIES 后重跑。 */
 
 /* ===== mashanzheng（自托管分片）===== */
