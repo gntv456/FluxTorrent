@@ -1323,6 +1323,12 @@
   --danger-soft: #38160f;
   --danger-border: #6b2c26;
   --danger-text: var(--danger);
+  /* 链接正文色：淡彩夜间档此前无覆写，落回 :root 的 #1f6da6（深蓝）——
+     暗底上只有 2.13:1（最差面 hover），论坛/悬浮卡/首页链接全部低于 AA。
+     取 #9fd0ff：13 款夜间 × 7 个表面最差 7.27:1（脚本实算核过）。
+     ⚠ check_dark_contrast.mjs 只量 brand/brand-night 两档，量不到这里，
+     淡彩夜间档的对比度仍无门禁覆盖。 */
+  --sky-text: #9fd0ff;
 
   /* 表面派生：暗底混色相（与日间混白同构反转） */
   --surface-page: color-mix(in srgb, var(--theme-hue) 14%, #0d1117);
