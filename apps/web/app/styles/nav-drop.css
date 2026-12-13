@@ -189,28 +189,26 @@
   left: 100%;
   margin-left: -1px;
 }
-/* 靠右的一级（「更多」/「资源发现」）整体反手：面板右缘对齐 + 所有子层向左飞，
-   保证 1024 宽下任意层级都不出屏（2026-11-09 验收 I6）。
-   特异性提到 0,4,0（.nd-list.nd-list--flip 两个类 + .nd-has + .nd-list），
-   不依赖与上一条的书写顺序。 */
+/* 靠右的一级（「更多」/「资源发现」）面板右缘对齐：面板自己不出屏。
+   ⚠ 这里只管面板对齐，**不再决定子层方向**（2026-12-13 改）。
+   原先这条还让「所有子层向左飞」，前提是「更多」是顶栏最右一项；顶栏
+   收纳上线后宽屏下一项不收，「更多」停在屏幕中间（1280 宽下面板右缘
+   在 664px、右边空着 616px），子层却仍向左弹——挂在「更多」里的分组
+   （资源发现/魔力经济/成长/娱乐屋）三级全部背向展开。子层方向改由
+   nav-dropdown.tsx 在打开时按真实空间判断，向右会出屏才打
+   data-side="left"。特异性提到 0,3,0，不依赖与上一条的书写顺序。 */
 .nd-list.nd-list--flip {
   left: auto;
   right: 0;
 }
-.nd-list.nd-list--flip .nd-has > .nd-list {
-  top: -6px;
+/* 子层向左飞：只认运行时判定的标记（向右弹会超出视口右缘时才打）。
+   特异性 0,3,0（.nd-has + [data-side] + .nd-list），与上面的「向右」
+   规则（0,3,0）相同，靠书写在后覆盖。 */
+.nd-list .nd-has[data-side="left"] > .nd-list {
   left: auto;
   right: 100%;
   margin-right: -1px;
   margin-left: 0;
-}
-/* 右缘反手向左：屏幕 <1280 时最后一行子层向左飞（防出屏） */
-@media screen and (max-width: 1279.98px) {
-  .nd-list .nd-has:last-child > .nd-list {
-    left: auto;
-    right: 100%;
-    margin-right: -1px;
-  }
 }
 /* 悬停/键盘聚焦链上展开（focus-within 让 Tab 也能走完整棵树）；
    data-open 承接分组名（空 href）的点击展开。 */
