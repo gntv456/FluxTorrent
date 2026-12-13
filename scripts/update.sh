@@ -10,6 +10,7 @@
 #   bash scripts/update.sh --check      # 只看不动：当前版本 / 最新版本 / 迁移方向
 #   bash scripts/update.sh --tag v0.5.3 # 指定版本（填当前线上版本即空跑）
 #   bash scripts/update.sh --yes        # 免确认（定时任务 / 非交互）
+#   bash scripts/update.sh --skip-backup  # 跳过切换前备份（本次有新迁移时才需要）
 #
 # 环境变量（一般不用动）：
 #   FLUX_REPO       默认 gntv456/FluxTorrent，从 GitHub 查最新 Release 用
@@ -60,12 +61,14 @@ TAG=""
 CHECK=0
 YES=0
 WITH_ROLLBACK=1
+SKIP_BACKUP=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --check) CHECK=1 ;;
     --yes|-y) YES=1 ;;
     --tag) TAG="${2:-}"; shift ;;
     --no-rollback) WITH_ROLLBACK=0 ;;
+    --skip-backup) SKIP_BACKUP=1 ;;
     -h|--help) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "未知参数: $1（--help 看用法）" >&2; exit 2 ;;
   esac
@@ -195,6 +198,34 @@ align_pg_maxconn() {
 }
 api_ok() { curl -fsS --max-time 5 "$API_HEALTH" >/dev/null 2>&1; }
 web_ok() { curl -fsS --max-time 5 "$PUBLIC_URL/login" >/dev/null 2>&1; }
+
+# 切换前备份（2026-12-12 审计）：回滚只回镜像、**不回迁移**——新 api 启动时
+# 跑过的迁移已经落库，含 DROP/改列的那类一旦切换后出事，旧镜像起不来、
+# 数据也已不在。所以「本次会应用新迁移」时必须在切换**之前**有一份库。
+# 没有新迁移的空跑（同版本重部署、只换 web）不需要等这一下。
+#
+# 判据用上面迁移守卫刚算出的 DB_MIG / IMG_MIG：IMG > DB 才备份。
+# 备份脚本不在、或它自己失败 ⇒ 中止升级（宁可不升，不可裸升）。
+# 想跳过：--skip-backup（已手工备过、或确认无破坏性迁移时用）。
+pre_upgrade_backup() {
+  local sh_script="$ROOT/scripts/backup.sh" d
+  if [[ "$SKIP_BACKUP" -eq 1 ]]; then
+    warn "已按 --skip-backup 跳过切换前备份"
+    return 0
+  fi
+  [[ -x "$sh_script" || -f "$sh_script" ]] || die \
+    "找不到 $sh_script —— 无法在切换前备份，已中止（确实不要备份用 --skip-backup）"
+  say "切换前备份（本次将应用 $((IMG_MIG - DB_MIG)) 个新迁移）"
+  # backup.sh 的 FLUX_BACKUP_DIR 缺省 ./backups 相对当前目录；统一落到仓库根，
+  # 与手工执行、文档里的路径一致。
+  d="$ROOT/backups"
+  mkdir -p "$d"
+  if ! (cd "$ROOT" && FLUX_BACKUP_DIR="$d" bash "$sh_script"); then
+    die "切换前备份失败 —— 未切换任何服务。排查后再升级（磁盘满 / 容器名、
+     角色名与 .env 不符是最常见原因），或确认无风险后 --skip-backup。"
+  fi
+  ok "备份完成：$d"
+}
 
 current_tag() {
   docker inspect "$1" -f '{{.Config.Image}}' 2>/dev/null \
@@ -358,6 +389,11 @@ if [[ $YES -eq 0 ]]; then
 fi
 
 say "5/6 切换"
+# 有新迁移才备份（判据是第 3 步算好的 IMG_MIG > DB_MIG）；备份失败即中止，
+# 此时线上仍是旧版本、一行迁移都没跑。
+if [[ -n "$IMG_MIG" && "$IMG_MIG" -gt "$DB_MIG" ]]; then
+  pre_upgrade_backup
+fi
 ver_env "$TAG" up -d --no-build $SERVICES
 
 say "6/6 健康检查"
