@@ -24,6 +24,11 @@ server {
     listen 80;
     server_name _;
 
+    # nginx 缺省 1MB 会把 1~8MiB 的附件上传打成 413（api 侧 attach_max_mib
+    # 缺省 8MiB、JSON 载荷墙 2MiB）。16m 覆盖缺省口径 + 信封余量；
+    # 站点把 attach_max_mib 调大时这里要同步调大。
+    client_max_body_size 16m;
+
     # ---- web（页面与静态资源） ----
     location / {
         proxy_pass http://flux_web;
