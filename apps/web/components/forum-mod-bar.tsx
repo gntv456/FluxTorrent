@@ -14,6 +14,13 @@ import { useConfirm, AskDialog } from "@/components/ui/use-confirm";
  *  所以这里不做"部分成功"的乐观提示——失败就整批失败并如实报错。
  *
  *  删除不在批量里（误选代价太大）：单主题删除在主题详情页的版主操作区。
+ *
+ *  2026-12-15 站长：「论坛板块这里好浪费空间，要主要显示帖子」。
+ *  手机上九个按钮 + 一个下拉在 366px 里折成五行（≈220px），一直压在帖子
+ *  上面。现在**跟着任务状态走**：没选中任何主题时只留一行（标题 · 已选数 ·
+ *  「全选本页」入口），勾选了主题之后操作按钮自动全部出现——此时本来就是
+ *  来干活的，占地方是应该的。桌面（md 及以上）一直全显示，与原来一样。
+ *  不用额外的「展开」开关：多一个要点的按钮，不如让它在需要时自己出现。
  */
 
 const BTN =
@@ -61,6 +68,17 @@ export function ForumModBar({
   const ask = useConfirm();
   const empty = ids.length === 0;
   const allPicked = pageIds.length > 0 && ids.length === pageIds.length;
+  /* 操作区的显示（三种状态）：
+     · 桌面：壳是 contents（不产生盒子），按钮照原样平铺在外层容器里，
+       布局与包装前逐像素一致；
+     · 手机 + 没选中主题：hidden，整块不占位；
+     · 手机 + 选中了主题：flex-wrap，并独占一整行（basis-full）从下一行
+       起排，按钮在壳内自己换行。
+     ⚠ 壳做盒子时不能带 w-full：外层是 flex-wrap，w-full 的项会被压到
+     只剩内容宽，里面的按钮反被挤成竖排（2026-12-15 实测横向溢出 253px）。 */
+  const opsShown = empty
+    ? "hidden md:contents"
+    : "flex flex-wrap gap-2 basis-full order-1 md:contents";
 
   async function run(op: Record<string, unknown>, label: string) {
     if (empty) return;
@@ -117,102 +135,111 @@ export function ForumModBar({
         {fmt(dict.forums.modPicked, { n: ids.length })}
       </span>
 
-      <span className="h-4 w-px bg-[var(--border-strong)]" aria-hidden="true" />
+      {/* 操作区壳：桌面 contents（不产生盒子，布局与包装前逐像素一致）；
+          手机见 opsShown 的三种状态。DOM 顺序保持原版（按钮 → 占位 →
+          全选本页 → 结果提示），手机上用 order 让壳排到全选钮之后。 */}
+      <span className={`items-center ${opsShown}`}>
+        <span
+          className="h-4 w-px bg-[var(--border-strong)]"
+          aria-hidden="true"
+        />
 
-      <button
-        type="button"
-        className={BTN}
-        disabled={busy || empty}
-        onClick={() => run({ sticky: true }, dict.forums.modSticky)}
-      >
-        {dict.forums.modSticky}
-      </button>
-      <button
-        type="button"
-        className={BTN}
-        disabled={busy || empty}
-        onClick={() => run({ sticky: false }, dict.forums.modUnsticky)}
-      >
-        {dict.forums.modUnsticky}
-      </button>
-      <button
-        type="button"
-        className={BTN}
-        disabled={busy || empty}
-        onClick={() => run({ locked: true }, dict.forums.modLock)}
-      >
-        {dict.forums.modLock}
-      </button>
-      <button
-        type="button"
-        className={BTN}
-        disabled={busy || empty}
-        onClick={() => run({ locked: false }, dict.forums.modUnlock)}
-      >
-        {dict.forums.modUnlock}
-      </button>
-      <button
-        type="button"
-        className={BTN}
-        disabled={busy || empty}
-        onClick={() => run({ digest: true }, dict.forums.modDigest)}
-      >
-        {dict.forums.modDigest}
-      </button>
-      <button
-        type="button"
-        className={BTN}
-        disabled={busy || empty}
-        onClick={() => run({ digest: false }, dict.forums.modUndigest)}
-      >
-        {dict.forums.modUndigest}
-      </button>
-      <button
-        type="button"
-        className={BTN}
-        disabled={busy || empty}
-        onClick={() => run({ notice: true }, dict.forums.modNotice)}
-      >
-        {dict.forums.modNotice}
-      </button>
-      <button
-        type="button"
-        className={BTN}
-        disabled={busy || empty}
-        onClick={() => run({ notice: false }, dict.forums.modUnnotice)}
-      >
-        {dict.forums.modUnnotice}
-      </button>
+        <button
+          type="button"
+          className={BTN}
+          disabled={busy || empty}
+          onClick={() => run({ sticky: true }, dict.forums.modSticky)}
+        >
+          {dict.forums.modSticky}
+        </button>
+        <button
+          type="button"
+          className={BTN}
+          disabled={busy || empty}
+          onClick={() => run({ sticky: false }, dict.forums.modUnsticky)}
+        >
+          {dict.forums.modUnsticky}
+        </button>
+        <button
+          type="button"
+          className={BTN}
+          disabled={busy || empty}
+          onClick={() => run({ locked: true }, dict.forums.modLock)}
+        >
+          {dict.forums.modLock}
+        </button>
+        <button
+          type="button"
+          className={BTN}
+          disabled={busy || empty}
+          onClick={() => run({ locked: false }, dict.forums.modUnlock)}
+        >
+          {dict.forums.modUnlock}
+        </button>
+        <button
+          type="button"
+          className={BTN}
+          disabled={busy || empty}
+          onClick={() => run({ digest: true }, dict.forums.modDigest)}
+        >
+          {dict.forums.modDigest}
+        </button>
+        <button
+          type="button"
+          className={BTN}
+          disabled={busy || empty}
+          onClick={() => run({ digest: false }, dict.forums.modUndigest)}
+        >
+          {dict.forums.modUndigest}
+        </button>
+        <button
+          type="button"
+          className={BTN}
+          disabled={busy || empty}
+          onClick={() => run({ notice: true }, dict.forums.modNotice)}
+        >
+          {dict.forums.modNotice}
+        </button>
+        <button
+          type="button"
+          className={BTN}
+          disabled={busy || empty}
+          onClick={() => run({ notice: false }, dict.forums.modUnnotice)}
+        >
+          {dict.forums.modUnnotice}
+        </button>
 
-      <select
-        className={SELECT}
-        disabled={busy || empty}
-        value=""
-        onChange={(e) => {
-          const t = Number(e.target.value);
-          if (t) move(t);
-        }}
-        title={empty ? dict.forums.modPickFirst : dict.forums.modMoveTitle}
-      >
-        <option value="">{dict.forums.modMoveLabel}</option>
-        {forums.map((f) => (
-          <option key={f.id} value={f.id}>
-            {boardLabel(f)}
-          </option>
-        ))}
-      </select>
+        <select
+          className={SELECT}
+          disabled={busy || empty}
+          value=""
+          onChange={(e) => {
+            const t = Number(e.target.value);
+            if (t) move(t);
+          }}
+          title={empty ? dict.forums.modPickFirst : dict.forums.modMoveTitle}
+        >
+          <option value="">{dict.forums.modMoveLabel}</option>
+          {forums.map((f) => (
+            <option key={f.id} value={f.id}>
+              {boardLabel(f)}
+            </option>
+          ))}
+        </select>
 
-      <button
-        type="button"
-        className={BTN}
-        disabled={busy || empty}
-        onClick={() => onPickedAll([])}
-      >
-        {dict.forums.modClearPick}
-      </button>
+        <button
+          type="button"
+          className={BTN}
+          disabled={busy || empty}
+          onClick={() => onPickedAll([])}
+        >
+          {dict.forums.modClearPick}
+        </button>
+      </span>
 
       <span className="flex-1" />
 
+      {/* 「全选本页」恒在：手机上它是进入批量操作的入口 */}
       <button
         type="button"
         className={BTN}
@@ -223,7 +250,7 @@ export function ForumModBar({
       </button>
 
       {msg && (
-        <p role="status" className="w-full text-xs text-sub">
+        <p role="status" className="order-2 w-full text-xs text-sub">
           {msg}
         </p>
       )}

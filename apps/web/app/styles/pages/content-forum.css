@@ -550,3 +550,55 @@
   }
 }
 
+/* ============ 版块页手机端紧凑页头（2026-12-15）============
+   站长：「论坛板块这里好浪费空间，要主要显示帖子」。结构改动在
+   _parts/board-head.tsx（手机端另渲染一套两行外壳）；这里只补那套外壳
+   要用的两样：
+   · 返回箭头：手机端「← 版块名」是一个链接回 /forums，箭头用 ::before 画，
+     不新增文案键（四语里 backToForums 自带「←」，但那条文案桌面在用）。
+   · 筛选胶囊：两组（2 + 4 个）在窄屏里同一行放不下时允许换行，
+     不强行挤压；胶囊本身不收缩，免得文案折成两行。
+   桌面不受影响（整套都在 <768 的断点里）。 */
+@media not all and (min-width: 768px) {
+  .fh-bhead__back {
+    font-weight: 800;
+  }
+  .fh-bhead__back::before {
+    content: "←";
+    margin-right: 4px;
+    color: var(--sky-text);
+    font-weight: 600;
+  }
+  .fh-bhead__pills {
+    flex-wrap: wrap;
+  }
+  .fh-bhead__pills .inline-flex {
+    flex: 0 0 auto;
+    max-width: 100%;
+  }
+  /* 窄屏：四字文案（全部话题 / 只看公告 / 只看置顶 / 只看精华）是宽度
+     大头，两组 12px 时合计 340px——360 宽的容器只有 336，差 4px 折成两行、
+     首帖下移 32px。字号随视口流式收到 11px（360 宽落 11、375 宽约 11.5、
+     390 宽约 11.9），360 及以上并排；320（容器 296）仍折行，不硬压。
+     用 clamp 而不是新断点：门禁只许 640/768/1024/1280 四档。
+     点击区由胶囊的 py 撑着，不随字号缩。 */
+  .fh-bhead__pills .inline-flex > a {
+    font-size: clamp(11px, 3.06vw, 12px);
+  }
+  /* 第一行的关注钮与版主栏的按钮：44 → 36px（2026-12-15）。
+     口径同资源库下拉 / 站内消息工具条（站长拍板「手机端控件全收」）：这两个
+     都与别的元素同行并排，没法用「点击盒外扩」保住 44 的热区，是真缩高；
+     不低过 36。只落在版块页的选择器下，不动 FollowButton 共用组件。
+     实测：第一行 44 → 32 档时首帖再上移 12px；版主栏收起态 62 → 42。 */
+  .pting-board > .md\:hidden > .justify-between > button,
+  .pting-board .mb-2.flex.flex-wrap > button {
+    min-height: 36px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .pting-board .mb-2.flex.flex-wrap {
+    padding: 4px 10px;
+    row-gap: 4px;
+  }
+}
+

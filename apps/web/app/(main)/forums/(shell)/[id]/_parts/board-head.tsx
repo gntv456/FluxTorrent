@@ -3,6 +3,14 @@
  * 返回链接 + 版块名 + 关注按钮 + 排序/类型筛选胶囊组。
  * 全 SSR 链接切换（不引客户端状态），qs 基由调用侧传入保持
  * sort/tag/type 互不丢失。
+ *
+ * 2026-12-15 站长：「论坛板块这里好浪费空间，要主要显示帖子」。手机端
+ * （<md）按原结构渲染是五行：返回链接、版块名（24px）、筛选胶囊、关注按钮
+ * （被胶囊挤到下一行）、再接版主栏——工具条到首帖实测 357px。现手机端换成
+ * 两行紧凑结构；桌面（md 及以上）原样不动。两套外壳都在 DOM 里、按断点
+ * 二选一显示，共用同一组链接，不引客户端状态：
+ *   第一行  ← 版块名 …………………… ＋关注      （返回与版块名并成一个链接）
+ *   第二行  [最新|热门] [全部|公告|置顶|精华]    （两组胶囊同一行）
  */
 
 import Link from "next/link";
@@ -35,59 +43,90 @@ export function BoardHead({
         ? "bg-[var(--sky-soft)] text-[var(--sky-text)]"
         : "text-sub hover:text-[var(--sky-text)]"
     }`;
-  return (
-    <div className="flex flex-col gap-2">
-      <Link href="/forums" className="text-sm text-[var(--sky-text)]">
-        {dict.forums.backToForums}
+  /* 手机端紧凑版把胶囊的左右内边距收到 8px：两组（2 + 4 个）要在
+     366px 里同一行放下。实测 10px 时合计 370px、差 4px 放不下会折行；
+     8px 时 354px。桌面仍是上面的 px-3。 */
+  const pillItemSm = (on: boolean | undefined) =>
+    pillItem(on).replace("px-3", "px-2");
+  const name = forumName ?? fmt(dict.forums.boardTitle, { id: forumId });
+
+  /* 排序切换（0116）：SSR 链接，不引入客户端状态 */
+  const sortPill = (item: typeof pillItem) => (
+    <div className={pill}>
+      <Link
+        href={`/forums/${forumId}${qs({ sort: "new" })}`}
+        aria-current={sort === "new" ? "true" : undefined}
+        className={item(sort === "new")}
+      >
+        {dict.forums.sortNew}
       </Link>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <b className="font-display text-2xl">
-          {forumName ?? fmt(dict.forums.boardTitle, { id: forumId })}
-        </b>
-        <div className="flex items-center gap-2">
-          <FollowButton targetType="forum" targetId={forumId} showCount />
-          {/* 排序切换（0116）：SSR 链接，不引入客户端状态 */}
-          <div className={pill}>
-            <Link
-              href={`/forums/${forumId}${qs({ sort: "new" })}`}
-              aria-current={sort === "new" ? "true" : undefined}
-              className={pillItem(sort === "new")}
-            >
-              {dict.forums.sortNew}
-            </Link>
-            <Link
-              href={`/forums/${forumId}${qs({ sort: "hot" })}`}
-              aria-current={sort === "hot" ? "true" : undefined}
-              className={pillItem(sort === "hot")}
-            >
-              {dict.forums.sortHot}
-            </Link>
-          </div>
-          {/* 类型筛选：样图那一行有「公告/置顶/精华」三档，本站
-              topic_type 只有 bounty/poll/lottery，没有公告类型 ⇒ 只做
-              置顶/精华两档（有列可依），不为装饰徽章凭空加字段。 */}
-          <div className={pill}>
-            {(
-              [
-                [undefined, dict.forums.filterAll],
-                ["notice", dict.forums.filterNotice],
-                ["sticky", dict.forums.filterSticky],
-                ["digest", dict.forums.filterDigest],
-              ] as [string | undefined, string][]
-            ).map(([val, label]) => (
-              <Link
-                key={val ?? "all"}
-                href={`/forums/${forumId}${qs({ type: val })}`}
-                aria-current={type === val ? "true" : undefined}
-                className={pillItem(type === val)}
-              >
-                {label}
-              </Link>
-            ))}
+      <Link
+        href={`/forums/${forumId}${qs({ sort: "hot" })}`}
+        aria-current={sort === "hot" ? "true" : undefined}
+        className={item(sort === "hot")}
+      >
+        {dict.forums.sortHot}
+      </Link>
+    </div>
+  );
+  /* 类型筛选：样图那一行有「公告/置顶/精华」三档，本站
+     topic_type 只有 bounty/poll/lottery，没有公告类型 ⇒ 只做
+     置顶/精华两档（有列可依），不为装饰徽章凭空加字段。 */
+  const typePill = (item: typeof pillItem) => (
+    <div className={pill}>
+      {(
+        [
+          [undefined, dict.forums.filterAll],
+          ["notice", dict.forums.filterNotice],
+          ["sticky", dict.forums.filterSticky],
+          ["digest", dict.forums.filterDigest],
+        ] as [string | undefined, string][]
+      ).map(([val, label]) => (
+        <Link
+          key={val ?? "all"}
+          href={`/forums/${forumId}${qs({ type: val })}`}
+          aria-current={type === val ? "true" : undefined}
+          className={item(type === val)}
+        >
+          {label}
+        </Link>
+      ))}
+    </div>
+  );
+
+  return (
+    <>
+      {/* 桌面（md 及以上）：原结构 */}
+      <div className="hidden flex-col gap-2 md:flex">
+        <Link href="/forums" className="text-sm text-[var(--sky-text)]">
+          {dict.forums.backToForums}
+        </Link>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <b className="font-display text-2xl">{name}</b>
+          <div className="flex items-center gap-2">
+            <FollowButton targetType="forum" targetId={forumId} showCount />
+            {sortPill(pillItem)}
+            {typePill(pillItem)}
           </div>
         </div>
       </div>
-    </div>
+      {/* 手机（<md）：两行紧凑版 */}
+      <div className="flex flex-col gap-1.5 md:hidden">
+        <div className="flex items-center justify-between gap-2">
+          <Link
+            href="/forums"
+            className="fh-bhead__back min-w-0 truncate text-[17px]"
+          >
+            {name}
+          </Link>
+          <FollowButton targetType="forum" targetId={forumId} />
+        </div>
+        <div className="fh-bhead__pills flex items-center gap-1.5">
+          {sortPill(pillItemSm)}
+          {typePill(pillItemSm)}
+        </div>
+      </div>
+    </>
   );
 }
 
