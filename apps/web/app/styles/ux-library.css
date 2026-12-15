@@ -32,6 +32,29 @@
 .ux-facets-wrap[open] > .ux-facets-summary::before {
   content: "▴";
 }
+/* 手机端（2026-12-15 站长拍板「手机端间距收紧」）：这一条独立成行、上下
+   有留白——**点击盒仍是 44px**（min-height 不动），只把看得见的脸面缩到
+   36px 居中，与同页工具行的下拉同高。做法同论坛工具条（forums-home.css
+   .fh-mbar__b）：底色/边框挪到 ::before 上，本体透明；isolation 让
+   ::before 的 z-index:-1 只退到本元素的层叠上下文底部。
+   与下拉框不同，这里不必真把热区缩到 36——它周围没有相邻目标。 */
+@media not all and (min-width: 768px) {
+  .ux-facets-summary {
+    position: relative;
+    isolation: isolate;
+    border-color: transparent;
+    background: transparent;
+  }
+  .ux-facets-summary::after {
+    content: "";
+    position: absolute;
+    inset: 4px 0;
+    z-index: -1;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--r-md);
+    background: var(--surface-card);
+  }
+}
 .ux-facets-count {
   min-width: 20px;
   padding: 0 6px;

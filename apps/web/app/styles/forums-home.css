@@ -354,6 +354,22 @@
   width: 92px;
   text-align: right;
 }
+/* 手机版（<768）：首页话题流的「最后回复」整栏不显示——站长 2026-12-15：
+   「帖子列表不需要显示最后回复，不然主题发布时间那些显示不全了」。
+   实测 390 宽：右栏固定 92px + 行内 gap 12px 把主体列挤到 190px，
+   「版块 · 作者 · 发布时间」一行 30 行里有若干行被省略号截掉；收掉右栏后
+   主体列 294px、全部完整。
+   · 两个选择器各管一头：表头的列头（.fh-stream__col-last）与行里的右栏；
+   · 行里的右栏**不能整块隐藏** .fh-topic__stats——版块页同一个槽位装的是
+     「回复 / 浏览数」（.fh-topic__nums），那是另一类信息、照常显示。所以用
+     :has() 只认装着「最后回复人 + 时间」（.fh-topic__last）的那一种；
+     该容器为空时自身仍占一个 gap 位，故连容器一起收掉。 */
+@media not all and (min-width: 768px) {
+  .fh-stream__col-last,
+  .fh-topic__stats:has(.fh-topic__last) {
+    display: none;
+  }
+}
 .fh-stream__empty {
   padding: 32px 14px;
   color: var(--sub);
@@ -473,20 +489,36 @@
    （向下扩会被同列的 meta 行盖住，后者 DOM 在后）。同时行内上下留白
    收到标题行的命中区里：锚点高度从 20 提到 40+，仍不出行。
    左右各 8px：行内 gap 是 6px，吃掉间距不与相邻元素重叠；两字短标题
-   （「测试」）实测只有 27px 宽，扩后 43px。 */
+   （「测试」）实测只有 27px 宽，扩后 43px。
+
+   2026-12-15 紧凑化（站长：「每个板块之间、功能之间不需要留白太多」）：
+   帖子行上下内边距 11 → 7px（行高 63 → 53px，30 行省 ≈300px）。负外边距
+   必须**跟着**内边距缩——它是「把行内留白划进点击区」的手法，留白只剩
+   7px 时还扩 12px 就会盖住作者行并压到下一行。现取 ±7px：标题点击区
+   34px（原 44），实测作者行中点命中的仍是作者行、与下一行点击区不相交。
+   ⚠ 行高与点击区物理上互相挤：想要更紧（行 51px / 点击区 32）把下面
+   三个数同步改成 6 即可；想回到 44px 点击区就得让行高回到 63px。 */
 @media not all and (min-width: 768px) {
+  .fh-topic {
+    padding: 7px 14px;
+  }
   .fh-topic__t {
-    padding: 12px 8px;
-    margin: -12px -8px;
+    padding: 7px 8px;
+    margin: -7px -8px;
     position: relative;
     z-index: var(--z-raised);
   }
   .fh-topic__meta {
+    margin-top: 1px;
     pointer-events: none;
   }
   .fh-topic__meta a,
   .fh-topic__meta button {
     pointer-events: auto;
+  }
+  /* 列表表头「话题」同步收紧（上下 10 → 7px），它只是个栏目标签 */
+  .fh-stream__head {
+    padding: 7px 14px;
   }
 }
 .fh-topic__board {
@@ -753,19 +785,49 @@
     /* 2026-12-09：原四格等分（390 宽下每格 87px），首钮文案是四字档名
        「全部话题 ▾」需 88px，差 1px 就被折成「全部话/题」两行，与其余三颗
        单行胶囊高度不齐。首格给 1.3fr（≈101px），其余三颗二字钮各 ≈82px；
-       配合下方 nowrap，文案再长也不折行。320 宽下首格 ≈80px，由字号钳制兜底。 */
+       配合下方 nowrap，文案再长也不折行。320 宽下首格 ≈80px，由字号兜底。 */
     grid-template-columns: 1.3fr repeat(3, minmax(0, 1fr));
     gap: 6px;
-    margin-bottom: 10px;
+    /* 下边距 10 → 0，再以 -4px 抵掉一部分壳 gap（2026-12-15 紧凑化）：按钮的
+       **点击盒**仍是 44px（见下），脸面只有 30px 居中——盒子上下各 7px 本身
+       就是留白。壳 gap 12 + 盒内 7 = 脸面到列表 19px；抵 4px 后是 15px，
+       与脸面到上方内容的间距（≈19px，那一段不由这里管）相差不远。
+       实测列表顶从 172 → 158px。 */
+    margin-bottom: -4px;
   }
-  /* 2026-12-06 站长拍板「字大框小」：条已是等分 4 格 44px 高（框已经
-     小），只把字号从 12 提到 14。「版块/更多/搜帖」没有公认图标，
-     保留文字比强行图标化可读。 */
+  /* 2026-12-15（站长：「这四个按钮太占地方了」，拍板「压扁成一行细胶囊」）：
+     取代 12-06「字大框小」的 14px 字 + 44px 药丸脸面。
+     · **按钮盒高仍是 44px**（行内 min-h-11 不动）——这是全站点击目标下限
+       --tap-min，check_tap_target 也按它量；缩的是看得见的**脸面**：
+       用 ::before 在盒子里画一条 30px 高的圆角带（inset 7px 0），按钮本体
+       的底色与边框转透明，文字直接落在带上。整盒上下每一像素仍命中按钮
+       （实测 1/7/8px、中心、下 1/7/8px 全中）。
+     · isolation:isolate 让 ::before 的 z-index:-1 只退到按钮自己的层叠
+       上下文底部——不建的话它会退到 .pting-board 的底色后面、被盖住。
+     · 字号 12px：四字档名在 320 宽首格（≈66px 可用）占 59px，余量 7px；
+       12.5px 时余量只剩 4px。原先随视口钳到 14px 的写法一并去掉。 */
   .fh-mbar__b {
+    position: relative;
+    isolation: isolate;
+    padding: 0 8px;
+    border-color: transparent;
+    background: transparent;
     white-space: nowrap;
-    /* 320~360 窄屏首格只有 ≈80~91px，四字档名按 14px 要 88px——字号随视口
-       收到 12.5px 起（320 宽 ≈ 12.5px，≥389 回到 14px），不折行也不溢出。 */
-    font-size: clamp(12.5px, 3.6vw, 14px);
+    font-size: 12px;
+  }
+  .fh-mbar__b::before {
+    content: "";
+    position: absolute;
+    inset: 7px 0;
+    z-index: -1;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--compat-paper);
+  }
+  /* 打开中的那个（行内类带 text-sky-deep）：脸面换 sky-soft 底 + sky 边 */
+  .fh-mbar__b.text-sky-deep::before {
+    border-color: var(--sky);
+    background: var(--sky-soft);
   }
 }
 
@@ -1010,57 +1072,105 @@
    要**跟在主题标题后面**、做成胶囊，而不是像公告/置顶/精华那样排在
    标题前面（那是「帖子的状态」，仍是 .fh-badge）。详情头与列表行共用
    这一套，只差一个字号：
-   · 详情头（h1 24px）：字号取 0.58em ≈ 14px，随标题字号走；
-   · 列表行（13.5px）：0.58em ≈ 8px 太小，固定 11.5px（与 .fh-badge 同）。
-   尺寸全部用 em，不写死 px 高度——标题行高变了胶囊自己跟着变。 */
+   · 详情头（h1 24px）：字号取 0.6em ≈ 14.4px，随标题字号走；
+   · 列表行（13.5px）：固定 12px。
+   尺寸全部用 em，不写死 px 高度——标题行高变了胶囊自己跟着变。
+
+   2026-12-15（站长：「标签不够醒目」）：原实现六种全是「soft 淡底 + 同色字」，
+   在 lilac 浅色主题下实测**胶囊底与页面底的对比度只有 1.08~1.17:1**——
+   色块根本看不出来，剩下的只是一小行彩色字。现按「谁给的标记」分两档：
+   · **版主认定**（已解决 / 官窑 / 技术贴）：**实色底 + 卡片色字**，是全列表
+     里唯一带实色块的东西，一眼可见；
+   · **发帖类型**（投票 / 抽奖 / 悬赏）：**中性描边**（淡底 + 深字 + 同色边框）
+     ——比原来成形（边框勾出轮廓），但不带色相，不跟认定标签抢视线。
+   六个全实色试过：一排色块压过标题，否决。颜色全部取主题令牌，明暗主题
+   由令牌自己翻转，这里不写字面色值（ui_design_guard 第 2 节只减不增）。 */
 .fh-pill {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
   gap: 3px;
-  padding: 0.08em 0.6em 0.1em;
-  border-radius: 999px;
-  font-size: 0.58em;
+  padding: 0.1em 0.7em 0.12em;
+  border-radius: 6px;
+  font-size: 0.6em;
   font-weight: 700;
-  line-height: 1.45;
-  letter-spacing: 0.02em;
+  line-height: 1.5;
+  letter-spacing: 0.03em;
   white-space: nowrap;
   vertical-align: middle;
 }
 /* 列表行：字号固定，不随 13.5px 的标题缩到不可读 */
 .fh-topic__title .fh-pill {
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.5;
-  padding: 1px 7px;
+  padding: 1.5px 8px;
 }
 /* 标题行允许折行（.fh-topic__title 的 flex-wrap）：一行放得下（桌面）胶囊
    紧跟标题；放不下（手机 / 长标题 / 多个胶囊）胶囊整体折到标题下一行，
    而不是把标题挤成一个字。 */
-/* 手机：.fh-topic__t 用负外边距把点击区向四周扩了 12px/8px（见上方 12-06 审计）。
+/* 手机：.fh-topic__t 用负外边距把点击区向四周扩了（见上方 12-06 审计与
+   12-15 紧凑化：现在上下 7px / 左右 8px）。
    ① 左右：紧挨着的胶囊会被它的点击区盖住——胶囊左移让出 8px；
-   ② 上下：胶囊折到标题下一行后，标题点击区的**下沿**比文字多伸 12px，
-      盖住胶囊上部（实测 390 宽重叠 9px：点胶囊上半截点到的是标题）。
-      折行间距给到 14px（12px 点击区 + 2px 余量）让胶囊整个落在点击区之外。
-      纯 CSS 分不清「这次有没有折行」，所以折行间距一律 14px——胶囊之间
-      若也折行（320 宽三个胶囊）行距同样偏松，可接受。 */
+   ② 上下：胶囊折到标题下一行后，标题点击区的**下沿**比文字多伸出来一截，
+      会盖住胶囊上部（12-06 实测 390 宽重叠 9px：点胶囊上半截点到的是标题）。
+      折行间距 = 点击区向下伸的量 + 2px 余量，让胶囊整个落在点击区之外。
+      12-06 时点击区伸 12px ⇒ 14px；12-15 紧凑化后只伸 7px ⇒ **9px**，
+      否则带胶囊的行会比普通行松出一大截、行距不匀。
+      纯 CSS 分不清「这次有没有折行」，所以折行间距一律给足——胶囊之间
+      若也折行（320 宽三个胶囊）行距同样偏松，可接受。
+   ③ 内边距左右收到 6px：手机主体列只有 148px（勾选 44 + 头像 30 + 统计 92
+      占掉大半），8px 时六个胶囊折成 4 行、行高 172px；6px 折 2 行。
+      桌面不受影响。 */
 @media not all and (min-width: 768px) {
-  .fh-topic__title { row-gap: 14px; }
-  .fh-topic__title .fh-pill { margin-left: 8px; }
+  .fh-topic__title { row-gap: 9px; }
+  .fh-topic__title .fh-pill { margin-left: 8px; padding: 1.5px 6px; }
   .fh-topic__title .fh-pill + .fh-pill { margin-left: 0; }
 }
-.fh-pill--solved { background: var(--success-soft); color: var(--success); }
-.fh-pill--poll { background: var(--sky-soft); color: var(--sky-text); }
-.fh-pill--lottery { background: var(--coral-soft); color: var(--coral); }
-.fh-pill--bounty { background: var(--sun-soft); color: var(--warning); }
-/* 官窑 / 技术贴：版主给的认定。一律「soft 底 + 前景」成对令牌——明暗主题
-   由令牌自己翻转，这里不写字面色值（ui_design_guard 第 2 节只减不增）。
-   ⚠ 前景取哪个令牌是在 30 个主题里逐个量出来的，不是按色系名配的：
-   各主题会覆盖 --indigo / --mint / --info / --coral，base.css 里的「同色系」
-   配对在浅色主题下只有 2~3.7:1。技术贴的带色相前景无一在 30 主题全达标
-   （--info 14/30、--mint 17/30），只有中性深字 --text-strong 是 30/30
-   （最低 11.0:1）⇒ 技术贴取中性字 + 青绿底，靠底色与文字本身区分。 */
-.fh-pill--official { background: var(--indigo-soft); color: var(--indigo); }
-.fh-pill--tech { background: var(--mint-soft); color: var(--text-strong); }
+/* 版主认定：实色底 + 卡片色字。
+   · 字色取 **--sc-solid**（卡片实体色的别名，glass.css 在 html 上另存的
+     原值），不是 --surface-card：玻璃模式（线上默认开）下 body 会把
+     --surface-card 改写成带 alpha 的 color-mix（夜间 0.88 / brand 0.94），
+     拿它做字色就是半透明字，对比度掉一截（实测 solved 5.65 → 5.21）。
+   · 也不是 --tone-on-accent：它在全部主题里都是白，而夜间主题把语义色调
+     成了亮色（夜间的 --success 是亮薄荷绿）⇒ 白字压亮底只有 1.99。取卡片色
+     则「字/底」与「底/卡片」是同一个比值，一个数同时管可读与可见；日间
+     深底白字、夜间亮底深字由令牌自己翻转，这里零主题分支。
+   30 主题实测（真实列表行、玻璃开启；字/底与底/卡片的最低值）：
+     solved --success     4.78 / 4.76（shanhaijing-light）
+     tech   --indigo      4.50 / 4.51（lilac-night）
+     official --danger-text 4.52 / 4.52（cinnabar）
+   ⚠ 官窑取 --danger-text 而非 --danger：两者在 28 个主题里同值，山海经两档
+     给了专门的「压底文字位」（浅色档 5.04，--danger 只有 4.34）。
+   ⚠ 三个认定标签必须三个色相：调色盘令牌 --indigo / --sky-deep /
+   --accent-purple / --tone-brand 在 26 个非山海经主题里解析为同一个值（各主题
+   家族共用一套品牌深色），拿它们互相区分会撞色；语义色 --success /
+   --danger 在每个主题里都不同。--mint 不能做技术贴：13 个日间主题对卡片
+   只有 4.23~4.40。 */
+.fh-pill--solved {
+  background: var(--success);
+  color: var(--sc-solid);
+}
+.fh-pill--official {
+  background: var(--danger-text);
+  color: var(--sc-solid);
+}
+.fh-pill--tech {
+  background: var(--indigo);
+  color: var(--sc-solid);
+}
+/* 发帖类型：中性描边——淡底 + 深字 + 同色边框。这一档的职责是「成形、可读」，
+   颜色留给上面三个认定标签：带色相的「淡底 + 同色字」在 30 主题里没有一组
+   全达标（--sky-text 在 shanhaijing 深色档对卡片 3.00、--warning 在浅色档
+   2.90~3.30、--sun 在 13 个日间主题 3.07~3.27）。--text-strong 对卡片最低
+   12.45、对 --muted-soft 淡底最低 10.14；边框不能取 --border-deep（对卡片
+   只有 1.29~2.02，勾不出轮廓）。 */
+.fh-pill--poll,
+.fh-pill--lottery,
+.fh-pill--bounty {
+  background: var(--muted-soft);
+  color: var(--text-strong);
+  border: 1.5px solid var(--text-strong);
+}
 /* 胶囊整体是标题的一部分：标题行内与标题文字留一点间距 */
 .fh-pill + .fh-pill { margin-left: 4px; }
 

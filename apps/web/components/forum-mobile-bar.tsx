@@ -14,7 +14,13 @@ import { Modal } from "@/components/modal";
  *   - search：搜帖表单。
  *
  *  弹窗用站内标准件 Modal（portal 到 body，ESC/点遮罩关闭、锁滚动、
- *  焦点圈定都在里面）。桌面端整条工具条 display:none，只有 ≤768 可见。 */
+ *  焦点圈定都在里面）。桌面端整条工具条 display:none，只有 ≤768 可见。
+ *
+ *  2026-12-15「压扁成一行细胶囊」：手机上看得见的胶囊脸面只有 30px，由
+ *  forums-home.css 手机断点里的 .fh-mbar__b::before 画；下面行内类里的
+ *  min-h-11 是**点击盒**高度（全站下限），不要跟着脸面一起缩。
+ *  ⚠ 选中态脸面靠 `.fh-mbar__b` 上的 sky 文字色类认（见 btnOn）——改那组
+ *  文字色类名时 forums-home.css 里要同步，否则打开中的按钮没有高亮底。 */
 export type MobilePanel = "filter" | "nav" | "more" | "search";
 
 export function ForumMobileBar({

@@ -9,6 +9,14 @@ import { Icon } from "@/components/icons";
  *  筛选 + 写信；BulkBar 全选/已读/移动/删除批量操作。
  *  状态与动作由 MessageCenter 注入。 */
 
+/** 窄屏高度档（2026-12-15 站长拍板「手机端间距收紧 / 控件全收」）：
+ *  手机档 36px（min-h-9），≥768 回到 44px。36 低于 44px 触控建议值，是站长
+ *  知情后的取舍，覆盖了 2026-12-06 审计把这组控件定在 44 的结论。
+ *  只用于这里**横向并排**的按钮与输入框——并排的控件没法用「点击盒外扩」
+ *  保住 44 的热区（会互相重叠），所以是真把高度收到 36。
+ *  「⋯」是 44×44 的方形图标钮，保持方形，不走这个档。 */
+const ROW_H = "min-h-9 md:min-h-[44px]";
+
 export function ToolbarSwitcher({
   t,
   box,
@@ -56,7 +64,7 @@ export function ToolbarSwitcher({
           type="button"
           onClick={onShowInbox}
           aria-current={box === "inbox" ? "true" : undefined}
-          className={`min-h-[44px] rounded-[10px] border px-4 text-sm font-bold ${
+          className={`${ROW_H} rounded-[10px] border px-4 text-sm font-bold ${
             box === "inbox"
               ? "border-[var(--compat-orange)] bg-[linear-gradient(135deg,var(--compat-orange-bright),var(--compat-orange))] text-white shadow-[0_5px_13px_var(--accent-shadow)]"
               : "border-[var(--compat-line)] bg-[var(--row-veil-soft)] text-ink hover:-translate-y-px hover:text-[var(--compat-orange)]"
@@ -70,7 +78,7 @@ export function ToolbarSwitcher({
             type="button"
             onClick={() => onShowFolder(b.id)}
             aria-current={folder === b.id ? "true" : undefined}
-            className={`min-h-[44px] rounded-[10px] border px-4 text-sm font-bold ${
+            className={`${ROW_H} rounded-[10px] border px-4 text-sm font-bold ${
               folder === b.id
                 ? "border-[var(--compat-orange)] bg-[var(--sky-soft)] text-[var(--compat-orange-dark)]"
                 : "border-[var(--compat-line)] bg-[var(--row-veil-soft)] text-ink"
@@ -83,7 +91,7 @@ export function ToolbarSwitcher({
           type="button"
           onClick={onShowSent}
           aria-current={box === "sent" ? "true" : undefined}
-          className={`min-h-[44px] rounded-[10px] border px-4 text-sm font-bold ${
+          className={`${ROW_H} rounded-[10px] border px-4 text-sm font-bold ${
             box === "sent"
               ? "border-[var(--compat-orange)] bg-[linear-gradient(135deg,var(--compat-orange-bright),var(--compat-orange))] text-white"
               : "border-[var(--compat-line)] bg-[var(--row-veil-soft)] text-ink"
@@ -96,7 +104,7 @@ export function ToolbarSwitcher({
           onClick={onToggleManage}
           aria-pressed={managing}
           title={t.manageBoxes}
-          className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px]
+          className={`inline-flex ${ROW_H} items-center gap-1.5 rounded-[10px]
             border px-3 text-sm font-bold ${
               managing
                 ? "border-[var(--compat-orange)] bg-[var(--sky-soft)] " +
@@ -117,7 +125,7 @@ export function ToolbarSwitcher({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t.searchPh}
-              className="min-h-[44px] w-40 rounded-[var(--r-sm)] border border-[var(--compat-line)] bg-[var(--compat-paper)] px-3 text-sm"
+              className={`${ROW_H} w-40 rounded-[var(--r-sm)] border border-[var(--compat-line)] bg-[var(--compat-paper)] px-3 text-sm`}
             />
             <label className="hidden min-h-[44px] items-center gap-1 text-xs text-sub sm:flex">
               <input
@@ -132,7 +140,7 @@ export function ToolbarSwitcher({
         <button
           type="button"
           onClick={onCompose}
-          className="min-h-[44px] rounded-[10px] border border-[var(--compat-orange-dark)] bg-[linear-gradient(135deg,var(--compat-orange-bright),var(--compat-orange))] px-4 text-sm font-bold text-white shadow-[var(--shadow-hover)] active:scale-[0.97]"
+          className={`${ROW_H} rounded-[10px] border border-[var(--compat-orange-dark)] bg-[linear-gradient(135deg,var(--compat-orange-bright),var(--compat-orange))] px-4 text-sm font-bold text-white shadow-[var(--shadow-hover)] active:scale-[0.97]`}
         >
           {t.compose}
         </button>
