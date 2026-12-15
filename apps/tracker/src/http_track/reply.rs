@@ -56,15 +56,15 @@ pub(crate) async fn announce_body(
             compact,
         );
     }
-    let seeders = state.peers.count_seeders(info_hash);
-    let leechers = state.peers.count_leechers(info_hash);
-    let snap = state.peers.snapshot(info_hash, numwant, self_user);
+    // 一次 GC + 一遍遍历同时取计数与列表（原先是 count_seeders →
+    // count_leechers → snapshot 三个方法各 GC 一遍、各扫一遍全桶）。
+    let v = state.peers.respond(info_hash, numwant, self_user);
     bencode_announce(
-        seeders as i64,
-        leechers as i64,
+        v.seeders as i64,
+        v.leechers as i64,
         0,
-        &snap.v4,
-        &snap.v6,
+        &v.snap.v4,
+        &v.snap.v6,
         interval,
         min_interval,
         compact,

@@ -5,11 +5,15 @@
 用户的 announce 迟迟没被消费 ⇒ `snatches.seeding` 不置真 ⇒ 用户资料页
 「做种数」显示 0 / 偏小（uid 10058 显示 0、uid 13482 显示 2）。
 
-tracker 侧是 peer 状态的权威：它每 60 秒把完整活跃 peer 快照写到
-Redis `flux:tracker:peers`（TTL 1800s，peer 表自带 30 分钟 GC），
-格式 `[[info_hash, [Peer, …]], …]`，Peer 里带 `user_id` 与 `left`
-（left=0 即做种中）。本脚本按快照直接回填「当前在种」的 (user_id,
-torrent_id) 对，让做种数立刻恢复，不等事件流消化。
+tracker 侧是 peer 状态的权威：它周期性把活跃 peer 快照写到 Redis
+（peer 表自带 30 分钟 GC）。快照有两种形态，本脚本都认：
+  · 2026-12-14 起：分块快照 `flux:tsnap:{a|b}:{info_hash}`（每个 swarm
+    一个 Hash），`flux:tsnap:cur` 指向最近一轮完整写入的空间；
+  · 更早：单键 `flux:tracker:peers`（TTL 1800s），
+    格式 `[[info_hash, [Peer, …]], …]`。
+两种形态的 Peer 里都带 `user_id` 与 `left`（left=0 即做种中）。本脚本按快照
+直接回填「当前在种」的 (user_id, torrent_id) 对，让做种数立刻恢复，不等
+事件流消化。
 
 只做加法（置 seeding=TRUE）；停种的清理由 worker 的 sweep.rs 按
 last_seen 超时负责，本脚本不越权改 FALSE，避免把快照未覆盖的历史行误伤。
@@ -49,27 +53,129 @@ def read_env(path: str) -> dict[str, str]:
     return out
 
 
-def fetch_snapshot(pw: str) -> list:
-    """读 tracker peer 快照（redis-cli --no-raw 输出带引号，需两次 parse）。"""
+def _run_cli(pw: str, args: list[str], stdin: str | None = None) -> str:
+    """跑一次 `docker exec … redis-cli --json`，返回 stdout。
+
+    失败要说人话：密码错 / 没设密码 / 容器不存在，各自是不同的处置，
+    不能都变成下游一句莫名其妙的 JSONDecodeError。redis-cli 遇到认证问题
+    仍以 0 退出、把 `AUTH failed: …` 打进 stdout，所以必须查输出内容。"""
     proc = subprocess.run(
-        [
-            "docker", "exec", REDIS_CONTAINER,
-            "redis-cli", "-a", pw, "--no-auth-warning", "--no-raw",
-            "GET", REDIS_KEY,
-        ],
-        capture_output=True,
-        text=True,
-        check=False,
+        ["docker", "exec", "-i", REDIS_CONTAINER,
+         "redis-cli", "-a", pw, "--no-auth-warning", "--json", *args],
+        input=stdin, capture_output=True, text=True, check=False,
     )
+    out = proc.stdout
+    err = proc.stderr.strip()
+    for blob in (out, err):
+        for mark in ("AUTH failed", "NOAUTH", "WRONGPASS"):
+            if mark in blob:
+                first = next(
+                    (ln for ln in blob.splitlines() if mark in ln), mark)
+                raise RuntimeError(
+                    f"Redis 认证失败：{first.strip()}（检查 .env 的 REDIS_PASSWORD "
+                    f"是否与容器 {REDIS_CONTAINER} 一致）")
     if proc.returncode != 0:
-        raise RuntimeError(proc.stderr.strip() or "redis-cli failed")
-    raw = proc.stdout.strip()
-    if not raw:
-        return []
+        raise RuntimeError(err or out.strip() or "redis-cli failed")
+    if err:
+        raise RuntimeError(err)
+    # redis-cli 遇到命令级错误（WRONGTYPE / OOM / 语法错）**仍以 0 退出**，
+    # 把 `error:"…"` 打进 stdout（redis:7-alpine 实测）。不拦的话它会流到
+    # 下游变成一句莫名其妙的 JSONDecodeError。逐行查：stdin 批量模式下
+    # 一行一个回复，只要有一行是 error 就整批报错——宁可不回填，也不拿着
+    # 半份快照去改库。
+    for ln in out.splitlines():
+        if ln.startswith("error:"):
+            raise RuntimeError(
+                f"redis-cli 命令出错（未改动任何数据）：{ln.strip()}")
+    return out
+
+
+def redis_cli(pw: str, *args: str) -> str:
+    """跑一条 redis-cli，`--json` 输出合法 JSON。
+
+    不要用 `--no-raw`：那不是 JSON，而是 Redis 自己的嵌套列表文本
+    （`1) "0"` / `2) 1) "key"`），只有单字符串值的 `GET` 碰巧能当 JSON 解。"""
+    return _run_cli(pw, list(args)).strip()
+
+
+def _parse(raw: str):
+    """`--json` 输出的单个值：字符串值若是 JSON 文本（Peer）再解一层。"""
+    if not raw or raw == "null":
+        return None
     payload = json.loads(raw)
     if isinstance(payload, str):
-        payload = json.loads(payload)
+        try:
+            return json.loads(payload)
+        except ValueError:
+            return payload  # 普通字符串（如 cur 的 "a"）
     return payload
+
+
+def _hvals_batched(pw: str, keys: list[str], size: int = 400) -> list[list]:
+    """一次 docker exec 读一批桶（命令走 stdin），返回与 keys 对齐的结果。
+
+    每桶一次 `docker exec` 在主站是 2.3 万次子进程调用；并批后是几十次。"""
+    out: list[list] = []
+    for i in range(0, len(keys), size):
+        chunk = keys[i:i + size]
+        # 键来自 SCAN，形如 flux:tsnap:a:<40 位 hex>，不含引号/空白
+        script = "".join(f'HVALS "{k}"\n' for k in chunk)
+        stdout = _run_cli(pw, [], stdin=script)
+        lines = [ln for ln in stdout.splitlines() if ln.strip()]
+        if len(lines) != len(chunk):
+            raise RuntimeError(
+                f"HVALS 批次回复数不符：发出 {len(chunk)} 条，收到 {len(lines)} 行")
+        out.extend(json.loads(ln) for ln in lines)
+    return out
+
+
+def fetch_snapshot(pw: str) -> list | None:
+    """读 tracker peer 快照，统一成 `[[info_hash, [Peer, …]], …]`。
+
+    两种形态都认（tracker 2026-12-14 起写分块快照，旧单键只在升级窗口内
+    还在）：
+      · 分块：`flux:tsnap:cur` 指向最近一轮完整写入的空间（"a"/"b"），
+        `flux:tsnap:{空间}:{info_hash}` 是每个 swarm 一个 Hash；
+      · 旧单键：`flux:tracker:peers` 一个 JSON 值。
+
+    返回 None = 两种来源都没有（tracker 没写过快照 / Redis 键不对）。
+    调用方必须据此报错：本脚本是一次性修复，**静默空跑比失败更糟**——
+    旧实现在这里返回 `[]`，`snapshot swarms=0` 之后「成功」退出。
+    """
+    # 分块快照读两遍才算数：写入方每轮切完 `flux:tsnap:cur` 只给 2 秒宽限
+    # 就清旧空间。本函数「GET cur → SCAN → 分批 HVALS」在主站规模下要跑
+    # 好几秒——若恰好在切换前后启动，SCAN/HVALS 会在中途读到已被清空的
+    # 桶（空数组），那些种子的 seeding 就静默漏回填。读完复查 cur：变了
+    # 就说明撞上了切换，重来（最多 3 次；每轮快照 60s，连撞 3 次不可能）。
+    for _ in range(3):
+        slot = _parse(redis_cli(pw, "GET", "flux:tsnap:cur"))
+        if slot not in ("a", "b"):
+            break
+        snap, changed = _read_slot(pw, slot)
+        if not changed:
+            return snap
+    return _parse(redis_cli(pw, "GET", REDIS_KEY))
+
+
+def _read_slot(pw: str, slot: str) -> tuple[list, bool]:
+    """读一个空间的全部桶。返回 (快照, 读取期间 cur 是否被切走)。"""
+    prefix = f"flux:tsnap:{slot}:"
+    keys: list[str] = []
+    cursor = "0"
+    while True:
+        # 回复形如 ["<cursor>", ["key", …]]；cursor 是字符串，"0" = 扫完
+        cursor, batch = json.loads(
+            redis_cli(pw, "SCAN", cursor, "MATCH", prefix + "*",
+                      "COUNT", "1000"))
+        keys.extend(batch)
+        if cursor == "0":
+            break
+    snap = []
+    for key, vals in zip(keys, _hvals_batched(pw, keys)):
+        peers = [p for p in (map(_parse, vals)) if p]
+        snap.append([key[len(prefix):], peers])
+    after = _parse(redis_cli(pw, "GET", "flux:tsnap:cur"))
+    return snap, after != slot
 
 
 def psql(sql: str, pw: str, stdin_data: str | None = None) -> str:
@@ -104,6 +210,12 @@ def main() -> None:
     env = read_env(ENV_FILE)
     redis_pw = env.get("REDIS_PASSWORD", "")
     snap = fetch_snapshot(redis_pw)
+    if snap is None:
+        raise SystemExit(
+            "Redis 里没有 tracker peer 快照（flux:tsnap:cur 与 "
+            f"{REDIS_KEY} 都不存在）：tracker 未启动过一轮快照，或容器/键不对。"
+            "未改动任何数据。"
+        )
     print(f"snapshot swarms={len(snap)}")
 
     seeding: dict[str, set[int]] = defaultdict(set)

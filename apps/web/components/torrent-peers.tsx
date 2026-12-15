@@ -8,7 +8,8 @@ import { formatBytes } from "@/lib/format";
 /**
  * 当前在线 peer 面板（方案阶段二：竞品对比里唯一完全缺失的能力）。
  *
- * 数据源 = API 读 tracker 写进 Redis 的 swarm 快照（`flux:tracker:peers`），
+ * 数据源 = API 读 tracker 写进 Redis 的 swarm 快照
+ * （`flux:tsnap:{a|b}:{info_hash}`，每个种子一个键；API 只取当前种子那个桶），
  * 所以面板本身不接触 tracker 进程；15s 自动刷新让数字保持"活"。
  * 非 staff 的 IP 由后端脱敏（前端不做二次处理，避免两套口径）；
  * 用户名与 /snatches 同口径，直链个人主页，做种者带「种」标签。

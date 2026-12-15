@@ -1,15 +1,16 @@
 //! announce 主消费 + process_event 计费。
-//! 从 jobs.rs 按域拆出。
+//! 从 jobs.rs 按域拆分。
 //!
 //! 0225 G30-B2：全局游标 XRANGE → 消费者组 XREADGROUP（组内投递唯一，
 //! 多 worker 真分摊）；失败语义不变——不 ACK 留 PEL 重试，连续 6 次进
 //! DLQ 后 ACK；旧游标兼容迁移见 group.rs::ensure_group。
+//!
+//! 2026-12-14：单批条目的处理（spawn/join/累积/ACK）收拢到 announce_batch.rs；
+//! 本文件只留编排——拉取循环、遗孤回收、裁剪、点刷。
 
-use super::announce_handle::handle_entry;
+use super::announce_batch::{self, BatchAcc};
 use super::group::{self, ANNOUNCE_GROUP};
 use sqlx::PgPool;
-use std::collections::BTreeSet;
-use std::sync::Arc;
 
 /// 单实例内 announce 事件的并发处理上限。
 ///
@@ -28,7 +29,24 @@ use std::sync::Arc;
 /// cgroup 的真凶。限额已抬到 2 GB（compose 已改），并发取 12 × 3 = 36：
 /// 实测每事件约 10~15 次 DB 往返，吞吐 ~5,000 条/分（生产 ~4,300 条/分），
 /// 12 能把消费拉到 ~7,500 条/分，积压回追有余量。
-const ANNOUNCE_CONCURRENCY: usize = 12;
+pub(crate) const ANNOUNCE_CONCURRENCY: usize = 12;
+
+/// 单次 tick 花在拉取-处理循环上的时间预算。
+///
+/// 消费循环改为「拉满即续拉」（见 [`consume_announce`]）后必须有上限：
+/// `run_all` 的 tick 分支里本函数是**同步 await** 的，同一个分支后面还
+/// 排着 consume_agent_blocks / consume_xreport / reg_60s / bank_daily_gate。
+/// 不设预算，只要流的入流速率 ≥ 单实例处理速率，本函数就永不返回，
+/// 这些同分支任务全部饿死（同族事故见 run.rs 的 P1-C 注释）。
+/// 60s 周期取 20s：留 40s 给同分支其余任务，且留出多实例错峰的余量。
+///
+/// ⚠ 预算只在**批次之间**检查（`should_continue` 的 `over_budget`）：
+/// 到点时正在处理的那一批照常处理完。所以单 tick 最坏耗时 = 20s +
+/// 一整批（5000 条 × 并发 12）。它**不是**吞吐上限——稳态入流（80 万 peer
+/// ≈ 12,900 条/分，三实例分摊 ≈ 4,300 条/实例/tick）拉不满一批，循环在
+/// 「本批不满」处就退出，根本走不到预算判断；预算只在**积压回追**时生效，
+/// 决定的是「一个 tick 最多追多少」，不是「每分钟最多消费多少」。
+const DRAIN_BUDGET: std::time::Duration = std::time::Duration::from_secs(20);
 
 /// 消费 announce 事件流（§5.4 链路 ④-⑦）：Redis Stream → 计费流水 + snatches。
 /// 事件为 JSON 文本，字段 user/hash/up/down/event/left。
@@ -52,9 +70,9 @@ pub async fn consume_announce(
     let seed_cap = (announce_interval * 2).clamp(3600, 172_800);
 
     let consumer = group::consumer_name();
-    let mut touched_users: BTreeSet<i64> = BTreeSet::new();
-    let mut touched_torrents: BTreeSet<i64> = BTreeSet::new();
-    let mut applied = 0u64;
+    let mut acc = BatchAcc::default();
+    let sem = announce_batch::new_semaphore();
+    let deadline = tokio::time::Instant::now() + DRAIN_BUDGET;
 
     // 新消息（2026-11-06：改为**有界并发**）。原写法逐条 await，每条事件
     // 一个 DB 事务约 30ms ⇒ 单实例吞吐被锁在 ~2,000 条/分；迁站后全站
@@ -62,56 +80,38 @@ pub async fn consume_announce(
     // 13 万），做种数与流量计费全面滞后。每条事件独立事务、幂等键
     // announce_seen 防重入，天然可并发；并发度由信号量封顶（见
     // ANNOUNCE_CONCURRENCY），不靠连接池去隐式限流。
-    let entries = group::read_group(redis, &ANNOUNCE_GROUP, &consumer).await;
-    let mut tasks = tokio::task::JoinSet::new();
-    let sem = Arc::new(tokio::sync::Semaphore::new(ANNOUNCE_CONCURRENCY));
-    for (id, payload) in entries {
-        if payload.is_empty() {
-            ANNOUNCE_GROUP
-                .dlq_push_with(redis, &format!("{id}\t(no payload)"))
-                .await;
-            ANNOUNCE_GROUP.ack(redis, &id).await;
-            applied += 1;
-            continue;
+    //
+    // 2026-12-14：拉满即续拉。此前每 tick 只 `read_group` 一批（≤ batch）
+    // 就返回，积压超过一批时余下的要等下一个 tick——按 60s/批排空。
+    // 13 万 peer 稳态（~2,100 条/分）拉不满，无感；但 80 万 peer 量级
+    // （~12,900 条/分）下一次 10 分钟停机积压 129,000 条 = 26 批，
+    // 旧写法要 26 分钟才排空，期间做种数展示滞后。现同一 tick 内连拉，
+    // 受 DRAIN_BUDGET 约束。一批不满 = 流已排空，立即退出，不空转。
+    // 续拉/停止的判据只有一个出口（announce_batch::should_continue，带单测）。
+    let mut rounds = 0u32;
+    loop {
+        let entries =
+            group::read_group(redis, &ANNOUNCE_GROUP, &consumer).await;
+        let got = entries.len();
+        if got == 0 {
+            break;
         }
-        let db2 = db.clone();
-        let mut r2 = redis.clone();
-        let sid = id.clone();
-        let sem2 = sem.clone();
-        tasks.spawn(async move {
-            // 许可在事件处理期间持有（含全部 DB 往返），确保在途事务数
-            // 不超上限——否则池会被瞬间抽干，队后面的任务全部超时。
-            let _permit = sem2.acquire().await.ok();
-            let r = handle_entry(&db2, &mut r2, &sid, &payload, seed_cap).await;
-            (sid, r)
-        });
+        announce_batch::process_batch(
+            db, redis, entries, seed_cap, &sem, &mut acc,
+        )
+        .await;
+        rounds += 1;
+        let over_budget = tokio::time::Instant::now() >= deadline;
+        if !announce_batch::should_continue(
+            got,
+            ANNOUNCE_GROUP.batch,
+            over_budget,
+        ) {
+            break;
+        }
     }
-    while let Some(res) = tasks.join_next().await {
-        let (id, r) = match res {
-            Ok(v) => v,
-            Err(e) => {
-                tracing::error!(?e, "announce 处理任务异常");
-                continue;
-            }
-        };
-        match r {
-            Ok((ack, u, t)) => {
-                if let Some(u) = u {
-                    touched_users.insert(u);
-                }
-                if let Some(t) = t {
-                    touched_torrents.insert(t);
-                }
-                if ack {
-                    ANNOUNCE_GROUP.ack(redis, &id).await;
-                    applied += 1;
-                }
-            }
-            Err(e) => {
-                // 不 ACK：留 PEL 等下一轮重试（连续 6 次由 handle_entry 转死信）
-                tracing::error!(?e, %id, "事件处理失败，留 PEL");
-            }
-        }
+    if rounds > 1 {
+        tracing::info!(rounds, applied = acc.applied, "announce 积压多批连拉");
     }
     // 回收遗孤 pending（worker 崩溃自愈）：空闲 > 120s
     //
@@ -120,76 +120,44 @@ pub async fn consume_announce(
     // 串行处理 5,000 条 × 每次 ~50ms = **单 tick 4 分钟** ⇒ 读事件的
     // 频率被压到 1,000 条/分，低于生产速率 ⇒ 积压永远消不掉。
     // 现与主批次共用同一个信号量（有界并发），单 tick 回到秒级。
-    let reclaimed =
-        group::reclaim_stale(redis, &ANNOUNCE_GROUP, &consumer, 360_000).await;
-    if !reclaimed.is_empty() {
-        let mut rtasks = tokio::task::JoinSet::new();
-        for (id, payload) in reclaimed {
-            if payload.is_empty() {
-                continue;
-            }
-            let db2 = db.clone();
-            let mut r2 = redis.clone();
-            let sid = id.clone();
-            let sem2 = sem.clone();
-            rtasks.spawn(async move {
-                let _permit = sem2.acquire().await.ok();
-                let r =
-                    handle_entry(&db2, &mut r2, &sid, &payload, seed_cap).await;
-                (sid, r)
-            });
-        }
-        while let Some(res) = rtasks.join_next().await {
-            let (id, r) = match res {
-                Ok(v) => v,
-                Err(e) => {
-                    tracing::error!(?e, "回收事件处理任务异常");
-                    continue;
-                }
-            };
-            match r {
-                Ok((ack, u, t)) => {
-                    if let Some(u) = u {
-                        touched_users.insert(u);
-                    }
-                    if let Some(t) = t {
-                        touched_torrents.insert(t);
-                    }
-                    if ack {
-                        ANNOUNCE_GROUP.ack(redis, &id).await;
-                        applied += 1;
-                    }
-                }
-                Err(e) => {
-                    // 不 ACK：留 PEL 等下一轮重试（连续 6 次由 handle_entry 转死信）
-                    tracing::error!(?e, %id, "回收事件处理失败，留 PEL");
-                }
-            }
+    //
+    // ⚠ 回收批同样受 DRAIN_BUDGET 约束（2026-12-14 复查补）：判据与理由见
+    // announce_batch::should_reclaim。
+    if announce_batch::should_reclaim(tokio::time::Instant::now() >= deadline) {
+        let reclaimed =
+            group::reclaim_stale(redis, &ANNOUNCE_GROUP, &consumer, 360_000)
+                .await;
+        if !reclaimed.is_empty() {
+            // 空 payload 在旧实现里是静默跳过（不 ACK、不进死信）——那条永远
+            // 留在 PEL 里被反复回收。现与主批次同口径：进死信并 ACK。
+            announce_batch::process_batch(
+                db, redis, reclaimed, seed_cap, &sem, &mut acc,
+            )
+            .await;
         }
     }
+    // 返回值 = 本次调用 ACK 的总条数（含遗孤回收批）。日志字段 applied 取的是
+    // 拉取循环结束时的值（只含新事件），两者口径不同，面板看返回值。
+    let applied = acc.applied;
     // XTRIM：以「最旧未确认条目」为界裁，无 pending 才按长度裁（旧写法盲裁
     // 长度，worker 落后时未投递的事件会被削掉）。详见 group::trim_safe。
     group::trim_safe(redis, &ANNOUNCE_GROUP).await;
 
-    // 幂等键表清理（0285）：重投/回收窗口最长 12 分钟，留 3 天已极宽；
-    // 就地跟着消费循环裁，不另开 job（避免「表在但没人清」的长跑泄漏）。
-    let purged = sqlx::query(
-        "DELETE FROM announce_seen WHERE seen_at < now() - interval '3 days'",
-    )
-    .execute(db)
-    .await
-    .map(|r| r.rows_affected())
-    .unwrap_or(0);
-    if purged > 20_000 {
-        tracing::info!(n = purged, "announce_seen 批量清理");
-    }
+    // 幂等键表清理（0285）：全局闸 + 10 分钟节流，判据与实测依据见
+    // announce_batch::purge_seen_if_due。
+    announce_batch::purge_seen_if_due(db).await;
 
-    // P0-1：快照点刷——仅本轮有事件的用户/种子（权威在流水，快照仅展示）。
+    // P0-1：快照点刷——仅本次有事件的用户/种子（权威在流水，快照仅展示）。
+    // 多批连拉时 touched 跨批累积，这里只刷一次（不是每批一次）。
     // 用户侧的并发语义（多实例互斥、抢不到锁即让出）见 flush_user_snapshots。
-    super::announce_flush::flush_user_snapshots(db, &touched_users).await?;
+    super::announce_flush::flush_user_snapshots(db, &acc.touched_users).await?;
     // 点刷挪后台 + 5 分钟节流 + 节流落空暂存集收口：见 announce_flush.rs。
-    super::announce_flush::flush_touched_torrents(db, redis, &touched_torrents)
-        .await;
+    super::announce_flush::flush_touched_torrents(
+        db,
+        redis,
+        &acc.touched_torrents,
+    )
+    .await;
     Ok(applied)
 }
 

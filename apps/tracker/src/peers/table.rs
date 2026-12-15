@@ -15,6 +15,7 @@ use super::ttl_for;
 
 mod table_persist;
 mod table_query;
+mod table_restore;
 
 const MAX_PEERS_RESPONSE: usize = 50;
 /// 同账号同 swarm 的 peer 上限（审计 10-06）：防单账号刷随机 peer_id 制造

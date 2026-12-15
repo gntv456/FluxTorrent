@@ -33,7 +33,7 @@ use http_track::helpers::{
     GuardCfg, GuardInner, LocalWindows, Metrics, TrackerState,
 };
 use http_track::*;
-use peers::{Peer, PeerTable};
+use peers::PeerTable;
 
 #[actix_web::main]
 async fn main() {
@@ -121,28 +121,40 @@ async fn run() -> anyhow::Result<()> {
 
     // peer 快照预热（0101）：重启后从 Redis 恢复未超时 peer，缩短做种列表空窗。
     // 客户端 30min 内重 announce 本就可自愈——恢复失败仅记日志，绝不阻塞启动。
-    {
-        use redis::AsyncCommands;
-        let mut c = redis.clone();
-        match c.get::<_, Option<String>>("flux:tracker:peers").await {
-            Ok(Some(raw)) => match serde_json::from_str::<
-                Vec<(String, Vec<Peer>)>,
-            >(&raw)
-            {
-                Ok(snap) => {
-                    let n = state.peers.restore(snap);
-                    tracing::info!(n, "peer table warm-restored from redis");
-                }
-                Err(e) => {
-                    tracing::warn!(%e, "peer snapshot parse failed, skip warm restore")
-                }
-            },
-            Ok(None) => {}
-            Err(e) => {
-                tracing::warn!(%e, "peer snapshot read failed, skip warm restore")
+    // 形态（分块 Hash / 旧单键兼容）见 peers::snapshot。
+    //
+    // 2026-12-15：改为**后台**执行，不再挡在 `HttpServer::bind` 之前。
+    // 此前它是同步的 ⇒ 恢复多久、端口就多久不监听 ⇒ 这段时间**所有**
+    // announce 被拒连——预热本为缩短空窗，自己却制造了一个更硬的空窗
+    // （主站规模实测：分块形态 3.0s，旧单键形态 2.0s）。后台化之后端口立即
+    // 监听，恢复期间的 announce 照常服务；与恢复的并发是安全的——
+    // `PeerTable::restore_one` 不覆盖已在表的记录（见 table_persist.rs）。
+    //
+    // ⚠ 外部模式（FLUX_TRACKER_PEER_STORE=redis）**不做预热**：那个模式下
+    // 没有快照循环，`flux:tsnap:*` / 旧单键只可能是切到外部模式之前的
+    // 陈旧残留。而内存表在外部模式下并非空壳——`left_of` 用它做
+    // leecher↔seeder 跃迁判定（gate.rs，决定是否豁免事件合并窗）。灌进
+    // 一份陈旧表会让「切模式前在做种、现在在下载」的 peer 被误判成跃迁，
+    // 本该被合并掉的 announce 被直接放行。此前的预热块没有这个守卫。
+    let warm = actix_web::rt::spawn({
+        let st = state.clone();
+        async move {
+            let t0 = std::time::Instant::now();
+            let n = if peers::external::external_enabled() {
+                0
+            } else {
+                peers::snapshot::read_snapshot(&st.redis, &st.peers).await
+            };
+            if n > 0 {
+                tracing::info!(
+                    n,
+                    elapsed_ms = t0.elapsed().as_millis() as u64,
+                    "peer table warm-restored from redis"
+                );
             }
+            n
         }
-    }
+    });
 
     // 全量 peer GC（ZT81 2026-10-02）：原实现只挂在 /metrics 处理器里，而该端点
     // 在 ANN_METRICS_TOKEN 未设时恒 404（默认未设）→ 全量 GC 从未执行，配合
@@ -164,47 +176,47 @@ async fn run() -> anyhow::Result<()> {
 
     // peer 快照周期落盘：tracker 是 SPOF，快照让重启从「全量重建」变「增量补齐」。
     // 0225 G30-B12：外置模式（FLUX_TRACKER_PEER_STORE=redis）下停用——peer 权威
-    // 已在 Redis Hash，这个「全量覆盖写同一个键」正是多副本互抹的根源。
-    // 间隔可调（2026-11-08）：14 万 peer 全量序列化 ≈44MB/次，60s 写放大过重；
-    // 大站可设 300s，崩溃多丢 ≤5min peer 增量（客户端 30min 重 announce 自愈）。
+    // 已在 Redis Hash，再写一份快照是纯浪费。
+    // 间隔可调（2026-11-08）：大站可设 300s。分块形态（2026-12-14，见
+    // peers::snapshot）下写放大已与全表大小解耦（逐桶写、峰值 = 单桶），
+    // 周期长短只影响崩溃后丢多少增量（客户端一个 interval 内重 announce 自愈）。
     if !peers::external::external_enabled() {
         let snapshot_secs =
             env_i64("FLUX_TRACKER_SNAPSHOT_SECS", 60).clamp(10, 3600) as u64;
         tracing::info!(snapshot_secs, "peer snapshot loop started");
-        {
-            let st = state.clone();
-            actix_web::rt::spawn(async move {
-                let mut tick =
-                    tokio::time::interval(Duration::from_secs(snapshot_secs));
-                loop {
-                    tick.tick().await;
-                    let snap = st.peers.export();
-                    match serde_json::to_string(&snap) {
-                        Ok(raw) => {
-                            let mut c = st.redis.clone();
-                            use redis::AsyncCommands;
-                            // 30min TTL：tracker 长时间下线后旧快照不再有效
-                            if let Err(e) = c
-                                .set_ex::<_, _, ()>(
-                                    "flux:tracker:peers",
-                                    raw,
-                                    1800,
-                                )
-                                .await
-                            {
-                                tracing::warn!(
-                                    %e,
-                                    "peer snapshot write failed"
-                                );
-                            }
-                        }
-                        Err(e) => {
-                            tracing::warn!(%e, "peer snapshot encode failed")
-                        }
-                    }
+        let st = state.clone();
+        actix_web::rt::spawn(async move {
+            // 第一轮必须等预热恢复读完：`interval` 的首个 tick 立即触发，此时
+            // 表几乎是空的——不等的话第一轮会写一份近空快照、把 `cur` 切走，
+            // 本轮末尾的清理就会删掉恢复**正在读**的那批桶 ⇒ 恢复出一份残缺
+            // 的表（做种数显示错误，直到客户端重新 announce）。
+            if let Err(e) = warm.await {
+                tracing::warn!(?e, "peer 预热恢复任务异常退出（不影响服务）");
+            }
+            let mut tick =
+                tokio::time::interval(Duration::from_secs(snapshot_secs));
+            // 一轮 = 写入 + 宽限 2s + 清旧空间。周期配到下限 10s 且表很大时，
+            // 一轮可能贴着周期走；Burst 语义会立刻补跑积压的 tick，变成背靠背
+            // 连写。Skip：慢了就跳过，不补。
+            tick.set_missed_tick_behavior(
+                tokio::time::MissedTickBehavior::Skip,
+            );
+            // 清旧空间是「本轮的尾巴」，在 next_round 返回前同步做完（不靠
+            // 后台任务——见 snapshot/round.rs 的模块注释），时序恒为
+            // 「切 cur → 宽限 → 清理完成 → 下一轮开始」。
+            let mut loop_ = peers::snapshot::SnapshotLoop::new();
+            loop {
+                tick.tick().await;
+                let n =
+                    loop_.next_round(&st.redis, &st.peers, snapshot_secs).await;
+                if n > 0 {
+                    tracing::debug!(n, "peer snapshot written");
                 }
-            });
-        }
+            }
+        });
+    } else {
+        // 外部模式不写快照，没人需要等它；任务照常在后台跑完。
+        drop(warm);
     }
 
     // 管理端变更通知轮询：flux:guard:ver 每 3s 一查（单 GET，可忽略的开销）。

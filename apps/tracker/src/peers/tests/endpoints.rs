@@ -88,3 +88,47 @@ fn corroboration_ignores_peer_without_listening_port() {
     });
     assert_eq!(t.corroboration_target("abc", "quiet5", 1), None);
 }
+
+/// 2026-12-14 读路径合并的等价性：`respond` 一次遍历同时产出的计数与
+/// 列表，必须与「各走各的口径」逐项一致。最容易错的是——列表被 numwant
+/// 截断后计数也跟着只数了前几个。这里刻意让桶里远超上限：
+/// 8 个账号各 1 个做种 peer + 2 个下载 peer，numwant 只要 3。
+#[test]
+fn respond_counts_whole_swarm_even_when_list_is_truncated() {
+    let t = super::PeerTable::new();
+    for i in 1..=8i64 {
+        let mut p = mk_peer("abc", &format!("s{i:02x}"), 0);
+        p.user_id = i;
+        p.set_endpoint(&format!("10.0.{}.{}", i, 1), 6881);
+        t.upsert(p);
+    }
+    for i in 1..=2i64 {
+        let mut p = mk_peer("abc", &format!("l{i:02x}"), 100);
+        p.user_id = 10 + i;
+        p.set_endpoint(&format!("10.1.{}.{}", i, 1), 6881);
+        t.upsert(p);
+    }
+
+    let v = t.respond("abc", 3, 0);
+    assert_eq!(v.snap.v4.len() + v.snap.v6.len(), 3, "列表按 numwant 截断");
+    assert_eq!(v.seeders, 8, "计数是全桶去重，不随列表截断");
+    assert_eq!(v.leechers, 2);
+    // 「与合并前实现一致」不在这里比：`count_seeders` / `snapshot` 现在都
+    // 委托给 `respond`，拿它们当对照是自己比自己。独立基准（HEAD 0564dee4
+    // 的合并前实现）在 respond_diff.rs。
+
+    // numwant=0：列表空，计数照常（客户端明确不要列表）
+    let z = t.respond("abc", 0, 0);
+    assert!(z.snap.v4.is_empty() && z.snap.v6.is_empty());
+    assert_eq!((z.seeders, z.leechers), (8, 2));
+
+    // 排除自己：user 1 的 s01（10.0.0.1）不出现在列表里，其余 9 个照发；
+    // 计数是全桶口径，不因排除自己而少（去重后仍是 8 个做种账号）
+    let mine = t.respond("abc", 50, 1);
+    assert_eq!(mine.snap.v4.len(), 9);
+    assert!(
+        !mine.snap.v4.iter().any(|p| p.ip == [10, 0, 1, 1]),
+        "自己账号的 peer 不得出现在列表里"
+    );
+    assert_eq!(mine.seeders, 8);
+}

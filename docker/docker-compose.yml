@@ -108,6 +108,16 @@ services:
     #   ② 开 AOF(everysec) + 具名卷：容器重建/宕机不再丢账——原先只有默认 RDB
     #      快照落在**匿名卷**上，且 scripts/backup.sh 明确「Redis 不备份」；
     #   ③ maxmemory 256m → 512m（容器上限同步提到 768m），为流积压留余量。
+    #
+    # ⚠ maxmemory 同时是 tracker peer 快照的天花板（2026-12-15 实测）：快照
+    # 是「每个 swarm 一个 Hash」、a/b 两个空间交替，切 `flux:tsnap:cur` 之前
+    # **新旧两份完整快照共存**。单份 ≈ 活跃 peer 数 × 434B（Redis 开销含在内）：
+    #   13.8 万 peer（主站现规模）⇒ 单份 60MB / 两份 120MB，宽裕；
+    #   40 万  ⇒ 单份 168MB / 两份 336MB，加流积压峰值仍装得下；
+    #   80 万  ⇒ 单份 335MB / 两份 670MB，**超过 512mb**。
+    # tracker 写入前会读 INFO 做预估，装不下就整轮跳过并打 WARN（详情页 peer
+    # 面板随 TTL 过期显示「暂不可用」，计费事件流不受影响）。站点活跃 peer
+    # 接近 45 万时把这里调到 1g（容器上限 768m 同步上调），两站一起改。
     command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?请在 .env 中设置 REDIS_PASSWORD}", "--maxmemory", "512mb", "--maxmemory-policy", "noeviction", "--appendonly", "yes", "--appendfsync", "everysec"]
     volumes:
       - redisdata:/data
@@ -309,7 +319,10 @@ services:
     deploy:
       resources:
         limits:
-          memory: 1g
+          # peer 表是纯内存 DashMap：实测 2.2 KB/peer（主站 13 万 peer ≈ 288 MB）。
+          # 缺省 1g 够到 ~45 万 peer；80 万 peer 量级需 ~1.8 GB，经 .env 上调
+          # （如 FLUX_TRACKER_MEM=3g）。与 pg/worker 同款参数化，缺省值不变。
+          memory: ${FLUX_TRACKER_MEM:-1g}
     environment:
       TRACKER_BIND: 0.0.0.0:7070
       # UDP tracker 绑定（BEP15 connect/announce/scrape）；置空字符串禁用
@@ -347,7 +360,15 @@ services:
       ALLOW_PRIVATE_PEER_IP: "${ALLOW_PRIVATE_PEER_IP:-}"
       # piece 级抽查预算（每 5min 抽查多少个 peer，0 = 只握手不传 piece）
       FLUX_TRACKER_PIECE_PROBE: "${FLUX_TRACKER_PIECE_PROBE:-8}"
-      # peer 快照全量落盘周期秒数（10-3600，缺省 60；大表站点建议 300 降写放大）
+      # peer 快照落盘周期秒数（10-3600，缺省 60）。2026-12-14 起快照是按 swarm
+      # 分键的 Hash（攒批写，峰值内存 = 一批 ≈ 2000 个 peer），不再有「全量
+      # 序列化写放大」——大站不必再为降写放大而调大它。周期同时决定三件事：
+      #   ① 崩溃后丢多少 peer 增量（客户端一个 interval 内重 announce 自愈）；
+      #   ② 快照在 Redis 里的保留时长（桶与游标同 TTL = max(1800, 2×周期)）——
+      #      调大到 1800 以上，这份 Redis 占用会跟着翻倍；
+      #   ③ 详情页「在线 peer」面板的**新鲜度上界**——面板读的就是这份快照，
+      #      周期 3600 意味着面板显示的最多是一小时前的在线状况。保持缺省 60。
+      # 主站规模（23k swarm / 13.8 万 peer）实测一轮 ≈ 0.5s 写入 + 2s 清理宽限。
       FLUX_TRACKER_SNAPSHOT_SECS: "${FLUX_TRACKER_SNAPSHOT_SECS:-60}"
       # UDP tracker 下发开关（api 侧 build_torrent_bytes 读取）：
       # 私有站 passkey 走 HTTP announce URL path；UDP 标准包不携带身份，仅对

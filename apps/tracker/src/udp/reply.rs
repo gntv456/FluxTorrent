@@ -30,12 +30,9 @@ pub(super) async fn resolve(
                 .await;
         (seeders as i32, leechers as i32, snap)
     } else {
-        let snap = state.peers.snapshot(info_hash, want, user_id);
-        (
-            state.peers.count_seeders(info_hash) as i32,
-            state.peers.count_leechers(info_hash) as i32,
-            snap,
-        )
+        // 一次 GC + 一遍遍历同时取计数与列表（与 HTTP 侧 reply 同口径）
+        let v = state.peers.respond(info_hash, want, user_id);
+        (v.seeders as i32, v.leechers as i32, v.snap)
     }
 }
 

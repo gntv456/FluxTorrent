@@ -11,6 +11,7 @@ mod model;
 pub(crate) mod piece_cache;
 pub(crate) mod probe_loop;
 pub(crate) mod probes;
+pub(crate) mod snapshot;
 mod table;
 pub(crate) mod torrent_parse;
 

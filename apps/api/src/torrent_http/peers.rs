@@ -1,8 +1,10 @@
 //! 种子当前在线 peer（详情页「做种/下载者」面板）。
 //!
-//! 数据源：tracker 已把整个 swarm 表 JSON 快照周期性写入 Redis
-//! （`flux:tracker:peers`，TTL 1800；见 `apps/tracker/src/main.rs`），
-//! 故此处只需「读快照 + 按 info_hash 过滤」，**tracker 侧零改动**。
+//! 数据源：tracker 把 swarm 表周期性写入 Redis，故此处只需「读快照 +
+//! 按 info_hash 过滤」，**tracker 侧零改动**。单机模式下读分块快照
+//! `flux:tsnap:{a|b}:{info_hash}`（每个 swarm 一个 Hash，只取本种子的桶；
+//! 见 `apps/tracker/src/peers/snapshot.rs`），升级窗口内回退旧的单键
+//! 整表快照 `flux:tracker:peers`（TTL 1800）。
 //!
 //! 隐私口径（重要）：给非 staff 的响应一律脱敏——IP 掩掉末段、
 //! peer_id 只留前 8 字节（够识别客户端）；staff（class_id >= 90）
@@ -24,8 +26,22 @@ mod tests;
 
 use self::model::*;
 
-/// tracker 写入的 swarm 快照键（写入方见 tracker main.rs，TTL 1800s）
+/// 旧形态单键整表快照（TTL 1800s）。**2026-12-14 起不再有写入方**——新
+/// tracker 只写分块快照；此键只在升级窗口内由旧 tracker 留下，读完即弃。
+/// 读取方（本模块）与 tracker 启动预热（`peers::snapshot::read_snapshot`）
+/// 都保留对它的回退，回滚到旧 tracker 时它会被重新写入、面板自动接上。
 const SNAPSHOT_KEY: &str = "flux:tracker:peers";
+/// 分块快照（2026-12-14 起 tracker 单机模式的形态，写入方见
+/// `apps/tracker/src/peers/snapshot.rs`）：`{前缀}{a|b}:{info_hash}` 是
+/// 每个 swarm 一个 Hash（field=peer_id，value=Peer JSON）；`{CUR}` 指向
+/// 最近一轮**完整**写入的空间，值只会是 "a" 或 "b"。
+///
+/// 桶与 `CUR` 同寿（TTL = `max(1800, 2 × 快照周期)`，同一次轮次写入）：
+/// 快照循环停摆时两者一起过期 ⇒ 下面走回退分支 ⇒ 旧单键也没有 ⇒ 如实
+/// 报 `available=false`。若 `CUR` 比桶活得久，读方会拿到空桶却报
+/// `available=true`——把「数据陈旧到过期」伪装成「当前没人」。
+const TSNAP_PREFIX: &str = "flux:tsnap:";
+const TSNAP_CUR_KEY: &str = "flux:tsnap:cur";
 /// 外置 peer 存储（FLUX_TRACKER_PEER_STORE=redis）下的权威位置：
 /// 每 swarm 一个 Hash，field=peer_id hex、value=Peer JSON。
 const SWARM_KEY_PREFIX: &str = "flux:swarm:";
@@ -154,7 +170,9 @@ pub(crate) async fn torrent_peers(
     })))
 }
 
-/// 取该种子的在线 peer：外置模式读 `flux:swarm:{hash}`，单机模式读周期快照。
+/// 取该种子的在线 peer：外置模式读 `flux:swarm:{hash}`；单机模式读
+/// 分块快照 `flux:tsnap:{a|b}:{hash}`（2026-12-14 起的形态），读不到再
+/// 回退旧的单键整表快照（升级窗口内旧 tracker 写的那份仍在）。
 /// 返回 (数据源是否存在, peers)。
 async fn load_peers(
     c: &mut redis::aio::ConnectionManager,
@@ -164,20 +182,39 @@ async fn load_peers(
     use redis::AsyncCommands;
     if peer_store_external() {
         let key = format!("{SWARM_KEY_PREFIX}{}", ih_raw.unwrap_or(ih));
-        let exists: i64 = redis::cmd("EXISTS")
-            .arg(&key)
-            .query_async(c)
-            .await
-            .unwrap_or(0);
-        let map: std::collections::HashMap<String, String> =
-            redis::AsyncCommands::hgetall(c, key)
+        return load_from_swarm_hash(c, &key).await;
+    }
+    // 分块快照：`cur` 指向最近一轮**完整**写入的空间，每个 swarm 一个 Hash。
+    // 只取这一个种子对应的桶（几 KB），不必像旧单键那样每次请求拉下并解析
+    // 整张表（主站实测单键 41.9MB / 13 万 peer——详情页每开一次都付一遍）。
+    let slot: Option<String> = c.get(TSNAP_CUR_KEY).await.ok().flatten();
+    if let Some(slot) = slot.filter(|s| s == "a" || s == "b") {
+        let mut peers: Vec<SnapPeer> = Vec::new();
+        let mut seen = std::collections::HashSet::<String>::new();
+        // 双口径（库内规范化 hash / announce 原始字节 hex）各查一次桶；
+        // 两者相同的种子只查一次
+        let raw = ih_raw.filter(|r| *r != ih);
+        for h in std::iter::once(ih).chain(raw) {
+            // 读失败 ≠ 桶是空的：失败时必须让 available=false（前端据此显示
+            // 「数据源不可用」），不能伪装成「当前没有在线用户」——这两种情况
+            // 正是本端点要区分的（见 torrent_peers 里对 available 的注释）。
+            let vals = match c
+                .hvals::<_, Vec<String>>(format!("{TSNAP_PREFIX}{slot}:{h}"))
                 .await
-                .unwrap_or_default();
-        let peers = map
-            .values()
-            .filter_map(|v| serde_json::from_str::<SnapPeer>(v).ok())
-            .collect();
-        return (exists > 0, peers);
+            {
+                Ok(v) => v,
+                Err(_) => return (false, Vec::new()),
+            };
+            peers.extend(
+                vals.iter()
+                    .filter_map(|v| serde_json::from_str::<SnapPeer>(v).ok())
+                    // 双口径同时命中时同一条 peer 出现两遍：列表的去重尺是
+                    // peer_id（多开两个客户端仍是两条真实记录），不是人
+                    .filter(|p| seen.insert(p.key.peer_id.clone())),
+            );
+        }
+        // `cur` 在 = 数据源在；桶为空 = 这个种子确实没人（available 仍为 true）
+        return (true, peers);
     }
     let raw: Option<String> = redis::AsyncCommands::get(c, SNAPSHOT_KEY)
         .await
@@ -204,4 +241,31 @@ async fn load_peers(
         })
         .unwrap_or_default();
     (available, peers)
+}
+
+/// 外部模式的取数：读 `flux:swarm:{hash}` 这一个 Hash。
+/// 与模式开关解耦，便于不带环境变量直接测。
+///
+/// 两条命令都读成功才能下结论：`EXISTS` 成功而 `HGETALL` 失败时若把后者
+/// 当成「空」，返回的是 `(true, [])`——把「读失败」伪装成「这个种子当前
+/// 没人」（与分块分支同一个坑）。任一失败即如实报 unavailable。
+async fn load_from_swarm_hash(
+    c: &mut redis::aio::ConnectionManager,
+    key: &str,
+) -> (bool, Vec<SnapPeer>) {
+    use redis::AsyncCommands;
+    let exists: i64 = match redis::cmd("EXISTS").arg(key).query_async(c).await {
+        Ok(v) => v,
+        Err(_) => return (false, Vec::new()),
+    };
+    let map: std::collections::HashMap<String, String> =
+        match c.hgetall(key).await {
+            Ok(m) => m,
+            Err(_) => return (false, Vec::new()),
+        };
+    let peers = map
+        .values()
+        .filter_map(|v| serde_json::from_str::<SnapPeer>(v).ok())
+        .collect();
+    (exists > 0, peers)
 }

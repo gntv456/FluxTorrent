@@ -4,6 +4,9 @@ use super::model::{Endpoint, CONN_DEAD, CONN_OK, CONN_SUSPECT, CONN_UNTESTED};
 
 mod encoding;
 mod endpoints;
+mod respond_cost;
+mod respond_diff;
+mod snapshot_cost;
 
 fn mk_peer(ih: &str, pid: &str, left: i64) -> Peer {
     let mut p = Peer {

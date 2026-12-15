@@ -261,7 +261,7 @@
  "apps/web/app/(main)/admin/forums/_parts/forum-board-fields.tsx::wide": 1,
  "apps/web/app/(main)/admin/forums/_parts/forum-category-panel.tsx::wide": 1,
  "apps/web/app/(auth)/register/page.tsx": 320,
- "apps/tracker/src/main.rs::wide": 3,
+ "apps/tracker/src/main.rs::wide": 1,
  "apps/tracker/src/peers/bencode.rs::wide": 3,
  "apps/tracker/src/peers/bt_probe.rs": 361,
  "apps/tracker/src/peers/bt_probe_tests.rs": 411,

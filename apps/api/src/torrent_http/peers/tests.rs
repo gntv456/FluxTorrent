@@ -1,7 +1,10 @@
 //! peers 面板单测（外置，主文件行数门禁）。
 //! 重点钉住：快照双形态兼容、整份快照不被一行拖垮、身份列契约。
+//! 真连 Redis 的取数路径测试在子模块 `load_peers`。
 
 use super::model::*;
+
+mod load_peers;
 
 /// 客户端指纹只取可打印 ASCII，不可打印补点（防注入进 HTML）
 #[test]

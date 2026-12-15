@@ -7,6 +7,7 @@
 mod achv_dormant;
 mod achv_pm;
 mod announce;
+mod announce_batch;
 mod announce_flush;
 mod announce_handle;
 mod announce_main;
