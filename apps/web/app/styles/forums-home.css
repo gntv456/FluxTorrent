@@ -450,8 +450,9 @@
 }
 .fh-topic__title {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 3px 6px;
   min-width: 0;
   color: var(--ink);
   font-size: 13.5px;
@@ -1002,6 +1003,121 @@
 .fh-badge--solved {
   background: var(--success-soft);
   color: var(--success);
+}
+
+/* ---------- 标题后标签胶囊（0572，2026-12-14） ----------
+   用户口径：已解决 / 投票 / 抽奖 / 官窑 / 技术贴 这些是「帖子的属性」，
+   要**跟在主题标题后面**、做成胶囊，而不是像公告/置顶/精华那样排在
+   标题前面（那是「帖子的状态」，仍是 .fh-badge）。详情头与列表行共用
+   这一套，只差一个字号：
+   · 详情头（h1 24px）：字号取 0.58em ≈ 14px，随标题字号走；
+   · 列表行（13.5px）：0.58em ≈ 8px 太小，固定 11.5px（与 .fh-badge 同）。
+   尺寸全部用 em，不写死 px 高度——标题行高变了胶囊自己跟着变。 */
+.fh-pill {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 3px;
+  padding: 0.08em 0.6em 0.1em;
+  border-radius: 999px;
+  font-size: 0.58em;
+  font-weight: 700;
+  line-height: 1.45;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+/* 列表行：字号固定，不随 13.5px 的标题缩到不可读 */
+.fh-topic__title .fh-pill {
+  font-size: 11.5px;
+  line-height: 1.5;
+  padding: 1px 7px;
+}
+/* 标题行允许折行（.fh-topic__title 的 flex-wrap）：一行放得下（桌面）胶囊
+   紧跟标题；放不下（手机 / 长标题 / 多个胶囊）胶囊整体折到标题下一行，
+   而不是把标题挤成一个字。 */
+/* 手机：.fh-topic__t 用负外边距把点击区向四周扩了 12px/8px（见上方 12-06 审计）。
+   ① 左右：紧挨着的胶囊会被它的点击区盖住——胶囊左移让出 8px；
+   ② 上下：胶囊折到标题下一行后，标题点击区的**下沿**比文字多伸 12px，
+      盖住胶囊上部（实测 390 宽重叠 9px：点胶囊上半截点到的是标题）。
+      折行间距给到 14px（12px 点击区 + 2px 余量）让胶囊整个落在点击区之外。
+      纯 CSS 分不清「这次有没有折行」，所以折行间距一律 14px——胶囊之间
+      若也折行（320 宽三个胶囊）行距同样偏松，可接受。 */
+@media not all and (min-width: 768px) {
+  .fh-topic__title { row-gap: 14px; }
+  .fh-topic__title .fh-pill { margin-left: 8px; }
+  .fh-topic__title .fh-pill + .fh-pill { margin-left: 0; }
+}
+.fh-pill--solved { background: var(--success-soft); color: var(--success); }
+.fh-pill--poll { background: var(--sky-soft); color: var(--sky-text); }
+.fh-pill--lottery { background: var(--coral-soft); color: var(--coral); }
+.fh-pill--bounty { background: var(--sun-soft); color: var(--warning); }
+/* 官窑 / 技术贴：版主给的认定。一律「soft 底 + 前景」成对令牌——明暗主题
+   由令牌自己翻转，这里不写字面色值（ui_design_guard 第 2 节只减不增）。
+   ⚠ 前景取哪个令牌是在 30 个主题里逐个量出来的，不是按色系名配的：
+   各主题会覆盖 --indigo / --mint / --info / --coral，base.css 里的「同色系」
+   配对在浅色主题下只有 2~3.7:1。技术贴的带色相前景无一在 30 主题全达标
+   （--info 14/30、--mint 17/30），只有中性深字 --text-strong 是 30/30
+   （最低 11.0:1）⇒ 技术贴取中性字 + 青绿底，靠底色与文字本身区分。 */
+.fh-pill--official { background: var(--indigo-soft); color: var(--indigo); }
+.fh-pill--tech { background: var(--mint-soft); color: var(--text-strong); }
+/* 胶囊整体是标题的一部分：标题行内与标题文字留一点间距 */
+.fh-pill + .fh-pill { margin-left: 4px; }
+
+/* ---------- 帖子页标题头（0572）：_parts/topic-head.tsx ----------
+   排布：[状态徽章] 标题文字 [属性胶囊]            ⋯
+         [用户标签]
+   h1 自己是 flex-wrap 的行：长标题折行后胶囊跟着文字走；标题文字是
+   可收缩项（min-width:0），胶囊 flex:0 0 auto 永不被截。 */
+.tp-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.tp-head__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+.tp-head__title {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.tp-head__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tp-head__lock {
+  flex: 0 0 auto;
+}
+/* ⋯ 菜单：钉在标题行右侧，不随标题长度移动 */
+.tp-head__row > .thmenu {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+.tp-head__tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+@media not all and (min-width: 768px) {
+  .tp-head__title {
+    font-size: 20px;
+    gap: 5px 6px;
+  }
 }
 
 /* ---------- 编辑器工具栏（2026-11-12 弹窗内） ---------- */

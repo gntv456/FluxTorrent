@@ -5,8 +5,6 @@ import { extractToc } from "@/components/forum-toc";
 import { TopicModActions } from "@/components/forum-post-actions";
 import { TopicTitleEdit } from "@/components/forum-title-edit";
 import { ReplyBox } from "@/components/forum-reply-box";
-import { TypeBadge, TagChip, MarkBadge } from "@/components/forum-bits";
-import { Icon } from "@/components/icons";
 import { TopicFavoriteButton } from "@/components/forum-vote";
 import { PollWidget } from "@/components/forum-poll";
 import { LotteryWidget } from "@/components/forum-lottery";
@@ -14,7 +12,7 @@ import { ReportTopicButton } from "@/components/forum-report";
 import { FollowButton } from "@/components/forum-follow";
 import { TopicSolvedToggle } from "@/components/forum-post-pin";
 import { PostRow } from "./_parts/post-row";
-import { TopicHeadMenu } from "./_parts/topic-head-menu";
+import { TopicHead } from "./_parts/topic-head";
 import { TopicSideActions } from "./_parts/topic-side";
 import { TopicSiblingList } from "./_parts/topic-sibling-list";
 import { getDict } from "@/i18n/server";
@@ -105,67 +103,51 @@ export default async function TopicPage({
           </Link>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <h1 className="font-display text-2xl">
-          {/* 标记=文字徽章（公告/置顶/精华/已解决0542）；锁定用锁图标 */}
-          {detail.solved && (
-            <span className="mr-2 inline-block align-[2px]">
-              <MarkBadge kind="solved" label={dict.forumsPin.solved} />
-            </span>
-          )}
-          {detail.notice && (
-            <span className="mr-2 inline-block align-[2px]">
-              <MarkBadge kind="notice" label={dict.forums.markNotice} />
-            </span>
-          )}
-          {detail.sticky && (
-            <span className="mr-2 inline-block align-[2px]">
-              <MarkBadge kind="pin" label={dict.forums.markPin} />
-            </span>
-          )}
-          {detail.digest && (
-            <span className="mr-2 inline-block align-[2px]">
-              <MarkBadge kind="ess" label={dict.forums.markEss} />
-            </span>
-          )}
-          {detail.locked && (
-            <Icon name="lock" size={15} className="mr-1 inline align-[-3px]" />
-          )}
-          <TypeBadge
-            type={detail.topic_type}
-            label={
-              detail.topic_type
-                ? (dict.forums.types as Record<string, string>)[
-                    detail.topic_type
-                  ]
-                : undefined
-            }
-            className="mr-2 align-middle"
-          />
-          {detail.tags?.map((tg) => (
-            <TagChip key={tg.id} tag={tg} className="mr-1 align-middle" />
-          ))}
-          {detail.title}
-        </h1>
-        {authId > 0 && (
-          <TopicHeadMenu
-            items={[
-              <FollowButton
-                key="follow" targetType="topic" targetId={topicId} showCount />,
-              <TopicFavoriteButton
-                key="fav" topicId={topicId} faved={detail.faved ?? false}
-                favorites={detail.favorites ?? 0} />,
-              <ReportTopicButton key="report" topicId={topicId} />,
-              ...(detail.is_op || detail.can_mod
-                ? [
-                    <TopicTitleEdit key="title" topicId={topicId}
-                      initialTitle={detail.title} />,
-                  ]
-                : []),
-            ]}
-          />
-        )}
-      </div>
+      <TopicHead
+        detail={detail}
+        labels={{
+          notice: dict.forums.markNotice,
+          pin: dict.forums.markPin,
+          ess: dict.forums.markEss,
+          locked: dict.forums.locked,
+          typeLabel: detail.topic_type
+            ? (dict.forums.types as Record<string, string>)[
+                detail.topic_type
+              ]
+            : undefined,
+          solved: dict.forumsPin.solved,
+          official: dict.forums.markOfficial,
+          tech: dict.forums.markTech,
+        }}
+        menu={
+          authId > 0
+            ? [
+                <FollowButton
+                  key="follow"
+                  targetType="topic"
+                  targetId={topicId}
+                  showCount
+                />,
+                <TopicFavoriteButton
+                  key="fav"
+                  topicId={topicId}
+                  faved={detail.faved ?? false}
+                  favorites={detail.favorites ?? 0}
+                />,
+                <ReportTopicButton key="report" topicId={topicId} />,
+                ...(detail.is_op || detail.can_mod
+                  ? [
+                      <TopicTitleEdit
+                        key="title"
+                        topicId={topicId}
+                        initialTitle={detail.title}
+                      />,
+                    ]
+                  : []),
+              ]
+            : []
+        }
+      />
       {/* 悬赏卡（0124）：bounty 且有赏金时展示；已采纳点出中选楼层 */}
       {detail.topic_type === "bounty" && (detail.bounty_spark ?? 0) > 0 && (
         <div
@@ -205,6 +187,8 @@ export default async function TopicPage({
           locked={detail.locked}
           digest={detail.digest ?? false}
           notice={detail.notice ?? false}
+          official={detail.official ?? false}
+          tech={detail.tech ?? false}
           forums={forums.map((f) => ({ id: f.id, name: f.name }))}
         />
       )}

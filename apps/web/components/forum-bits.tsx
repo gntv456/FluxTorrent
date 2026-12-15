@@ -66,7 +66,10 @@ export function TagChip({
  *
  *  2026-10-19：星形/图钉图标已按用户要求下线（只用文字徽章），
  *  原 StarMark 组件一并删除——标记一律用本组件表达。
- *  0542（2026-12-03）：新增 solved——主题「已解决」绿徽章。 */
+ *  0542（2026-12-03）：新增 solved——主题「已解决」绿徽章。
+ *  0572（2026-12-14）：「已解决」改由 TopicPills 以胶囊形式跟在标题后面
+ *  （用户：挤在 h1 里的徽章很难看），本组件的 solved 档保留给仍按旧序
+ *  排列的调用方。 */
 export function MarkBadge({
   kind,
   label,
@@ -75,4 +78,52 @@ export function MarkBadge({
   label: string;
 }) {
   return <span className={`fh-badge fh-badge--${kind}`}>{label}</span>;
+}
+
+/** 标题后的标签胶囊（0572，2026-12-14）。
+ *
+ *  「帖子的属性」——已解决 / 投票 / 抽奖 / 悬赏 / 官窑 / 技术贴——跟在
+ *  **主题标题后面**；「帖子的状态」（公告 / 置顶 / 精华）仍排在标题前面，
+ *  用 MarkBadge。详情头与列表行共用本组件：顺序、配色、哪个类型出胶囊
+ *  只在这一处定，两处不会各长各的。
+ *
+ *  文案由调用方从字典取（本组件不绑 i18n：首页话题流是 RSC、列表行是
+ *  client 组件，两边拿字典的方式不同）。
+ *
+ *  - typeLabel：topic_type 的译名；缺省或该类型没有胶囊（normal）则不出。
+ *  - solved / official / tech：三个版主可设的标记，true 才出。 */
+export function TopicPills({
+  topicType,
+  typeLabel,
+  solved,
+  official,
+  tech,
+  labels,
+}: {
+  topicType?: string | null;
+  typeLabel?: string;
+  solved?: boolean;
+  official?: boolean;
+  tech?: boolean;
+  labels: { solved: string; official: string; tech: string };
+}) {
+  const items: { kind: string; text: string }[] = [];
+  const kind =
+    topicType === "poll" || topicType === "lottery" || topicType === "bounty"
+      ? topicType
+      : null;
+  if (kind && typeLabel) items.push({ kind, text: typeLabel });
+  if (official) items.push({ kind: "official", text: labels.official });
+  if (tech) items.push({ kind: "tech", text: labels.tech });
+  if (solved) items.push({ kind: "solved", text: labels.solved });
+  if (items.length === 0) return null;
+  return (
+    <>
+      {items.map((it) => (
+        <span key={it.kind} className={`fh-pill fh-pill--${it.kind}`}>
+          {it.text}
+        </span>
+      ))}
+    </>
+  );
 }

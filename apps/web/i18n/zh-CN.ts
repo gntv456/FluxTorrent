@@ -2865,6 +2865,11 @@ const zhCnBase = {
     modUnnotice: "取消公告",
     unnotice: "取消公告",
     notice: "取消公告",
+    // 官窑 / 技术贴（0572）：版主可设的标题后标签胶囊；mark* 同时作胶囊文案
+    markOfficial: "官窑",
+    unofficial: "取消官窑",
+    markTech: "技术贴",
+    untech: "取消技术贴",
   },
   medals: {
     title: "勋章图鉴",

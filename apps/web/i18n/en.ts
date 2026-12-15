@@ -2939,6 +2939,11 @@ const enBase: Omit<
     undigest: "Undigest",
     notice: "Mark notice",
     unnotice: "Unmark notice",
+    // 官窑 / 技术贴（0572）：版主可设的标题后标签胶囊；mark* 同时作胶囊文案
+    markOfficial: "Official",
+    unofficial: "Unmark official",
+    markTech: "Tech",
+    untech: "Unmark tech",
     moveTo: "Move to…",
     confirmMove: "Confirm move",
     delTopic: "Delete topic",

@@ -116,6 +116,14 @@ export function ForumHomeStream({
                   ess: t.markEss,
                   locked: t.locked,
                 }}
+                pillLabels={{
+                  typeLabel: x.topic_type
+                    ? (t.types as Record<string, string>)[x.topic_type]
+                    : undefined,
+                  solved: dict.forumsPin.solved,
+                  official: t.markOfficial,
+                  tech: t.markTech,
+                }}
                 slots={{
                   board: (
                     <span className={`fh-topic__board ${bb} ${bf}`}>

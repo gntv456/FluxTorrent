@@ -992,6 +992,11 @@ export const jaPart3 = {
     modUnnotice: "お知らせを解除",
     unnotice: "お知らせを解除",
     notice: "お知らせを解除",
+    // 官窑 / 技术贴（0572）：版主可设的标题后标签胶囊；mark* 同时作胶囊文案
+    markOfficial: "公式",
+    unofficial: "公式を解除",
+    markTech: "技術",
+    untech: "技術を解除",
   },
   medals: {
     title: "勲章図鑑",

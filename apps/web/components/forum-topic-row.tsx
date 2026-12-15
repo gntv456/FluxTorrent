@@ -2,7 +2,12 @@
 
 import Link from "next/link";
 import type { Topic } from "@fluxtorrent/domain-types";
-import { TypeBadge, TagChip, MarkBadge } from "@/components/forum-bits";
+import {
+  TypeBadge,
+  TagChip,
+  MarkBadge,
+  TopicPills,
+} from "@/components/forum-bits";
 import { Icon } from "@/components/icons";
 import { topicStamp } from "@/lib/topic-stamp";
 
@@ -15,6 +20,11 @@ import { topicStamp } from "@/lib/topic-stamp";
  *
  *  客户端组件：版块页 can_mod 的勾选态要在这里持有。首页话题流（RSC
  *  页面）import 本 client 组件作元素渲染是合法用法（rsc_boundary 口径）。
+ *
+ *  标题行的三段（0572，2026-12-14）：
+ *    [状态徽章：公告 / 置顶 / 精华] 标题文字 [属性胶囊：类型 / 官窑 / 技术贴 / 已解决] [热度标]
+ *  状态排在标题前（「这帖被怎么处理了」），属性跟在标题后（「这是什么帖」）
+ *  ——用户口径。胶囊不参与省略：长标题先被截断，胶囊始终完整。
  */
 
 /** 头像渐变色板（样图 avColor 的五条，按用户名散列）；色源 --fhue-* */
@@ -90,6 +100,7 @@ export function ForumTopicRow({
   pickLabel,
   slots,
   marks,
+  pillLabels,
 }: {
   topic: Topic;
   /** 版主勾选态（onPick 缺省 = 不渲染勾选框，普通用户视图） */
@@ -99,6 +110,14 @@ export function ForumTopicRow({
   pickLabel?: string;
   slots: ForumRowSlots;
   marks: { notice: string; pin: string; ess: string; locked: string };
+  /** 标题后属性胶囊的文案（0572）：typeLabel 是该行 topic_type 的译名，
+   *  其余是三个版主可设标记的译名。不传 = 本行不出胶囊。 */
+  pillLabels?: {
+    typeLabel?: string;
+    solved: string;
+    official: string;
+    tech: string;
+  };
 }) {
   // 行底色三档（优先级 公告 > 置顶 > 精华），样式在 .fh-topic--* 系
   const rowTone = topic.notice
@@ -131,6 +150,16 @@ export function ForumTopicRow({
           >
             {topic.title}
           </Link>
+          {pillLabels && (
+            <TopicPills
+              topicType={topic.topic_type}
+              typeLabel={pillLabels.typeLabel}
+              solved={topic.solved}
+              official={topic.official}
+              tech={topic.tech}
+              labels={pillLabels}
+            />
+          )}
           {slots.afterTitle}
         </div>
         <div className="fh-topic__meta">

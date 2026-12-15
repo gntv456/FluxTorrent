@@ -158,6 +158,10 @@ pub struct RecentTopic {
     /// 公告（0396）：样图 coral 底徽章 + 珊瑚行底，排序在置顶之后
     pub notice: bool,
     pub topic_type: String,
+    /// 已解决（0542）/ 官窑 / 技术贴（0572）：列表行标题后的标签胶囊
+    pub solved: bool,
+    pub official: bool,
+    pub tech: bool,
     /// 标签（0123）：json 数组，随行回（与 topic_list 同口径）
     pub tags: serde_json::Value,
     /// 最后回复者；零回帖主题为 NULL（前端回落主题作者）
@@ -193,6 +197,7 @@ pub async fn recent_topics(
               (SELECT count(*) FROM posts p WHERE p.topic_id = t.id) - 1, 0 \
             ) AS replies, t.views, t.last_post_at, t.created_at, \
             t.sticky, t.locked, t.digest, t.notice, t.topic_type, \
+            t.solved, t.official, t.tech, \
             COALESCE( \
               (SELECT json_agg(json_build_object('id', d.id, \
                      'name', d.name, 'kind', d.kind, \

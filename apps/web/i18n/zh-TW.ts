@@ -2848,6 +2848,11 @@ const zhTwBase: Omit<
     undigest: "取消精華",
     notice: "加公告",
     unnotice: "取消公告",
+    // 官窑 / 技术贴（0572）：版主可設的標題後標籤膠囊；mark* 同時作膠囊文案
+    markOfficial: "官窯",
+    unofficial: "取消官窯",
+    markTech: "技術貼",
+    untech: "取消技術貼",
     moveTo: "移動到…",
     confirmMove: "確認移動",
     delTopic: "刪除主題",

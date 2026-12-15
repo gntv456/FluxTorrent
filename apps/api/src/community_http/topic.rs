@@ -32,6 +32,13 @@ struct TopicRow {
     /// 帖子类型（0115）：normal|bounty|poll|lottery
     #[sqlx(default)]
     topic_type: String,
+    /// 已解决（0542）/ 官窑 / 技术贴（0572）：列表行标题后的标签胶囊
+    #[sqlx(default)]
+    solved: bool,
+    #[sqlx(default)]
+    official: bool,
+    #[sqlx(default)]
+    tech: bool,
     /// 已读到的楼层 post_id（0078 已读跟踪；NULL=从未读过）
     read_last_post_id: Option<i64>,
     /// 是否有未读新回复（last_post 晚于已读位置）
@@ -170,6 +177,7 @@ pub(crate) async fn topic_list(
               (SELECT count(*) FROM posts p WHERE p.topic_id = t.id) - 1, 0 \
             ) AS replies, t.views, t.last_post_at, \
             t.sticky, t.locked, t.digest, t.notice, t.topic_type, \
+            t.solved, t.official, t.tech, \
             (SELECT r.last_post_id FROM topic_reads r WHERE r.user_id = $2 AND r.topic_id = t.id) AS read_last_post_id, \
             EXISTS(SELECT 1 FROM posts p2 WHERE p2.topic_id = t.id \
                    AND p2.id > COALESCE((SELECT r2.last_post_id FROM topic_reads r2 \

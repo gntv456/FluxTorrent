@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { BoardBrief, Topic } from "@fluxtorrent/domain-types";
-import { TypeBadge, TagChip } from "@/components/forum-bits";
+import { TagChip } from "@/components/forum-bits";
 import { useI18n } from "@/i18n/client";
 import { ForumTopicRow } from "@/components/forum-topic-row";
 import { topicStamp } from "@/lib/topic-stamp";
@@ -65,22 +65,23 @@ export function ForumTopicList({
                 ess: dict.forums.markEss,
                 locked: dict.forums.locked,
               }}
+              pillLabels={{
+                typeLabel: t.topic_type
+                  ? (dict.forums.types as Record<string, string>)![
+                      t.topic_type
+                    ]
+                  : undefined,
+                solved: dict.forumsPin.solved,
+                official: dict.forums.markOfficial,
+                tech: dict.forums.markTech,
+              }}
               slots={{
                 // 版块页接口不回 created_at，meta 时间以最后发言兜底
                 metaTime: topicStamp(t.last_post_at),
+                // 帖子类型（投票/抽奖/悬赏）0572 起是标题后的胶囊（见
+                // pillLabels），这里只剩用户自选的标签
                 metaExtra: (
                   <>
-                    <TypeBadge
-                      type={t.topic_type}
-                      label={
-                        t.topic_type
-                          ? (dict.forums.types as Record<string, string>)[
-                              t.topic_type
-                            ]
-                          : undefined
-                      }
-                      className="mr-1 align-middle"
-                    />
                     {t.tags?.map((tg) => (
                       <TagChip
                         key={tg.id}

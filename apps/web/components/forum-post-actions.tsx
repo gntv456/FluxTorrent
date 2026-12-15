@@ -15,13 +15,15 @@ import { appendVideoBlock } from "@/lib/forum-video";
  *  ReplyBox 回帖、TopicModActions 主题管理（版主）、PostActions 帖子编辑/删除。
  *  发新主题（含悬赏/投票/抽奖）见 forum-composer.tsx。 */
 
-/** 主题管理操作（版主/postmanage）——置顶/锁定/移动/删主题/公告 */
+/** 主题管理操作（版主/postmanage）——置顶/锁定/移动/删主题/公告/官窑/技术贴 */
 export function TopicModActions({
   topicId,
   sticky,
   locked,
   digest,
   notice,
+  official,
+  tech,
   forums,
 }: {
   topicId: number;
@@ -30,6 +32,9 @@ export function TopicModActions({
   digest: boolean;
   /** 公告（0396） */
   notice: boolean;
+  /** 官窑 / 技术贴（0572）：版主专属 */
+  official: boolean;
+  tech: boolean;
   forums: { id: number; name: string }[];
 }) {
   const router = useRouter();
@@ -95,6 +100,20 @@ export function TopicModActions({
         onClick={() => manage({ notice: !notice })}
       >
         {notice ? dict.forums.unnotice : dict.forums.notice}
+      </button>
+      <button
+        className={btn}
+        disabled={busy}
+        onClick={() => manage({ official: !official })}
+      >
+        {official ? dict.forums.unofficial : dict.forums.markOfficial}
+      </button>
+      <button
+        className={btn}
+        disabled={busy}
+        onClick={() => manage({ tech: !tech })}
+      >
+        {tech ? dict.forums.untech : dict.forums.markTech}
       </button>
       <select
         aria-label={dict.forums.moveTo}

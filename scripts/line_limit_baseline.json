@@ -461,7 +461,7 @@
  "apps/api/src/community_http/message_box.rs::wide": 1,
  "apps/api/src/community_http/message_send.rs::wide": 3,
  "apps/api/src/community_http/post_edit.rs::wide": 1,
- "apps/api/src/community_http/post_read.rs::wide": 28,
+ "apps/api/src/community_http/post_read.rs::wide": 27,
  "apps/api/src/community_http/shoutbox.rs::wide": 1,
  "apps/api/src/community_http/site_activity.rs::wide": 1,
  "apps/api/src/community_http/staffbox.rs::wide": 2,

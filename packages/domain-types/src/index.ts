@@ -495,6 +495,11 @@ export interface Topic {
   notice?: boolean;
   /** 帖子类型（0115）：normal|bounty|poll|lottery */
   topic_type?: string;
+  /** 已解决（0542）：楼主/版主标记；列表行标题后「已解决」胶囊 */
+  solved?: boolean;
+  /** 官窑 / 技术贴（0572）：版主标记，列表行标题后胶囊 */
+  official?: boolean;
+  tech?: boolean;
   /** 标签（0123）：tag_dict id + 名称 + 样式列（TagChip 直接渲染） */
   tags?: TagChipData[];
 }
@@ -664,8 +669,11 @@ export interface TopicDetail {
   bounty_spark?: number;
   bounty_status?: string;
   bounty_post_id?: number | null;
-  /** 已解决（0542）：楼主/版主标记，详情头「已解决」徽章 */
+  /** 已解决（0542）：楼主/版主标记，详情头标题后「已解决」胶囊 */
   solved?: boolean;
+  /** 官窑 / 技术贴（0572）：版主标记，详情头标题后胶囊 */
+  official?: boolean;
+  tech?: boolean;
   /** 投票（0125）：topic_type=poll 时非空 */
   poll?: {
     options: string[];

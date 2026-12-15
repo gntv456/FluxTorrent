@@ -10,6 +10,7 @@ use super::*;
 use crate::dto::ok;
 use crate::errors::{DomainError, DomainResult};
 use crate::http::require_auth;
+use crate::repo::community::topic_flags;
 use crate::state::AppState;
 
 #[derive(Deserialize)]
@@ -43,40 +44,12 @@ pub(crate) async fn topic_detail(
     // P-53（批二十八实测）：views+1 原来写在权限判定之前——403 的探测也
     // 照涨热度，而 403（存在但无权）与 404（不存在）可区分，等于给
     // 低权号一个「枚举主题 id + 刷热度」的入口。挪到判权之后。
-    // NexusPHP 帖子页头部：主题标题 + 所属版块（找不到主题时 404）
-    // 13 元组（0542 尾插 solved）：竖排解构贴行数门禁，kept as-is
-    let meta: Option<(
-        String, i64, Option<String>, Option<i64>, bool, bool, bool, bool,
-        String, i64, String, Option<i64>, bool,
-    )> = sqlx::query_as(
-        "SELECT t.title, f.id, f.name, t.user_id, \
-                t.sticky, t.locked, t.digest, t.notice, \
-                t.topic_type, t.bounty_spark, t.bounty_status, t.bounty_post_id, \
-                t.solved \
-         FROM topics t LEFT JOIN forums f ON f.id = t.forum_id WHERE t.id = $1",
-    )
-    .bind(tid)
-    .fetch_optional(&state.repo.db)
-    .await
-    .map_err(|e| DomainError::Internal(e.into()))?;
-    let Some((
-        title,
-        fid,
-        forum_name,
-        op_id,
-        sticky,
-        locked,
-        digest,
-        notice,
-        topic_type,
-        bounty_spark,
-        bounty_status,
-        bounty_post_id,
-        solved,
-    )) = meta
-    else {
+    // 2026-12-14（0572）：头部元信息（标题/版块/各标记/悬赏）下沉到
+    // repo::community::topic_flags::topic_head，H 层不再竖排解构 15 元组
+    let Some(h) = topic_flags::topic_head(&state.repo, tid).await? else {
         return Err(DomainError::NotFound(tid));
     };
+    let fid = h.forum_id;
     let perm =
         forum_access(&state.repo.db, auth.id, auth.class_id, fid).await?;
     if !perm.can_read {
@@ -163,7 +136,7 @@ pub(crate) async fn topic_detail(
         .fetch_one(&state.repo.db)
         .await
         .map_err(|e| DomainError::Internal(e.into()))?;
-        let is_op = op_id == Some(auth.id);
+        let is_op = h.op_id == Some(auth.id);
         for p in posts.iter_mut() {
             let is_self = p.user_id == Some(auth.id);
             if p.id != first_pid && !is_self && !is_op && !perm.can_mod {
@@ -270,24 +243,27 @@ pub(crate) async fn topic_detail(
     let posts_with_replies = group_by_root(posts);
     Ok(ok(serde_json::json!({
         "topic_id": tid,
-        "title": title,
+        "title": h.title,
         "forum_id": fid,
-        "forum_name": forum_name,
-        "sticky": sticky,
-        "locked": locked,
-        "digest": digest,
-        "notice": notice,
-        "topic_type": topic_type,
-        "bounty_spark": bounty_spark,
-        "bounty_status": bounty_status,
-        "bounty_post_id": bounty_post_id,
-        "solved": solved,
+        "forum_name": h.forum_name,
+        "sticky": h.sticky,
+        "locked": h.locked,
+        "digest": h.digest,
+        "notice": h.notice,
+        "topic_type": h.topic_type,
+        "bounty_spark": h.bounty_spark,
+        "bounty_status": h.bounty_status,
+        "bounty_post_id": h.bounty_post_id,
+        "solved": h.solved,
+        // 0572：官窑 / 技术贴（版主标记，标题后标签胶囊）
+        "official": h.official,
+        "tech": h.tech,
         "tags": tags,
         "poll": poll,
         "lottery": lottery,
         "favorites": favorites,
         "faved": faved,
-        "is_op": op_id == Some(auth.id),
+        "is_op": h.op_id == Some(auth.id),
         "current_user_id": auth.id,
         "can_write": perm.can_write,
         "can_mod": perm.can_mod,

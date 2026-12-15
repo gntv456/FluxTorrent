@@ -8,6 +8,8 @@ use super::*;
 use crate::dto::ok;
 use crate::errors::{DomainError, DomainResult};
 use crate::http::require_auth;
+use crate::repo::community::topic_delete;
+use crate::repo::community::topic_flags::{self, TopicFlags};
 use crate::state::AppState;
 
 /// 主题管理：置顶/锁定/移动版块（版主限本版块）
@@ -30,6 +32,11 @@ struct TopicManageReq {
     /// 已解决（0542）：楼主/版主标记，详情头「已解决」徽章
     #[serde(default)]
     solved: Option<bool>,
+    /// 官窑 / 技术贴（0572）：**版主专属**标记，标题后标签胶囊
+    #[serde(default)]
+    official: Option<bool>,
+    #[serde(default)]
+    tech: Option<bool>,
     #[serde(default)]
     move_to_forum_id: Option<i64>,
 }
@@ -56,31 +63,25 @@ pub(crate) async fn topic_manage(
 ) -> DomainResult<HttpResponse> {
     let auth = require_auth(&req, &state).await?;
     let tid = path.into_inner();
-    let fid: Option<i64> =
-        sqlx::query_scalar("SELECT forum_id FROM topics WHERE id = $1")
-            .bind(tid)
-            .fetch_optional(&state.repo.db)
-            .await
-            .map_err(|e| DomainError::Internal(e.into()))?;
-    let Some(fid) = fid else {
+    // 2026-12-14（0572）：SQL 下沉到 repo::community::topic_flags /
+    // topic_delete——七条同构 UPDATE 收成一条（layer_guard 存量只许瘦）
+    let Some(fid) = topic_delete::topic_forum_id(&state.repo, tid).await?
+    else {
         return Err(DomainError::NotFound(tid));
     };
     let perm =
         forum_access(&state.repo.db, auth.id, auth.class_id, fid).await?;
     // 已解决（0542）：楼主与本版版主都可标记；其余管理键仍版主专属
-    let is_op: bool = sqlx::query_scalar(
-        "SELECT COALESCE(user_id = $2, FALSE) FROM topics WHERE id = $1",
-    )
-    .bind(tid)
-    .bind(auth.id)
-    .fetch_one(&state.repo.db)
-    .await
-    .map_err(|e| DomainError::Internal(e.into()))?;
+    let is_op =
+        topic_flags::topic_owner_id(&state.repo, tid).await? == Some(auth.id);
+    // 「只改已解决」才对楼主放行；带了任何其他键（含 official/tech）一律版主专属
     let manage_solved_only = body.solved.is_some()
         && body.sticky.is_none()
         && body.locked.is_none()
         && body.digest.is_none()
         && body.notice.is_none()
+        && body.official.is_none()
+        && body.tech.is_none()
         && body.move_to_forum_id.is_none();
     if manage_solved_only {
         if !is_op && !perm.can_mod {
@@ -110,46 +111,20 @@ pub(crate) async fn topic_manage(
             moved = true;
         }
     }
-    if let Some(sticky) = body.sticky {
-        sqlx::query("UPDATE topics SET sticky = $1 WHERE id = $2")
-            .bind(sticky)
-            .bind(tid)
-            .execute(&state.repo.db)
-            .await
-            .map_err(|e| DomainError::Internal(e.into()))?;
-    }
-    if let Some(locked) = body.locked {
-        sqlx::query("UPDATE topics SET locked = $1 WHERE id = $2")
-            .bind(locked)
-            .bind(tid)
-            .execute(&state.repo.db)
-            .await
-            .map_err(|e| DomainError::Internal(e.into()))?;
-    }
-    if let Some(digest) = body.digest {
-        sqlx::query("UPDATE topics SET digest = $1 WHERE id = $2")
-            .bind(digest)
-            .bind(tid)
-            .execute(&state.repo.db)
-            .await
-            .map_err(|e| DomainError::Internal(e.into()))?;
-    }
-    if let Some(notice) = body.notice {
-        sqlx::query("UPDATE topics SET notice = $1 WHERE id = $2")
-            .bind(notice)
-            .bind(tid)
-            .execute(&state.repo.db)
-            .await
-            .map_err(|e| DomainError::Internal(e.into()))?;
-    }
-    if let Some(solved) = body.solved {
-        sqlx::query("UPDATE topics SET solved = $1 WHERE id = $2")
-            .bind(solved)
-            .bind(tid)
-            .execute(&state.repo.db)
-            .await
-            .map_err(|e| DomainError::Internal(e.into()))?;
-    }
+    topic_flags::set_topic_flags(
+        &state.repo,
+        tid,
+        &TopicFlags {
+            sticky: body.sticky,
+            locked: body.locked,
+            digest: body.digest,
+            notice: body.notice,
+            solved: body.solved,
+            official: body.official,
+            tech: body.tech,
+        },
+    )
+    .await?;
     state
         .repo
         .audit(Some(auth.id), "forum.topic_manage", Some(tid))
@@ -181,6 +156,11 @@ struct TopicManageBatchReq {
     /// 已解决（0542）
     #[serde(default)]
     solved: Option<bool>,
+    /// 官窑 / 技术贴（0572）
+    #[serde(default)]
+    official: Option<bool>,
+    #[serde(default)]
+    tech: Option<bool>,
     #[serde(default)]
     move_to_forum_id: Option<i64>,
 }
@@ -218,6 +198,8 @@ pub(crate) async fn topic_manage_batch(
         && body.digest.is_none()
         && body.notice.is_none()
         && body.solved.is_none()
+        && body.official.is_none()
+        && body.tech.is_none()
         && body.move_to_forum_id.is_none()
     {
         return Err(DomainError::Validation("没有要执行的操作".into()));
@@ -262,6 +244,8 @@ pub(crate) async fn topic_manage_batch(
             digest = COALESCE($4::boolean, digest), \
             notice = COALESCE($6::boolean, notice), \
             solved = COALESCE($7::boolean, solved), \
+            official = COALESCE($8::boolean, official), \
+            tech = COALESCE($9::boolean, tech), \
             forum_id = COALESCE($5::bigint, forum_id) \
          WHERE id = ANY($1::bigint[])",
     )
@@ -272,6 +256,8 @@ pub(crate) async fn topic_manage_batch(
     .bind(body.move_to_forum_id)
     .bind(body.notice)
     .bind(body.solved)
+    .bind(body.official)
+    .bind(body.tech)
     .execute(&state.repo.db)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?
