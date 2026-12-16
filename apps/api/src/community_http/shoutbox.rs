@@ -182,9 +182,11 @@ pub(crate) async fn shoutbox_clear(
     state: web::Data<std::sync::Arc<AppState>>,
 ) -> DomainResult<HttpResponse> {
     let auth = require_auth(&req, &state).await?;
-    if auth.class_id < 90 {
-        return Err(DomainError::Forbidden);
-    }
+    // R2 渗透测试 L-01：原为硬编码 `class_id < 90`（权限体系外的残留，站长
+    // 无法在矩阵里收回）。改走 fun.manage（趣味内容管理，默认授 90 级——
+    // 现网行为不变，但从此可在权限矩阵里调整）。
+    crate::authz::require_perm(&state, &auth, crate::authz::perm::FUN_MANAGE)
+        .await?;
     let n = sqlx::query("DELETE FROM shoutbox")
         .execute(&state.repo.db)
         .await

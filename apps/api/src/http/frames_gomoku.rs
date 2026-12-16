@@ -245,9 +245,13 @@ pub async fn gomoku_move(
 
 #[get("/gomoku/games/{id}")]
 pub async fn gomoku_get(
+    req: HttpRequest,
     state: web::Data<std::sync::Arc<AppState>>,
     path: web::Path<i32>,
 ) -> DomainResult<impl Responder> {
+    // R2 渗透测试 L-03：棋局读取原先无鉴权，id 顺序可枚举。至少要求登录
+    // （观战细节是否限对局双方由产品定；先堵匿名枚举）。
+    let _auth = require_auth(&req, &state).await?;
     let g: Option<GomokuGame> = sqlx::query_as(
         "SELECT id, black_id, white_id, board, turn, \
          winner_id FROM gomoku_games WHERE id=$1",

@@ -28,6 +28,8 @@ const CAPTCHA_CONNECT_SRC = [
 ];
 
 const nextConfig: NextConfig = {
+  // 不回 `X-Powered-By: Next.js`（R2 渗透测试 I-03：框架指纹，零收益）。
+  poweredByHeader: false,
   // standalone 走环境开关：GHCR 容器构建必须开（web.Dockerfile ENV），
   // Win 本地默认关（symlink 权限 EPERM）。
   output:

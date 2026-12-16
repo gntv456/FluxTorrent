@@ -206,6 +206,7 @@ pub mod lottery_fair;
 pub mod magnet;
 pub mod medal_auto;
 pub mod offers;
+pub mod pack_catalog;
 pub mod passkey;
 pub mod pmboxes;
 pub mod reg_quiz;

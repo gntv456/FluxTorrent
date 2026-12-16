@@ -18,6 +18,11 @@ const IMG_HOST_SUFFIXES: &[&str] = &[".doubanio.com", "image.tmdb.org"];
 /// 防止把白名单域上的大文件当管道搬运。
 const MAX_IMAGE_BYTES: usize = 2 * 1024 * 1024;
 
+/// 匿名限流：每 IP 每分钟 30 次。海报墙一页几十张，正常浏览远够；
+/// 挡的是「随机路径刷缓存未命中」把站点当出站放大器（R2 渗透测试 N-01）。
+const RL_MAX: i64 = 30;
+const RL_WINDOW: i64 = 60;
+
 fn host_allowed(u: &reqwest::Url) -> bool {
     let Some(host) = u.host_str() else {
         return false;
@@ -32,6 +37,10 @@ fn poster_client() -> reqwest::Client {
     reqwest::Client::builder()
         .connect_timeout(std::time::Duration::from_secs(5))
         .timeout(std::time::Duration::from_secs(10))
+        // 白名单只校验首跳 URL 的 host；不接管重定向的话，图床上一个
+        // 302 就能把请求带到任意内网地址（reqwest 默认跟随 10 跳）。
+        // 图床是直链，本来就不需要重定向——与 iyuu_icon / ops_webhook 同口径。
+        .redirect(reqwest::redirect::Policy::none())
         .build()
         .unwrap_or_default()
 }
@@ -45,13 +54,33 @@ fn referer_for(u: &reqwest::Url) -> &'static str {
     }
 }
 
+/// 已读 `have` 字节、再来 `chunk` 字节后是否仍在上限内（纯函数，便于单测）。
+fn fits_within(have: usize, chunk: usize, max: usize) -> bool {
+    have <= max && chunk <= max - have
+}
+
+/// Content-Length 声明值是否已经超限（缺省 = 未知，不在此处判）。
+fn declared_too_large(len: Option<u64>, max: usize) -> bool {
+    len.is_some_and(|n| n > max as u64)
+}
+
 #[get("/works/poster-proxy")]
 pub(crate) async fn poster_proxy(
     req: HttpRequest,
     state: web::Data<std::sync::Arc<AppState>>,
     q: web::Query<std::collections::HashMap<String, String>>,
 ) -> DomainResult<HttpResponse> {
-    let _ = &req; // 显式保留签名位（与域内端点一致）；本端点不校验登录
+    // 本端点不校验登录（海报是公开资源）；req 只用于取客户端 IP。
+    // 限流先于一切：缓存命中也计数（否则刷随机路径与刷同一路径的代价不同，
+    // 而前者才是放大出站的那种）。key 用与登录/发信同一套 client_ip。
+    let ip = crate::http::client_ip(&req);
+    crate::http::rate_window(
+        &state,
+        &format!("poster-px:{ip}"),
+        RL_MAX,
+        RL_WINDOW,
+    )
+    .await?;
     let Some(url) = q.get("url") else {
         return Err(DomainError::Validation("缺少 url 参数".into()));
     };
@@ -68,7 +97,7 @@ pub(crate) async fn poster_proxy(
     if let Some(cached) = cache_get(&state, &cache_key).await {
         return Ok(image_response(cached.0, cached.1));
     }
-    let resp = poster_client()
+    let mut resp = poster_client()
         .get(parsed.clone())
         .header("Referer", referer_for(&parsed))
         .header("User-Agent", "Mozilla/5.0")
@@ -85,13 +114,25 @@ pub(crate) async fn poster_proxy(
         .and_then(|v| v.to_str().ok())
         .unwrap_or("image/jpeg")
         .to_string();
-    let body: Vec<u8> = resp
-        .bytes()
-        .await
-        .map_err(|e| DomainError::Internal(e.into()))?
-        .to_vec();
-    if body.len() > MAX_IMAGE_BYTES {
+    // 大小上限两道：① Content-Length 声明超限 → 一个字节都不读；
+    // ② 边读边累加，超限即停。旧写法 `resp.bytes()` 先把整个响应体读进内存
+    // 再判长度——一个伪造的大响应就能白占一份内存（N-01）。
+    if declared_too_large(resp.content_length(), MAX_IMAGE_BYTES) {
         return Err(DomainError::Validation("图片超过 2MB 上限".into()));
+    }
+    let mut body: Vec<u8> = Vec::new();
+    loop {
+        let Some(chunk) = resp
+            .chunk()
+            .await
+            .map_err(|e| DomainError::Internal(e.into()))?
+        else {
+            break;
+        };
+        if !fits_within(body.len(), chunk.len(), MAX_IMAGE_BYTES) {
+            return Err(DomainError::Validation("图片超过 2MB 上限".into()));
+        }
+        body.extend_from_slice(&chunk);
     }
     if !ct.starts_with("image/") {
         return Err(DomainError::Validation("非图片内容类型".into()));
@@ -146,20 +187,5 @@ async fn cache_put(state: &AppState, key: &str, ct: &str, data: &[u8]) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn host_whitelist() {
-        let ok1: reqwest::Url =
-            "https://img3.doubanio.com/a.jpg".parse().unwrap();
-        let ok2: reqwest::Url =
-            "https://image.tmdb.org/t/p/w500/x.jpg".parse().unwrap();
-        let bad1: reqwest::Url = "https://evil.com/a.jpg".parse().unwrap();
-        let bad2: reqwest::Url =
-            "https://img3.doubanio.com.evil.com/a.jpg".parse().unwrap();
-        assert!(host_allowed(&ok1) && host_allowed(&ok2));
-        assert!(!host_allowed(&bad1));
-        assert!(!host_allowed(&bad2), "后缀匹配须锚定 host 末尾");
-    }
-}
+#[path = "works_poster_proxy_tests.rs"]
+mod tests;
