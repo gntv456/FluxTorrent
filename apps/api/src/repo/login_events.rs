@@ -77,6 +77,11 @@ pub type AuthStatusRow = (i16, i32, bool, bool, bool);
 /// 逐键走 SQL 函数 `user_can` —— 与全站权限判定同一实现（含用户级覆盖），
 /// 不会出现「受限判定」与「实际权限」两套规则。整条判定与状态行合成**一次**
 /// 往返：`require_auth` 是每请求热路径，不能为它多加查询。
+///
+/// 站点未装完（`setup_done <> 'done'`，口径同 `setup_http::setup_gate_mw`）时
+/// 判定恒为 FALSE：首启的 root 必然是高危权限 + 无 TOTP，装站向导（`/setup`）
+/// 又必须在登录态下跑完 —— 此时限制只会把站点锁在半装状态（2026-12-17
+/// dev.11 修复，CI 的空库装站闸门 S6 抓到）。
 pub async fn auth_status_row(
     db: &PgPool,
     user_id: i64,
@@ -84,7 +89,10 @@ pub async fn auth_status_row(
     sqlx::query_as(
         "SELECT u.status, u.class_id, u.must_reset_password, u.totp_enabled, \
          COALESCE(( \
-           SELECT NOT u.totp_enabled AND EXISTS ( \
+           SELECT NOT u.totp_enabled \
+             AND (SELECT value FROM site_settings \
+                  WHERE name = 'setup_done') = 'done' \
+             AND EXISTS ( \
              SELECT 1 FROM unnest(string_to_array( \
                (SELECT value FROM site_settings \
                 WHERE name = 'twofa_required_perms'), ',')) AS k(key) \

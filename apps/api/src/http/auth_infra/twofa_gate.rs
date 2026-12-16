@@ -1,7 +1,17 @@
-//! 受限会话（安全加固 V-08）放行的自救路径。
+//! 受限会话（安全加固 V-08）的放行清单与环境豁免。
 //!
 //! 从 http/auth_infra.rs 按域拆出：`require_auth` 里的判定留在原处，
-//! 这里只有「哪些路径在受限态下仍然可走」这一张清单，改口径时只动这个文件。
+//! 这里只有「哪些路径在受限态下仍然可走」与「哪些环境整体豁免」，改口径时只动这个文件。
+
+/// 是否开发/CI 环境（`FLUX_DEV=1`，与 `main.rs` 的演示口令随机化、CORS 放宽
+/// 同一口径）。这类环境里受限会话整体不生效：V-08 防的是真实站点上高危账号
+/// 密码泄露，开发/CI 没有这个威胁模型；而 e2e 以 root（高危 + 无 TOTP）登录后
+/// 直接调 `/admin/*`，不豁免则整套冒烟跑不通（2026-12-17 dev.11 修复）。
+/// **生产不设 `FLUX_DEV`**（两站 .env 均未配置），所以线上防护不受影响。
+pub(super) fn dev_env() -> bool {
+    static DEV: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *DEV.get_or_init(|| std::env::var("FLUX_DEV").unwrap_or_default() == "1")
+}
 
 /// 「临时密码强制改密」闸门放行的路径（`must_reset_password = true` 时）。
 ///
