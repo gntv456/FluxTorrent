@@ -208,6 +208,10 @@ async fn setup_finish(
     // 安装向导落 site_name/announce_url 等档案键；容器起来后首屏已经把这些键的
     // 默认值灌进 site-profile 整包缓存（300s），不失效则新站名要等缓存过期才见。
     crate::staff_http::invalidate_site_profile_cache(&state).await;
+    // V-08：站点未装完时「高危权限强制两步验证」不生效（见
+    // repo::login_events::auth_status_row）。置位后失效操作者的 5s 状态缓存，
+    // 约束立即恢复，而不是等缓存过期。
+    state.user_status_cache.invalidate(auth.id);
     // 5) 首个邀请码（P0-2.2 注册死锁）：注册模式为 invite_only 且站内尚无
     //    可用码时，自动发一枚给完成向导的管理员——否则新站长无法产生第二个
     //    用户（自己没配额、后台路径也不知道）。幂等：已有未用码不重复发。

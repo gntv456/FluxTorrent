@@ -217,11 +217,19 @@ pub async fn require_auth(
     // 自己走进设置页把 TOTP 开起来（拒绝登录会连主人一起挡在外面）。
     // 该清单包含改密路径：两个闸门可能同时成立（空库首启的 root、被重置密码的
     // 高危账号），受限态不放行改密就会与上面的闸门互相排斥成死锁。
-    if twofa_restricted && !twofa_gate::twofa_self_rescue_allowed(req.path()) {
+    // 两个豁免：站点未装完（SQL 里判 `setup_done`，装站向导必须在登录态跑完）、
+    // `FLUX_DEV=1`（开发/CI 环境，与 main.rs 同口径；生产不设该变量）。
+    if twofa_restricted
+        && !twofa_gate::dev_env()
+        && !twofa_gate::twofa_self_rescue_allowed(req.path())
+    {
         return Err(DomainError::Validation(
             "当前账号持有管理权限，请先开启两步验证后再操作".into(),
         ));
     }
+    // 豁免环境里标志也归零：前端据它渲染「需要开启两步验证」横幅，闸门不拦时
+    // 横幅也不该出现（前后端口径一致）。
+    let twofa_restricted = twofa_restricted && !twofa_gate::dev_env();
     Ok(AuthUser {
         id: claims.sub,
         class_id,
