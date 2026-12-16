@@ -1,5 +1,53 @@
 # 更新日志（Changelog）
 
+## [0.5.25-dev.11] - 2026-12-17
+
+定位：`0.5.25-dev.10` 的回归修复（只动 V-08 受限会话，其余内容与 dev.10 相同）。
+**不带新迁移；dev.10 的升级须知仍然适用，请一并阅读。**
+
+### dev.10 哪里出了问题
+
+dev.10 发布后 CI 的 `e2e-smoke` 转红（dev.9 及之前一直绿）。根因是 V-08「高危权限
+强制两步验证」与既有闸门的组合没有逐一走通，共三处：
+
+1. **与「临时密码强制改密」闸门互相排斥成死锁**。受限清单没放行 `/me/password*`：
+   改密要先开两步验证、开两步验证要先改密。空库首启的 root（99 级 + 临时密码 +
+   无 TOTP）、被管理员重置密码的高危账号都会中招——**新装站点装不起来**。
+2. **装站向导 `POST /setup` 被受限态挡下**（修掉第 1 条后暴露）。
+3. **CI / 开发环境整套冒烟跑不通**：各步骤以 root 登录后直接调 `/admin/*`。
+
+**线上影响**：两站 `must_reset_password = true` 的活跃账号均为 0，没有任何人被锁；
+百灵自动升级到的 dev.10 站点运行正常、对外服务未受影响。受影响的只有「新装站点」
+与「给高危账号重置密码」这两条路径。
+
+### 变更
+
+- 受限清单 = 强制改密清单 ∪ 两步验证自救清单。两个闸门的路径判定收到同一处
+  （`http/auth_infra/twofa_gate.rs`），改密需要旧密码，不扩大攻击面。
+  **受限会话现在放行：`POST /me/2fa/setup`、`POST /me/2fa/enable`、`GET /me/overview`、
+  `GET /me`、`POST /auth/logout`、`/me/password*`**。
+- 站点未装完（`site_settings.setup_done <> 'done'`，口径同既有的装站闸门）时
+  受限判定恒为假——并入同一条状态行查询，仍零新增往返；`POST /setup` 置位后
+  失效操作者的状态缓存，约束立即恢复。
+- `FLUX_DEV=1` 时整体豁免（与 `main.rs` 的演示口令随机化 / CORS 放宽同口径），
+  `AuthUser.twofa_restricted` 同时归零，前端不出横幅。
+  **两站生产 `.env` 均不设 `FLUX_DEV`，线上防护不受影响。**
+- 新增单测 `no_deadlock_when_both_gates_apply`、`restricted_superset_of_must_reset`。
+
+### 验证
+- `e2e-smoke`：先在修复分支 `workflow_dispatch` 转绿，合入 master 后再跑一次仍绿
+  （23 步全 success，含「空库装站闸门」及其后 11 个冒烟步骤）。
+- 本地真实二进制三场景 12/12：生产口径（已装完 + 非 dev）受限行为与 dev.10 一致、
+  死锁消失；未装完站时业务 API 的拦截来自既有装站闸门而非 V-08；`FLUX_DEV=1`
+  完全不受限且标志归零。V-08 端到端回归 36/36。
+- `cargo test` 796 passed；`ci_local` 37 项门禁脚本全过。
+
+### 流程教训
+PR 的 checks 列表**不包含** `e2e-smoke`（它只在 push master / tag 时触发）。dev.10
+是 PR 四项全绿就合并、9 分钟后打 tag，而 e2e-smoke 在合并那一刻就已经红了。
+今后：合并后先等 master 上全部 workflow 完成且全绿，再打 tag；改动触及
+`require_auth` / 迁移 / 装站链时，先在分支上 `workflow_dispatch` 跑 e2e-smoke。
+
 ## [0.5.25-dev.10] - 2026-12-16
 
 定位：渗透测试修复批（2026-12-16，对两站做授权渗透测试后的「把找到的问题
@@ -41,6 +89,9 @@
 - 受限会话只放行：`POST /me/2fa/setup`、`POST /me/2fa/enable`、`GET /me/overview`、
   `GET /me`、`POST /auth/logout`。`setup` 自身还要密码复核，所以光偷到会话
   cookie 走不完这条路。`disable` 不在清单里。
+  > **dev.11 更正**：这份清单漏了 `/me/password*`，会与「临时密码强制改密」闸门
+  > 互相排斥成死锁。dev.11 起清单为「改密清单 ∪ 上面几条」，并新增
+  > 「站点未装完不生效」「`FLUX_DEV=1` 豁免」两条例外，详见 dev.11。
 - 判定并入 `require_auth` 原有的那一次 `users` 行查询，每请求**零新增往返**，
   仍走 5s 状态缓存；开启/关闭 TOTP 的 handler 写后立即失效缓存（开启后立即
   解除受限、关闭后立即重新受限）。
@@ -62,7 +113,9 @@
 - passkey 登录（U-03）：验签后补休眠/归档与邮箱激活闸门；写 `login_events`；
   下发 HttpOnly 会话 cookie。
 - 邮箱重发验证限流只按邮箱（V-13）：1 次/分、5 次/时、10 次/天，换 IP 不再绕过。
-- Cookie `Secure`（V-14）：五处签发/清除口统一走 `csrf::cookie_secure`，
+- Cookie `Secure`（V-14）：**六**处签发/清除口统一走 `csrf::cookie_secure`
+  （`csrf.rs`、`login.rs`、`passkey_login.rs`、`logout.rs`、`me_security.rs`、
+  `me_sessions.rs`；dev.11 更正，原文误写「五处」漏了 passkey 登录口），
   新增 `COOKIE_SECURE=1` 显式强制（见「升级」第 4 条）。
 - 登录 `next=`（U-06）：新增 `lib/safe-next.ts`，拒绝含反斜杠、控制字符、空白的值。
 
