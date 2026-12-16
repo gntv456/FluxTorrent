@@ -1,5 +1,101 @@
 # 更新日志（Changelog）
 
+## [0.5.25-dev.10] - 2026-12-16
+
+定位：渗透测试修复批（2026-12-16，对两站做授权渗透测试后的「把找到的问题
+都解决」）。**带迁移 0573；有一处运行时行为变更；升级后一批管理账号会进入
+受限会话——升级前务必读「升级」一节。**
+
+### 升级（先读这一节）
+
+1. **备份先行**：本版带迁移 0573（新增站点设置 `twofa_required_perms` 与其
+   `settings_meta` 行）。按带迁移发版的惯例，打 tag 前两站各留一份库备份。
+   迁移本身幂等（两条 `ON CONFLICT`），本地实测可重入。
+2. **升级后这些账号会被要求开两步验证**（默认值下用同一条判定实查）：
+   主站 6 人——root（99）、gntv / Maicoo / wzxsoft（98）、graduate1412 / ll168（94）；
+   百灵 2 人——root（99）、gntv（98）。共 8 人，均未开 TOTP。
+   他们登录后只能进「两步验证设置 / 登出 / 自身信息」，开启 TOTP 后**立即**恢复；
+   不会收到任何通知，需要在升级前或升级后由站长告知。
+   若不想强制：后台把 `twofa_required_perms` 清空即全站不强制（该键 `min_class=99`）。
+3. **页面登录闸开始真正生效**：`middleware.ts` 的 `matcher` 原表达式开头是
+   `((!` 而非 `(?!`，旧版对页面一条不命中（只命中静态资源），页面准入实际由各
+   `(main)` 布局自己完成。Next 15.5 要求 matcher 是字面量，合并后改正为 `(?!`。
+   实测受保护页面 307、公开页面 200、静态资源 200；但这是本版唯一改变运行时
+   行为的地方，升级后请留意页面准入。
+4. **`COOKIE_SECURE=1`（建议配置）**：新增环境变量，设了之后会话 cookie 与 CSRF
+   cookie 一律带 `Secure`，不再看 `X-Forwarded-Proto`。两站都在 TLS 反代后面，
+   建议在 `.env` 加上并重建 api。不加则行为与旧版相同。
+5. 三版本键（`FLUX_VERSION` / `FLUX_WEB_VERSION` / `FLUX_TRACKER_VERSION`）
+   都要指到 `0.5.25-dev.10`：`require_auth` 的状态行查询在 api，`AuthUser`
+   结构体新增字段——api 与其它组件同版发。
+
+### 变更
+
+**高危权限强制两步验证（V-08，迁移 0573）**
+- 新增站点设置 `twofa_required_perms`：逗号分隔的权限键，持有其中任意一个且
+  未开 TOTP 的用户进入**受限会话**。默认值
+  `settings.manage,user.adjust,user.amountbonus,user.class,user.resetpass`；留空不强制。
+- 按**权限**而不是按等级号强制——等级号各站含义不同，权限键表达「这个账号能
+  做什么」，跨站一致。判定逐键走 SQL 函数 `user_can`（含用户级覆盖），与全站
+  权限判定同源。
+- 受限会话只放行：`POST /me/2fa/setup`、`POST /me/2fa/enable`、`GET /me/overview`、
+  `GET /me`、`POST /auth/logout`。`setup` 自身还要密码复核，所以光偷到会话
+  cookie 走不完这条路。`disable` 不在清单里。
+- 判定并入 `require_auth` 原有的那一次 `users` 行查询，每请求**零新增往返**，
+  仍走 5s 状态缓存；开启/关闭 TOTP 的 handler 写后立即失效缓存（开启后立即
+  解除受限、关闭后立即重新受限）。
+- `/me` 与 `/me/overview` 回传 `twofa_restricted`；`(main)` 布局据此在页顶渲染
+  引导横幅（四语），复用布局已有的 overview 请求。
+
+**越权**
+- 论坛：任意用户可取消他人置顶（V-04）——`post_unpin` 改走与置顶相同的 `pin_allowed`。
+- `amountbonus`（V-05）：单用户发放加 `ensure_outranks`；全员发放在 SQL 里排除
+  自己与不低于自己等级的账号。
+- 抽卡发放（U-02）：`admin/gacha/grant` 与 `/grant-shards` 加 `ensure_outranks`。
+- 种子管理（V-10）：`log_adjust`、`preview_add`、`preview_remove` 三处硬编码
+  `class_id` 比较改走 `torrent.manage` 权限键（该键授 class/90 且为阈值语义，
+  现网行为不变，此后可按站配置/按人撤销）。
+
+**登录与会话**
+- 登录限流键与锁定键统一 `trim().to_lowercase()`（V-09）：大小写变体不再绕过。
+- PoW 校验失败不再计入账号锁定（U-01）：匿名不再能锁任意账号 15 分钟。
+- passkey 登录（U-03）：验签后补休眠/归档与邮箱激活闸门；写 `login_events`；
+  下发 HttpOnly 会话 cookie。
+- 邮箱重发验证限流只按邮箱（V-13）：1 次/分、5 次/时、10 次/天，换 IP 不再绕过。
+- Cookie `Secure`（V-14）：五处签发/清除口统一走 `csrf::cookie_secure`，
+  新增 `COOKIE_SECURE=1` 显式强制（见「升级」第 4 条）。
+- 登录 `next=`（U-06）：新增 `lib/safe-next.ts`，拒绝含反斜杠、控制字符、空白的值。
+
+**依赖**
+- `next` 15.3.8 → **15.5.29**、`sharp` → 0.35.6、`postcss` → 8.5.35、
+  `tailwindcss` / `@tailwindcss/postcss` → 4.3.5、`eslint-config-next` → 15.5.29（V-02）。
+  `sharp` / `postcss` 用 `pnpm-workspace.yaml` 的 `overrides` 钉住（pnpm 12 不读
+  `package.json` 的 `pnpm` 字段）。`pnpm audit --prod` 45 → 0。
+- CI：`security-audit.yml` 新增 `pnpm-audit` job，并补全触发路径（V-07）。
+
+### 拆件（行数门禁）
+- `http/auth_infra.rs` → `auth_infra/{user_status,twofa_gate}.rs`；
+  `csrf.rs` → `csrf/secure.rs`；`auth_http/login.rs` → `login_event.rs`、
+  `passkey_login_gates.rs`；`twofa_http.rs` → `twofa_http/totp_toggle.rs`；
+  repo 新增 `login_events.rs`、`twofa.rs`。对外路径经 `pub use` 保持不变。
+
+### 未处理（另行评估）
+- V-06 Rust 依赖 74 条通告：`wasmtime` 49.0.4 → 49.0.11、`zstd-safe` 7 → 8 属跨版本。
+- U-04 内容包市场 SSRF、U-05 `egress_allowed` 不解析 DNS：low / 需 admin 权限。
+- dev 依赖 40 条通告（`@lhci/cli` 等），不进生产镜像。
+- V-12 旧哈希：主站 625 个迁移后从未用密码登录的账号仍是双层 SHA-256（百灵 0 个）。
+  密码登录成功即透明升级 argon2id，机制正常；这批账号 90 天内仅 1 次密码登录成功，
+  无在线利用面，属拖库后的离线破解面，未做强制重置。
+
+### 验证
+- `cargo test` 793 passed / 0 failed；PR #39 CI 四项全绿（`rust` / `web` /
+  `pnpm-audit` / `cargo-audit`，干净检出）。
+- web 经 `docker/web.Dockerfile` 完整构建通过（`pnpm install --frozen-lockfile`
+  + `next build`）。
+- 受限会话端到端（新 release 二进制 + 本地 PG + 迁移 0573）：连续 4 轮 36/36。
+  含自救路全程、开关即时生效、按权限而非按等级、设置留空无人受限。
+- `scripts/ci_local.sh` 的 37 项门禁脚本全部通过。
+
 ## [0.5.25-dev.9] - 2026-12-16
 
 定位：两组极限压测（百灵 4 核 8G，12-15/16，站长：「压测验证找出我们的边界」
