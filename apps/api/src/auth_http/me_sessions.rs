@@ -93,13 +93,7 @@ pub async fn revoke_other_sessions(
         .max_age(actix_web::cookie::time::Duration::hours(ttl_hours))
         .http_only(true)
         .same_site(actix_web::cookie::SameSite::Lax)
-        .secure(
-            req.headers()
-                .get("x-forwarded-proto")
-                .and_then(|v| v.to_str().ok())
-                .map(|v| v.eq_ignore_ascii_case("https"))
-                .unwrap_or(false),
-        )
+        .secure(crate::csrf::cookie_secure(&req))
         .finish()
         .to_string();
     use actix_web::http::header::{HeaderName, HeaderValue};

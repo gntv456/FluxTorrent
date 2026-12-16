@@ -443,3 +443,4 @@ sort 需 0~9999	sort 需 0~9999	sort must be 0-9999
 本期登记已撤销或已结算，无法领取	本期登記已撤銷或已結算，無法領取	This period's assignment was revoked or already settled; nothing to claim
 实发额不能为负数（要收回已发工资请走考核收回/人工对账）	實發額不能為負數（要收回已發工資請走考核收回/人工對帳）	Amount cannot be negative (to claw back paid salary use the payroll clawback / manual reconciliation)
 实发额不能超过 10000000（岗位底薪上限同口径）	實發額不能超過 10000000（崗位底薪上限同口徑）	Amount cannot exceed 10000000 (same cap as post base pay)
+当前账号持有管理权限，请先开启两步验证后再操作	目前帳號持有管理權限，請先開啟兩步驟證後再操作	This account holds administrative permissions; enable two-factor authentication before continuing

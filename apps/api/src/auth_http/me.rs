@@ -114,6 +114,9 @@ pub async fn me(
     Ok(ok(serde_json::json!({
         "id": user.id, "username": user.username, "class_id": user.class_id,
         "must_reset_password": user.must_reset_password,
+        // V-08 受限会话：持有高危权限但未开两步验证。前端据此把用户引导到
+        // 安全设置页（与 must_reset_password 的引导同一套路）。
+        "twofa_restricted": auth.twofa_restricted,
         "uploaded": uploaded, "downloaded": downloaded,
         "seeding": seeding, "leeching": leeching,
         "uploads": uploads, "bookmarks": bookmarks,

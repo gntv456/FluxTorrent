@@ -68,8 +68,15 @@ pub async fn preview_add(
     let Some(owner) = owner else {
         return Err(DomainError::NotFound(id));
     };
-    if owner != auth.id && auth.class_id < 90 {
-        return Err(DomainError::Forbidden);
+    // 非本人改预览图需要 torrent.manage（V-10：原为硬编码 `class_id < 90`，
+    // 该键授 class/90 且为阈值语义，现网行为不变）。
+    if owner != auth.id {
+        crate::authz::require_perm(
+            &state,
+            &auth,
+            crate::authz::perm::TORRENT_MANAGE,
+        )
+        .await?;
     }
     let sha = body.sha256.trim().to_lowercase();
     if sha.len() != 64 || !sha.bytes().all(|b| b.is_ascii_hexdigit()) {
@@ -209,8 +216,14 @@ pub async fn preview_remove(
     let Some(owner) = owner else {
         return Err(DomainError::NotFound(id));
     };
-    if owner != auth.id && auth.class_id < 90 {
-        return Err(DomainError::Forbidden);
+    // 非本人删预览图需要 torrent.manage（V-10，同上）。
+    if owner != auth.id {
+        crate::authz::require_perm(
+            &state,
+            &auth,
+            crate::authz::perm::TORRENT_MANAGE,
+        )
+        .await?;
     }
     let n = sqlx::query(
         "DELETE FROM torrent_previews WHERE torrent_id = $1 AND sha256 = $2",

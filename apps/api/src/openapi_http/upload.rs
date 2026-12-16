@@ -32,10 +32,13 @@ async fn auth_from_token(
     let Some(class_id) = class_id else {
         return Err(DomainError::Unauthorized);
     };
+    // twofa_restricted = false：这是 API Token 合成的上下文，不是浏览器会话，
+    // 且不走下面的路径放行逻辑；Token 的权限由 require_token 的 JOIN 口径管。
     Ok(AuthUser {
         id: uid,
         class_id,
         iat: chrono::Utc::now().timestamp(),
+        twofa_restricted: false,
     })
 }
 

@@ -98,6 +98,9 @@ export const ja: DeepPartial<Dict> = {
     disable: "二段階認証を無効にする",
     enabledOk: "二段階認証を有効にしました",
     disabledOk: "二段階認証を無効にしました",
+    requiredBanner:
+      "このアカウントは管理権限を持っているため、続行するには二段階認証を有効にする必要があります。",
+    requiredBannerLink: "セキュリティ設定へ",
   },
 };
 

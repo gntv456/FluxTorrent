@@ -2,6 +2,12 @@
 //! require_auth/optional_auth/require_staff + AuthUser。
 //! 从 http.rs 按域拆出。
 
+mod twofa_gate;
+mod user_status;
+
+use user_status::UserStatusRow;
+pub use user_status::{AuthUser, UserStatusCache};
+
 use actix_web::{web, HttpRequest};
 use std::sync::Arc;
 
@@ -98,60 +104,6 @@ pub async fn ip_banned(state: &Arc<AppState>, ip: &str) -> bool {
     .is_some()
 }
 
-#[derive(Debug)]
-pub struct AuthUser {
-    pub id: i64,
-    pub class_id: i32,
-    /// 本次凭证的签发秒（撤销线语义需要：改密时以它为界作废更早的 token）
-    pub iat: i64,
-}
-
-/// 用户状态短缓存（审计 P2）：require_auth 每请求的 users 行查询以 5s TTL 缓存。
-/// TTL 权衡：封禁/降级最坏 5s 延迟生效（撤销线仍每请求直查，登出即时）；
-/// 管理端封禁/降级后调用 invalidate() 主动失效可消除窗口。
-#[derive(Default)]
-pub struct UserStatusCache {
-    inner: std::sync::RwLock<
-        std::collections::HashMap<
-            i64,
-            (Option<(i16, i32, bool)>, std::time::Instant),
-        >,
-    >,
-}
-
-impl UserStatusCache {
-    const TTL: std::time::Duration = std::time::Duration::from_secs(5);
-    const CAP: usize = 10_000;
-
-    fn get(&self, uid: i64) -> Option<Option<(i16, i32, bool)>> {
-        let g = self.inner.read().unwrap_or_else(|e| e.into_inner());
-        g.get(&uid)
-            .filter(|(_, at)| at.elapsed() < Self::TTL)
-            .map(|(v, _)| v.clone())
-    }
-
-    fn put(&self, uid: i64, v: Option<(i16, i32, bool)>) {
-        let mut g = self.inner.write().unwrap_or_else(|e| e.into_inner());
-        if g.len() >= Self::CAP && !g.contains_key(&uid) {
-            // 粗略容量保护：淘汰最旧条目（活跃站上 5s 窗口内远达不到 1 万用户）
-            if let Some(oldest) =
-                g.iter().min_by_key(|(_, (_, at))| *at).map(|(k, _)| *k)
-            {
-                g.remove(&oldest);
-            }
-        }
-        g.insert(uid, (v, std::time::Instant::now()));
-    }
-
-    /// 管理端封禁/降级/解封后调用：立即失效该用户的缓存行
-    pub fn invalidate(&self, uid: i64) {
-        self.inner
-            .write()
-            .unwrap_or_else(|e| e.into_inner())
-            .remove(&uid);
-    }
-}
-
 /// 凭证提取：优先 Authorization: Bearer；缺失时回落 HttpOnly cookie flux_token
 /// （登录接口 Set-Cookie 下发，见 login handler）。双轨期两者等价。
 /// cookie 多值容忍：cookie Path 作用域迁移期（/api/v1 → /），浏览器可能同时持有
@@ -228,23 +180,23 @@ pub async fn require_auth(
     // 权威校验（P1 修复）：token 只是凭证，状态与等级以库为准 —— 封禁/降级即时生效。
     // 5s TTL 缓存（P2）：省掉每请求一次 users round-trip；管理端封禁/降级后调
     // UserStatusCache::invalidate 消除窗口，最坏情况延迟 5s 生效。
-    let row: Option<(i16, i32, bool)> =
+    let row: Option<UserStatusRow> =
         match state.user_status_cache.get(claims.sub) {
             Some(cached) => cached,
             None => {
-                let fetched = sqlx::query_as(
-                    "SELECT status, class_id, \
-                 must_reset_password FROM users WHERE id = $1",
+                let fetched = crate::repo::login_events::auth_status_row(
+                    &state.repo.db,
+                    claims.sub,
                 )
-                .bind(claims.sub)
-                .fetch_optional(&state.repo.db)
                 .await
                 .map_err(|e| DomainError::Internal(e.into()))?;
                 state.user_status_cache.put(claims.sub, fetched.clone());
                 fetched
             }
         };
-    let Some((status, class_id, must_reset)) = row else {
+    let Some((status, class_id, must_reset, _totp_enabled, twofa_restricted)) =
+        row
+    else {
         return Err(DomainError::Unauthorized);
     };
     if status >= 2 {
@@ -263,10 +215,21 @@ pub async fn require_auth(
             ));
         }
     }
+    // 安全加固 V-08：持有高危权限（站点设置 `twofa_required_perms`）却没开
+    // 两步验证的账号进入受限会话。与上面的强制改密同一套自救口径 —— 只留
+    // 「开启两步验证 / 登出 / 自身信息」几条路（清单见 twofa_gate.rs），
+    // 其余一律挡下。这样被盗的密码动不了站点设置和资产，而真实主人仍能
+    // 自己走进设置页把 TOTP 开起来（拒绝登录会连主人一起挡在外面）。
+    if twofa_restricted && !twofa_gate::twofa_self_rescue_allowed(req.path()) {
+        return Err(DomainError::Validation(
+            "当前账号持有管理权限，请先开启两步验证后再操作".into(),
+        ));
+    }
     Ok(AuthUser {
         id: claims.sub,
         class_id,
         iat: claims.iat,
+        twofa_restricted,
     })
 }
 
@@ -286,7 +249,5 @@ pub fn require_staff(user: &AuthUser) -> DomainResult<()> {
     }
 }
 
-// require_staff：仅剩 cheat_events_list 一处调用（P2 双轨鉴权残留），保留待后续
-// 改 require_perm 后删除。
-
-// ============ 我的做种/下载/完成列表（旧站 getusertorrentlist 口径） ============
+// require_staff：截至 2026-12-16 已无调用方（misc_handlers.rs 只 import 未用），
+// 属 P2 双轨鉴权残留；清理它与该文件的 import 属独立改动，未并入安全加固批。

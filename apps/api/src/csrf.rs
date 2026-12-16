@@ -44,6 +44,10 @@ pub const CSRF_HEADER: &str = "x-csrf-token";
 /// 会话 cookie 名（判定「这次请求是否走了 cookie 鉴权」）。
 const SESSION_COOKIE: &str = "flux_token";
 
+/// `Secure` 标志的统一判定（安全加固 V-14）——实现与理由见 `csrf/secure.rs`。
+mod secure;
+pub use secure::cookie_secure;
+
 /// 常量时间比较。长度不等时也要走一遍循环，避免「长度不同」这条
 /// 早退路径泄露信息（虽然长度本身不算秘密，但保持判据统一）。
 fn ct_eq(a: &[u8], b: &[u8]) -> bool {
@@ -179,14 +183,8 @@ pub fn configure(cfg: &mut actix_web::web::ServiceConfig) {
 
 pub async fn issue(req: actix_web::HttpRequest) -> impl actix_web::Responder {
     let token = new_token();
-    let secure = req
-        .headers()
-        .get("x-forwarded-proto")
-        .and_then(|v| v.to_str().ok())
-        .map(|v| v.eq_ignore_ascii_case("https"))
-        .unwrap_or(false);
     actix_web::HttpResponse::Ok()
-        .cookie(set_cookie(&token, secure))
+        .cookie(set_cookie(&token, cookie_secure(&req)))
         .insert_header((
             HeaderName::from_static(CSRF_HEADER),
             HeaderValue::from_str(&token)

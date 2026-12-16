@@ -8520,6 +8520,9 @@ export interface Security2faDict {
   disable: string;
   enabledOk: string;
   disabledOk: string;
+  /** V-08 受限会话横幅：正文 + 链接文字（链接指向安全设置页） */
+  requiredBanner: string;
+  requiredBannerLink: string;
 }
 
 export interface ApiTokensDict {
@@ -8552,6 +8555,8 @@ const security2fa: Security2faDict = {
   disable: "关闭两步验证",
   enabledOk: "两步验证已启用",
   disabledOk: "两步验证已关闭",
+  requiredBanner: "当前账号持有管理权限，需先开启两步验证后才能继续操作。",
+  requiredBannerLink: "前往安全设置",
 };
 export const zhCN = {
   ...zhCnBase,

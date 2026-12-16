@@ -6,9 +6,10 @@ use actix_web::{post, web, HttpRequest, Responder};
 use crate::domain;
 use crate::dto::ok;
 use crate::errors::{DomainError, DomainResult};
-use crate::http::{client_ip, ip_banned, throttle};
+use crate::http::{ip_banned, throttle};
 use crate::state::AppState;
 
+use super::login_event::Reason;
 use super::login_origin::{is_form_body, origin_allowed};
 use super::login_types::{session_ttl, LoginReq};
 use super::me_security::{maybe_upgrade_bcrypt, verify_with_legacy};
@@ -36,17 +37,8 @@ pub async fn login(
         return Err(DomainError::Forbidden);
     }
     let body = body.into_inner();
-    // IP 封禁强制校验（ip_bans 此前仅管理面 CRUD，无请求入口拦截）
-    let peer_ip = client_ip(&req);
-    // UA（0096 风控证据）：区分「同一人多设备」与「凭据泄露换客户端」；截断防滥用
-    let ua = req
-        .headers()
-        .get("user-agent")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("")
-        .chars()
-        .take(300)
-        .collect::<String>();
+    // 客户端 IP + UA（0096 风控证据，口径见 login_event.rs）
+    let (peer_ip, ua) = super::login_event::request_fingerprint(&req);
     if ip_banned(&state, &peer_ip).await {
         return Err(DomainError::Validation(
             "IP 已被封禁，请联系管理组".into(),
@@ -55,9 +47,13 @@ pub async fn login(
     // 账户级失败锁定（P2 安全小补）：连续失败达阈值
     // （login_lockout_threshold，缺省 5）锁 15 分钟（Redis 计数，成功登录即
     // 清零）。限流拦高频，锁定拦低慢定向爆破；锁定期内正确密码也拒。
+    // 归一键（V-09）：username 是 CITEXT、查库走 trim()，旧实现限流键用原样、
+    // 锁定键用 lowercase ⇒ Alice / aLiCe / " alice " 各得一个限流桶。两把键
+    // 统一 trim + lowercase，与查库口径对齐。
+    let norm_user = body.username.trim().to_lowercase();
     let mut pow_token_used: Option<String> = None;
     {
-        let lock_key = format!("acctlock:{}", body.username.to_lowercase());
+        let lock_key = format!("acctlock:{norm_user}");
         // P-67：旧写法 `get(...).unwrap_or(0)` = 「Redis 挂了就当没锁」，
         // 锁定判定形同虚设。改 fail-close：上方 throttle() 本就 fail-close，
         // Redis 不可用时登录根本到不了这里，不新增可用性风险。
@@ -70,15 +66,19 @@ pub async fn login(
         }
         // PoW 闸门（sha256-pow-v1）：fails >= 2（第 3 次尝试起）且未锁定时，
         // 要求 body 带有效 pow_token/pow_solution——每次尝试先付一段 CPU，
-        // 把单账户定向爆破的成本从 0 抬到与合法用户同等算力。校验失败与
-        // 密码错同点 counter_bump（token 经 GETDEL 一次性消费，防重放）。
+        // 把单账户定向爆破的成本从 0 抬到与合法用户同等算力。
+        // PoW 校验失败**不**计入锁定（U-01）：旧实现在这里同样 counter_bump，
+        // 而「是否进入 PoW 段」只取决于攻击者自己前两次失败制造的计数 ⇒
+        // 匿名者对任意用户名连发空 pow_token，每次 +1，到阈值即锁 15 分钟，
+        // 重复即持续锁死（含站长），全程无需解题。不计数的理由：PoW 失败的
+        // 请求在到达密码校验之前就返回，拿不到任何「密码是否正确」的信号；
+        // 真正解了题但密码错的，由下方密码分支照常计数。
         if (crate::gaps_http::POW_FAILS_FROM..threshold).contains(&fails) {
             let token = body.pow_token.clone().unwrap_or_default();
             let sol = body.pow_solution.clone().unwrap_or_default();
             if let Err(e) =
                 crate::gaps_http::pow_verify(&state, &token, &sol).await
             {
-                crate::http::counter_bump(&state, &lock_key, 900).await?;
                 // 缺令牌/解无效都回 2012，让前端重新取题后自动重提；
                 // 旧版原样透出 1002「参数校验失败」，客户端无从恢复（P-502）。
                 // 注册链路不经这里，仍保留 pow_verify 的 1002 细节口径。
@@ -98,7 +98,7 @@ pub async fn login(
     // 在这里，报「登录 6 次都拿不到 token」）。IP 档只该做「单出口别太吵」
     // 的粗闸，20 次/分钟够用（= 每秒 1/3 次，脚本爆破仍被用户名档 + 锁定
     // 两条线拦住）。
-    throttle(&state, format!("login:{}", body.username)).await?;
+    throttle(&state, format!("login:{norm_user}")).await?;
     crate::http::throttle_limited(&state, format!("login-ip:{}", peer_ip), 20)
         .await?;
     let user = state
@@ -112,14 +112,13 @@ pub async fn login(
             // 封禁账户的密码正确时：不给 403，而是落「密码正确但被封」事件后仍回
             // 失败口径 —— 防枚举与正常流一致（真实封禁提示走公开 /auth/ban-log）。
             // 申诉通道见下方 ban_appeal 分支（P0 修复：此前被封用户无任何自助申诉入口）。
-            let _ = sqlx::query(
-                "INSERT INTO login_events (user_id, ip, ok, \
-                 user_agent, reason) VALUES (NULL, NULLIF($1,'')::inet, false, \
-                 $2, 4)",
+            super::login_event::record(
+                &state,
+                None,
+                &peer_ip,
+                &ua,
+                Reason::Banned,
             )
-            .bind(&peer_ip)
-            .bind(&ua)
-            .execute(&state.repo.db)
             .await;
             return Err(e);
         }
@@ -128,7 +127,7 @@ pub async fn login(
     if !verify_with_legacy(&state, &user, &body.password).await {
         // 账户级锁定计数 +1（15 分钟窗口累计；命中 5 次后见上方拦截）。
         {
-            let lock_key = format!("acctlock:{}", body.username.to_lowercase());
+            let lock_key = format!("acctlock:{norm_user}");
             // P-67：旧写法 `incr(...).unwrap_or(0)` 把「记不上失败数」当成
             // 「没超限」⇒ 永不锁定，改 fail-close（顺序不必调：Redis 挂时
             // 上方 throttle() 已经先拒，这段到不了）。
@@ -136,14 +135,13 @@ pub async fn login(
             // PoW 闸门区段内 token 已在入口消费；此处无额外记账
             crate::gaps_http::pow_noop();
         }
-        let _ = sqlx::query(
-                        "INSERT INTO login_events (user_id, ip, ok, \
-             user_agent, reason) VALUES ($1, NULLIF($2,'')::inet, false, $3, 1)",
+        super::login_event::record(
+            &state,
+            Some(user.id),
+            &peer_ip,
+            &ua,
+            Reason::BadPassword,
         )
-        .bind(user.id)
-        .bind(&peer_ip)
-        .bind(&ua)
-        .execute(&state.repo.db)
         .await;
         return Err(DomainError::InvalidCredentials);
     }
@@ -159,7 +157,7 @@ pub async fn login(
     .await
     {
         {
-            let lock_key = format!("acctlock:{}", body.username.to_lowercase());
+            let lock_key = format!("acctlock:{norm_user}");
             // P-67：旧写法 `incr(...).unwrap_or(0)` 把「记不上失败数」当成
             // 「没超限」⇒ 永不锁定，改 fail-close（顺序不必调：Redis 挂时
             // 上方 throttle() 已经先拒，这段到不了）。
@@ -167,28 +165,26 @@ pub async fn login(
             // TOTP 失败同口径：PoW 记账在入口闸门已完成
             crate::gaps_http::pow_noop();
         }
-        let _ = sqlx::query(
-                        "INSERT INTO login_events (user_id, ip, ok, \
-             user_agent, reason) VALUES ($1, NULLIF($2,'')::inet, false, $3, 2)",
+        super::login_event::record(
+            &state,
+            Some(user.id),
+            &peer_ip,
+            &ua,
+            Reason::BadTotp,
         )
-        .bind(user.id)
-        .bind(&peer_ip)
-        .bind(&ua)
-        .execute(&state.repo.db)
         .await;
         return Err(e);
     }
     // 0072 闲置停用拦截：dormant_mark（worker 每小时）给 90 天未登录且无做种的非员工账号打标。
     // 拦截放在密码/2FA 之后 —— 不给探测者区分「休眠账号是否存在」的信息差。
     if user.dormant_at.is_some() {
-        let _ = sqlx::query(
-                        "INSERT INTO login_events (user_id, ip, ok, \
-             user_agent, reason) VALUES ($1, NULLIF($2,'')::inet, false, $3, 3)",
+        super::login_event::record(
+            &state,
+            Some(user.id),
+            &peer_ip,
+            &ua,
+            Reason::Dormant,
         )
-        .bind(user.id)
-        .bind(&peer_ip)
-        .bind(&ua)
-        .execute(&state.repo.db)
         .await;
         // 0228 三档：归档档给出更明确文案（数据仍在，管理组可解档）
         if user.archived {
@@ -205,14 +201,13 @@ pub async fn login(
     // C7-#4 邮箱激活拦截：email_verify 模式下未激活账号在此终止（密码/2FA
     // 之后，与 dormant 同位——不给探测者信息差）。resend 通道见 /auth/email/resend。
     if let Some(_e) = super::email_verify::guard_login(&state, user.id).await {
-        let _ = sqlx::query(
-            "INSERT INTO login_events (user_id, ip, ok, user_agent, reason) \
-             VALUES ($1, NULLIF($2,'')::inet, false, $3, 5)",
+        super::login_event::record(
+            &state,
+            Some(user.id),
+            &peer_ip,
+            &ua,
+            Reason::EmailUnverified,
         )
-        .bind(user.id)
-        .bind(&peer_ip)
-        .bind(&ua)
-        .execute(&state.repo.db)
         .await;
         return Err(DomainError::Validation(
             // P-103：文案指的路径必须真存在。登录页原先没有重发入口，
@@ -238,7 +233,7 @@ pub async fn login(
     let eff_ttl = session_ttl(&body.remember, ttl_hours);
     // 成功登录清锁定计数（P2 账户级锁定配套）
     {
-        let lock_key = format!("acctlock:{}", body.username.to_lowercase());
+        let lock_key = format!("acctlock:{norm_user}");
         // 清不掉只记 warn：不能为清理动作把已成功的登录打成 5xx（键按 TTL 过期）。
         crate::http::counter_clear(&state, &lock_key).await;
         // PoW 挑战键一并清理（用过即删；未携带时是 no-op）
@@ -251,14 +246,13 @@ pub async fn login(
         .issue(user.id, user.class_id, eff_ttl)
         .map_err(DomainError::Internal)?;
     // 登录事件（控制面板账户概览 30 天活跃趋势；含 IP 供 ipcheck/maxlogin）
-    let _ = sqlx::query(
-        "INSERT INTO login_events (user_id, ip, ok, user_agent, \
-         reason) VALUES ($1, NULLIF($2,'')::inet, true, $3, 0)",
+    super::login_event::record(
+        &state,
+        Some(user.id),
+        &peer_ip,
+        &ua,
+        Reason::Ok,
     )
-    .bind(user.id)
-    .bind(&peer_ip)
-    .bind(&ua)
-    .execute(&state.repo.db)
     .await;
     // M28 插件 Hook：登录成功后分发
     state.plugins.dispatch_login(&state, user.id);
@@ -278,16 +272,11 @@ pub async fn login(
         .max_age(actix_web::cookie::time::Duration::hours(eff_ttl))
         .http_only(true)
         .same_site(actix_web::cookie::SameSite::Lax)
-        // Secure flag（P2 安全小补）：请求已过 TLS（X-Forwarded-Proto=https 的
-        // 反代场景）时显式加 secure——本地 http 开发不受影响。依赖站点按生产
-        // 部署指南以 TLS 反代对外，此 flag 防 cookie 经明文 http 泄出。
-        .secure(
-            req.headers()
-                .get("x-forwarded-proto")
-                .and_then(|v| v.to_str().ok())
-                .map(|v| v.eq_ignore_ascii_case("https"))
-                .unwrap_or(false),
-        )
+        // Secure flag（P2 安全小补；V-14 收口到 csrf::cookie_secure）：
+        // 显式 COOKIE_SECURE=1 优先，否则按 X-Forwarded-Proto——本地 http
+        // 开发不受影响。依赖站点按生产部署指南以 TLS 反代对外，此 flag 防
+        // cookie 经明文 http 泄出。
+        .secure(crate::csrf::cookie_secure(&req))
         .finish()
         .to_string();
     use actix_web::http::header::{HeaderName, HeaderValue};

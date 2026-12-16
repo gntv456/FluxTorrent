@@ -8,6 +8,7 @@ import { Footer } from "@/components/footer";
 import { MotionShell } from "@/components/motion";
 import { ScrollButtons } from "@/components/scroll-buttons";
 import { ShjAtlas } from "@/components/shj-atlas";
+import { TwofaRequiredBanner } from "@/components/twofa-required-banner";
 import { api } from "@/lib/api-client";
 import { getDict } from "@/i18n/server";
 import { requireNotMaintaining } from "@/lib/maintenance";
@@ -55,6 +56,8 @@ export default async function MainLayout({
       class_name?: string;
       uploaded?: number;
       avatar_url?: string | null;
+      /** V-08：持有高危权限但未开两步验证（受限会话） */
+      twofa_restricted?: boolean;
     }>("/api/v1/me/overview")
     .catch(() => null);
   const shjMe = shjOv?.username
@@ -106,6 +109,11 @@ export default async function MainLayout({
           >
             {dict.maintenance.banner}
           </div>
+        ) : null}
+        {/* V-08 受限会话横幅：高危权限账号未开两步验证时，除自救路径外
+            接口全部 400 —— 在页顶说明原因并给出前往安全设置的出口 */}
+        {shjOv?.twofa_restricted ? (
+          <TwofaRequiredBanner t={dict.security2fa} />
         ) : null}
         <SiteNewsBanner />
         <Header />

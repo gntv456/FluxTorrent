@@ -40,11 +40,14 @@ pub async fn logout(
     }
     state.repo.audit(Some(auth.id), "auth.logout", None).await;
     // 同步清除 HttpOnly 会话 cookie（与撤销线配合：即便 token 被复用，cookie 已不存在）
+    // Secure 属性与签发口同一把尺（V-14）：签发带 Secure 而清除不带时，部分浏览器
+    // 按属性差异当成两条 cookie 处理。
     let clear = actix_web::cookie::Cookie::build("flux_token", "")
         .path("/")
         .max_age(actix_web::cookie::time::Duration::ZERO)
         .http_only(true)
         .same_site(actix_web::cookie::SameSite::Lax)
+        .secure(crate::csrf::cookie_secure(&req))
         .finish()
         .to_string();
     let mut resp = ok(serde_json::json!({ "ok": true }));
