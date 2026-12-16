@@ -1,5 +1,61 @@
 # 更新日志（Changelog）
 
+## [0.5.25-dev.9] - 2026-12-16
+
+定位：两组极限压测（百灵 4 核 8G，12-15/16，站长：「压测验证找出我们的边界」
+「遇到问题需要修」「两个极限都需要测，现有配置极限，服务器承受的极限」）里
+撞出来的三处修复。**零迁移；compose 有两处变更（见「升级」）。**
+完整数据见 `docs/ops/capacity-limits.md`。
+
+### 结论（两组极限，同一台机器）
+
+| 配置 | 可用到 | 墙 |
+|---|---|---|
+| 现有配置（tracker 1g / Redis 512mb） | **≈97 万 peer** | tracker 换页抖动，失败率 2% → 7% → 整分钟 100%；**不可逆**、不 OOM、healthcheck 仍 healthy |
+| 抬高后（tracker 2g / Redis 1gb） | **≈186 万**（测到的最高值，仍在服务） | tracker 贴 2GB 顶后阵发劣化 2~4%；整机内存到头 |
+
+快照闸（Redis `maxmemory` 决定）：512mb → 47.6 万，1gb → 85.9 万。
+
+### 变更
+- **对刷检测 `self_deal_check` 不再叠加拖垮 PG**（`apps/worker/src/jobs/`）。
+  修复前：同 IP 多用户形态下 40 万档单次跑 4 分钟+、70 万档 50 分钟不结束；
+  `JOB_HARD_TIMEOUT_SECS` 只掐 worker 侧等待，PG 上那条 SELECT 继续跑，下一轮
+  再起一条 ⇒ 3 条叠加、PG 381%，直到手动 `pg_cancel_backend`。修复：
+  - `per_group` 加组大小上限 20——超过的是一个 NAT 出口后面的真实人群，
+    不是双账号对刷；**顺带消掉整组误报**（30 账号对照数据 227 对误报 → 2 对真命中）。
+  - 一遍聚合产出「做过种 / 下过载的账号」数组，**全程不回表** `announce_ips`
+    （PG 对 CTE 行数低估 200 倍 ⇒ 选 Nested Loop ⇒ 18 万次回表）。
+  - 整条查询包在事务里设事务级 `statement_timeout`（30s，`set_config(…, true)`）：
+    超时由 PG 自己取消，连接干净、**不叠加**。
+  - 在正常形态的组上与原查询逐行相同。
+- **tracker 的 PG 连接池可配**：`ANN_DB_POOL_MAX`（缺省 8）、`ANN_DB_ACQUIRE_MS`
+  （缺省 30000），compose 已列出，改 `.env` 即生效。此前硬编码——重启后
+  passkey 冷缓存 + 8 个连接 ⇒ 约 55 秒的 announce 拒绝窗口。
+- **tracker healthcheck 发真实 HTTP 请求**：此前只 `</dev/tcp` 连端口，tracker
+  被换页拖到「announce 整分钟 100% 超时」时内核照样 accept，一直报 healthy。
+  现在等到 HTTP 状态行才算健康（`/` 回 404，要的是应用层在应答）。
+- 新增 `docs/ops/capacity-limits.md`（容量边界报告）与 `scripts/loadtest/`
+  （压测工具：`flux_ident` / `flux_load` / `flux_seed`）。
+
+### 取舍
+- **没做 passkey 回源去重**（同一用户并发未命中只查一次）：改的是鉴权热路径的
+  并发语义，池调大后收益明显下降，留给单独一批带并发测试再做。
+- 对刷检测在压测的极端形态下**仍会偶尔 30 秒超时放弃一轮**（3 小时 2 次，不叠加）；
+  真实主站形态同查询 0.8~3.7 秒，碰不到。修的是「叠加 + 拖垮 PG + 误报」。
+
+### 升级
+- **无迁移。**
+- **compose 两处变更，升级前先同步 `docker/docker-compose.yml`**：
+  tracker 的 `healthcheck.test` 与新增的 `ANN_DB_POOL_MAX` / `ANN_DB_ACQUIRE_MS`
+  （缺省值与代码内置值相同）。新旧 compose 与新旧镜像任意组合都兼容，但顺序
+  仍是「先同步 compose、再 `update.sh`」。
+- **worker 与 tracker 会重建**：tracker 重启有约 1 分钟的 announce 拒绝窗口
+  （冷启动 passkey 缓存 + PG 池），客户端在一个 interval 内重试，不丢计费。
+- 百灵与主站升级后如需调池：`ANN_DB_POOL_MAX=32`（先确认 PG `max_connections`
+  留得下，api / worker 各自另有池）。
+- 回滚到 dev.8：compose 的三个变更保留无害（旧镜像不读 `ANN_DB_*`；新探针对
+  旧镜像同样可用）。
+
 ## [0.5.25-dev.8] - 2026-12-15
 
 定位：论坛版块页手机端「以帖子为主」（站长 12-15：「论坛板块这里好浪费空间，
