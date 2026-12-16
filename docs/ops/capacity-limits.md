@@ -3,6 +3,9 @@
 > 实测对象：v0.5.25-dev.8，单机 4 核 8G（百灵），`announce_interval=1800`。
 > 实测日期 2026-12-15/16。**带「实测」的是撞到的数字，带「推算」的是按公式
 > 算出来的，两者不混写。** 复测方法见文末；配置换了要重跑，不要套用本文数字。
+>
+> **原始证据**：现存读数见 [evidence/capacity-limits-2026-12-16-readings.md](evidence/capacity-limits-2026-12-16-readings.md)
+> （14 个锚点数字有原始行；其余次级数字只有本文转述——该文件头部逐项列了哪些属于哪种情况）。
 
 `multi-node.md` §7 留的那句「量化数字待压测批次补，不拍脑袋」由本文补上。
 这里回答两个问题：**一套默认 compose 起的站，同伴数涨到多少会先坏、坏在哪、
@@ -361,8 +364,7 @@ announce 大面积超时」。** 在 70 万满表之上续灌新 peer（16 片 �
 「叠加 + 拖垮 PG + 误报」，不是让极端形态下的查询变快。真实主站形态（均值 6
 账号/组）同查询 0.8~3.7 秒，碰不到 30 秒。
 
-发版前要做的：这版改动只在百灵上用本地构建的镜像验证过；**主站要等正式发版才生效**。
-如果暂时不发版，运维侧的止血是每 10 分钟看一眼
+两站均已随 v0.5.25-dev.9 上线生效（2026-12-16）。回退到旧版时的止血：每 10 分钟看一眼
 `SELECT … FROM pg_stat_activity WHERE position('per_group' in query) > 0`，
 有就 `pg_cancel_backend`（只读查询，安全）。
 
@@ -386,10 +388,6 @@ announce 大面积超时」。** 在 70 万满表之上续灌新 peer（16 片 �
 - **想上 100 万+**：`FLUX_TRACKER_MEM=2g`、Redis `--maxmemory 1g`（容器 `memory`
   1536m 以上）、`ANN_DB_POOL_MAX=32`。4 核 8G 单机到 ≈165 万是头（整机内存）；
   再高要加内存，或把 PG/Redis 挪到别的机器。
-- **Redis `maxmemory` 是快照闸的唯一决定因素**，两点实测：512mb → **47.6 万**，
-  1gb → **85.9 万**（每 +512MB ≈ +38 万 peer；双份快照共存 + `max/8` 余量）。
-  之前写的「每 +256MB ≈ +47 万」偏高，以这两个点为准。**快照闸停了的区间，
-  tracker 重启 = 全表重建**——上量前先把 Redis 配到与 tracker 内存匹配。
 - **tracker 的 healthcheck 此前只 `</dev/tcp` 连端口**：tracker 被换页拖到
   「announce 整分钟 100% 超时」时内核照样 accept，一直报 healthy（两组都实测到）。
   **已修**（compose）：改成用 bash `/dev/tcp` 发一个真实 HTTP 请求、等到状态行
@@ -487,6 +485,8 @@ python flux_seed.py --mode cleanup-sql --peers 1500000 --secret ltLimitC --mark 
 - **编排脚本别共用容器名**，进度行用 `--log` 落盘。
 - **`pkill -f "模式"` 会杀掉承载它的 SSH shell 自己**：写 `lt/[t]ier2.sh`。
 - **不要用 `bash -x` 跑含 `requirepass` 的脚本**，xtrace 会把 Redis 密码打到输出里。
+  `.env` 里 `DB_PASSWORD` 与 `REDIS_PASSWORD` **不要用同一个字符串**（百灵曾如此：
+  Redis 口令泄露等于 PG 口令一起泄露，轮换也得做两遍）。
 - **`ssh 'cat > file' <<EOF` 时别再写 `</dev/null`**：会把 stdin 吃掉，写出空文件。
   脚本内容走 stdin 时不要再加重定向；上传用 `scp` + sha256 核对。
 - **编排脚本里别在 `"…$(fn)…"` 的双引号里调带 `$n` 的函数**：`set -u` 下 awk 的 `$2`
@@ -505,6 +505,18 @@ python flux_seed.py --mode cleanup-sql --peers 1500000 --secret ltLimitC --mark 
 - **`collusion_check` 会周期性把 PG 占满**：每档之间量延迟前先
   `SELECT … FROM pg_stat_activity WHERE position('per_group' in query) > 0`，
   有就 `pg_cancel_backend`（只读查询，安全），否则下一档读的全是它的贡献。
+- **证据先落地、再删环境**：每档跑完就把 `out/*.log`、`*.tsv`、分片结果
+  `tar` 打包 **并核对条目数 > 0**，`scp` 回本地，三步写在同一条 `&&` 链里；
+  确认包在本地可解之前不要动服务器上的目录。2026-12-16 收尾时打包失败
+  （`tar` 通配符与 `--exclude` 冲突，rc=2、0 条目）而脚本没停，随后目录被删
+  ——本文全部读数只剩会话里取回过的片段，**复核任一数字都要重跑**。
+- **「删用户」不等于「删干净」**：压测数据清完后仍留了两批——①无外键的
+  `spark_ledger` 分区里 21,127 行保种奖励（清库前最后一轮作业发给压测用户的）；
+  ②`torrent_gap_audit` 在种子删除后给 270 个已不存在的种子写的 `cheat_events`。
+  清完要按引用列做一次全库孤儿普查（含分区，**直接查分区父表，别加 `ONLY`**——
+  父表本身 0 行、行都在分区里，加了 `ONLY` 必报 0）。
+- **清库没跑完别发版**：大删除事务会让周期作业集体撞 900s 硬超时，发版验收
+  时会多出一批要逐条解释的 ERROR。
 
 ## 相关
 
