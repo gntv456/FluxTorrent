@@ -203,23 +203,20 @@ pub async fn require_auth(
         return Err(DomainError::Forbidden); // 封禁账户
     }
     // 审计修复（P1）：临时密码强制改密此前仅靠前端跳转，服务端不拦截 ——
-    // 未改密账号可无限期调用全部 API。现在只放行改密/登出/自身信息三条自救路径。
-    if must_reset {
-        let path = req.path();
-        let allowed = matches!(path, "/api/v1/auth/logout")
-            || path.starts_with("/api/v1/me/password")
-            || path == "/api/v1/me";
-        if !allowed {
-            return Err(DomainError::Validation(
-                "账号正在使用临时密码，请先修改密码后再操作".into(),
-            ));
-        }
+    // 未改密账号可无限期调用全部 API。现在只放行改密/登出/自身信息三条自救路径
+    // （清单见 twofa_gate.rs，与下面的受限会话清单同源）。
+    if must_reset && !twofa_gate::must_reset_allowed(req.path()) {
+        return Err(DomainError::Validation(
+            "账号正在使用临时密码，请先修改密码后再操作".into(),
+        ));
     }
     // 安全加固 V-08：持有高危权限（站点设置 `twofa_required_perms`）却没开
     // 两步验证的账号进入受限会话。与上面的强制改密同一套自救口径 —— 只留
     // 「开启两步验证 / 登出 / 自身信息」几条路（清单见 twofa_gate.rs），
     // 其余一律挡下。这样被盗的密码动不了站点设置和资产，而真实主人仍能
     // 自己走进设置页把 TOTP 开起来（拒绝登录会连主人一起挡在外面）。
+    // 该清单包含改密路径：两个闸门可能同时成立（空库首启的 root、被重置密码的
+    // 高危账号），受限态不放行改密就会与上面的闸门互相排斥成死锁。
     if twofa_restricted && !twofa_gate::twofa_self_rescue_allowed(req.path()) {
         return Err(DomainError::Validation(
             "当前账号持有管理权限，请先开启两步验证后再操作".into(),
