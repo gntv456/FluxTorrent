@@ -1,5 +1,63 @@
 # 更新日志（Changelog）
 
+## [0.5.25-dev.12] - 2026-12-17
+
+定位：第二轮渗透测试（登录后接口 + 代码面全量 + 主机面）的应用层修复批。
+**不带新迁移。** 完整报告在仓库 `_pentest/FINAL-REPORT-R2.md`（不随仓库分发）。
+
+### 这一轮测了什么、结论是什么
+
+- 与线上同一构建（dev.11 / `3920c0b5`）在本地库上做动态测试：918 条路由逐条匿名请求
+  （905 条可达），900 条路由 × 三个档位（1 / 93 / 99 级）的越权矩阵。
+- **应用层没有发现越权、注入或鉴权绕过**：匿名请求全部被拦或落在设计公开的接口；
+  最低权限账号没有任何一条触达他人私有数据或管理写操作；SQL 拼接 87 处、
+  `ORDER BY` 插值 9 处全部是参数化片段 / 整数 / 白名单映射；6 个 HTML 注水点后端
+  都过 ammonia 白名单。
+- 风险集中在运维层（主机 / 反代 / 数据库角色），那部分不走发版，见处置文档。
+
+### 变更
+
+- **海报代理 `/works/poster-proxy`（中危）**：① 出站客户端禁跟随重定向——白名单只校验
+  首跳 host，图床上一个 302 就能把请求带到内网（与 `iyuu_icon` / `ops_webhook` 同口径）；
+  ② 大小上限改为「Content-Length 预判 + 边读边判」，旧写法先把整个响应读进内存再判 2MB；
+  ③ 加匿名限流每 IP 每分钟 30 次（此前无任何限流，随机路径可把站点当出站放大器）。
+- **内容包市场索引抓取 `pack_catalog`（低危，第一轮遗留 U-04）**：过 `egress_allowed`
+  + 禁重定向。顺带把远程拉取拆到 `settings_http/pack_catalog/remote.rs`、
+  setting 读取下沉 `repo/pack_catalog.rs`（原文件 452 行 → 359 行）。
+- **`GET /gomoku/games/{id}`**：原先无鉴权、id 可枚举，改为要求登录。
+- **`POST /shoutbox/clear`**：`class_id < 90` 硬编码改走 `fun.manage` 权限键
+  （默认授 90 级，现网行为不变；站长从此可在权限矩阵里收回）。
+- **compose 接线 `COOKIE_SECURE`（第一轮遗留 R-01）**：dev.10 发的「`COOKIE_SECURE=1`
+  无条件标 Secure」此前没接进 `docker-compose.yml`，`.env` 写了也不生效。
+- **web**：`poweredByHeader: false`（不再回 `X-Powered-By: Next.js`）。
+
+### 没有改的（有意）
+
+- `GET /openapi.json` 匿名可读：这是产品设计——站内 `/api-docs` 浏览页与
+  「开放 API」文档依赖它。保持公开。
+
+### 升级须知
+
+- `.env` 里写 `COOKIE_SECURE=1` 从本版起才真正生效。两站生产 compose 已同步接线；
+  **百灵的 nginx 另已补 `X-Forwarded-Proto`（线上实测 cookie 此前不带 `Secure`，
+  补头后已带）**，所以即使不填这个键 cookie 也会标 Secure；填上是无条件标的第二道保险。
+- 海报代理加了限流：正常浏览（一页几十张、每 IP 每分钟 30 次）不受影响；
+  用脚本批量抓海报墙的客户端会收到 429。
+
+### 验证
+
+- `cargo test -p flux-api`：**800 passed / 0 failed**。新增 4 条单测：
+  `size_cap_is_checked_incrementally`、`declared_length_over_cap_is_rejected_without_reading`、
+  `poster_client_does_not_follow_redirects`（上游 302 → 代理原样返回 302，跳转目标零请求）、
+  `default_client_follows_redirects_control`（对照组：reqwest 默认客户端在同一场景下会跟随——
+  证明上一条有区分力）。
+- 本地真实二进制动态验证 8/8：同一分钟桶内匿名 30 次放行、第 31 次 429；非白名单域仍被拒；
+  `GET /gomoku/games/{id}` 匿名 2001；`POST /shoutbox/clear` 对 1 级 2003 且行数不变、
+  对 93 级放行；`GET /openapi.json` 仍公开。
+- `scripts/ci_local.sh` 的 37 项非 cargo 门禁全部通过；两个基线只降不升
+  （`line_limit`：`pack_catalog.rs` 452 → 359；`layer`：该文件 SQL 引用 7 → 6）。
+- 没有改任何路由形状（`route_manifest_guard` 通过）。
+
 ## [0.5.25-dev.11] - 2026-12-17
 
 定位：`0.5.25-dev.10` 的回归修复（只动 V-08 受限会话，其余内容与 dev.10 相同）。

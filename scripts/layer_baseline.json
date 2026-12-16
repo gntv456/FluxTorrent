@@ -77,7 +77,7 @@
   "apps/api/src/settings_http/meta.rs": 2,
   "apps/api/src/settings_http/packs.rs": 1,
   "apps/api/src/settings_http/pack_assets.rs": 9,
-  "apps/api/src/settings_http/pack_catalog.rs": 7,
+  "apps/api/src/settings_http/pack_catalog.rs": 6,
   "apps/api/src/settings_http/pack_embed.rs": 8,
   "apps/api/src/settings_http/pack_format.rs": 7,
   "apps/api/src/settings_http/pack_import.rs": 8,

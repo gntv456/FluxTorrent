@@ -189,6 +189,10 @@ services:
       # 只读副本（0227 G31 L 档）：空 = 无副本；设流复制实例时热点读分流
       DATABASE_REPLICA_URL: ${DATABASE_REPLICA_URL:-}
       FLUX_DEV: ${FLUX_DEV:-}                      # 1 = 开发态（CORS 宽松/SMTP 日志闭环）
+      # Cookie 的 Secure 标志：留空 = 看反代的 X-Forwarded-Proto（反代没传这个头
+      # 就不标 Secure）；填 1 = 无条件标。HTTPS 站点建议显式填 1（R2 渗透测试 R-01：
+      # 此前这个键只在文档里，没接进 compose，.env 写了也不生效）。
+      COOKIE_SECURE: ${COOKIE_SECURE:-}
       FLUX_BACKUP_DIR: /backups                    # 与 backups 卷挂载对应
       # 附件对象存储（可选；storage_backend=s3 时生效，读取端自动回落本地卷）
       S3_ENDPOINT: ${S3_ENDPOINT:-}
