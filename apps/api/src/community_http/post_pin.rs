@@ -130,10 +130,12 @@ pub(crate) async fn post_unpin(
 ) -> DomainResult<HttpResponse> {
     let auth = require_auth(&req, &state).await?;
     let pid = path.into_inner();
-    let Some((tid, _fid, _author)) = post_context(&state.repo.db, pid).await?
-    else {
-        return Err(DomainError::NotFound(pid));
-    };
+    // 与置顶同一道闸（安全加固 V-04）：旧实现这里只做了 require_auth 就直接
+    // UPDATE，任何登录用户都能取消全站任意帖子的置顶——包括自己无权查看的
+    // 版块；接口注释写着「楼主/版主」，实现漏了。pin_allowed 负责：帖子存在
+    // /非首楼/楼主或本版版主，不满足即 403/404。
+    let (tid, _fid) =
+        pin_allowed(&state.repo.db, auth.id, auth.class_id, pid).await?;
     // 取消只认「本主题当前置顶楼」：清别的楼是 404（幂等无害）
     let n =
         sqlx::query("UPDATE posts SET pinned = FALSE WHERE id = $1 AND pinned")

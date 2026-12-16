@@ -9,6 +9,7 @@
 mod email_policy;
 mod email_verify;
 mod login;
+mod login_event;
 mod login_origin;
 mod welcome_pm;
 pub(crate) use login_origin::origin_matches;
@@ -25,6 +26,7 @@ mod me_settings_kv;
 mod me_title;
 mod passkey;
 mod passkey_login;
+mod passkey_login_gates;
 mod passkey_reg;
 mod passkey_util;
 mod profile;

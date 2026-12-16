@@ -11,6 +11,7 @@ import {
 } from "@/lib/api-client";
 import { apiErrorMessage, useI18n } from "@/i18n/client";
 import { usePasskeyLogin } from "@/lib/use-passkey-login";
+import { safeNextPath } from "@/lib/safe-next";
 import { solvePow, powFromErrorData } from "@/lib/pow-client";
 import { fmt } from "@/i18n/config";
 import { LoginAssistLinks } from "./login-assist-links";
@@ -33,13 +34,9 @@ export function LoginForm() {
   const { dict } = useI18n();
   const router = useRouter();
   const search = useSearchParams();
-  // 三轮审计（低危）：next 只允许站内相对路径——手构 /login?next=https://evil
-  // 会让已登录用户 router.push 外跳（钓鱼辅助）。须以 / 开头且不以 //（协议相对）开头。
-  const rawNext = search.get("next") ?? "/torrents";
-  const next =
-    rawNext.startsWith("/") && !rawNext.startsWith("//")
-      ? rawNext
-      : "/torrents";
+  // next 只允许站内相对路径，判据与理由集中在 lib/safe-next（安全加固 U-06：
+  // 旧校验只挡字面量 `//`，`/\evil.example` 经浏览器把 `\` 当 `/` 后仍会外跳）。
+  const next = safeNextPath(search.get("next"));
   const [username, setUsername] = useState(
     search.get("u") ?? "",
   );

@@ -147,6 +147,19 @@ pub async fn admin_amount_bonus(
     }
     // 走统一账务管线：事务 + 逐户流水 + balance_after 快照（原实现裸 UPDATE 绕过
     // spark_ledger，账本 sum(amount) 与余额失配、管理端 spark-logs 查不到这类变动）
+    // 等级边界（安全加固 V-05）：姊妹接口 admin_amount_upload 早已加 ensure_outranks
+    // （P-168），这一口漏了——持 user.amountbonus 者（线上 98/99 级）可以给自己
+    // 发火花，或对 99 级站长任意加减，绕过「98 不能动 99 账号」的矩阵约定。
+    // 单户：目标等级必须严格低于操作者（ensure_outranks：actor <= target ⇒ 403，
+    // 同级/自己/上级全拒）。全员：SQL 里排除自己与不低于自己的账号。
+    if let Some(target) = body.user_id {
+        crate::admin_http::guard::ensure_outranks(
+            &state.repo.db,
+            auth.class_id,
+            target,
+        )
+        .await?;
+    }
     let mut tx = state
         .repo
         .db
@@ -154,10 +167,13 @@ pub async fn admin_amount_bonus(
         .await
         .map_err(|e| DomainError::Internal(e.into()))?;
     let ids: Vec<(i64, i64)> = sqlx::query_as(
-                "SELECT id, \
-         spark_balance FROM users WHERE ($1::bigint IS NULL AND status < 2) OR id = $1 FOR UPDATE",
+        "SELECT id, \
+         spark_balance FROM users WHERE ($1::bigint IS NULL AND status < 2 \
+         AND id <> $2 AND class_id < $3) OR id = $1 FOR UPDATE",
     )
     .bind(body.user_id)
+    .bind(auth.id)
+    .bind(auth.class_id)
     .fetch_all(&mut *tx)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;

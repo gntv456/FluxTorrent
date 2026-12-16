@@ -151,11 +151,10 @@ export const config = {
   // robots/sitemap/sw.js/manifest/favicon 同理：本就匿名可达，带扩展名
   // 一并豁免，不再逐请求过闸。
   matcher: [
-    "/((" +
-      "!_next/static|_next/image|fonts/|medals/|avatars/|theme-css/" +
-      "|arcade/|brand/|backgrounds/|icons/|cat-icons/|i18n/" +
-      "|.*\\.(?:webp|png|jpg|jpeg|gif|svg|ico|woff2?|ttf|css|js|mjs" +
-      "|json|webmanifest|mp4|webm|mp3|txt|xml)$" +
-      ").*)",
+    `/((?!_next/static|_next/image|fonts/|medals/|\
+avatars/|theme-css/|arcade/|brand/|backgrounds/|\
+icons/|cat-icons/|i18n/|.*\\.(?:webp|png|jpg|jpeg|\
+gif|svg|ico|woff2?|ttf|css|js|mjs|json|\
+webmanifest|mp4|webm|mp3|txt|xml)$).*)`,
   ],
 };

@@ -9047,6 +9047,9 @@ export const en: Dict = {
     disable: "Disable 2FA",
     enabledOk: "2FA enabled",
     disabledOk: "2FA disabled",
+    requiredBanner:
+      "This account holds administrative permissions. Enable two-factor authentication to continue.",
+    requiredBannerLink: "Go to security settings",
   },
   apitokens: apitokensEn,
   noticePrefs: noticePrefsEn,

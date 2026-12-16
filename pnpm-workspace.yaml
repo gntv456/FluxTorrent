@@ -13,3 +13,14 @@ allowBuilds:
   # 不放行则 next/image 静默退化成无优化。占位写法会让 pnpm 直接安装失败。
   sharp: true
   unrs-resolver: false
+
+# ⚠️ pnpm 12 起不再读 package.json 的 "pnpm" 字段，overrides 只认这里。
+# sharp 钉到 >=0.35.6（安全加固 V-02）：它是 next 的可选依赖，范围
+# `^0.34.3 || ^0.35.5` 同时容纳已修复与未修复两条线，解析器会复用 lockfile 里
+# 已有的 0.34.x ⇒ 只升 next 不会带走它。0.34.x 系列带 libvips / libheif /
+# librsvg 的多条高危通告（GHSA-f88m-g3jw-g9cj 等），0.35.6 起全部修复。
+overrides:
+  sharp: ">=0.35.6"
+  # postcss 同理（构建期依赖：@tailwindcss/postcss 4.3.3 钉 ^8.4，会复用 lockfile
+  # 里的 8.5.28；8.5.35 起修掉 sourceMap 自动加载的路径穿越/任意文件读 4 条通告）。
+  postcss: ">=8.5.35"

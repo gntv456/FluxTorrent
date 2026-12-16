@@ -319,10 +319,10 @@ pub async fn me_overview(
         "parked": get_bool("parked"),
         "privacy": get_str("privacy"),
         "totp_enabled": get_bool("totp_enabled"),
+        "twofa_restricted": auth.twofa_restricted,
         // 凭据不外发全文（四处轮询口；全文走 /rss-info 按需取，P-448）
         "passkey_masked": get_str("passkey").chars().take(4).collect::<String>(),
-        "last_ip": last_ip,
-        "last_city": last_city,
+        "last_ip": last_ip, "last_city": last_city,
         "login_trend_30d": trend_json,
         "login_days_30d": trend.iter().filter(|(_, n)| *n > 0).count(),
         "login_total_30d": login_total_30d,

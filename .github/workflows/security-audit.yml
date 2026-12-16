@@ -1,4 +1,4 @@
-# 依赖安全审计：Rust CVE 扫描（§11 安全清单 cargo-audit 项）
+# 依赖安全审计：Rust CVE 扫描（§11 安全清单 cargo-audit 项）+ 前端 npm 通告扫描
 # 无需 secrets；PR 与每周定期跑，发现已知漏洞即失败
 name: security-audit
 
@@ -12,6 +12,9 @@ on:
     paths:
       - "Cargo.lock"
       - "**/Cargo.toml"
+      - "pnpm-lock.yaml"
+      - "**/package.json"
+      - "pnpm-workspace.yaml"
       - ".github/workflows/security-audit.yml"
   schedule:
     - cron: "0 3 * * 1" # 每周一 03:00 UTC
@@ -33,3 +36,20 @@ jobs:
         # 上游无修复的 advisory，重建 audit.toml 并在本步骤加 --file 引用。）
         # 豁免清单在 .cargo/audit.toml（含理由与到期复查），裸跑读不到，显式引用
         run: cargo audit --file .cargo/audit.toml
+
+  # 前端依赖（安全加固 V-07）：此前只有 cargo-audit，前端 45 条通告（含 3 条
+  # critical）在线上版本里滞留而没有任何门会报警。只审生产依赖（--prod）——
+  # 开发/测试工具链（@lhci、vite、eslint）的通告不进生产镜像，另行清理。
+  # 有命中即失败；要豁免某条通告，用 pnpm 的 auditConfig.ignoreGhsa 并写明理由。
+  pnpm-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # 显式指向官方 registry：pnpm audit 读 .npmrc 的 registry，镜像源
+      # （npmmirror 等）多数不提供 /-/npm/v1/security 端点，会直接报错而非审计。
+      - name: Run audit (production dependencies)
+        run: pnpm audit --prod --registry=https://registry.npmjs.org

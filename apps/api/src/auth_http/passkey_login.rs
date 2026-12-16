@@ -8,6 +8,7 @@ use p256::elliptic_curve::sec1::FromEncodedPoint;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
+use super::login_event::Reason;
 use super::passkey_util::{
     b64url, flags, origin_allowed, rp_id, rp_id_hash, store_challenge,
     take_challenge,
@@ -200,6 +201,10 @@ pub(super) async fn passkey_login_finish(
         .map_err(|_| DomainError::Validation("签名格式错误".into()))?;
     vk.verify(&msg, &sig)
         .map_err(|_| DomainError::InvalidCredentials)?;
+    // 验签通过 = 持有凭证。签发前的账号状态闸门（休眠/归档 → 邮箱激活）
+    // 与密码登录同位同序，见 passkey_login_gates.rs（安全加固 U-03）。
+    super::passkey_login_gates::pre_issue_gates(&state, &req, user_id).await?;
+    let (peer_ip, ua) = super::login_event::request_fingerprint(&req);
     // 过账：计数 + last_used
     sqlx::query(
         "UPDATE user_passkeys SET sign_count = $2, last_used_at = now() \
@@ -224,13 +229,41 @@ pub(super) async fn passkey_login_finish(
         .jwt
         .issue(user_id, class_id, ttl)
         .map_err(DomainError::Internal)?;
+    // 登录事件（U-03）：密码登录每次成功/失败都落 login_events，passkey 这条
+    // 路此前一条不写 —— 「我的登录记录」页（/me/sessions）看不到 passkey 登录，
+    // 异常登录审计少了一整个入口。
+    super::login_event::record(
+        &state,
+        Some(user_id),
+        &peer_ip,
+        &ua,
+        Reason::Ok,
+    )
+    .await;
     state
         .repo
         .audit(Some(user_id), "login_passkey", Some(user_id))
         .await;
-    Ok(ok(serde_json::json!({
+    let mut resp = ok(serde_json::json!({
         "token": token,
         "must_reset_password": must_reset,
         "user": { "id": user_id, "class_id": class_id },
-    })))
+    }));
+    // HttpOnly 会话 cookie 与密码登录同口径（login.rs）：Next 服务端渲染的
+    // 页面靠它转发 Bearer，只回响应体 token 时那些页面会把用户当未登录。
+    let cookie = actix_web::cookie::Cookie::build("flux_token", token)
+        .path("/")
+        .max_age(actix_web::cookie::time::Duration::hours(ttl))
+        .http_only(true)
+        .same_site(actix_web::cookie::SameSite::Lax)
+        .secure(crate::csrf::cookie_secure(&req))
+        .finish()
+        .to_string();
+    use actix_web::http::header::{HeaderName, HeaderValue};
+    resp.headers_mut().insert(
+        HeaderName::from_static("set-cookie"),
+        HeaderValue::from_str(&cookie)
+            .expect("cookie 串解析为 HeaderValue 必然成功"),
+    );
+    Ok(resp)
 }

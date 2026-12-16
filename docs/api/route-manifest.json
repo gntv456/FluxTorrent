@@ -5454,18 +5454,6 @@
   },
   {
    "method": "POST",
-   "path": "/me/2fa/enable",
-   "handler": "totp_enable",
-   "file": "apps/api/src/twofa_http.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/me/2fa/disable",
-   "handler": "totp_disable",
-   "file": "apps/api/src/twofa_http.rs"
-  },
-  {
-   "method": "POST",
    "path": "/admin/users/{id}/2fa/clear",
    "handler": "admin_2fa_clear",
    "file": "apps/api/src/twofa_http/admin_misc.rs"
@@ -5481,6 +5469,18 @@
    "path": "/me/tg-bind",
    "handler": "tg_bind",
    "file": "apps/api/src/twofa_http/admin_misc.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/me/2fa/enable",
+   "handler": "totp_enable",
+   "file": "apps/api/src/twofa_http/totp_toggle.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/me/2fa/disable",
+   "handler": "totp_disable",
+   "file": "apps/api/src/twofa_http/totp_toggle.rs"
   },
   {
    "method": "GET",

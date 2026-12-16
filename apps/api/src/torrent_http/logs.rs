@@ -88,9 +88,15 @@ pub async fn log_adjust(
     body: web::Json<AdjustLogReq>,
 ) -> DomainResult<HttpResponse> {
     let auth = require_auth(&req, &state).await?;
-    if auth.class_id < 90 {
-        return Err(DomainError::Forbidden);
-    }
+    // 2026-12-16 安全加固 V-10：原为字面量 `class_id < 90`（权限体系外的残留硬编码）。
+    // 调整种子评分属于 torrent.manage（授 class/90，阈值语义 ⇒ 90 及以上全部持有，
+    // 与原阈值一致，现网行为不变），改走权限键后可按站配置/按人撤销。
+    crate::authz::require_perm(
+        &state,
+        &auth,
+        crate::authz::perm::TORRENT_MANAGE,
+    )
+    .await?;
     let (id, ordinal) = path.into_inner();
     let score = body.score.map(|s| s.clamp(0, 100));
     let reason = body.reason.as_deref().unwrap_or("").trim();

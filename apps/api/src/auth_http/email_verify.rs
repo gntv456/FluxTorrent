@@ -12,7 +12,7 @@ use serde::Deserialize;
 
 use crate::dto::ok;
 use crate::errors::{DomainError, DomainResult};
-use crate::http::{client_ip, require_auth, throttle_limited};
+use crate::http::{require_auth, throttle_limited};
 use crate::state::AppState;
 
 type Db = web::Data<std::sync::Arc<AppState>>;
@@ -204,23 +204,37 @@ struct ResendBody {
 }
 
 /// POST /auth/email/resend：未激活用户补发验证信。
-/// 鉴权二选一：带 token（被拦截后的会话拿不到 token，走 email+IP 限流）。
+/// 鉴权二选一：带 token（被拦截后的会话拿不到 token，走按邮箱限流）。
 #[post("/auth/email/resend")]
 pub(crate) async fn email_resend(
     state: Db,
-    req: HttpRequest,
+    // V-13 起限流不再按 IP 分桶，请求本身不再被读取；保留位置以免路由签名变动。
+    _req: HttpRequest,
     body: web::Json<ResendBody>,
 ) -> DomainResult<HttpResponse> {
     let email = body.email.trim().to_lowercase();
     if email.is_empty() || !email.contains('@') {
         return Err(DomainError::Validation("邮箱格式无效".into()));
     }
-    let ip = client_ip(&req);
     // P-111：这一口每次成功都会**作废**该用户手上仍有效的激活链接
     // （见 send_verification_inner），所以档必须是界面承诺的 1 次/60s，
     // 而不是通用 throttle() 的登录档 5 次/分（throttle.rs:18）——按 5 次
     // 算，1 分钟内可以连杀 5 枚链接，用户自己把自己的入口关掉。
-    throttle_limited(&state, format!("ev:resend:{email}:{ip}"), 1).await?;
+    // V-13：三把键都**只按邮箱**计数。旧键是 ev:resend:{email}:{ip}，换 IP
+    // （或伪造 XFF）就换一个桶 ⇒ 知道受害者邮箱的人每分钟作废一次它的激活
+    // 链接，账号永远激活不了。按邮箱限后换 IP 无效；再叠每小时 5 次、
+    // 每天 10 次两档兜底——正常用户一天重发 10 次绰绰有余，而攻击者打满
+    // 10 次后当天就动不了这个邮箱，用户手里最新那枚链接至少能活到次日。
+    throttle_limited(&state, format!("ev:resend:{email}"), 1).await?;
+    crate::http::rate_window(&state, &format!("ev:resend-h:{email}"), 5, 3600)
+        .await?;
+    crate::http::rate_window(
+        &state,
+        &format!("ev:resend-d:{email}"),
+        10,
+        86400,
+    )
+    .await?;
     // P-109 能力前置（与 P-102 forgot、P-104 register 同一口径）：站点根本发
     // 不出邮件时，旧写法照样「作废旧链接 → 铸新链接 → 回 200 sent:true」，
     // 前端如实显示「激活邮件已发出」。用户按登录页指引来自救，结果把手里

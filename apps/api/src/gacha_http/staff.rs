@@ -37,6 +37,22 @@ fn validate(body: &GrantReq) -> DomainResult<()> {
     Ok(())
 }
 
+/// 等级边界（安全加固 U-02）：`grant_tx` 只校验目标用户存在，持 `user.adjust`
+/// 者（主站 98/99 级、百灵 93 级起）可以给自己或给上级发券/发碎片。
+/// 目标等级必须严格低于操作者（同 ensure_outranks：自己/同级/上级全拒）。
+async fn ensure_target_below(
+    state: &Db,
+    auth: &crate::http::AuthUser,
+    target: i64,
+) -> DomainResult<()> {
+    crate::admin_http::guard::ensure_outranks(
+        &state.repo.db,
+        auth.class_id,
+        target,
+    )
+    .await
+}
+
 async fn grant_tx(
     state: &Db,
     body: &GrantReq,
@@ -132,6 +148,7 @@ pub(crate) async fn gacha_grant_tickets(
     let auth = require_auth(&req, &state).await?;
     authz::require_perm(&state, &auth, authz::perm::USER_ADJUST).await?;
     validate(&body)?;
+    ensure_target_below(&state, &auth, body.user_id).await?;
     let after = grant_tx(
         &state,
         &body,
@@ -178,6 +195,7 @@ pub(crate) async fn gacha_grant_shards(
     let auth = require_auth(&req, &state).await?;
     authz::require_perm(&state, &auth, authz::perm::USER_ADJUST).await?;
     validate(&body)?;
+    ensure_target_below(&state, &auth, body.user_id).await?;
     let after = grant_tx(
         &state,
         &body,
