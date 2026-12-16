@@ -24,6 +24,7 @@ mod catalog;
 mod cheat_enforce;
 mod class_adj;
 mod collusion;
+mod collusion_deal;
 mod contest_settle;
 pub(crate) use arcade_week_prize::arcade_week_prize;
 pub(crate) use contest_settle::contest_settle;

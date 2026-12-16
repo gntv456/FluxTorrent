@@ -17,6 +17,7 @@
 //! 按域拆分（300 行门禁）：HTTP announce 链路在 http_track/announce.rs，
 //! 助手在 helpers.rs，scrape/metrics/emit 同目录；main 装配留在此。
 
+mod db_pool;
 mod http_track;
 mod peers;
 mod redis_boot;
@@ -65,10 +66,8 @@ async fn run() -> anyhow::Result<()> {
     let redis_url = std::env::var("REDIS_URL")
         .unwrap_or_else(|_| "redis://127.0.0.1:6379".into());
 
-    let db = sqlx::postgres::PgPoolOptions::new()
-        .max_connections(8)
-        .connect(&db_url)
-        .await?;
+    // 池大小与取连接超时在 db_pool.rs（ANN_DB_POOL_MAX / ANN_DB_ACQUIRE_MS，缺省不变）
+    let db = db_pool::connect(&db_url).await?;
     // Redis 句柄：两处默认值必须显式覆盖（response_timeout 与重连轴），
     // 装配与理由都在 redis_boot::connect。
     let redis = redis_boot::connect(&redis_url).await?;

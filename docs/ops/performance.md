@@ -22,6 +22,8 @@ python scripts/announce_bench.py --url http://127.0.0.1:7070 \
 ## 容量参考
 
 - tracker 为内存 peer 表 + Redis Stream 异步计费，announce 路径零 DB 依赖；千级 peer 站点余量 >100 倍；
+- **大规模的边界不在 tracker**：默认 compose 在 ≈47 万 peer 撞快照闸、对刷检测在 40 万起拖垮 PG——
+  各条线的触发点、失效形态与复测方法见 [capacity-limits.md](capacity-limits.md)；
 - 数据库层瓶颈先看 `?tool=dbstats`（pg_stat_statements 热点）与 300ms 慢日志；
 - 多机扩展：计费流消费者组 + 任务分片 + tracker XFF 双档已就位（G30 批），三机配方见 [multi-node.md](multi-node.md)。
 

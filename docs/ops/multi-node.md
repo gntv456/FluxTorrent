@@ -158,7 +158,9 @@ redis），LB 对 7070/6969 做 UDP/TCP 双协议轮询，TRUST_PROXY=1。
 ## 7. 容量边界（定性，XBTIT 式声明）
 
 - tracker 单副本 + announce 走 Redis Stream 异步计费：中小型站点（千级用户、万级挂种）
-  单副本无压力迹象；**量化数字待压测批次补**，不拍脑袋。
+  单副本无压力迹象。**量化数字见 [capacity-limits.md](capacity-limits.md)**（2026-12-15/16
+  实测：tracker 本身 70 万 peer 零失败，但默认 compose 在 47 万撞快照闸、对刷检测在
+  40 万起拖垮 PG）。
 - 触发升级评估的信号：api 5xx 率抬头且 CPU 未满（查连接池）、announce P95 > 1s、
   worker 任务面板频繁「另一实例正在跑」（此时才考虑 B 轨）。
 - 纵向加配（CPU/内存/更快的盘）永远优先于加机器——PG 单写下，加应用副本不增吞吐。

@@ -10,7 +10,6 @@
  "apps/worker/src/jobs/auto_review_digest.rs::wide": 9,
  "apps/worker/src/jobs/backfill.rs::wide": 1,
  "apps/worker/src/jobs/class_adj.rs::wide": 5,
- "apps/worker/src/jobs/collusion.rs": 335,
  "apps/worker/src/jobs/contract.rs": 461,
  "apps/worker/src/jobs/hr.rs::wide": 4,
  "apps/worker/src/jobs/hr_resolve.rs::wide": 2,

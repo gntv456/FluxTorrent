@@ -334,6 +334,12 @@ services:
       ANN_INTERVAL_DEFAULT: "1800"
       # 全局限流应急熔断：0=关闭；遭分布式洪水时临时设置（如 120000 = 2000r/s 总闸）
       ANN_RATE_GLOBAL_PER_MIN: "0"
+      # tracker 回源 PG 的连接池上限 / 取连接等待上限（毫秒）。回源只有 passkey 缓存
+      # 未命中与种子白名单兜底两类短查询；缺省 8 / 30000 与代码内置值相同。
+      # 大站在「重启后 passkey 冷缓存」「大量新用户同时 announce」时 8 个连接会
+      # 排队（实测约 55 秒拒绝窗口，见 docs/ops/capacity-limits.md）。
+      ANN_DB_POOL_MAX: "${ANN_DB_POOL_MAX:-8}"
+      ANN_DB_ACQUIRE_MS: "${ANN_DB_ACQUIRE_MS:-30000}"
       # 指标端点 /metrics：设置非空 token 后启用（抓取端带 X-Metrics-Token 头）；留空=端点返回 404
       ANN_METRICS_TOKEN: "${ANN_METRICS_TOKEN:-}"
       # tracker 挂 LB 后取 X-Forwarded-For（0225 G30-B3；与 api 侧同名 env 同口径：
@@ -387,8 +393,13 @@ services:
       # UDP tracker（BEP15）：qBittorrent/Transmission 默认优先 UDP；TRACKER_UDP_BIND 置空可停用
       - "${FLUX_TRACKER_BIND:-0.0.0.0}:${FLUX_TRACKER_UDP_PORT:-6969}:6969/udp"
     healthcheck:
-      # 镜像是 debian-slim（无 wget/curl），用 bash /dev/tcp 探测端口连通
-      test: ["CMD", "bash", "-c", "timeout 2 bash -c '</dev/tcp/127.0.0.1/7070'"]
+      # 镜像是 debian-slim（无 wget/curl），用 bash /dev/tcp 自己发一个 HTTP 请求、
+      # 等到状态行才算健康。2026-12-16 之前只 `</dev/tcp/…/7070` 连端口：tracker 被
+      # 换页拖到「announce 整分钟 100% 超时」时内核照样 accept，healthcheck 一直
+      # 报 healthy（压测实测，见 docs/ops/capacity-limits.md）。`/` 没有路由，
+      # 回 404——要的就是「应用层还在应答」，不要求 200。
+      # 本机验证（百灵）：新探针 13ms、关闭的端口 rc=1。
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/7070 && printf 'GET / HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 && timeout 2 head -n1 <&3 | grep -q '^HTTP/'"]
       interval: 30s
       timeout: 5s
       retries: 5
