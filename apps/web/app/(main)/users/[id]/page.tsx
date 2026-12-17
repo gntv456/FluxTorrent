@@ -16,6 +16,7 @@ import {
   TorrentListTable,
 } from "./_parts/profile-tabs";
 import { UserAuditLogPanel } from "@/components/admin-user-audit-log";
+import { requireActiveSession } from "@/components/session-gate";
 import type { AuditEntryRow } from "@/components/admin-user-detail-shared";
 import {
   LIST_TABS,
@@ -23,12 +24,7 @@ import {
   TorrentListPager,
   fetchTorrentLists,
 } from "./_parts/profile-list";
-import {
-  TABS,
-  type ProfileData,
-  type Tab,
-  type TorrentLists,
-} from "./_parts/profile-types";
+import { TABS, type ProfileData, type Tab } from "./_parts/profile-types";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +43,9 @@ export default async function UserProfilePage({
   const { tab, tl_page: tlPageQ } = await searchParams;
   const uid = Number(id);
   if (!Number.isFinite(uid)) notFound();
+  // V-08 受限会话：未开两步验证的高危账号取不到 profile，就地拦下给出路
+  const sessionGate = await requireActiveSession();
+  if (sessionGate) return sessionGate;
   const active: Tab = (TABS as readonly string[]).includes(tab ?? "")
     ? (tab as Tab)
     : "center";
@@ -60,25 +59,18 @@ export default async function UserProfilePage({
         tlHasMore: listView ? (r.hasMore[listView.key] ?? false) : false,
       }))
     : Promise.resolve({ torrents: null, tlHasMore: false });
-  let data: ProfileData;
-  let torrents: TorrentLists | null;
-  let tlHasMore: boolean;
-  let dictR: Awaited<ReturnType<typeof getDict>>;
-  try {
-    // 三路并发；404 在下方统一判，fetchTorrentLists 内部已降级不抛
-    const [d, l, dic] = await Promise.all([
-      api.get<ProfileData>(`/api/v1/users/${encodeURIComponent(uid)}`),
-      listP,
-      getDict(),
-    ]);
-    data = d;
-    torrents = l.torrents;
-    tlHasMore = l.tlHasMore;
-    dictR = dic;
-  } catch (e) {
+  // 三路并发；404 在此统一判，fetchTorrentLists 内部已降级不抛。
+  // catch 回调里抛出的 notFound()/原错误直接冒泡，不会再被本链捕获。
+  const [data, l, dictR] = await Promise.all([
+    api.get<ProfileData>(`/api/v1/users/${encodeURIComponent(uid)}`),
+    listP,
+    getDict(),
+  ]).catch((e: unknown) => {
     if (e instanceof ApiError && e.status === 404) notFound();
-    else throw e;
-  }
+    throw e;
+  });
+  const torrents = l.torrents;
+  const tlHasMore = l.tlHasMore;
 
   const { dict, locale } = dictR;
   const t = dict.userProfile2;
@@ -87,11 +79,9 @@ export default async function UserProfilePage({
     ...t,
     noSeeding: dict.review.noSeeding, // 键在 review 段（userProfile2 无）
   } as unknown as Record<string, string>;
-  // B3-4：宠物空挂件已移除（无 modules.pet 开关直接隐藏，不额外请求）。
   const p = data.profile;
   const ratio = p.downloaded > 0 ? (p.uploaded / p.downloaded).toFixed(2) : "∞";
-  const realRatio =
-    data.real_downloaded > 0
+  const realRatio = data.real_downloaded > 0
       ? (data.real_uploaded / data.real_downloaded).toFixed(2)
       : "∞";
   const gb = (n: number) => `${(n / 1024 ** 3).toFixed(2)} GB`;

@@ -35,6 +35,7 @@ import type { SectionKindMeta } from "@/components/admin-sections-shared";
 import { isStaffClass } from "@/lib/domain/user-class";
 import { TorrentDutyNotice } from "@/components/torrent-duty-notice";
 import { RecentViewTracker } from "@/components/recent-view-tracker";
+import { requireActiveSession } from "@/components/session-gate";
 import type { Aggregate } from "./_parts/torrent-detail-metadata";
 import "@/app/styles/ux-product.css";
 
@@ -54,6 +55,9 @@ export default async function TorrentDetailPage({
   const sp = await searchParams;
   const tid = Number(id);
   if (!Number.isFinite(tid)) notFound();
+  // V-08 受限会话：未开两步验证的高危账号取不到 aggregate，就地拦下给出路
+  const sessionGate = await requireActiveSession();
+  if (sessionGate) return sessionGate;
   // 详情页首屏（方案批次三）：一次 /aggregate 带回七块数据，RTT 6 → 1。
   // 后端对只读辅助块失败降级为空、torrent/detail 失败才 404，语义与旧版等价。
   // group（publish 模块）下一批并入；subtitles 仍由客户端组件拉取；snatches 懒加载不变。
@@ -138,8 +142,7 @@ export default async function TorrentDetailPage({
   // PM2-1：下载前告知用同一份促销口径（列表/卡片/详情共用 promotionBadge）
   const promo = promotionBadge(t.promotion);
   const promoLabel = promo
-    ? dict.promotion[promo.key]
-    : dict.uxOpt.dutyPromoNone;
+    ? dict.promotion[promo.key] : dict.uxOpt.dutyPromoNone;
   // 分类名映射（可序列化，供 Client 组件 TorrentRelated 用；函数 prop 过不了
   // RSC 边界——「Functions cannot be passed directly to Client Components」）
   const catMap = byId(editCats);
@@ -147,13 +150,10 @@ export default async function TorrentDetailPage({
   const catC = catColor(colorMap(profile?.categories ?? []), t.category_id);
   // 促销剩余时间（同类站「x天x时」口径）
   const leftMs = t.promotion_ends_at
-    ? new Date(t.promotion_ends_at).getTime() - Date.now()
-    : 0;
-  const left =
-    leftMs > 0
-      ? `${Math.floor(leftMs / 86400000)}${d?.dayUnit}` +
-        `${Math.floor((leftMs % 86400000) / 3600000)}${d?.hourUnit}`
-      : null;
+    ? new Date(t.promotion_ends_at).getTime() - Date.now() : 0;
+  const left = leftMs > 0
+    ? `${Math.floor(leftMs / 86400000)}${d?.dayUnit}` +
+      `${Math.floor((leftMs % 86400000) / 3600000)}${d?.hourUnit}` : null;
   // 相对时间（同类站通用口径）：走 lib 的纯函数，别把闭包传过客户端边界
   const relTime = (iso: string) => rel(iso, d);
 

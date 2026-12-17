@@ -9,7 +9,7 @@ import { MotionShell } from "@/components/motion";
 import { ScrollButtons } from "@/components/scroll-buttons";
 import { ShjAtlas } from "@/components/shj-atlas";
 import { TwofaRequiredBanner } from "@/components/twofa-required-banner";
-import { api } from "@/lib/api-client";
+import { getMeOverview } from "@/components/session-gate";
 import { getDict } from "@/i18n/server";
 import { requireNotMaintaining } from "@/lib/maintenance";
 
@@ -48,18 +48,10 @@ export default async function MainLayout({
       .filter((c) => !c.parent_id)
       .map((c) => ({ id: c.id, name: c.name, icon_key: c.icon_key })),
   });
-  // 侧栏境界签用户摘要：与 Header 同一个 /me/overview（Next 请求记忆化，
-  // 同一渲染周期内相同 GET 只发一次，不产生第二个 RTT）；失败回落 null
-  const shjOv = await api
-    .get<{
-      username?: string;
-      class_name?: string;
-      uploaded?: number;
-      avatar_url?: string | null;
-      /** V-08：持有高危权限但未开两步验证（受限会话） */
-      twofa_restricted?: boolean;
-    }>("/api/v1/me/overview")
-    .catch(() => null);
+  // 侧栏境界签用户摘要：与 Header 同一个 /me/overview；取数走 session-gate 的
+  // getMeOverview（React cache 同请求去重：受限会话守卫 render 时读同一份，
+  // 不发第二跳；api.get 缺省 no-store 不参与 Next fetch 记忆化）
+  const shjOv = await getMeOverview();
   const shjMe = shjOv?.username
     ? {
         username: shjOv.username,

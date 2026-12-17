@@ -17,6 +17,7 @@ import { TopicSideActions } from "./_parts/topic-side";
 import { TopicSiblingList } from "./_parts/topic-sibling-list";
 import { getDict } from "@/i18n/server";
 import { requireModule } from "@/components/module-gate";
+import { requireActiveSession } from "@/components/session-gate";
 import { api, ApiError } from "@/lib/api-client";
 import { fmt } from "@/i18n/config";
 
@@ -35,6 +36,10 @@ export default async function TopicPage({
 }) {
   const gate = await requireModule("forums");
   if (gate) return gate;
+  // V-08 受限会话：高危账号未开两步验证时详情口回 400，下方二次探测会把它
+  // 当后端故障抛进错误页——先于取数拦下，给出去开两步验证的出口
+  const sessionGate = await requireActiveSession();
+  if (sessionGate) return sessionGate;
   const { id } = await params;
   const { before, reply_to } = await searchParams;
   const topicId = Number(id);
