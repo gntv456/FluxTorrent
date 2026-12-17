@@ -116,9 +116,12 @@ pub(crate) async fn flush_touched_torrents(
     });
 }
 
-/// 用户快照点刷的串行化锁名（`pg_try_advisory_xact_lock(hashtext($1))`）。
+/// 用户上传/下载快照的串行化锁名（`pg_try_advisory_xact_lock(hashtext($1))`）。
 /// 与 `locks.rs` 的 job 锁共用 `hashtext` 取键方式（key 文本不同）。
-const USER_FLUSH_LOCK: &str = "announce:user_flush";
+/// **两条写 `users.uploaded/downloaded` 的路径共用这一把**：本文件的点刷
+/// （try-lock，抢不到让出）与 `reconcile::reconcile_snapshots` 的 6h 对账
+/// （阻塞等锁；2026-12-17 主站死锁现场定死的对手方就是这两条）。
+pub(crate) const USER_FLUSH_LOCK: &str = "announce:user_flush";
 
 /// 用户上传/下载快照点刷——仅本轮有事件的用户（P0-1：权威在流水，
 /// 快照仅展示）。`users.uploaded/downloaded` 完全由本语句从流水派生，

@@ -1,6 +1,8 @@
 //! 对账差异告警与快照对账。
 //! 从 jobs.rs 按域拆出。
 
+mod snapshots;
+
 use sqlx::PgPool;
 
 /// 对账告警（每 6h，先于 reconcile_snapshots 执行）：比对「流水聚合 vs 快照」，
@@ -174,20 +176,16 @@ pub async fn reconcile_diff_alert(db: &PgPool) -> anyhow::Result<()> {
 
 /// P0-1 兜底纠偏：全量重算 users/torrents 快照（每 6h 一次）。
 /// 快照权威在流水；增量化后的点刷可能因历史漂移累积误差，低频全量对账收敛。
+///
+/// 2026-12-17：users 侧的重算挪到 [`snapshots::reconcile_user_snapshots`]
+/// （只写漂移行 + 与点刷共用咨询锁——此前这里的无 WHERE 全表 `UPDATE users`
+/// 与 `announce_flush::flush_user_snapshots` 在 `users` 行上交叉持锁互等，
+/// 主站 24h 内死锁 3 次；现场与根因见该文件头注释）。种子侧的计数对账不变。
 pub async fn reconcile_snapshots(db: &PgPool) -> anyhow::Result<()> {
-    sqlx::query(
-        "UPDATE users SET \
-         uploaded = COALESCE((SELECT base_up FROM balance_baseline \
-             WHERE user_id = users.id), 0) \
-           + COALESCE((SELECT sum(delta_up) FROM traffic_ledger \
-             WHERE user_id = users.id), 0), \
-         downloaded = COALESCE((SELECT base_down FROM balance_baseline \
-             WHERE user_id = users.id), 0) \
-           + COALESCE((SELECT sum(delta_down) FROM traffic_ledger \
-             WHERE user_id = users.id), 0)",
-    )
-    .execute(db)
-    .await?;
+    let fixed = snapshots::reconcile_user_snapshots(db).await?;
+    if fixed > 0 {
+        tracing::info!(fixed, "对账：users 流量快照纠正漂移行");
+    }
     // 2026-11-06：点刷统一走 peer_counts（分批 + 归零写回 + raw string）。
     // 旧写法全表 23,751 个种子逐个 count，实测 221 秒 ⇒ 6 小时一次的对账
     // 任务把 worker 堵死近 4 分钟；同批补「归零写回」（对账是全量权威
@@ -195,7 +193,6 @@ pub async fn reconcile_snapshots(db: &PgPool) -> anyhow::Result<()> {
     super::peer_counts::refresh_all_peer_counts(db).await?;
     Ok(())
 }
-
 /// 抽卡两本账（券 / 碎片）的快照收敛。
 ///
 /// 与流量的 [`reconcile_snapshots`] 同一纪律（2026-12-01 双向审计 P2-8）：
@@ -296,3 +293,6 @@ pub async fn reconcile_gacha(db: &PgPool) -> anyhow::Result<()> {
     .await?;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;
