@@ -15,6 +15,8 @@ import type { ToolTab } from "@/components/staff-tools";
 import { useReviewQueue } from "./_parts/use-review-queue";
 import { AdminOverviewPanel } from "./_parts/admin-overview-panel";
 import { AppealsPanel, ReviewsPanel } from "./_parts/admin-queue-panels";
+import { BatchReviewDetail } from "./_parts/review-batch-detail";
+import { useReviewFlow } from "./_parts/use-review-flow";
 import { AuditListPanel, CheatersPanel } from "./_parts/admin-tool-panels";
 import {
   renderSimpleTool,
@@ -30,8 +32,7 @@ import {
   type StatsData,
 } from "./_parts/admin-shared";
 import { LEGACY_TOOL } from "./_parts/legacy-tool";
-
-const MSG_CLS = "mb-3 rounded-[var(--r-md)] bg-sky-soft p-3 text-sm text-ink";
+import { ADMIN_MSG } from "@/lib/ui-classes";
 
 /** ApiError → dict.errors[code] ?? message，否则 actionFailed */
 function errText(
@@ -65,6 +66,12 @@ export default function AdminPage() {
   // P2 清偿：审核/申诉的 prompt+confirm 全部收编到这一个状态机——
   // prompt 语义走输入槽（label），confirm 语义直接挂 run；danger 按场景给。
   const ask = useConfirm();
+
+  // 种子审核详情弹窗 + 审核按钮流程（逻辑在 use-review-flow.tsx）
+  const rvf = useReviewFlow({
+    doDecide, ask, reasonId: rq.reasonId,
+    rejectTitle: a.reject, rejectLabel: a.rejectReason,
+  });
   const [appeals, setAppeals] = useState<AppealRow[]>([]);
   const [audit, setAudit] = useState<AuditRow[]>([]);
   const [stats, setStats] = useState<StatsData | null>(null);
@@ -176,23 +183,6 @@ export default function AdminPage() {
     [entries],
   );
 
-  async function decide(torrentId: number, approve: boolean) {
-    // 0286：选了字典拒因就不再手打自由文本——结构化拒因才能统计、才能三语下发
-    const useDict = !approve && rq.reasonId !== null;
-    // P2 清偿：拒因采集（prompt → ConfirmDialog 输入槽；通过/字典拒因免输入）
-    if (approve || useDict) {
-      await doDecide(torrentId, approve, "");
-      return;
-    }
-    ask.open({
-      title: a.reject,
-      label: a.rejectReason,
-      run: (reason) => {
-        if (reason.trim()) void doDecide(torrentId, approve, reason.trim());
-      },
-    });
-  }
-
   async function doDecide(torrentId: number, approve: boolean, reason: string) {
     const useDict = !approve && rq.reasonId !== null;
     try {
@@ -255,6 +245,10 @@ export default function AdminPage() {
    *  P2 清偿：拒因 prompt + 批量 confirm 收编为一个状态机。 */
   function batchDecide(ids: number[], approve: boolean) {
     const useDict = !approve && rq.reasonId !== null;
+    const items = rq.items.filter((x) => ids.includes(x.id));
+    const batchDetail = (
+      <BatchReviewDetail items={items} onOpen={rvf.open} label={a.queueOpen} />
+    );
     if (approve || useDict) {
       ask.open({
         title: approve ? a.approve : a.reject,
@@ -264,6 +258,7 @@ export default function AdminPage() {
         }),
         tone: "danger",
         confirmLabel: approve ? a.approve : a.reject,
+        detail: batchDetail,
         run: () => void doBatch(ids, approve, ""),
       });
       return;
@@ -277,6 +272,7 @@ export default function AdminPage() {
       tone: "danger",
       label: a.rejectReason,
       confirmLabel: a.reject,
+      detail: batchDetail,
       run: (reason) => {
         if (reason.trim()) void doBatch(ids, approve, reason.trim());
       },
@@ -392,7 +388,8 @@ export default function AdminPage() {
             denyReasons={rq.reasons}
             denyReasonId={rq.reasonId}
             onDenyReason={rq.setReasonId}
-            onDecide={decide}
+            onDecide={rvf.open}
+            onDetail={rvf.open}
             onPostpone={postpone}
             onBatch={batchDecide}
             onResume={doResume}
@@ -449,11 +446,12 @@ export default function AdminPage() {
         </div>
       ) : (
         <>
-          {msg && <p className={MSG_CLS}>{msg}</p>}
+          {msg && <p className={ADMIN_MSG}>{msg}</p>}
           {renderTool()}
         </>
       )}
       <AskDialog {...ask} />
+      {rvf.dialog}
     </AdminShell>
   );
 }

@@ -521,8 +521,9 @@ const zhCnBase = {
     detail: "详情",
     newTag: "新",
     // 0170 审核状态徽标（站点开关放行后出现在列表）
-    statusPending: "审核中",
+    statusPending: "待审核",
     statusRejected: "未通过",
+    statusApproved: "审核通过",
     // 0306 暂缓（4）：仅发布者与 staff 可见——没有徽标的话，
     // 上传者看不到自己的种被挂起了，证据补齐这一环就断了
     statusHeld: "暂缓",
@@ -4891,6 +4892,11 @@ const zhCnBase = {
     queueNext: "下一页",
     queueWaiting: "已等 {t}",
     queueOpen: "看详情",
+    reviewDetailTitle: "种子审核详情",
+    reviewDetailLoading: "正在加载种子详情…",
+    reviewDetailDescr: "简介",
+    reviewDetailFiles: "文件列表",
+    reviewDetailApprove: "通过",
     denyPickNone: "手填理由",
     postpone: "暂缓",
     postponeReason: "暂缓理由（如：等上传者补充mediainfo）：",

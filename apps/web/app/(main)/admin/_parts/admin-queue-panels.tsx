@@ -31,6 +31,7 @@ export function ReviewsPanel({
   denyReasonId,
   onDenyReason,
   onDecide,
+  onDetail,
   onPostpone,
   onBatch,
   onResume,
@@ -47,6 +48,8 @@ export function ReviewsPanel({
   denyReasonId: number | null;
   onDenyReason: (id: number | null) => void;
   onDecide: (torrentId: number, approve: boolean) => void;
+  /** 打开「种子审核详情」弹窗（种子详情页内容，审核员就地查看） */
+  onDetail: (torrentId: number) => void;
   /** 暂缓（证据不足挂起，POST /admin/reviews/postpone；0306 补接线） */
   onPostpone: (torrentId: number) => void;
   /** 批量通过本页全部待审（POST /admin/reviews/batch；自审条目由后端跳过） */
@@ -65,12 +68,9 @@ export function ReviewsPanel({
   const pageSize = reviews.length || 50;
   const pageIds = reviews.map((t) => t.id);
   const postponed = status === 4;
-  // 恢复按钮类名拆两行拼：单行会超 80 列门禁（行宽按 UTF-16 码元）
-  // B4-11：操作按钮统一用 ux-tap（min-height: var(--tap-min)），
-  // 按钮区 ux-review-actions 在窄屏占满一行并 flex-wrap，防横向溢出。
-  const resumeCls =
-    "ux-tap rounded-full border border-sun px-4 " +
-    "text-xs font-bold text-ink";
+  // 审核动作钮走 .ui-btn 令牌按钮族（primary 通过 / danger 拒绝 /
+  // secondary 暂缓、恢复）：语义交给 tone，明暗主题自动适配。
+  const resumeCls = "ui-btn ui-btn--secondary ui-btn--sm";
   return (
     <section className={PANEL_LG}>
       <ReviewQueueToolbar
@@ -150,14 +150,13 @@ export function ReviewsPanel({
               ) : null}
             </div>
             <div className="ux-review-actions">
-            <a
-              href={`/torrent/${t.id}`}
-              target="_blank"
-              rel="noreferrer"
-              className="self-center text-xs underline text-sub"
-            >
-              {a.queueOpen}
-            </a>
+              <button
+                type="button"
+                onClick={() => onDetail(t.id)}
+                className="ui-btn ui-btn--ghost ui-btn--sm"
+              >
+                {a.queueOpen}
+              </button>
             {postponed ? (
               /* 暂缓视图：只能先恢复待审（decide 的 WHERE 谓词只认
                  status=0，直接过审/拒审会被后端挡回）；恢复后回到
@@ -169,23 +168,20 @@ export function ReviewsPanel({
               <>
                 <button
                   onClick={() => onDecide(t.id, true)}
-                  className="ux-tap rounded-full bg-mint px-4 text-xs
-                    font-bold text-[var(--text-on-accent)]"
+                  className="ui-btn ui-btn--primary ui-btn--sm"
                 >
                   {a.approve}
                 </button>
                 <button
                   onClick={() => onDecide(t.id, false)}
-                  className="ux-tap rounded-full bg-coral px-4 text-xs
-                    font-bold text-[var(--text-on-accent)]"
+                  className="ui-btn ui-btn--danger ui-btn--sm"
                 >
                   {a.reject}
                 </button>
                 {/* 0306：暂缓口（证据不足挂起），后端 v4_http 早已就绪 */}
                 <button
                   onClick={() => onPostpone(t.id)}
-                  className="ux-tap rounded-full border border-line px-3 text-xs
-                    font-bold text-sub"
+                  className="ui-btn ui-btn--secondary ui-btn--sm"
                 >
                   {a.postpone}
                 </button>

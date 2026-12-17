@@ -84,9 +84,10 @@ function PromoBadges({ t, dict }: { t: TorrentListItem; dict: Dict }) {
   );
   const isNew = Date.now() - new Date(t.created_at).getTime() < 3 * 86400000;
   const userTags = t.tags ?? [];
-  // 0170 审核状态徽标：仅待审(0)/被拒(2)/暂缓(4)行显示（站点开关放行后进列表）
+  // 0170 审核状态徽标：待审(0)/通过(1)/被拒(2)/暂缓(4) 全态显示（每颗种都带图标）
   const approval =
     t.approval_status === 0 ||
+    t.approval_status === 1 ||
     t.approval_status === 2 ||
     t.approval_status === 4
       ? t.approval_status
@@ -126,16 +127,20 @@ function PromoBadges({ t, dict }: { t: TorrentListItem; dict: Dict }) {
           className={
             approval === 0
               ? "torrents-approval"
-              : approval === 2
-                ? "torrents-approval torrents-approval--rejected"
-                : "torrents-approval torrents-approval--held"
+              : approval === 1
+                ? "torrents-approval torrents-approval--approved"
+                : approval === 2
+                  ? "torrents-approval torrents-approval--rejected"
+                  : "torrents-approval torrents-approval--held"
           }
         >
           {approval === 0
             ? dict.torrents.statusPending
-            : approval === 2
-              ? dict.torrents.statusRejected
-              : dict.torrents.statusHeld}
+            : approval === 1
+              ? dict.torrents.statusApproved
+              : approval === 2
+                ? dict.torrents.statusRejected
+                : dict.torrents.statusHeld}
         </span>
       )}
       {/* 用户标签徽标（0159 P1）：与表格行同口径，消费字典样式列 */}

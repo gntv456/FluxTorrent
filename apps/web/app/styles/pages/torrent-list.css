@@ -135,6 +135,8 @@
 }
 /* 0306 暂缓(4)：中性灰——挂起等证据，非终态也非拒绝 */
 .torrents-approval--held { background: var(--line-soft); color: var(--ink); }
+/* 审核通过(1)：绿系变体——列表每颗种都带状态徽标 */
+.torrents-approval--approved { background: var(--mint); color: #fff; }
 .torrents-promo {
   padding: 0 6px;
   border-radius: 4px;

@@ -187,3 +187,9 @@ export const RES_CLAIM_BTN =
 
 /** 拯救区已认领文案（成功绿；同上） */
 export const RES_CLAIMED_TXT = "text-xs font-bold text-mint";
+
+/** 管理后台动作结果条（通过/拒绝/暂缓等操作后的回执；从 admin/page.tsx
+ *  抽出——那个文件贴着 458 行门禁，常量按惯例集中到这里）。
+ *  底色走 --sky-soft 令牌，不直写语义色类（design 门禁）。 */
+export const ADMIN_MSG =
+  "mb-3 rounded-[var(--r-md)] bg-[var(--sky-soft)] p-3 text-sm text-ink";

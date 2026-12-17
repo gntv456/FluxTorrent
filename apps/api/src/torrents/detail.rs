@@ -14,7 +14,8 @@ pub async fn get_torrent(
     reveal_owner: bool,
     viewer: Option<(i64, bool)>, // (user_id, is_staff)：G7 暂缓种仅本人+staff 可见
 ) -> DomainResult<TorrentRow> {
-    // torrent.view_anonymous：持权者可见匿名种子的真实发布者
+    // torrent.view_anonymous：持权者可见匿名种子的真实发布者——SQL 侧给真名，
+    // 取回后再把匿名标清掉（否则详情页同显「真名 + 匿名」）
     let owner_expr = if reveal_owner {
         "u.username AS owner_name"
     } else {
@@ -22,8 +23,7 @@ pub async fn get_torrent(
     };
     let vis = visibility_sql(viewer);
     // 0548 读物化列（旧 correlated 子查询口径史见 torrents::promo 模块头）
-    let ekind = super::promo::col_kind();
-    let eends = super::promo::col_ends();
+    let (ekind, eends) = (super::promo::col_kind(), super::promo::col_ends());
     let page = sqlx::query_as::<_, TorrentRow>(
         &format!(r#"
         SELECT t.id, t.info_hash, t.pieces_hash, t.name, t.small_descr, t.category_id, t.medium_id,
@@ -47,6 +47,9 @@ pub async fn get_torrent(
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
     let mut row = items_or_not_found(page, id)?;
+    if reveal_owner {
+        row.anonymous = false;
+    }
     // H&R 承诺与执法同源：详情/聚合/OpenAPI 三个出口都走本函数，一处对上
     crate::repo::hr::override_policy_effective(
         db,
@@ -57,15 +60,8 @@ pub async fn get_torrent(
     Ok(row)
 }
 
-fn items_or_not_found(
-    mut v: Vec<TorrentRow>,
-    id: i64,
-) -> DomainResult<TorrentRow> {
-    if v.is_empty() {
-        Err(DomainError::NotFound(id))
-    } else {
-        Ok(v.remove(0))
-    }
+fn items_or_not_found(v: Vec<TorrentRow>, id: i64) -> DomainResult<TorrentRow> {
+    v.into_iter().next().ok_or(DomainError::NotFound(id))
 }
 
 pub async fn get_torrent_detail(

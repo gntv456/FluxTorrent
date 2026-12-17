@@ -25,7 +25,7 @@
  *  void run(...)，失败时框已关、错误无处可播。
  */
 
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 export interface ConfirmAsk {
@@ -44,6 +44,8 @@ export interface ConfirmAsk {
    *  danger 但语义非删除的场景必须显式给（2026-10-21 种审员实测：批量通过
    *  的确认钮显示「删除」）。 */
   confirmLabel?: string;
+  /** 补充内容槽（审核台的「种子详情」等：在 message 之下渲染） */
+  detail?: ReactNode;
   /** 兼容旧调用：内部 busy 由状态机自管，此字段不再驱动禁用 */
   busy?: boolean;
   /** run 返回 false 或抛错＝失败：保留弹窗、就地显示错误 */
@@ -138,6 +140,7 @@ export function AskDialog({
       confirmLabel={ask.confirmLabel}
       busy={busy}
     >
+      {ask.detail ?? null}
       {error ? (
         <p
           role="alert"
