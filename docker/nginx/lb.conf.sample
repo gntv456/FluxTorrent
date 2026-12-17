@@ -3,8 +3,9 @@
 #
 # 拓扑（三机配方 M1）：nginx 挂在公网入口，web/api 各 2 副本在本机
 # （compose.multi-node.yml --profile app --scale web=2 --scale api=2）。
-# tracker 不进本配置——announce 必须公网直连 tracker 端口（无 XFF 支持，
-# 过 LB 会把 LB IP 记成 peer；G30 附录 D 档三）。
+# tracker 默认不进本配置——announce 应公网直连 tracker 端口，过 LB 会把
+# 本机 IP 记成 peer（G30 附录 D 档三）。确需经本层代理时用文件末尾
+# 「tracker 兼容层」那一段。
 #
 # web 与 api 同机是硬约束：API_SERVER_URL 构建期烘焙（docker/web.Dockerfile）。
 
@@ -76,6 +77,49 @@ server {
         proxy_buffering off;
         proxy_read_timeout 300s;
     }
+    # ---- tracker 兼容层（可选，默认整段注释；确需代理时去掉行首 # 号）----
+    # 默认不代理 tracker：announce 直连 7070 时 socket 对端就是真实客户端。
+    # 一旦经本层转发，tracker 看到的对端全是这台 nginx，peer 表、按 IP 限流、
+    # ip_bans 三处一起失真。必须代理时，tracker 侧同步设置：
+    #   TRUST_PROXY=1         采信 X-Forwarded-For（关着时 peer 全是本机 IP）
+    #   TRUST_PROXY_DEPTH=1   取 XFF 右数第 1 段；前面还有 CDN 或云 LB 时按跳数 +1
+    #   TRUST_PROXY_IP=0      保持关闭：?ip= 客户端可写
+    #
+    # 老种子的 announce URL 写死 announce.php?passkey=X，而 tracker 只认
+    # /announce/{passkey}（.php 形态 404、路径式 200）。不桥接，这批种子在
+    # 客户端里会一直显示「未工作」，所有持有旧种子的用户都一样。
+    #
+    # location ^~ /announce/ {
+    #     proxy_pass http://127.0.0.1:7070;
+    #     proxy_set_header Host $host;
+    #     # 用 $remote_addr 覆盖，不要用 $proxy_add_x_forwarded_for 追加：
+    #     # DEPTH=1 取右值，追加时右值也对，但左侧会留下客户端伪造段，
+    #     # 日后把 DEPTH 调成 2 就会采信伪造 IP。
+    #     proxy_set_header X-Forwarded-For $remote_addr;
+    #     proxy_set_header X-Forwarded-Proto $scheme;
+    # }
+    # location ^~ /scrape/ {
+    #     proxy_pass http://127.0.0.1:7070;
+    #     proxy_set_header Host $host;
+    #     proxy_set_header X-Forwarded-For $remote_addr;
+    #     proxy_set_header X-Forwarded-Proto $scheme;
+    # }
+    # location = /announce.php {
+    #     rewrite ^ /announce/$arg_passkey break;
+    #     proxy_pass http://127.0.0.1:7070;
+    #     proxy_set_header Host $host;
+    #     proxy_set_header X-Forwarded-For $remote_addr;
+    #     proxy_set_header X-Forwarded-Proto $scheme;
+    # }
+    # location = /scrape.php {
+    #     rewrite ^ /scrape/$arg_passkey break;
+    #     proxy_pass http://127.0.0.1:7070;
+    #     proxy_set_header Host $host;
+    #     proxy_set_header X-Forwarded-For $remote_addr;
+    #     proxy_set_header X-Forwarded-Proto $scheme;
+    # }
+    # 路径式兜底 announce.php/{passkey} 需要正则 location，点号写成 [.] 更稳：
+    #   location ~ ^/announce[.]php/(?<pk>[A-Za-z0-9]+)$ { rewrite ^ /announce/$pk break; ... }
 }
 
 # TLS 由站长按域名自行终结（certbot / 云 LB 终结均可）。
