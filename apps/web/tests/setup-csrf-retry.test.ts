@@ -115,7 +115,7 @@ describe("setupErrorMessage", () => {
 
   it("2003 → 可操作的处置提示，不再是裸「无权限」", () => {
     // 真实调用点传的是 setup 字典的 t：键在字典里 ⇒ 用户看到的是中文文案
-    const zhCn = zhCN.setup;
+    const zhCn: Record<string, string> = zhCN.setup;
     const msg = setupErrorMessage(forbidden(), (k, fb) => zhCn[k] ?? fb);
     expect(msg).toMatch(/不是权限问题/);
     expect(msg).toMatch(/刷新页面/);
