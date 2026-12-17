@@ -2,13 +2,48 @@
 
 import { BTN_SM_DANGER } from "@/lib/ui-classes";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api-client";
+import { encodeQr } from "@/lib/qr-matrix";
 import { useI18n, apiErrorMessage } from "@/i18n/client";
 
 const PW_INPUT_CLS =
   "w-40 rounded-[var(--r-sm)] border border-line " +
   "bg-[var(--surface-card)] px-2 py-1 text-sm";
+
+/**
+ * 把文本编成二维码画成 SVG（零依赖编码器见 lib/qr-*.ts）。
+ *
+ * 颜色固定黑/白、不跟主题：ISO 18004 规定深色模块须明显暗于浅色模块，
+ * 夜间主题若反相成浅码深底，多数验证器读不出。白底同时充当静区。
+ */
+function QrCodeSvg({ text, label }: { text: string; label: string }) {
+  const matrix = useMemo(() => encodeQr(text), [text]);
+  const n = matrix.length;
+  const quiet = 4;
+  const side = n + quiet * 2;
+  let cells = "";
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      if (matrix[r][c]) cells += `M${c + quiet} ${r + quiet}h1v1h-1z`;
+    }
+  }
+  return (
+    <svg
+      viewBox={`0 0 ${side} ${side}`}
+      width={176}
+      height={176}
+      role="img"
+      aria-label={label}
+      shapeRendering="crispEdges"
+      className="rounded-[var(--r-sm)]"
+      // design-cov-exempt: 二维码黑白由 ISO 18004 规定，不随主题
+      style={{ background: "#ffffff", color: "#000000" }}
+    >
+      <path d={cells} fill="currentColor" />
+    </svg>
+  );
+}
 
 /** 安全中心 2FA 自助绑定/解绑（TOTP RFC 6238）：setup → 扫码/手抄密钥 → enable；已启用可 disable */
 export function TwoFactorSetup() {
@@ -18,6 +53,8 @@ export function TwoFactorSetup() {
     statusOff: "未启用",
     statusLoading: "查询中…",
     setup: "生成 2FA 密钥",
+    qrHint: "Scan the QR code with your authenticator app, or type the secret",
+    qrAlt: "Two-factor setup QR code",
     secretLabel: "密钥（验证器手动输入用）",
     codeLabel: "验证器 6 位动态码",
     enable: "确认启用",
@@ -150,7 +187,9 @@ export function TwoFactorSetup() {
 
       {setup && (
         <div className="flex flex-col gap-1">
-          <p className="text-xs text-sub">{t.secretLabel}：</p>
+          <p className="text-xs text-sub">{t.qrHint}</p>
+          <QrCodeSvg text={setup.otpauth_uri} label={t.qrAlt} />
+          <p className="mt-1 text-xs text-sub">{t.secretLabel}：</p>
           <code className="num break-all rounded-[var(--r-sm)] bg-cloud px-2 py-1 text-xs">
             {setup.secret}
           </code>

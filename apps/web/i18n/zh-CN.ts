@@ -8514,6 +8514,10 @@ export interface Security2faDict {
   statusOff: string;
   statusLoading: string;
   setup: string;
+  /** 二维码上方的提示；二维码把 otpauth_uri 编成图供验证器扫描 */
+  qrHint: string;
+  /** 二维码的无障碍替代文本（读屏器用，不暴露密钥本身） */
+  qrAlt: string;
   secretLabel: string;
   codeLabel: string;
   enable: string;
@@ -8549,6 +8553,8 @@ const security2fa: Security2faDict = {
   statusOff: "未启用",
   statusLoading: "查询中…",
   setup: "生成 2FA 密钥",
+  qrHint: "用验证器 App 扫描二维码，或在下方手动输入密钥",
+  qrAlt: "两步验证绑定二维码",
   secretLabel: "密钥（验证器手动输入用）",
   codeLabel: "验证器 6 位动态码",
   enable: "确认启用",

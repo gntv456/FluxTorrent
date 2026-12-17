@@ -132,3 +132,82 @@ describe("2FA 自助签发（P-496）", () => {
     expect(enableBody).toEqual({ code: 12345 });
   });
 });
+
+/**
+ * 二维码：setup 返回的 otpauth_uri 要画成可扫的码，且排在手动密钥上方
+ * （扫码是主路径，手输是备路径）。颜色固定黑白不跟主题——夜间反相后
+ * 多数验证器读不出。
+ */
+describe("2FA 绑定二维码", () => {
+  const URI =
+    "otpauth://totp/FluxTorrent:donna?secret=JBSWY3DPEHPK3PXP" +
+    "&issuer=FluxTorrent";
+
+  function stubWithUri() {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith("/me/overview")) {
+          return res({
+            code: 0,
+            data: { totp_enabled: false },
+            request_id: "t",
+          });
+        }
+        if (init?.method === "POST" && url.endsWith("/me/2fa/setup")) {
+          return res({
+            code: 0,
+            data: { secret: "JBSWY3DPEHPK3PXP", otpauth_uri: URI },
+            request_id: "t",
+          });
+        }
+        return res({ code: 0, data: null, request_id: "t" });
+      }),
+    );
+  }
+
+  async function reachSetup() {
+    stubWithUri();
+    mount();
+    await userEvent.type(
+      screen.getByPlaceholderText(S.oldPassword),
+      "s3cret-pass",
+    );
+    await userEvent.click(await screen.findByRole("button", { name: T.setup }));
+    return screen.findByRole("img", { name: T.qrAlt });
+  }
+
+  it("setup 后渲染带无障碍名称的二维码与提示文案", async () => {
+    const qr = await reachSetup();
+    expect(qr.tagName.toLowerCase()).toBe("svg");
+    // 'a' 之外的 otpauth URI 落在 v4：33 模块 + 两侧各 4 静区 = 41
+    expect(qr.getAttribute("viewBox")).toBe("0 0 41 41");
+    expect(screen.getByText(T.qrHint)).toBeTruthy();
+  });
+
+  it("二维码里确有深色模块（不是空图）", async () => {
+    const qr = await reachSetup();
+    const d = qr.querySelector("path")?.getAttribute("d") ?? "";
+    expect(d.startsWith("M")).toBe(true);
+    // v4 自动掩码 2：527 个深色模块，每个一条 M…h1v1h-1z 路径
+    expect(d.match(/h1v1h-1z/g)).toHaveLength(527);
+  });
+
+  it("二维码排在手动密钥上方", async () => {
+    const qr = await reachSetup();
+    const secret = screen.getByText("JBSWY3DPEHPK3PXP");
+    // compareDocumentPosition：后继节点含 FOLLOWING 位（4）
+    expect(
+      qr.compareDocumentPosition(secret) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByText(T.secretLabel + "：")).toBeTruthy();
+  });
+
+  it("二维码启用前不出现", async () => {
+    stubWithUri();
+    mount();
+    await screen.findByText(/未启用/);
+    expect(screen.queryByRole("img", { name: T.qrAlt })).toBeNull();
+  });
+});

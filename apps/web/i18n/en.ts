@@ -9041,6 +9041,8 @@ export const en: Dict = {
     statusOff: "Disabled",
     statusLoading: "Checking…",
     setup: "Generate 2FA secret",
+    qrHint: "Scan the QR code with your authenticator app, or enter the secret manually below",
+    qrAlt: "Two-factor authentication setup QR code",
     secretLabel: "Secret (manual entry in authenticator)",
     codeLabel: "6-digit code",
     enable: "Confirm enable",

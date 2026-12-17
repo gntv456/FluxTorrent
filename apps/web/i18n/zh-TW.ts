@@ -8752,6 +8752,8 @@ export const zhTW: Dict = {
     statusOff: "未啟用",
     statusLoading: "查詢中…",
     setup: "生成 2FA 金鑰",
+    qrHint: "用驗證器 App 掃描 QR Code，或在下方手動輸入金鑰",
+    qrAlt: "兩步驟證綁定 QR Code",
     secretLabel: "金鑰（驗證器手動輸入用）",
     codeLabel: "驗證器 6 位動態碼",
     enable: "確認啟用",

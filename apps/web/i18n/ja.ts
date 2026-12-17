@@ -92,6 +92,8 @@ export const ja: DeepPartial<Dict> = {
     statusOff: "無効",
     statusLoading: "確認中…",
     setup: "2FA シークレットを生成",
+    qrHint: "認証アプリで QR コードをスキャンするか、下のシークレットを手動入力してください",
+    qrAlt: "二段階認証の設定用 QR コード",
     secretLabel: "シークレット（認証アプリに手動入力する場合）",
     codeLabel: "認証アプリの 6 桁コード",
     enable: "有効にする",
