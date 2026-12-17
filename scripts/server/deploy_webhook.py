@@ -25,6 +25,7 @@ import hmac
 import json
 import os
 import re
+import stat
 import subprocess
 import sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -46,6 +47,34 @@ VERSION_RE = re.compile(r"^[0-9][0-9A-Za-z._-]{0,63}$")
 def log(msg: str) -> None:
     print(f"[{__import__('datetime').datetime.now():%F %T}] {msg}",
           flush=True)
+
+
+def _write_env_private(env_path: str, text: str) -> None:
+    """temp + os.replace 写 .env，并**保住原有权限位**。
+
+    R3 渗透测试 R3-02（H-06 回归）：上一轮已把 .env 收到 600，但每次自动
+    发版后都变回 644——就是这里。`open(tmp, "w")` 新建文件按 umask（022）
+    得到 0644，`os.replace` 又原样继承了新 inode 的权限，于是站长设的 600
+    每发一版就被覆盖一次（百灵 35 个 .env.bak-* 里 32 个是 644）。
+    现在先读旧文件的 mode 并显式交给 os.open；旧文件不存在才用 0600。
+    """
+    try:
+        mode = stat.S_IMODE(os.stat(env_path).st_mode)
+    except OSError:
+        mode = 0o600
+    tmp = env_path + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+    except BaseException:
+        # 写到一半失败：临时文件带着密钥躺在盘上，别留给下一个 umask
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+    os.replace(tmp, env_path)
 
 
 def pin_version(env_path: str, version: str) -> str:
@@ -78,10 +107,7 @@ def pin_version(env_path: str, version: str) -> str:
         # 默认安装只有 .env.example 里那行注释掉的 `#FLUX_VERSION=latest`，
         # 不补就会让自动发版永远停在「.env 无 FLUX_VERSION 行」
         out.append(f"FLUX_VERSION={version}")
-    tmp = env_path + ".tmp"
-    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-        f.write("\n".join(out) + "\n")
-    os.replace(tmp, env_path)
+    _write_env_private(env_path, "\n".join(out) + "\n")
     return src
 
 
@@ -109,10 +135,8 @@ def deploy(version: str):
     if r.returncode != 0:
         # update.sh 失败时会把容器回滚到上一版本，但 .env 的钉版是刚改的——
         # 不回写就等于留下一份「下次 compose up 才炸」的定时炸弹
-        tmp = env_path + ".tmp"
-        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-            f.write(src if src.endswith("\n") else src + "\n")
-        os.replace(tmp, env_path)
+        _write_env_private(
+            env_path, src if src.endswith("\n") else src + "\n")
         return False, f"update.sh 退出码 {r.returncode}，.env 已还原：\n{tail}"
     return True, f"已更新到 {version}\n{tail[-500:]}"
 

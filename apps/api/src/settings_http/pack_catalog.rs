@@ -14,7 +14,7 @@ use crate::http::require_auth;
 use crate::state::AppState;
 
 mod remote;
-use remote::remote_catalog;
+use remote::{fetch_remote_pack, remote_catalog};
 
 /// 目录条目（前端卡片）
 #[derive(serde::Serialize)]
@@ -319,41 +319,4 @@ async fn builtin_taxonomy_pack(
         "description": "仅含分类学与质量维度；模块开关/标签/等级叙事等完整站型能力请走后台「站型切换」",
         "payload": { "categories": categories, "sections": sections },
     }))
-}
-
-/// 远程包文件拉取：校验 format 后原样交给导入路径
-async fn fetch_remote_pack(url: &str) -> DomainResult<serde_json::Value> {
-    if url.is_empty() || !url.starts_with("https://") {
-        return Err(DomainError::Validation(
-            "远程包地址无效（需 https）".into(),
-        ));
-    }
-    let client = reqwest::Client::new();
-    let resp = client
-        .get(url)
-        .timeout(std::time::Duration::from_secs(
-            crate::http::OUTBOUND_FETCH_TIMEOUT_SECS,
-        ))
-        .send()
-        .await
-        .map_err(|e| DomainError::Validation(format!("远程包拉取失败：{e}")))?;
-    if !resp.status().is_success() {
-        return Err(DomainError::Validation(format!(
-            "远程包上游异常（HTTP {}）",
-            resp.status().as_u16()
-        )));
-    }
-    // R11 加固：包文件大小上限 16MiB（与适配器 wasm 上限同量级）
-    if resp.content_length().unwrap_or(0) > 16 * 1024 * 1024 {
-        return Err(DomainError::Validation("远程包超过 16MiB 上限".into()));
-    }
-    let pack: serde_json::Value = resp.json().await.map_err(|e| {
-        DomainError::Validation(format!("远程包 JSON 解析失败：{e}"))
-    })?;
-    if pack.get("format").and_then(|f| f.as_str())
-        != Some("fluxtorrent.contentpack")
-    {
-        return Err(DomainError::Validation("远程包 format 不识别".into()));
-    }
-    Ok(pack)
 }

@@ -17,19 +17,14 @@ pub async fn password_forgot(
     body: web::Json<ForgotReq>,
 ) -> DomainResult<HttpResponse> {
     // 限流：按邮箱 3 次/小时
-    // P-73：这是四条匿名计数里最贵的一条——旧写法的 `unwrap_or(0)` 在 Redis
-    // 抖动时把闸门拆掉，重置邮件可同时铸 6 条流水并连发垃圾信；而
-    // `if n == 1 { expire }` 一失败就留下永不过期的键 ⇒ 这个邮箱此后**永远**
-    // 申请不到找回密码（真正的账号恢复拒绝服务，且只能人工删键）。
-    // rate_window 两者都堵：fail-close，窗口进键名（按整点对齐，跨窗最坏
-    // 2×3 的尖峰是所有固定窗口的通性，与申诉档同口径）。
-    crate::http::rate_window(
-        &state,
-        &format!("pwdforgot:{}", body.email.to_lowercase()),
-        3,
-        3600,
-    )
-    .await?;
+    // R3-03：键必须用**与查库同一份**归一化邮箱（trim + lowercase）。旧写法
+    // 键是 `body.email.to_lowercase()` 不 trim，而查用户用的是 trim 后的——
+    // 「a@b.c 」「 a@b.c」…每个空白变体都是新桶，两站线上实测每加一个空格
+    // 就再拿 3 封：同一真实邮箱可被无限触发重置邮件、反复作废上一封链接、
+    // 打满 SMTP 配额（注册激活/邀请邮件跟着发不出）。与 V-09 登录限流同根因。
+    let email = body.email.trim().to_lowercase();
+    crate::http::rate_window(&state, &format!("pwdforgot:{email}"), 3, 3600)
+        .await?;
 
     // P-102/P-104 能力前置：SMTP 或站点基址任一缺失，就在这里如实回
     // 503/4103——旧写法是「先铸令牌 → 拼不出链接 → 抛 500 内部错误」，
@@ -51,7 +46,7 @@ pub async fn password_forgot(
 
     let uid: Option<i64> =
         sqlx::query_scalar("SELECT id FROM users WHERE lower(email) = $1")
-            .bind(body.email.trim().to_lowercase())
+            .bind(&email)
             .fetch_optional(&state.repo.db)
             .await
             .map_err(|e| DomainError::Internal(e.into()))?;
@@ -89,7 +84,6 @@ pub async fn password_forgot(
             })));
         };
         // 统一母版渲染（语言按 users.site_language；基址走 site_base()）
-        let email_addr = body.email.trim().to_lowercase();
         let ctx =
             crate::mailer::send::mail_ctx(&state.repo.db, Some(uid)).await;
         let mail = flux_shared::mailtpl::password_reset(&ctx.ctx(), &token, 30);
@@ -98,16 +92,15 @@ pub async fn password_forgot(
         actix_web::rt::spawn(async move {
             match crate::mailer::send::send_rt(
                 &cfg,
-                &email_addr,
+                &email,
                 &mail,
                 rt.as_deref(),
             )
             .await
             {
-                Ok(_) => tracing::info!(
-                    uid,
-                    "password reset mail sent to {email_addr}"
-                ),
+                Ok(_) => {
+                    tracing::info!(uid, "password reset mail sent to {email}")
+                }
                 Err(e) => {
                     tracing::error!(uid, "password reset mail failed: {e}")
                 }

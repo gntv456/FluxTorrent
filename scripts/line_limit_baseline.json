@@ -341,7 +341,7 @@
  "apps/api/src/settings_http/groups_tests.rs::wide": 2,
  "apps/api/src/settings_http/history.rs::wide": 1,
  "apps/api/src/settings_http/meta.rs::wide": 2,
- "apps/api/src/settings_http/pack_catalog.rs": 359,
+ "apps/api/src/settings_http/pack_catalog.rs": 322,
  "apps/api/src/settings_http/pack_catalog.rs::wide": 1,
  "apps/api/src/settings_http/pack_format.rs": 403,
  "apps/api/src/settings_http/pack_import_steps.rs": 470,

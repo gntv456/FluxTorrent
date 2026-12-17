@@ -5,6 +5,7 @@ use actix_web::web;
 use std::sync::Arc;
 
 use super::{CatalogItem, INDEX_FORMAT};
+use crate::errors::{DomainError, DomainResult};
 use crate::state::AppState;
 
 /// 远程索引拉取：失败返回 None（降级为仅内置），错误细节进日志
@@ -108,4 +109,96 @@ pub(super) async fn remote_catalog(
         }
     }
     Some((items, url))
+}
+
+/// 远程包文件拉取：校验 format 后原样交给导入路径。
+///
+/// R3 渗透测试 R3-05（U-04 残留）：上一轮只给上面的**索引**拉取上了闸，
+/// 按条目 `url` 拉**包文件**这第二步漏了——`reqwest::Client::new()` 默认
+/// 跟随 10 跳重定向、也不过出网判据。索引被篡改（或换了不可信商店）时，
+/// `https://外部 → 302 → http://127.0.0.1:…` 就能借 api 容器的身份摸内网 /
+/// 云元数据。这里与 `remote_catalog` 同一把尺：① 过 `egress_allowed`
+/// ② 禁重定向 ③ 大小边读边限——旧写法只看 `Content-Length`，对没有长度
+/// 的分块响应形同虚设，`resp.json()` 会把整个响应吞进内存。
+pub(super) async fn fetch_remote_pack(
+    url: &str,
+) -> DomainResult<serde_json::Value> {
+    if url.is_empty() || !url.starts_with("https://") {
+        return Err(DomainError::Validation(
+            "远程包地址无效（需 https）".into(),
+        ));
+    }
+    if let crate::domain::webhook::Egress::Deny(why) =
+        crate::domain::webhook::egress_allowed(url, &[])
+    {
+        return Err(DomainError::Validation(vkey(
+            "pack.egress_denied",
+            &[("why", why)],
+        )));
+    }
+    let client = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .map_err(|e| DomainError::Internal(e.into()))?;
+    let fetch_err = |e: reqwest::Error| {
+        DomainError::Validation(vkey(
+            "pack.fetch_failed",
+            &[("e", e.to_string())],
+        ))
+    };
+    let mut resp = client
+        .get(url)
+        .timeout(std::time::Duration::from_secs(
+            crate::http::OUTBOUND_FETCH_TIMEOUT_SECS,
+        ))
+        .send()
+        .await
+        .map_err(fetch_err)?;
+    let status = resp.status();
+    if !status.is_success() {
+        // 3xx 走到这里：重定向已禁，去哪儿不再由上游决定
+        return Err(DomainError::Validation(vkey(
+            "pack.upstream_status",
+            &[("status", status.as_u16().to_string())],
+        )));
+    }
+    // R11 加固：包文件大小上限 16MiB（与适配器 wasm 上限同量级）
+    let limit: u64 = 16 * 1024 * 1024;
+    if resp.content_length().unwrap_or(0) > limit {
+        return Err(DomainError::Validation("远程包超过 16MiB 上限".into()));
+    }
+    let mut body = Vec::new();
+    loop {
+        let chunk = resp.chunk().await.map_err(fetch_err)?;
+        let Some(chunk) = chunk else { break };
+        if body.len() as u64 + chunk.len() as u64 > limit {
+            return Err(DomainError::Validation(
+                "远程包超过 16MiB 上限".into(),
+            ));
+        }
+        body.extend_from_slice(&chunk);
+    }
+    let pack: serde_json::Value =
+        serde_json::from_slice(&body).map_err(|e| {
+            DomainError::Validation(vkey(
+                "pack.json_invalid",
+                &[("e", e.to_string())],
+            ))
+        })?;
+    if pack.get("format").and_then(|f| f.as_str())
+        != Some("fluxtorrent.contentpack")
+    {
+        return Err(DomainError::Validation("远程包 format 不识别".into()));
+    }
+    Ok(pack)
+}
+
+/// 带参校验串走参数化模板（D9）：key 查 validation_templates.tsv，args
+/// 响应期插值——validation_i18n_guard 的棘轮锁 `format!` 直拼。
+fn vkey(key: &str, args: &[(&str, String)]) -> String {
+    crate::i18n_validation::render_validation_key(
+        key,
+        crate::i18n::current(),
+        args,
+    )
 }
