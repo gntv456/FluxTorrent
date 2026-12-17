@@ -624,6 +624,7 @@ const zhTwBase: Omit<
     tierOther: "其他",
     showMore: "顯示更多（還有 {n} 個）",
     comparePick: "勾選以比較版本",
+    compareNeedMore: "已選 1 個版本，再勾 1 個開始比較（最多 4 個）",
     compareClear: "清空比較",
     compareTitle: "比較版本",
     cmpSpecs: "規格",

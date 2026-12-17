@@ -54,8 +54,9 @@ pub struct RelatedRow {
 /// 打分取相关种子。
 ///
 /// 权重（越相关分越高）：
-///   同作品（work_key 相同）     +100 —— 0574 起覆盖同 IMDb/TMDB/豆瓣/标题
-///                                     归一化的版本，不再只认同 group_id
+///   同作品（强证据键相同）   +100 —— 0574 起覆盖同 IMDb/TMDB/豆瓣的版本
+///                                     （g/i/m/d* 键）；标题归一化键 n* 不算，
+///                                     它剥了年份，同名不同年会撞键
 ///   同分类                     +3
 ///   同标签交集                 +10 × 交集数（上限 30）
 ///   标题 trgm 相似（>0.25）     +round(similarity × 20)
@@ -132,8 +133,13 @@ pub async fn list_related(
                        AND ts.kind = 'subtitle_group') AS subtitle_group,
                    {ekind} AS promotion,
                    (
+                     /* +100 = 「同一作品」，只认强证据：人工归组（g*）或外部条目
+                        ID（i/m/d*）。标题归一化键（n*）**不配**——它把年份剥掉了，
+                        同名不同年的两部片会撞同一个键，当成同一作品推荐是误判；
+                        同名片已经有下面那条 trgm 相似度在给分（2026-12-17 审查） */
                      CASE WHEN b.work_key IS NOT NULL
                                AND t.work_key = b.work_key
+                               AND b.work_key NOT LIKE 'n%'
                           THEN 100 ELSE 0 END
                      + CASE WHEN t.category_id = b.category_id
                             THEN 3 ELSE 0 END

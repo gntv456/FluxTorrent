@@ -2040,6 +2040,7 @@ const zhCnBase = {
     tierOther: "其它",
     showMore: "显示更多（还有 {n} 个）",
     comparePick: "勾选以比较版本",
+    compareNeedMore: "已选 1 个版本，再勾 1 个开始比较（最多 4 个）",
     compareClear: "清空比较",
     compareTitle: "比较版本",
     cmpSpecs: "规格",

@@ -644,6 +644,7 @@ const enBase: Omit<
     tierOther: "Other",
     showMore: "Show more ({n} more)",
     comparePick: "Select to compare versions",
+    compareNeedMore: "1 version selected — pick another to compare (up to 4)",
     compareClear: "Clear comparison",
     compareTitle: "Compare versions",
     cmpSpecs: "Specs",

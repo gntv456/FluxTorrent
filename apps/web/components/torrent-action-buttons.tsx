@@ -6,14 +6,16 @@ import { createPortal } from "react-dom";
  * 种子行操作列的按钮组（从 torrent-actions.tsx 拆出，300 行门禁）。
  * 纯展示：全部动作由父组件以回调传入，本组件不持有任何业务状态。
  *
- * 行尾四键：⬇ 下载 · ☆ 收藏 · 🔗 复制直链 · ⋮ 更多（编辑/删除）。
- * 收藏与复制直链此前只在 ⋮ 菜单里（两次点击），现在提为直接入口——
- * 同类站口径的行尾三键；菜单保留，编辑/删除仍在里面。
+ * 行尾三键：⬇ 下载 · 🔗 复制直链 · ⋮ 更多（收藏/编辑/删除）。
+ *
+ * ⚠ 收藏**不能**提为行尾常驻键（2026-12-17 审查撤销）：列表行拿不到
+ * 「是否已收藏」的初始态（该标志只在 /torrents/{id}/aggregate 里，列表行
+ * 没有它），做成常驻键就是一枚不会变亮的假开关——用户点了只看到「已收藏」
+ * toast、图标永远不变。收藏留在 ⋮ 菜单里，与原行为一致。
  */
 export function TorrentActionButtons({
   busy,
   dlLabel,
-  bookmarkLabel,
   copyLabel,
   moreLabel,
   open,
@@ -21,14 +23,12 @@ export function TorrentActionButtons({
   menuRef,
   moreBtnRef,
   onDownload,
-  onBookmark,
   onCopy,
   onToggleMenu,
   children,
 }: {
   busy: boolean;
   dlLabel: string;
-  bookmarkLabel: string;
   copyLabel: string;
   moreLabel: string;
   open: boolean;
@@ -36,7 +36,6 @@ export function TorrentActionButtons({
   menuRef: React.Ref<HTMLSpanElement>;
   moreBtnRef: React.Ref<HTMLButtonElement>;
   onDownload: () => void;
-  onBookmark: () => void;
   onCopy: () => void;
   onToggleMenu: () => void;
   /** ⋮ 菜单的内容（portal 到 body；父组件持有 role=menu 的项） */
@@ -53,16 +52,6 @@ export function TorrentActionButtons({
         aria-label={dlLabel}
       >
         ⬇
-      </button>
-      <button
-        type="button"
-        onClick={onBookmark}
-        disabled={busy}
-        className="torrents-action torrents-action--quiet"
-        title={bookmarkLabel}
-        aria-label={bookmarkLabel}
-      >
-        ☆
       </button>
       <button
         type="button"

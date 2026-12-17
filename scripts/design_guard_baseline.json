@@ -3127,12 +3127,6 @@
   "palette": [],
   "color": []
  },
- "components/checkin-page.tsx": {
-  "h1": [],
-  "h1First": null,
-  "palette": [],
-  "color": []
- },
  "components/claim-button.tsx": {
   "h1": [],
   "h1First": null,
@@ -3555,30 +3549,6 @@
   "palette": [],
   "color": []
  },
- "components/home-almanac-panel.tsx": {
-  "h1": [],
-  "h1First": null,
-  "palette": [],
-  "color": []
- },
- "components/home-attendance-sheet.tsx": {
-  "h1": [],
-  "h1First": null,
-  "palette": [],
-  "color": []
- },
- "components/home-attendance-strip.tsx": {
-  "h1": [],
-  "h1First": null,
-  "palette": [],
-  "color": []
- },
- "components/home-attendance.tsx": {
-  "h1": [],
-  "h1First": null,
-  "palette": [],
-  "color": []
- },
  "components/home-layout-editor.tsx": {
   "h1": [],
   "h1First": null,
@@ -3621,20 +3591,6 @@
   "h1": [],
   "h1First": null,
   "palette": [],
-  "color": []
- },
- "components/home-resub-button.tsx": {
-  "h1": [],
-  "h1First": null,
-  "palette": [
-   73,
-   74,
-   86,
-   89,
-   105,
-   106,
-   117
-  ],
   "color": []
  },
  "components/home-sections.tsx": {
@@ -5010,12 +4966,6 @@
   "color": []
  },
  "components/upload-form.tsx": {
-  "h1": [],
-  "h1First": null,
-  "palette": [],
-  "color": []
- },
- "components/user-checkin.tsx": {
   "h1": [],
   "h1First": null,
   "palette": [],
@@ -6586,6 +6536,56 @@
   "color": []
  },
  "components/forum-post-pin.tsx": {
+  "h1": [],
+  "h1First": null,
+  "palette": [],
+  "color": []
+ },
+ "components/attendance/checkin-page.tsx": {
+  "h1": [],
+  "h1First": null,
+  "palette": [],
+  "color": []
+ },
+ "components/attendance/home-almanac-panel.tsx": {
+  "h1": [],
+  "h1First": null,
+  "palette": [],
+  "color": []
+ },
+ "components/attendance/home-attendance-sheet.tsx": {
+  "h1": [],
+  "h1First": null,
+  "palette": [],
+  "color": []
+ },
+ "components/attendance/home-attendance-strip.tsx": {
+  "h1": [],
+  "h1First": null,
+  "palette": [],
+  "color": []
+ },
+ "components/attendance/home-attendance.tsx": {
+  "h1": [],
+  "h1First": null,
+  "palette": [],
+  "color": []
+ },
+ "components/attendance/home-resub-button.tsx": {
+  "h1": [],
+  "h1First": null,
+  "palette": [
+   73,
+   74,
+   86,
+   89,
+   105,
+   106,
+   117
+  ],
+  "color": []
+ },
+ "components/attendance/user-checkin.tsx": {
   "h1": [],
   "h1First": null,
   "palette": [],

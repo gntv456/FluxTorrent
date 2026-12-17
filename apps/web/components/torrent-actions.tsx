@@ -8,8 +8,9 @@ import { toast } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { TorrentActionButtons } from "@/components/torrent-action-buttons";
 
-/** 种子行操作列（同类站口径）：下载 + 收藏 + 复制直链 + ⋮ 下拉（编辑/删除）。
- *  收藏/复制直链提为直接入口（2026-12-17 UI 细节批），此前藏在 ⋮ 菜单里。
+/** 种子行操作列（同类站口径）：下载 + 复制直链 + ⋮ 下拉（收藏/编辑/删除）。
+ *  复制直链提为直接入口（2026-12-17 UI 细节批）；收藏仍在菜单——列表行
+ *  拿不到已收藏初始态，常驻键会是假开关。
  *  编辑/删除对无权者后端会拒（owner 或 staff），前端不预判权限、按需提示。
  *  菜单 fixed 定位（0145）：.nexus-table overflow:hidden + 外层 overflow-x:auto
  *  连带裁 y——种子少时末行下拉被裁；fixed 按钮实测坐标可逃离全部祖先裁剪，
@@ -42,11 +43,11 @@ export function TorrentActions({
   const menuRef = useRef<HTMLSpanElement>(null);
   const moreBtnRef = useRef<HTMLButtonElement>(null);
 
-  /** 打开菜单：按 ⋮ 钮的视口坐标计算 fixed 定位；下沿空间不足（估高 128px）改向上翻 */
+  /** 打开菜单：按 ⋮ 钮的视口坐标计算 fixed 定位；下沿空间不足改向上翻 */
   function openMenu() {
     const r = moreBtnRef.current?.getBoundingClientRect();
     if (!r) return setOpen(true);
-    const EST_H = 96; // 2 项 ×36px + 内边距，量级估算即可（翻向判断容差）
+    const EST_H = 128; // 3 项 ×36px + 内边距，量级估算即可（翻向判断容差）
     const top =
       window.innerHeight - r.bottom < EST_H + 12
         ? Math.max(8, r.top - EST_H - 6)
@@ -206,7 +207,6 @@ export function TorrentActions({
       <TorrentActionButtons
         busy={busy}
         dlLabel={dlLabel}
-        bookmarkLabel={dict.torrents.bookmark}
         copyLabel={dict.torrents.copyDlLink}
         moreLabel={dict.torrents.moreActions}
         open={open}
@@ -214,12 +214,19 @@ export function TorrentActions({
         menuRef={menuRef}
         moreBtnRef={moreBtnRef}
         onDownload={onDownloadClick}
-        onBookmark={bookmark}
         onCopy={copyDlLink}
         onToggleMenu={() => (open ? setOpen(false) : openMenu())}
       >
-        {/* 收藏/复制直链已提为行尾直接键（见 TorrentActionButtons），
-            菜单只留低频的编辑/删除 */}
+        {/* 收藏留在菜单里：列表行拿不到「是否已收藏」初始态，做成常驻键
+            就是假开关（见 TorrentActionButtons 头注）。复制直链已提为直接键。 */}
+        <button
+          type="button"
+          role="menuitem"
+          disabled={busy}
+          onClick={bookmark}
+        >
+          ☆ {dict.torrents.bookmark}
+        </button>
         <button type="button" role="menuitem" onClick={edit}>
           ✎ {dict.torrents.edit}
         </button>

@@ -60,6 +60,8 @@ export function WorkVersionGroups({
       if (arr) arr.push(t);
       else by.set(k, [t]);
     }
+    // dir 同时作用于主键与并列时的 id 次序——此前只乘在 id 上，
+    // 「↑」只是箭头变了、行序不反转（2026-12-18 审查 #5）
     const dir = asc ? 1 : -1;
     const val = (t: TorrentListItem, k: SortKey): number =>
       k === "created" ? new Date(t.created_at).getTime()
@@ -76,7 +78,9 @@ export function WorkVersionGroups({
       .map(([tier, rows]) => [
         tier,
         [...rows].sort(
-          (a, b) => val(b, sortKey) - val(a, sortKey) || dir * (a.id - b.id),
+          (a, b) =>
+            dir * (val(a, sortKey) - val(b, sortKey)) ||
+            dir * (a.id - b.id),
         ),
       ] as const);
   }, [items, sortKey, asc, d.chipSubs]);
@@ -100,37 +104,45 @@ export function WorkVersionGroups({
   const pickedRows = items.filter((t) => picked.includes(t.id));
 
   const arrow = (k: SortKey) =>
-    k === sortKey ? (asc ? " ↑" : " ↓") : " ↕";
-  const th = (k: SortKey, label: string) => (
-    <button
-      type="button"
-      className={`wk-vsort${k === sortKey ? " is-on" : ""}`}
-      aria-pressed={k === sortKey}
-      onClick={() => toggleSort(k)}
-    >
-      {label}
-      {arrow(k)}
-    </button>
+    k === sortKey ? (asc ? "↑" : "↓") : "↕";
+  /** 列头单元：列名 + 排序钮。列宽由外层 .wk-shead 的格子决定，
+   *  钮不撑宽（数字列最窄 56px，「完成 ↓」要放得下）。 */
+  const th = (k: SortKey, label: string, cls: string) => (
+    <span className={cls}>
+      <button
+        type="button"
+        className={`wk-vsort${k === sortKey ? " is-on" : ""}`}
+        aria-pressed={k === sortKey}
+        aria-label={`${label}${k === sortKey ? (asc ? " ↑" : " ↓") : ""}`}
+        title={d.sortBy}
+        onClick={() => toggleSort(k)}
+      >
+        <span className="wk-vsort-label">{label}</span>
+        <span className="wk-vsort-arrow" aria-hidden>
+          {arrow(k)}
+        </span>
+      </button>
+    </span>
   );
 
   return (
     <div className="wk-vgroups">
+      {/* 列头 = 排序条：复用 .wk-shead 的 8 列模板（桌面全列、手机断点隐藏
+          时间/下载/完成三列的既有规则一并生效），前面只多一格复选框位。
+          ⚠ 此前面板把这张列头丢了——七个数字列没有标签（2026-12-18 审查 #4）。
+          sorts 依次对应 时间/大小/做种/下载/完成 五列。 */}
       <div className="wk-vbar">
-        <span className="wk-vbar-label">{d.sortBy}</span>
-        {th("created", dict.torrents2.dateLegend)}
-        {th("size", dict.torrents.colSize)}
-        {th("seeders", dict.torrents.colSeeders)}
-        {th("leechers", dict.torrents.colLeechers)}
-        {th("completed", dict.torrents.colCompleted)}
-        {picked.length > 0 && (
-          <button
-            type="button"
-            className="wk-vbar-clear"
-            onClick={() => setPicked([])}
-          >
-            {d.compareClear}
-          </button>
-        )}
+        <span className="wk-vbar-pick" aria-hidden />
+        <div className="wk-shead wk-shead--sort">
+          <span aria-hidden />
+          <span className="wk-name">{dict.torrents.colTitle}</span>
+          {th("created", dict.torrents2.dateLegend, "wk-time")}
+          {th("size", dict.torrents.colSize, "wk-size")}
+          {th("seeders", dict.torrents.colSeeders, "wk-seed")}
+          {th("leechers", dict.torrents.colLeechers, "wk-leech")}
+          {th("completed", dict.torrents.colCompleted, "wk-done")}
+          <span className="wk-act">{dict.torrents.colActions}</span>
+        </div>
       </div>
       {groups.map(([tier, rows]) => {
         const open = expanded.has(tier);
@@ -179,6 +191,22 @@ export function WorkVersionGroups({
           </section>
         );
       })}
+      {pickedRows.length === 1 && (
+        /* 勾了 1 条：比较面板要 2 条才出，先给条提示 + 撤销口
+           （不放列头——操作列只有 76px，英文「Clear comparison」放不下） */
+        <div className="wk-vcompare wk-vcompare--hint" role="status">
+          <div className="wk-vcompare-h">
+            <span>{d.compareNeedMore}</span>
+            <button
+              type="button"
+              className="wk-vbar-clear"
+              onClick={() => setPicked([])}
+            >
+              {d.compareClear}
+            </button>
+          </div>
+        </div>
+      )}
       {pickedRows.length >= 2 && (
         <div className="wk-vcompare" role="region" aria-label={d.compareTitle}>
           <div className="wk-vcompare-h">

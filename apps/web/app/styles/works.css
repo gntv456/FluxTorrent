@@ -1189,28 +1189,43 @@
   z-index: 2;
 }
 /* ---------- 作品页版本面板（分组 / 折叠 / 排序 / 比较） ---------- */
+/* 列头 = 复选框位（28px，与 .wk-vrow 同宽）+ 复用 .wk-shead 的 8 列模板；
+   排序钮落在各自的列格里，所以桌面/手机断点的列增减自动跟行一致 */
 .wk-vbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  align-items: stretch;
   border-top: 1px dashed var(--line);
   background: var(--surface-raised);
-  font-size: 11.5px;
 }
-.wk-vbar-label {
-  color: var(--text-faint);
-  font-weight: 600;
+.wk-vbar .wk-shead {
+  border-top: 0;
 }
 .wk-vsort {
-  padding: 2px 8px;
+  display: inline-grid;
+  justify-items: center;
+  gap: 0;
+  max-width: 100%;
+  padding: 2px 4px;
+  margin: -2px -4px;
   border-radius: var(--r-2xs);
-  color: var(--text-faint);
+  color: inherit;
+  font: inherit;
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
   transition: color var(--motion-fast),
     background-color var(--motion-fast);
+}
+/* 箭头单独成行：时间列 64px / 下载列 56px 放不下「发布时间 ↓」同行 */
+.wk-vsort-arrow {
+  font-size: var(--fs-2xs);
+  line-height: 1;
+  color: var(--text-faint);
+}
+.wk-vsort.is-on .wk-vsort-arrow {
+  color: inherit;
 }
 .wk-vsort:hover {
   color: var(--ink);
@@ -1221,11 +1236,13 @@
   background: var(--sky-soft);
 }
 .wk-vbar-clear {
-  margin-left: auto;
-  padding: 2px 8px;
+  padding: 2px 6px;
+  margin: -2px -6px;
   border-radius: var(--r-2xs);
   color: var(--sky-deep);
+  font-size: 11.5px;
   font-weight: 600;
+  white-space: nowrap;
 }
 .wk-vbar-clear:hover {
   background: var(--sky-soft);

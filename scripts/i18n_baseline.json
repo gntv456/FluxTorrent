@@ -460,14 +460,14 @@
  ],
  "components/global-search.tsx": [],
  "components/group-subscribe-button.tsx": [],
- "components/home-attendance.tsx": [],
+ "components/attendance/home-attendance.tsx": [],
  "components/home-layout-editor.tsx": [
   26
  ],
  "components/home-layout.tsx": [],
  "components/home-news-poster.tsx": [],
  "components/home-resource-stats.tsx": [],
- "components/home-resub-button.tsx": [
+ "components/attendance/home-resub-button.tsx": [
   16,
   40,
   43
@@ -746,7 +746,7 @@
  "components/upload-form-quality.tsx": [],
  "components/upload-form-riplogs.tsx": [],
  "components/upload-form.tsx": [],
- "components/user-checkin.tsx": [],
+ "components/attendance/user-checkin.tsx": [],
  "components/user-menu.tsx": [],
  "components/user-tools.tsx": [],
  "components/usercp-fields.tsx": [],
@@ -15120,7 +15120,7 @@
  ],
  "components/nav-dropdown.tsx": [],
  "app/(main)/torrents/_parts/adv-details.tsx": [],
- "components/checkin-page.tsx": [],
+ "components/attendance/checkin-page.tsx": [],
  "lib/net-msg.ts": [
   16,
   17,

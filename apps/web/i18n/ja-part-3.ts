@@ -170,6 +170,7 @@ export const jaPart3 = {
     tierOther: "その他",
     showMore: "さらに表示（残り {n} 件）",
     comparePick: "比較するバージョンを選択",
+    compareNeedMore: "1 件選択中。もう 1 件選ぶと比較します（最大 4 件）",
     compareClear: "比較を解除",
     compareTitle: "バージョンを比較",
     cmpSpecs: "仕様",
