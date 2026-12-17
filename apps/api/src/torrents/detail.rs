@@ -35,7 +35,7 @@ pub async fn get_torrent(
                {eends} AS promotion_ends_at,
                t.rating::text AS rating,  -- 0502 物化列
                t.media_info->>'poster' AS poster,
-               t.imdb_id,
+               t.imdb_id, t.group_id, t.work_key,
                t.hr_policy,
                t.created_at
         FROM torrents t LEFT JOIN users u ON u.id = t.owner_id

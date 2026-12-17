@@ -116,12 +116,23 @@ export function remaining(
   return fmt(Math.floor(ms / 86400000), Math.floor((ms % 86400000) / 3600000));
 }
 
-/** NP 口径行级语义类（与 promoSemanticClass 同款；独立导出供 client 件
- *  复用而不牵入 torrent-table.tsx 的 i18n/server 依赖链）。
- *  2026-11-28：resurrection-alt-views 拆件时暴露的 server/client 边界问题。 */
-export const promoSemanticClassStandalone = (
+/** 促销行高亮（同类站口径：免费=浅蓝系、2x=暖黄系；色值走 promo 令牌） */
+export function promoRowBg(
   promo: string | null | undefined,
-): string | undefined => {
+): string | undefined {
+  if (promo === "free" || promo === "x2free") return "var(--promo-free-bg)";
+  if (promo === "x2" || promo === "x2half") return "var(--promo-x2-bg)";
+  return undefined;
+}
+
+/** NP 口径行级语义类（DOM 契约，六维阶段三）：油猴脚本/爬虫按类定位行状态。
+ *  pro_free/pro_2up/pro_50%/pro_free2up 与 NexusPHP torrents.php 同名同义；
+ *  叠加时取「免」优先（与促销徽标 KIND_RANK 的高优先级一致）。
+ *  2026-12-17 从 torrent-table.tsx 挪入（300 行门禁）：与 client 侧的
+ *  Standalone 版本本是同一份逻辑，合并为一；两个导出名都保留。 */
+export function promoSemanticClass(
+  promo: string | null | undefined,
+): string | undefined {
   switch (promo) {
     case "x2free":
       return "pro_free pro_2up";
@@ -138,4 +149,7 @@ export const promoSemanticClassStandalone = (
     default:
       return undefined;
   }
-};
+}
+
+/** promoSemanticClass 的 client 侧别名（2026-11-28 拆件时独立导出；现同源） */
+export const promoSemanticClassStandalone = promoSemanticClass;

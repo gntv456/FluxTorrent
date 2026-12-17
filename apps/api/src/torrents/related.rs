@@ -54,7 +54,8 @@ pub struct RelatedRow {
 /// 打分取相关种子。
 ///
 /// 权重（越相关分越高）：
-///   同版本组（group_id 相同）  +100
+///   同作品（work_key 相同）     +100 —— 0574 起覆盖同 IMDb/TMDB/豆瓣/标题
+///                                     归一化的版本，不再只认同 group_id
 ///   同分类                     +3
 ///   同标签交集                 +10 × 交集数（上限 30）
 ///   标题 trgm 相似（>0.25）     +round(similarity × 20)
@@ -72,15 +73,22 @@ pub async fn list_related(
     let sql = format!(
         r#"
         WITH base AS (
-            SELECT t.id, t.name, t.category_id, t.group_id
+            SELECT t.id, t.name, t.category_id, t.group_id, t.work_key
               FROM torrents t WHERE t.id = $1
         ),
         base_tags AS (
             SELECT tt.tag_id FROM tags tt WHERE tt.torrent_id = $1
         ),
-        /* 候选集：三段 UNION ALL，各段独立可走索引 */
+        /* 候选集：四段 UNION ALL，各段独立可走索引 */
         cand AS (
-            /* ① 同版本组（最相关） */
+            /* ⓪ 同作品（0574 物化键）：同 IMDb/TMDB/豆瓣/标题归一化的其它版本。
+               走 idx_torrents_work_key；组键 g* 也在这里，① 与它重叠——保留作
+               冗余防线（UNION 去重，不多算分） */
+            SELECT t.id FROM torrents t, base b
+             WHERE b.work_key IS NOT NULL AND t.work_key = b.work_key
+               AND t.id <> $1 AND t.approval_status = 1
+            UNION
+            /* ① 同版本组 */
             SELECT t.id FROM torrents t, base b
              WHERE b.group_id IS NOT NULL AND t.group_id = b.group_id
                AND t.id <> $1 AND t.approval_status = 1
@@ -124,8 +132,8 @@ pub async fn list_related(
                        AND ts.kind = 'subtitle_group') AS subtitle_group,
                    {ekind} AS promotion,
                    (
-                     CASE WHEN b.group_id IS NOT NULL
-                               AND t.group_id = b.group_id
+                     CASE WHEN b.work_key IS NOT NULL
+                               AND t.work_key = b.work_key
                           THEN 100 ELSE 0 END
                      + CASE WHEN t.category_id = b.category_id
                             THEN 3 ELSE 0 END

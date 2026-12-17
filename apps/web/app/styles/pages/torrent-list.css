@@ -433,6 +433,54 @@
   font-weight: 700;
   line-height: 1.7;
 }
+/* 编码身份段（2026-12-17 UI 细节批）：标题行下、副题行上的一排分色胶囊。
+   胶囊走 Badge 原语（设计系统采用率门禁），色类复用 works.css 的 .wk-c*
+   （与作品页同色）。Badge 默认形态是「带边框的徽章」，行内五枚并排太宽，
+   这里收成紧凑规格胶囊：去边框、收内边距、去字距；色类的单类选择器压不过
+   Badge 的双类 tone 选择器，故在本作用域显式覆盖背景/前景。 */
+.torrents-specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 3px;
+}
+.torrents-specs .ui-badge {
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--r-2xs);
+  font-size: var(--fs-2xs);
+  line-height: 1.6;
+  letter-spacing: 0;
+}
+.torrents-specs .ui-badge.wk-c4k {
+  background: var(--ink);
+  color: var(--on-dark);
+}
+.torrents-specs .ui-badge.wk-cweb,
+.torrents-specs .ui-badge.wk-csub {
+  background: var(--sky-soft);
+  color: var(--sky-deep);
+}
+.torrents-specs .ui-badge.wk-ch265 {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.torrents-specs .ui-badge.wk-cbit {
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+}
+.torrents-specs .ui-badge.wk-caud {
+  background: var(--sun-soft);
+  color: var(--warning);
+}
+.torrents-specs .ui-badge.wk-chdr {
+  background: var(--indigo-soft);
+  color: var(--indigo);
+}
+.torrents-specs .ui-badge.wk-cep {
+  background: var(--coral-soft);
+  color: var(--coral);
+}
 .torrents-subtitle {
   margin-top: 3px;
   max-width: 640px;
@@ -483,8 +531,23 @@
 .torrents-action:first-child {
   color: var(--coral);
 }
+/* 次级动作键（收藏/复制直链）：默认淡到接近行文字色，行悬停/键盘聚焦才
+   亮起——同类站口径，行尾四键全亮会跟标题抢视线。触屏（无 hover）保持
+   可见，否则手机用户不知道这两枚键存在。 */
+.torrents-action--quiet {
+  color: var(--text-faint);
+}
+.torrents-action--quiet:hover,
+.torrents-action--quiet:focus-visible {
+  color: var(--text-brand);
+}
+@media (hover: none) {
+  .torrents-action--quiet {
+    color: var(--text-muted);
+  }
+}
 
-/* 行为列容器与 ⋮ 下拉菜单（收藏/编辑/删除） */
+/* 行为列容器与 ⋮ 下拉菜单（编辑/删除） */
 .torrents-actions {
   position: relative;
   display: inline-flex;

@@ -7,8 +7,7 @@ use serde::{Deserialize, Serialize};
 pub struct TorrentRow {
     pub id: i64,
     pub info_hash: String,
-    /// 跨站辅种指纹（info.pieces 的 SHA-1）。仅对外复用的列表查询
-    /// （list_noclamp_as）输出该列，其它查询不选 → sqlx(default) 落 None。
+    /// 跨站辅种指纹（info.pieces 的 SHA-1）：仅列表查询输出，其余不选落 None
     #[sqlx(default)]
     pub pieces_hash: Option<String>,
     pub name: String,
@@ -38,6 +37,9 @@ pub struct TorrentRow {
     pub poster: Option<String>,
     /// IMDB id（0148 C1：种子页字幕面板按此合并同片字幕）
     pub imdb_id: Option<String>,
+    /// 聚合组（0069）/ 作品键（0574 物化列）：行/详情据此链到 `/works/{key}`
+    #[sqlx(default)] pub group_id: Option<i64>,
+    #[sqlx(default)] pub work_key: Option<String>,
     /// H&R 策略（评审 P1-5：详情页需明示下载义务）。NULL = 站点默认策略，
     /// 语义见 worker jobs/hr.rs：{"enabled","days","seed_hours"}；仅详情 SELECT
     /// 输出该列，列表等其它用本行的查询不选 → sqlx(default) 落 None。
@@ -56,10 +58,8 @@ pub struct TorrentRow {
     /// 下发——COALESCE 旧列兜底 0185 未迁全的边角；其它查询不选该列落空数组）
     #[sqlx(default)]
     pub sec_names: serde_json::Value,
-    /// 付费下载定价（0 = 免费）。列表行此前**不带**价格，于是「点下载直接
-    /// 扣费」这件事在列表页完全不可见（价格只在详情页头部角标）——
-    /// 玩家按下 ⬇ 之后余额被扣，界面没给任何提示（2026-11-20 五问评审 P1）。
-    /// 仅列表 SELECT 输出该列；详情等其它查询不选 → sqlx(default) 落 0。
+    /// 付费下载定价（0 = 免费）：列表行带价格，付费种在列表页即可见，不必
+    /// 「按下 ⬇ 扣了钱才知道要钱」（2026-11-20 五问评审 P1）。仅列表 SELECT 输出
     #[sqlx(default)]
     pub price: i64,
 }

@@ -198,6 +198,12 @@ export interface TorrentListItem {
   poster: string | null;
   /** IMDB id（0148：种子页字幕面板按此合并同片字幕；缺省 null） */
   imdb_id: string | null;
+  /** 聚合组 id（0069）：行/详情页据此链到作品页 `/works/g{id}`；
+   *  未归组或旧后端不下发时缺省 null。 */
+  group_id?: number | null;
+  /** 作品键（0574 物化列）：`g{组}` / `i{imdb}` / `m{tmdb}` / `d{douban}` /
+   *  `n{标题md5}`，可直接回拼 `/works/{key}`；旧后端不下发时缺省 undefined。 */
+  work_key?: string | null;
   /** 简介截图（发种时从 descr 提取的 http(s) 图 URL）。
    *  作品聚合/作品详情的种子行只带前 4 张；其它列表口不带该键。 */
   screenshots?: string[] | null;

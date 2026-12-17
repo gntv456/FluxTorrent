@@ -8,17 +8,19 @@
 //!    发行串（2160p/WEB-DL/x265/S01…），小写 + md5 作为稳定键。
 //!
 //! 键形如 `g12`（组）/ `n<hash>`（标题），两者都自带前缀，永不相撞。
-//! 归一化只在 SQL 里做一次（列表/详情/行查询共用同一个 [`WK`] 表达式），
 //! 前端拿到的 key 可直接回拼 `/api/v1/works/{key}`。
 //!
-//! ⚠️ 已知代价：归一化表达式不可走索引 → 作品聚合是一次全表聚合扫描。
-//! 因此它是**独立端点**（`/works`），不塞进 `/torrents`——普通列表的
-//! 延迟不受影响。库大到需要时再上物化列（`torrents.work_key` + 索引）。
+//! 0574 起作品键是物化列 `torrents.work_key`：求值收在库里的
+//! `work_key_of()` 一把尺（迁移文件），由触发器在 name / imdb_id / media_info /
+//! group_id 变化时维护——写 torrents 的入口在册 32 个文件，逐处挂必漏。
+//! 此前这里是全表逐行求值的 CASE 表达式（0548 实测 642k blocks/call、2.6s），
+//! 现在走 `idx_torrents_work_key`。键的**口径**逐字未变，只是求值点从读路径
+//! 挪到了写路径。
 
-/// 归一化作品键表达式（对 `t` 别名求值）。
+/// 归一化作品键表达式（对 `t` 别名求值）：读物化列。
 ///
-/// 正则顺序即优先级：方括号 > 年份 > 发行串；`split_part` 先吃掉中文全角
-/// 竖线分隔的副题（「片名｜第几集｜4K」这类命名在本站最常见）。
+/// 口径（优先级 group > imdb > tmdb > douban > 标题归一化）见迁移 0574 的
+/// `work_key_of()`；这里是唯一的 Rust 侧引用点，列表/详情/行查询共用。
 pub(crate) fn wk_expr() -> &'static str {
     WK
 }
@@ -31,31 +33,8 @@ const META_SEL: &str = "jsonb_build_object(\
    'cast_list', wm.cast_list, 'genres', wm.genres, 'poster', wm.poster, \
    'synopsis', wm.synopsis, 'source', wm.source) AS meta";
 const META_JOIN: &str = "LEFT JOIN work_meta wm ON wm.key = a.wk";
-pub(super) const WK: &str = r#"CASE
-      WHEN t.group_id IS NOT NULL THEN 'g' || t.group_id::text
-      WHEN COALESCE(NULLIF(t.imdb_id, ''),
-                    NULLIF(t.media_info->>'imdb_id', ''))
-           IS NOT NULL THEN 'i' || COALESCE(NULLIF(t.imdb_id, ''),
-                    NULLIF(t.media_info->>'imdb_id', ''))
-      WHEN NULLIF(t.media_info->>'tmdb_id', '') IS NOT NULL
-           THEN 'm' || (t.media_info->>'tmdb_id')
-      WHEN NULLIF(t.media_info->>'douban_id', '') IS NOT NULL
-           THEN 'd' || (t.media_info->>'douban_id')
-      ELSE 'n' || md5(lower(COALESCE(NULLIF(btrim(
-        regexp_replace(
-          regexp_replace(
-            regexp_replace(
-              regexp_replace(
-                split_part(split_part(t.name, '｜', 1), '|', 1),
-                '^\s*(?:[\[\(（【][^\]\)）】]*[\]\)）】]\s*)+', ''),
-              '(\s*[\[\(（【][^\]\)）】]*[\]\)）】])+\s*$', ''),
-            '[._\s](19|20)[0-9]{2}([._\s].*)?$', '', 'i'),
-          '[._\s](2160p|1080p|1080i|720p|480p|WEB[-.]?DL|WEBRip|'
-          'BluRay|Blu-ray|REMUX|HDTV|HDRip|DVDRip|UHD|x26[45]|H\.?26[45]|'
-          'HEVC|AVC|S[0-9]{2}(E[0-9]{1,3})?)([._\s].*)?$', '', 'i')),
-        ''), btrim(split_part(split_part(t.name, '｜', 1), '|', 1)),
-        t.name)))
-    END"#;
+/// 物化列（0574）。`wk_expr()` 是唯一对外口，见模块头注。
+pub(super) const WK: &str = "t.work_key";
 
 /// 作品列表（分页）。筛选谓词与列表侧共用槽位：
 /// `$1` 分类数组 / `$2` 官种 / `$3-$21` 高级筛选 / `$22` limit / `$23` offset。

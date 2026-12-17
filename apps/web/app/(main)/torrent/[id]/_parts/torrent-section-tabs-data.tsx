@@ -121,7 +121,15 @@ export function sectionTabs(ctx: TabCtx): SectionTab[] {
       count: group.items.length,
       node: (
         <>
-          <div className="mb-2 flex justify-end">
+          <div className="mb-2 flex items-center justify-end gap-3">
+            {/* 作品页入口（2026-12-17 UI 细节批）：组键即作品键 `g{id}`，
+                作品页有海报/评分/全版本分组——比这张平铺表信息全 */}
+            <a
+              href={`/works/g${group.group.id}`}
+              className="text-brand text-sm hover:underline"
+            >
+              {d.viewWork} →
+            </a>
             <GroupSubscribeButton
               groupId={group.group.id}
               initialSubscribed={group.subscribed ?? false}

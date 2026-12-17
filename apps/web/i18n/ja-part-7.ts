@@ -646,6 +646,7 @@ export const jaPart7 = {
     hrOff: "このシードはH&R対象外",
     healthDead: "💀 シード切れ、救済待ち",
     groupTitle: "同一グループのバージョン",
+    viewWork: "作品ページを見る",
     current: "現在",
     ripLogs: "リッピングログ",
     ripBadge: "ログ {n}%",

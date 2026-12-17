@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api-client";
 import { apiErrorMessage, useI18n } from "@/i18n/client";
 import { toast } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { TorrentActionButtons } from "@/components/torrent-action-buttons";
 
-/** 种子行操作列（同类站口径）：下载钮 + ⋮ 下拉菜单（收藏/编辑/删除）。
+/** 种子行操作列（同类站口径）：下载 + 收藏 + 复制直链 + ⋮ 下拉（编辑/删除）。
+ *  收藏/复制直链提为直接入口（2026-12-17 UI 细节批），此前藏在 ⋮ 菜单里。
  *  编辑/删除对无权者后端会拒（owner 或 staff），前端不预判权限、按需提示。
  *  菜单 fixed 定位（0145）：.nexus-table overflow:hidden + 外层 overflow-x:auto
  *  连带裁 y——种子少时末行下拉被裁；fixed 按钮实测坐标可逃离全部祖先裁剪，
@@ -45,7 +46,7 @@ export function TorrentActions({
   function openMenu() {
     const r = moreBtnRef.current?.getBoundingClientRect();
     if (!r) return setOpen(true);
-    const EST_H = 164; // 4 项 ×36px + 内边距，量级估算即可（翻向判断容差）
+    const EST_H = 96; // 2 项 ×36px + 内边距，量级估算即可（翻向判断容差）
     const top =
       window.innerHeight - r.bottom < EST_H + 12
         ? Math.max(8, r.top - EST_H - 6)
@@ -202,71 +203,39 @@ export function TorrentActions({
 
   return (
     <span className="torrents-actions" ref={ref}>
-      <button
-        type="button"
-        onClick={onDownloadClick}
-        disabled={busy}
-        className="torrents-action"
-        title={dlLabel}
-        aria-label={dlLabel}
+      <TorrentActionButtons
+        busy={busy}
+        dlLabel={dlLabel}
+        bookmarkLabel={dict.torrents.bookmark}
+        copyLabel={dict.torrents.copyDlLink}
+        moreLabel={dict.torrents.moreActions}
+        open={open}
+        menuPos={menuPos}
+        menuRef={menuRef}
+        moreBtnRef={moreBtnRef}
+        onDownload={onDownloadClick}
+        onBookmark={bookmark}
+        onCopy={copyDlLink}
+        onToggleMenu={() => (open ? setOpen(false) : openMenu())}
       >
-        ⬇
-      </button>
-      <button
-        type="button"
-        className="torrents-action"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label={dict.torrents.moreActions}
-        title={dict.torrents.moreActions}
-        ref={moreBtnRef}
-        onClick={() => (open ? setOpen(false) : openMenu())}
-      >
-        ⋮
-      </button>
-      {open &&
-        menuPos &&
-        createPortal(
-          <span
-            className="torrents-menu torrents-menu--fixed"
-            role="menu"
-            ref={menuRef}
-            style={{ top: menuPos.top, right: menuPos.right }}
-          >
-            <button
-              type="button"
-              role="menuitem"
-              disabled={busy}
-              onClick={bookmark}
-            >
-              ☆ {dict.torrents.bookmark}
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              disabled={busy}
-              onClick={copyDlLink}
-            >
-              🔗 {dict.torrents.copyDlLink}
-            </button>
-            <button type="button" role="menuitem" onClick={edit}>
-              ✎ {dict.torrents.edit}
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              className="danger"
-              disabled={busy}
-              onClick={() => {
-                setOpen(false);
-                setAskDelete(true);
-              }}
-            >
-              🗑 {dict.torrents.delete}
-            </button>
-          </span>,
-          document.body,
-        )}
+        {/* 收藏/复制直链已提为行尾直接键（见 TorrentActionButtons），
+            菜单只留低频的编辑/删除 */}
+        <button type="button" role="menuitem" onClick={edit}>
+          ✎ {dict.torrents.edit}
+        </button>
+        <button
+          type="button"
+          role="menuitem"
+          className="danger"
+          disabled={busy}
+          onClick={() => {
+            setOpen(false);
+            setAskDelete(true);
+          }}
+        >
+          🗑 {dict.torrents.delete}
+        </button>
+      </TorrentActionButtons>
       {/* W-19：删除确认（danger + 种子名二次输入；遮罩误触不关） */}
       <ConfirmDialog
         open={askDelete}

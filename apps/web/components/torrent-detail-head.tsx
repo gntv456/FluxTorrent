@@ -169,6 +169,17 @@ export function TorrentHead({
             {d?.lastActivity}：
             <b>{relTime(ext?.last_action ?? t.created_at)}</b>
           </span>
+          {/* 作品页入口（2026-12-17 UI 细节批，0574 物化键）：同 IMDb/TMDB/
+              豆瓣/标题归一化的全部版本都在作品页（分组/排序/比较）；此前只有
+              显式归组的种子才有入口，靠外部 ID 归并的版本散落各处互相找不到 */}
+          {t.work_key && (
+            <a
+              href={`/works/${t.work_key}`}
+              className="td-head__work text-brand hover:underline"
+            >
+              {d?.viewWork} →
+            </a>
+          )}
         </div>
 
         {/* 操作区（本地完善版样图：行 1 = 下载种子 + 心愿单；行 2 =

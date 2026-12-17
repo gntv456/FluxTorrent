@@ -1,0 +1,113 @@
+{
+  "_doc": [
+    "模块归属表（features/ 重组的单一真源，2026-12-17 UI/模块化批）。",
+    "",
+    "键 = apps/api/src/modules.rs 的模块键（key::ALL）；值 = 该模块拥有的源文件",
+    "（相对 apps/api/src），按『后缀 = 目标子目录』约定搬运：",
+    "  *.http.rs  → features/<m>/http.rs        单文件 handler",
+    "  *.http/    → features/<m>/http/          多文件 handler 目录（保留 _http 名，layer_guard 正则兼容）",
+    "  *.repo.rs  → features/<m>/repo.rs",
+    "  *.domain.rs→ features/<m>/domain.rs",
+    "  *.test.rs  → 与被测文件同目录（#[path] 兄弟件必须成对移动）",
+    "",
+    "纪律：",
+    "  · 只登记『纯归属』文件——被 ≥2 个模块引用的共享件留在 core/，不硬塞进某个 feature；",
+    "  · 搬运脚本 scripts/features_move.mjs 读本表执行；新文件必须先登记才能搬；",
+    "  · 本表只覆盖 api crate；worker jobs 与 web components 另表（见 features_worker.json / features_web.json）。",
+    "",
+    "批次：第一批 = 用户拍板的 6 个示范模块（attendance/bank/medals/shop/gacha/jixiao）。"
+  ],
+  "batch1": [
+    "attendance",
+    "bank",
+    "medals",
+    "shop",
+    "gacha",
+    "jixiao"
+  ],
+  "features": {
+    "attendance": {
+      "files": [
+        "economy_checkin.rs",
+        "economy_checkin_tests.rs",
+        "economy_http/checkin.rs",
+        "economy_http/checkin/status.rs",
+        "economy_http/checkin/calendar.rs",
+        "admin_p3_http/attendance.rs",
+        "http/home_attendance.rs",
+        "repo/attendance.rs"
+      ]
+    },
+    "bank": {
+      "files": [
+        "economy/bank.rs",
+        "economy_http/bank.rs",
+        "economy_http/bank_withdraw.rs",
+        "economy_http/loans.rs",
+        "economy_http/loans_apply.rs",
+        "economy_http/loan_repay.rs",
+        "repo/bank.rs"
+      ]
+    },
+    "medals": {
+      "files": [
+        "community_http/medal.rs",
+        "community_http/medal_buy.rs",
+        "community_http/medal_gift.rs",
+        "community_http/medal_progress.rs",
+        "admin_p3_http/medals.rs",
+        "admin_p3_http/medal_rarities.rs",
+        "admin_p3_http/medal_users.rs",
+        "domain/medal/mod.rs",
+        "domain/medal/tests.rs",
+        "repo/medal_auto.rs"
+      ],
+      "_note": "domain/medal 被 worker/src/jobs/medal_achv/mod.rs 跨 crate #[path] 引用——搬运时必须同步改 worker 侧相对路径"
+    },
+    "shop": {
+      "files": [
+        "economy_http/shop.rs",
+        "economy_http/shop_*.rs",
+        "repo/shop.rs"
+      ]
+    },
+    "gacha": {
+      "files": [
+        "gacha_http/admin_cards.rs",
+        "gacha_http/admin_stats.rs",
+        "gacha_http/craft.rs",
+        "gacha_http/draw.rs",
+        "gacha_http/idem.rs",
+        "gacha_http/me.rs",
+        "gacha_http/mod.rs",
+        "gacha_http/pool.rs",
+        "gacha_http/rates.rs",
+        "gacha_http/roll.rs",
+        "gacha_http/season.rs",
+        "gacha_http/series.rs",
+        "gacha_http/shards.rs",
+        "gacha_http/staff.rs",
+        "gacha_math/mod.rs",
+        "gacha_math/composite.rs",
+        "gacha_math/economics.rs",
+        "gacha_math/simulate.rs",
+        "gacha_math/tests.rs",
+        "gacha_math/gacha_math_vectors.json",
+        "repo/gacha_cards.rs",
+        "repo/gacha_draw.rs",
+        "repo/gacha_series.rs"
+      ],
+      "_note": "gacha_http 是目录型模块：整体平移到 features/gacha/http/，内部 mod 声明零改动（相对路径随目录走）。gacha_http/shards 是 pub(crate)，被 attendance 的 checkin.rs 引用——跨 feature 依赖，搬运后那处 crate::gacha_http::shards 要改路径。gacha_math 保留独立（TS 侧 packages/gacha-math 与之 1:1 镜像 + gacha_math_guard.mjs 读它的 vectors.json）"
+    },
+    "jixiao": {
+      "files": [
+        "admin_p3_http/jixiao_*.rs"
+      ],
+      "_note": "domain/hr、domain/hr_warn、admin_p3_http/hr.rs 是 H&R 执法（核心域，worker 三处 #[path] 共享），不属 jixiao，留 core/；admin_p3_http/jixiao_* 是后台考核管理面"
+    }
+  },
+  "cross_crate_path": [
+    "domain/medal/mod.rs 被 worker/src/jobs/medal_achv/mod.rs 以 #[path] 引用——搬 medals 时必须同步改 worker 侧相对路径",
+    "domain/exam ↔ worker/src/task_jobs/exam_fair、domain/hr_warn ↔ worker/src/jobs/hr_warn_ladder 同款（本批不搬）"
+  ]
+}

@@ -79,6 +79,10 @@
   font-weight: 600;
   color: var(--ink);
 }
+/* 编码身份胶囊（与桌面表格同一套 Badge + 色类，手机卡片里不留上边距） */
+.trow-card .torrents-specs {
+  margin-top: 0;
+}
 .trow-card__meta {
   overflow: hidden;
   font-size: 12px;

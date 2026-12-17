@@ -18,7 +18,7 @@ import { PosterImage } from "@/components/poster-image";
 import { posterSrc } from "@/lib/poster-src";
 import { Descr } from "@/components/torrent-detail-parts";
 import { WorkRelatedGrid } from "@/components/work-related-grid";
-import { WorkSeedRows } from "@/components/work-seed-rows";
+import { WorkVersionGroups } from "@/components/work-version-groups";
 import { WorkIds } from "@/components/work-ids";
 import { WorkWatchButton } from "@/components/work-watch-button";
 import { workDisplayTitle, workTitle } from "@/components/work-chips";
@@ -283,10 +283,9 @@ export default async function WorkDetailPage({
           {dict.works.inWork}
           <span className="wk-count">{` · ${w.torrents}`}</span>
         </div>
-        <WorkSeedRows
-          items={data.items}
-          dict={dict}
-        />
+        {/* 版本面板（2026-12-17）：按画质档分组 + 组内折叠 + 排序 + 勾选比较；
+            now 在服务端定死，客户端行用同一基准复算促销倒计时 */}
+        <WorkVersionGroups items={data.items} now={Date.now()} />
       </section>
 
       {related.length > 0 && (

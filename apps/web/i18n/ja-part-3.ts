@@ -165,6 +165,14 @@ export const jaPart3 = {
     empty: "まとめられる作品がまだありません",
     emptyFiltered: "現在の絞り込み条件に該当する作品はありません",
     emptyClear: "絞り込みを解除してすべて表示",
+    sortBy: "並べ替え",
+    versionsCount: "{t} · {n} バージョン",
+    tierOther: "その他",
+    showMore: "さらに表示（残り {n} 件）",
+    comparePick: "比較するバージョンを選択",
+    compareClear: "比較を解除",
+    compareTitle: "バージョンを比較",
+    cmpSpecs: "仕様",
   },
 
   /** 返信ピン留め＋トピック解決済み（0542）：投稿者/モデレーター操作 */

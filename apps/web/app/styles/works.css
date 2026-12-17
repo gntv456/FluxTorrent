@@ -352,6 +352,12 @@
   background: var(--success-soft);
   color: var(--success);
 }
+/* 色深（10bit / 8bit）：编码徽标后一档，中性弱化——它是对编码的补充说明，
+   不该和 H.265 争视线 */
+.wk-cbit {
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+}
 .wk-caud {
   background: var(--sun-soft);
   color: var(--warning);
@@ -1182,11 +1188,192 @@
   position: relative;
   z-index: 2;
 }
+/* ---------- 作品页版本面板（分组 / 折叠 / 排序 / 比较） ---------- */
+.wk-vbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-top: 1px dashed var(--line);
+  background: var(--surface-raised);
+  font-size: 11.5px;
+}
+.wk-vbar-label {
+  color: var(--text-faint);
+  font-weight: 600;
+}
+.wk-vsort {
+  padding: 2px 8px;
+  border-radius: var(--r-2xs);
+  color: var(--text-faint);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: color var(--motion-fast),
+    background-color var(--motion-fast);
+}
+.wk-vsort:hover {
+  color: var(--ink);
+  background: var(--surface-hover);
+}
+.wk-vsort.is-on {
+  color: var(--sky-deep);
+  background: var(--sky-soft);
+}
+.wk-vbar-clear {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: var(--r-2xs);
+  color: var(--sky-deep);
+  font-weight: 600;
+}
+.wk-vbar-clear:hover {
+  background: var(--sky-soft);
+}
+.wk-vgroup + .wk-vgroup {
+  margin-top: 10px;
+}
+.wk-vgroup-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 4px;
+}
+.wk-vgroup-tier {
+  font-size: var(--fs-2xs);
+  line-height: 1.6;
+}
+.wk-vgroup-n {
+  color: var(--text-faint);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+}
+/* 行 + 左侧勾选框：行本体仍是 .wk-row 的 8 列 grid，勾选框占第一列之外
+   的一小格，用 flex 并排而不是改 .wk-row 的列模板（两处复用方零影响） */
+.wk-vrow {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  align-items: center;
+}
+.wk-vrow .wk-sitem {
+  min-width: 0;
+}
+.wk-vrow .wk-row {
+  border-top: 1px solid var(--line);
+}
+.wk-vpick {
+  justify-self: center;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--sky-deep);
+  cursor: pointer;
+}
+.wk-vpick:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+.wk-vmore {
+  display: block;
+  width: calc(100% - 28px);
+  margin: 6px 0 2px 28px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  color: var(--sky-deep);
+  font-size: 12px;
+  font-weight: 600;
+  transition: background-color var(--motion-fast);
+}
+.wk-vmore:hover {
+  background: var(--surface-hover);
+}
+/* 比较浮条：勾满 2 条起浮现在面板底部，不遮挡行（不 fixed，随面板滚动） */
+.wk-vcompare {
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-card);
+  overflow-x: auto;
+}
+.wk-vcompare-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+.wk-vcompare-t {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.wk-vcompare-t th,
+.wk-vcompare-t td {
+  padding: 6px 10px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.wk-vcompare-t thead th {
+  max-width: 220px;
+  border-top: 0;
+  color: var(--ink);
+  font-weight: 700;
+  word-break: break-all;
+}
+.wk-vcompare-t tbody th {
+  width: 72px;
+  color: var(--text-faint);
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* 比较表「规格」格：一列多枚 Badge 竖排；色类压 Badge 的双类 tone 选择器 */
+.wk-vcmp-chip {
+  display: flex;
+  width: fit-content;
+  margin-bottom: 3px;
+  padding: 0 6px;
+  letter-spacing: 0;
+}
+.wk-vcmp-chip.wk-c4k {
+  background: var(--ink);
+  color: var(--on-dark);
+}
+.wk-vcmp-chip.wk-cweb,
+.wk-vcmp-chip.wk-csub {
+  background: var(--sky-soft);
+  color: var(--sky-deep);
+}
+.wk-vcmp-chip.wk-ch265 {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.wk-vcmp-chip.wk-cbit {
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+}
+.wk-vcmp-chip.wk-caud {
+  background: var(--sun-soft);
+  color: var(--warning);
+}
+.wk-vcmp-chip.wk-chdr {
+  background: var(--indigo-soft);
+  color: var(--indigo);
+}
+.wk-vcmp-chip.wk-cep {
+  background: var(--coral-soft);
+  color: var(--coral);
+}
 /* 角标悬停淡入的 reduced-motion 降级（base.css 全局短路时长之外的双保险，
    design 门禁要求文件级显式块）：transition 直接归零。 */
 @media (prefers-reduced-motion: reduce) {
   .wk-eyebrow,
-  .wk-wall-promo {
+  .wk-wall-promo,
+  .wk-vsort,
+  .wk-vmore {
     transition: none;
   }
 }

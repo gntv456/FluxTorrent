@@ -14,6 +14,7 @@ import { catColor } from "@/lib/site-profile";
 import { shjCatHue } from "@/components/torrent-table-badges";
 import { formatBytes } from "@/lib/format";
 import { PosterImage } from "@/components/poster-image";
+import { TorrentSpecs } from "@/components/torrent-specs";
 import type { TorrentListItem } from "@fluxtorrent/domain-types";
 
 /** 行卡片最小数据形状（M5.2 下沉共享）：torrents 列表的 TorrentListItem
@@ -182,6 +183,7 @@ export function TorrentRowCard({
       )}
       <span className="trow-card__body">
         <span className="trow-card__title">{t.name}</span>
+        <TorrentSpecs name={t.name} subsLabel={dict.works.chipSubs} max={3} />
         <span className="trow-card__meta">
           {t.small_descr || (t.sec_names ?? []).slice(0, 2).join(" · ")}
         </span>

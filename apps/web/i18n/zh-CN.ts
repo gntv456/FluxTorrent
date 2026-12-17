@@ -2034,6 +2034,15 @@ const zhCnBase = {
     empty: "还没有可聚合的作品",
     emptyFiltered: "当前筛选下没有作品",
     emptyClear: "清空筛选看全部",
+    /** 作品页版本面板（2026-12-17）：分组/折叠/排序/比较 */
+    sortBy: "排序",
+    versionsCount: "{t} · {n} 个版本",
+    tierOther: "其它",
+    showMore: "显示更多（还有 {n} 个）",
+    comparePick: "勾选以比较版本",
+    compareClear: "清空比较",
+    compareTitle: "比较版本",
+    cmpSpecs: "规格",
   },
 
   /** 回帖置顶+主题已解决（0542）：楼主/版主两权操作与徽章文案 */
@@ -8228,6 +8237,7 @@ const zhCnBase = {
     hrOff: "本种免 H&R",
     healthDead: "💀 无种，等待抢救",
     groupTitle: "同组版本",
+    viewWork: "查看作品页",
     current: "当前",
     ripLogs: "抓轨日志",
     ripBadge: "日志 {n}%",

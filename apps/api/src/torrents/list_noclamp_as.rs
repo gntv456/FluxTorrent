@@ -63,13 +63,12 @@ pub async fn list_torrents_noclamp_as(
     let asc_eff = asc != filter.reverse;
     // 用户显式排序不掺置顶 + 二元 keyset 游标：构造细节见 cursor.rs
     let (order, cursor_col) = cursor::sort_of(key, asc_eff, &sticky_expr);
-    // 标签筛选（0159 P1 多选）：谓词按参数槽位生成（列表 $9 / 计数 $8）。
-    let tag_pred =
-        super::tag_pred::tag_pred(&filter.tag_ids, filter.tag_all, 9);
-    let tag_pred_count =
-        super::tag_pred::tag_pred(&filter.tag_ids, filter.tag_all, 8);
-    let sec_sql =
-        super::section_pred::section_where(db, &filter.sections).await; // 搜索范围分流（旧站口径）：0=标题+全字段(默认) 1=副标题/简介 3=发布者 4=IMDb
+    // 标签筛选（0159 P1 多选）：谓词按参数槽位生成（列表 $9 / 计数 $8）
+    let (tag_pred, tag_pred_count) = (
+        super::tag_pred::tag_pred(&filter.tag_ids, filter.tag_all, 9),
+        super::tag_pred::tag_pred(&filter.tag_ids, filter.tag_all, 8),
+    );
+    let sec_sql = super::section_pred::section_where(db, &filter.sections).await; // 搜索范围分流（旧站口径）：0=标题+全字段(默认) 1=副标题/简介 3=发布者 4=IMDb
                                                                         // 搜索谓词 + 同义词扩展（E9）：合成收在 syn_search（含白名单防注入说明）
     let (search_pred, _short_search) = super::syn_search::search_pred_with_syn(
         db,
@@ -219,7 +218,7 @@ pub async fn list_torrents_noclamp_as(
                t.promo_until AS promotion_ends_at,
                t.rating::text AS rating,  -- 0502 物化列
                t.media_info->>'poster' AS poster,
-               t.imdb_id,
+               t.imdb_id, t.group_id, t.work_key,
                t.created_at,
                (SELECT COALESCE(json_agg(json_build_object(
                     'id', d.id, 'name', d.name, 'kind', d.kind,

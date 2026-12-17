@@ -12,6 +12,7 @@ import {
 import { dateLocale } from "@/i18n/config";
 import { TorrentActions } from "@/components/torrent-actions";
 import { TorrentNums } from "@/components/torrent-table-nums";
+import { TorrentSpecs } from "@/components/torrent-specs";
 import { BatchCheckbox } from "@/components/torrent-batch";
 import { Icon } from "@/components/icons";
 import { PosterImage } from "@/components/poster-image";
@@ -21,6 +22,8 @@ import {
   CatBlock,
   CoverFallback,
   promoCls,
+  promoRowBg,
+  promoSemanticClass,
   promoTitle,
   remaining,
   tagStyle,
@@ -28,37 +31,6 @@ import {
 
 /** 保种区行（/preserve 下发的同构行：id 键为 torrent_id） */
 type PreserveRowAlias = PreserveItem;
-
-/** 促销行高亮（同类站口径：免费=浅蓝系、2x=暖黄系；色值走 promo 令牌） */
-function promoRowBg(promo: string | null | undefined): string | undefined {
-  if (promo === "free" || promo === "x2free") return "var(--promo-free-bg)";
-  if (promo === "x2" || promo === "x2half") return "var(--promo-x2-bg)";
-  return undefined;
-}
-
-/** NP 口径行级语义类（DOM 契约，六维阶段三）：油猴脚本/爬虫按类定位行状态。
- *  pro_free/pro_2x/pro_50%/pro_free2up 与 NexusPHP torrents.php 同名同义；
- *  叠加时取「免」优先（与促销徽标 KIND_RANK 的高优先级一致）。 */
-function promoSemanticClass(
-  promo: string | null | undefined,
-): string | undefined {
-  switch (promo) {
-    case "x2free":
-      return "pro_free pro_2up";
-    case "free":
-      return "pro_free";
-    case "x2half":
-      return "pro_50pct pro_2up";
-    case "x2":
-      return "pro_2up";
-    case "half":
-      return "pro_50pct";
-    case "p30":
-      return "pro_30pct";
-    default:
-      return undefined;
-  }
-}
 
 /**
  * 种子表行（同类站 torrents.php 行结构复刻）：
@@ -213,6 +185,10 @@ async function TorrentTr({
           )}
           {left && <span className="torrents-left">剩余 {left}</span>}
         </div>
+        {/* 编码身份段（2026-12-17 UI 细节批）：发布名里的分辨率/来源/编码/
+            音轨/季集拆成分色胶囊，用户不必自己读 `1080p.WEB-DL.x264`。
+            解析与作品页同源（lib/release-name.ts）。 */}
+        <TorrentSpecs name={t.name} subsLabel={dict.works.chipSubs} />
         {/* 副题链：学段 · 媒介 · 版本 · 小备注 */}
         {((t.sec_names?.length ?? 0) > 0 || subtitle) && (
           <div className="torrents-subtitle" title={subtitle}>
@@ -297,4 +273,5 @@ async function TorrentTr({
   );
 }
 
-export { TorrentTr, promoSemanticClass };
+export { TorrentTr };
+export { promoSemanticClass } from "@/components/torrent-table-badges";
