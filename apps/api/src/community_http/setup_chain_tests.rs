@@ -70,18 +70,20 @@ fn browser_setup_chain_paths_are_allowlisted() {
         assert!(allows(p), "{p} 不在安装闸门白名单 —— 浏览器向导会卡死");
     }
     // 白名单是**前缀**匹配：每放行一项，等于放行它下面的整棵子树。
-    // 业务面的根前缀一个都不许出现 —— 将来若有人图省事写 `/api/v1/me`
-    // 或 `/api/v1/admin`，等于装机期整站裸奔，这里先红。
-    for wide in [
-        "/api/v1",
+    // 业务面的代表性路径，装机期一条都不许被白名单覆盖 —— 将来若有人
+    // 图省事写 `/api/v1/me` 或 `/api/v1/admin`，等于装机期整站裸奔，这里先红。
+    // 方向别写反：判的是「业务路径以某白名单项开头」，不是反过来。
+    for biz in [
         "/api/v1/me",
-        "/api/v1/admin",
+        "/api/v1/me/overview",
+        "/api/v1/admin/settings",
+        "/api/v1/admin/users",
         "/api/v1/torrents",
-        "/api/v1/users",
+        "/api/v1/users/1",
     ] {
         assert!(
-            !ALLOW.iter().any(|a| wide.starts_with(a.as_ref())),
-            "白名单里的某一项覆盖了 {wide}：装机期业务面被整体放行"
+            !allows(biz),
+            "白名单里的某一项覆盖了 {biz}：装机期业务面被整体放行"
         );
     }
 }

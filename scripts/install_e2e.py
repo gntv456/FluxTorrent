@@ -10,6 +10,7 @@ CI 侧同样挂了这一步（.github/workflows/e2e-smoke.yml「空库装站闸�
 前提：本地 compose 栈（:8080）以生产态启动、数据库为空卷（未装机）。
 脚本会随机改掉 root 口令并打印，只在测试实例上跑；已装机的库会直接拒绝退出。
 """
+import http.cookiejar
 import json
 import os
 import secrets
@@ -49,6 +50,27 @@ def code_of(body):
         return json.loads(body).get("code")
     except Exception:  # noqa
         return None
+
+
+def browser_call(opener, method, path, body=None, csrf=None):
+    """浏览器形态的请求：凭证只靠会话 cookie，不带 Authorization 头。
+
+    `call()` 走的是 Bearer —— 不带 cookie，CSRF 双提交闸（csrf_mw）对它
+    天然免疫，所以上面所有断言都测不到浏览器真实走的那条路：首次写请求前
+    先 GET /me/csrf 取令牌，之后的 POST 靠「flux_csrf cookie + X-CSRF-Token
+    头」过闸。2026-12-17 站长反馈「这啥权限」正是这条路断了（安装闸门拦了
+    签发口 ⇒ 取不到令牌 ⇒ 改密/完成安装全回 403「无权限」），而本脚本全绿。
+    返回 (http状态, 正文, 响应头)。"""
+    req = urllib.request.Request(
+        API + path, method=method,
+        data=json.dumps(body).encode() if body is not None else None,
+        headers={"Content-Type": "application/json",
+                 **({"X-CSRF-Token": csrf} if csrf else {})})
+    try:
+        with opener.open(req, timeout=40) as r:
+            return r.status, r.read().decode("utf-8", "replace"), r.headers
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode("utf-8", "replace"), e.headers
 
 
 def psql(sql):
@@ -119,6 +141,42 @@ if not tok:
 # 3) 未装完时业务 API 必须被封（防裸奔站被扫），但白名单要允许自救改密
 check("S3 装机门封业务 API",
       code_of(call("GET", "/torrents", None, tok)[1]) != 0, "")
+
+# 3b) 浏览器形态复刻（2026-12-17 站长反馈「这啥权限」）：向导第二步点「下一步」
+#     时浏览器真实走的链路。全程只靠会话 cookie，不带 Authorization 头。
+#     - S3b 取令牌：未装完时这一口必须在安装闸门白名单里，否则后面全断
+#     - S3c 对照组：带 cookie、缺令牌头的写请求必须被 CSRF 闸拒（证明闸在起作用）
+#     - S3d 真路径：带 cookie + 令牌头必须穿过 CSRF 闸抵达业务层
+#     这三条在修复前是 S3b 红（/me/csrf 被装机门拦 → 400），S3d 无从谈起。
+jar = http.cookiejar.CookieJar()
+browser = urllib.request.build_opener(
+    urllib.request.HTTPCookieProcessor(jar))
+st, bd, _ = browser_call(browser, "POST", "/auth/login",
+                         {"username": "root", "password": "password123"})
+check("S3b-0 浏览器登录下发会话 cookie",
+      any(c.name == "flux_token" for c in jar), "http %s" % st)
+st, bd, hdrs = browser_call(browser, "GET", "/me/csrf")
+csrf_tok = ""
+for c in jar:
+    if c.name == "flux_csrf":
+        csrf_tok = c.value
+check("S3b 未装完时浏览器可取 CSRF 令牌（安装闸门须放行签发口）",
+      st == 200 and len(csrf_tok) >= 32, "http %s %s" % (st, bd[:90]))
+st, bd, _ = browser_call(
+    browser, "POST", "/me/password/change",
+    {"old_password": "password123", "new_password": NEW_PW})
+check("S3c 带会话 cookie 缺令牌头的写请求被 CSRF 闸拒（对照组）",
+      st == 403 and code_of(bd) == 2003, "http %s %s" % (st, bd[:90]))
+# 这里刻意不改口令（留给下面 S4 的 Bearer 断言，避免两步抢同一个「旧口令」）：
+# 用一条「必然过 CSRF 闸、随后被业务校验拒」的请求证明令牌真的生效——
+# 新旧密码相同 ⇒ 1002，说明请求已穿过 csrf_mw 抵达 handler。
+st, bd, _ = browser_call(
+    browser, "POST", "/me/password/change",
+    {"old_password": "password123", "new_password": "password123"},
+    csrf=csrf_tok)
+check("S3d 带令牌头后写请求穿过 CSRF 闸抵达业务层",
+      st == 400 and code_of(bd) == 1002, "http %s %s" % (st, bd[:90]))
+
 st, bd = call("POST", "/me/password/change", {"old_password": "password123",
                                               "new_password": NEW_PW}, tok)
 check("S4 白名单内含改密自救通道", code_of(bd) == 0, bd[:150])
