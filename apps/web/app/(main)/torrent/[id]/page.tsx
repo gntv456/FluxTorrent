@@ -266,14 +266,14 @@ export default async function TorrentDetailPage({
           <b>{dict.torrent.infoHash}</b> · {t.info_hash.trim()}
         </p>
       )}
-      </div>
-
-      {/* PM2-1：下载前风险告知 + 举报直达（决策点前置，零新增请求） */}
+      {/* PM2-1 下载前告知：UI 审查 #6 收进 .td-main——它原无 grid-area，
+          被 auto 放进隐式第 3 行，与 InfoHash 间隔了 597px 空白 */}
       <TorrentDutyNotice
         dict={dict}
         torrentId={t.id}
         promotionLabel={promoLabel}
       />
+      </div>
 
       {/* ===== 右信息栏（rail）：同列 flex 紧排——根治网格跨行均摊致 rel 下坠 ===== */}
       <div className="td-rail">

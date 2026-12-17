@@ -175,6 +175,9 @@
   font-weight: 700;
   color: var(--tone-brand);
 }
+/* 「筛选已同步到链接，可分享」：2026-12-17 UI 审查 #9 起只在真有筛选标签
+   时渲染（torrents/page.tsx 以 chips.length 门控）——没筛选时它不说明任何
+   状态，只是在手机端独占一行。 */
 .ux-total__sync {
   font-size: 11px;
   color: var(--text-muted);

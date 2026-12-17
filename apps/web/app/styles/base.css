@@ -1217,7 +1217,21 @@ h2 {
   transform: translateY(-2px);
 }
 .td-head__img--fallback {
+  /* 2026-12-17 UI 审查 #5：无海报时原为分类纯色实底（内联 style）压在
+     sky→indigo 渐变上 —— 178px 宽的高饱和空块是整页最重的元素，而它
+     什么信息都没承载。改成浅底（sunken + 14% 分类色调色，分类色经
+     --trow-cat 带入，见 torrent-detail-parts.tsx）+ 中性图标。图标不用
+     分类色：同色调的淡底压同色图标，实测几乎看不见。 */
   font-size: 42px;
+  color: var(--text-muted);
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--trow-cat, var(--line)) 14%, transparent),
+      color-mix(in srgb, var(--trow-cat, var(--line)) 14%, transparent)
+    ),
+    var(--surface-sunken);
+  border: 1px solid var(--line);
+  box-shadow: none;
 }
 .td-head__main {
   min-width: 0;
@@ -1226,7 +1240,10 @@ h2 {
   gap: 10px;
 }
 .td-head__name {
+  /* 2026-12-17 UI 审查 #4：页面主标题 22px 却是 400 字重，比下面 700 的
+     按钮文字还轻。资源名是这一页要读的第一件事，给 600。 */
   font-size: 22px;
+  font-weight: 600;
   line-height: 1.35;
   word-break: break-all;
 }
@@ -1275,6 +1292,48 @@ h2 {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+}
+/* 2026-12-17 UI 审查 #4：操作区四个按钮原本同为 44px 高 / 700 字重 /
+   14px——主操作（下载种子）和次要操作一样重。桌面端拉开两档：下载钮
+   升到 48px / 16px，其余三个（心愿单/感谢/更多操作）降到 38px / 500 字重、
+   去掉粗边。手机端头部操作区整块隐藏、走吸底操作条（下方 @767 块），
+   那里下载钮本来就是最宽的一枚，不受此影响。 */
+@media (min-width: 768px) {
+  .td-head__actions .td-dl-btn {
+    min-height: 48px;
+    padding: 0 28px;
+    font-size: 16px;
+  }
+  .td-head__actions .td-head__actions-row > :not(.td-dl-btn) {
+    min-height: 38px;
+    font-size: 13px;
+    font-weight: 500;
+    border-color: transparent;
+    color: var(--text-body);
+  }
+  /* 心愿单/感谢/下载三枚按钮各自包在一层 inline-flex 壳里（差额/提示在其
+     下方），上面的直接子级规则只命中壳——按钮本身在这里只降尺寸与字重；
+     不动颜色（心愿单未加入态是橙色实底白字，那是它的品牌语义）。
+     :not(.td-dl-btn) 必须带着：下载钮也是同构的壳包钮，不排除的话这条
+     (0,3,2) 会压过上面 (0,2,0) 的主操作规则，把下载钮一起降到 38px。 */
+  .td-head__actions .td-head__actions-row > span > button:not(.td-dl-btn) {
+    min-height: 38px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .td-head__actions .td-head__actions-row > .td-more-btn {
+    min-height: 38px;
+    padding: 0 16px;
+    font-size: 13px;
+    font-weight: 500;
+    border-color: transparent;
+    background: transparent;
+    color: var(--text-body);
+  }
+  .td-head__actions .td-head__actions-row > :not(.td-dl-btn):hover {
+    border-color: var(--line);
+    color: var(--text-strong);
+  }
 }
 @media (max-width: 640px) {
   .td-head__name {

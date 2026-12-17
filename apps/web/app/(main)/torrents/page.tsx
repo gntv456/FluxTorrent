@@ -21,6 +21,7 @@ import { TorrentListViews } from "./_parts/torrents-list-views";
 import { TorrentWorks } from "./_parts/torrents-works";
 import { TorrentsHotkeys } from "./_parts/torrents-hotkeys";
 import { TorrentsFacets } from "./_parts/torrents-facets";
+import { TorrentsToolbarRow } from "./_parts/torrents-toolbar-row";
 import {
   emptyClearHref,
   inferEmptyContext,
@@ -55,7 +56,6 @@ const EMPTY_PAGE: TorrentPage<TorrentListItem> = {
   items: [], next_cursor: null, total_estimate: 0, hidden_dead: 0,
 };
 
-/** 种子页：常驻搜索行 + 折叠高级面板 + 已选条件摘要；拆件见 ./_parts/。 */
 /** 「看全部（含断种）」：保留其余筛选，只把 alive 切到 0；换筛选丢旧游标。 */
 function hiddenDeadHref(sp: Record<string, string | undefined>): string {
   return withParam(withoutCursor(sp), "alive", "0");
@@ -299,7 +299,7 @@ export default async function TorrentsPage({
               ? null
               : fmt(dict.torrents.total, { n: page.total_estimate })}
           </span>
-          {!grouped && (
+          {!grouped && chips.length > 0 && (
             <span className="ux-total__sync">{dict.uxOpt.urlSynced}</span>
           )}
         </div>
@@ -319,7 +319,7 @@ export default async function TorrentsPage({
             </a>
           );
         })()}
-        <div className="flex items-center gap-3">
+        <TorrentsToolbarRow>
           {view === "table" && !grouped && (
             <TorrentsColSettings
               initialHidden={userPrefs?.hidden_cols ?? []}
@@ -334,7 +334,7 @@ export default async function TorrentsPage({
             pageSize={pageSize}
             withParam={withParam}
           />
-        </div>
+        </TorrentsToolbarRow>
       </div>
       {/* 键盘快捷键（/ 搜索、j/k 移动、Enter 打开）：挂载后短暂提示，8s 自动消失 */}
       <TorrentsHotkeys />

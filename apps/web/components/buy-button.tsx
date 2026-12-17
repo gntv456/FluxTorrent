@@ -27,6 +27,7 @@ export function BuyButton({
   balance,
   gift = false,
   onBought,
+  featured = true,
 }: {
   itemId: number;
   /** 单价（0207：按钮内按数量算总价，不再依赖外层预判单个价格） */
@@ -45,6 +46,9 @@ export function BuyButton({
   /** 购买成功回调，回传**实际总价**（单价×件数）——调用方据此扣本地余额，
    *  否则可叠加商品只扣一件钱，余额虚高、「余额不足」预判失效。 */
   onBought?: (total: number) => void;
+  /** 是否作为主操作呈现（实底主色）。缺省 true；商店目录里只有「超值」
+   *  卡传 true——31 件商品全实底时没有任何一件突出（2026-12-17 UI 审查 #12） */
+  featured?: boolean;
 }) {
   const { dict, currency } = useI18n();
   const t = dict.buyDialog;
@@ -141,7 +145,9 @@ export function BuyButton({
         type="button"
         onClick={() => setOpen(true)}
         disabled={busy || bought || cooldown > 0 || !affordable}
-        className={`btn btn-sm${affordable ? " btn-primary" : ""}`}
+        className={`btn btn-sm${
+          affordable && featured ? " btn-primary" : ""
+        }`}
       >
         {label}
       </button>

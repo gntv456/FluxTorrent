@@ -9,6 +9,7 @@ import { useIsCompact } from "@/lib/hooks/use-media";
 import { useSwipe } from "@/lib/hooks/use-swipe";
 import { promotionBadge } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
+import { Icon } from "@/components/icons";
 import { catColor } from "@/lib/site-profile";
 import { shjCatHue } from "@/components/torrent-table-badges";
 import { formatBytes } from "@/lib/format";
@@ -144,17 +145,28 @@ export function TorrentRowCard({
       style={{ ["--trow-cat" as string]: cat }}
       data-shj-hue={shjCatHue(cat)}
     >
+      {/* 无海报时封面缩成 44×44 图标块（mobile-m3.css，UI 审查 #11）：
+          --icon 修饰类由「有没有图」决定，与 PosterImage 的回退分支同口径。
+          回退内容：有副分类名（如 FLUX）照常显示；没有就放唱片图标——
+          此前是空字符串，块里什么都没有 */}
       {!hd.has("cover") && (
-        <span className="trow-card__cover" aria-hidden>
+        <span
+          className={`trow-card__cover${
+            t.poster ? "" : " trow-card__cover--icon"
+          }`}
+          aria-hidden
+        >
         <PosterImage
           src={t.poster}
           alt=""
           size="lg"
           className="h-full w-full"
           fallback={
-            <span className="trow-card__cat">
-              {t.sec_names?.[0] ?? ""}
-            </span>
+            t.sec_names?.[0] ? (
+              <span className="trow-card__cat">{t.sec_names[0]}</span>
+            ) : (
+              <Icon name="disc" size={18} />
+            )
           }
         />
         {promo && (

@@ -57,6 +57,10 @@ export function MobileSearch({ children }: { children: ReactNode }) {
           onClick={() => setOpen(false)}
         />
       )}
+      {/* 2026-12-17 UI 审查 #10：原 108×44 实底胶囊常驻盖住列表右下角
+          （顶栏已有搜索图标，这枚是给单手用户的捷径）。缩成 44×44 纯图标
+          圆钮，覆盖面积减 63%，避让规则（悬浮组/页脚）沿用；文字进
+          aria-label + sr-only，读屏器不受影响。 */}
       <button
         type="button"
         className="search-fab md:hidden"
@@ -64,7 +68,7 @@ export function MobileSearch({ children }: { children: ReactNode }) {
         onClick={() => setOpen(true)}
       >
         <Icon name="search" size={18} />
-        {dict.torrents2.searchTitle}
+        <span className="sr-only">{dict.torrents2.searchTitle}</span>
       </button>
     </>
   );

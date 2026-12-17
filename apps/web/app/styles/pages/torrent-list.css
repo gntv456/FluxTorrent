@@ -53,13 +53,41 @@
   border: 1px solid var(--compat-line-soft);
   object-fit: cover;
 }
+/* 封面回退块（无海报/挂图）：原为分类纯色实底 —— 一页 20 行就是 20 根
+   高饱和色柱，比标题还抢眼（2026-12-17 UI 审查 #2）。改成浅底 + 中性
+   图标：真海报才是亮点，没海报不抢戏。分类色由 --trow-cat 带入
+   （CoverFallback 内联注入），只用来给底色调 14% 的色。 */
 .torrents-cover--fallback {
-  font-size: 18px;
+  font-size: 20px;
+  /* 图标取中性色：同色调的淡底压同色图标，实测几乎看不见 */
+  color: var(--text-muted);
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--trow-cat, var(--line)) 14%, transparent),
+      color-mix(in srgb, var(--trow-cat, var(--line)) 14%, transparent)
+    ),
+    var(--surface-sunken) !important;
   filter: saturate(0.9);
 }
 
 .torrents-td-title {
   min-width: 240px;
+}
+/* 2026-12-17 UI 审查 #3：数字列不再参与剩余宽度分配——六列按内容定宽、
+   余量全给标题列，数字组整体靠右贴近行为列，不再散在表格中段。 */
+.torrents-table td.num {
+  width: 1%;
+  white-space: nowrap;
+  /* #1 续：全局 .num 是 800 字重 + --text-body-deep，每个数字都比标题重。
+     行内数字降到 500 / muted，形成「标题 → 元信息 → 数字」三档；做种数
+     有值时在下方另行提亮（绿色），0 则保持 danger 红。 */
+  font-weight: 500;
+  color: var(--text-muted);
+}
+/* 有做种：数字提亮为成功色（断种 0 仍走 tr.torrent-dead 的 danger） */
+.torrents-table tr:not(.torrent-dead) td.seed-arrow {
+  color: var(--success-text, var(--success));
+  font-weight: 700;
 }
 .torrents-title {
   display: flex;
@@ -74,6 +102,9 @@
 .torrents-name {
   color: var(--text-strong);
   min-width: 0;
+  /* 2026-12-17 UI 审查 #1：标题是这一行唯一要读的东西，给 15px ——
+     比数字列（14px/500）和元信息（11.5px）都高一头。 */
+  font-size: 15px;
   /* 长标题截断为两行内（同类站整行展示，这里防超长标题撑爆表格） */
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -191,23 +222,66 @@
   }
   /* 工具行五个控件合计 ~400px，356px 宽放不下、此前折成错位的两行
      （列设置垂直居中、每页条数掉行）。改一行横向滚动：不折行、
-     右缘被裁即是「可滑」暗示。行的结构是 .torrents-colset 的父级
-     （flex items-center gap-3）。 */
+     右缘被裁即是「可滑」暗示。行的结构是 TorrentsToolbarRow（客户端壳，
+     挂 data-scroll-edge）。 */
   .torrents-colset {
     flex: none;
   }
-  div.flex.items-center.gap-3:has(> .torrents-colset) {
+  .torrents-toolbar {
     flex-wrap: nowrap;
     overflow-x: auto;
     gap: 8px;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
   }
-  div.flex.items-center.gap-3:has(> .torrents-colset)::-webkit-scrollbar {
+  .torrents-toolbar::-webkit-scrollbar {
     display: none;
   }
-  div.flex.items-center.gap-3:has(> .torrents-colset) > * {
+  .torrents-toolbar > * {
     flex: none;
+  }
+  /* 2026-12-17 UI 审查 #8：被裁的那一侧画 28px 渐隐（data-scroll-edge 由
+     use-scroll-edge 打标，滚到头自动撤销；手法同勋章页签）。遮罩只取
+     不透明度，色值借用文字令牌而不写字面色。 */
+  .torrents-toolbar[data-scroll-edge~="end"] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      var(--text-strong) calc(100% - 28px),
+      transparent
+    );
+    mask-image: linear-gradient(
+      to right,
+      var(--text-strong) calc(100% - 28px),
+      transparent
+    );
+  }
+  .torrents-toolbar[data-scroll-edge~="start"] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent,
+      var(--text-strong) 28px
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      var(--text-strong) 28px
+    );
+  }
+  .torrents-toolbar[data-scroll-edge~="start"][data-scroll-edge~="end"] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent,
+      var(--text-strong) 28px,
+      var(--text-strong) calc(100% - 28px),
+      transparent
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      var(--text-strong) 28px,
+      var(--text-strong) calc(100% - 28px),
+      transparent
+    );
   }
 }
 .torrents-colset__panel {
@@ -520,7 +594,11 @@ li.torrent-dead::before {
 }
 tr.torrent-dead .torrents-name,
 li.torrent-dead .trow-card__title {
-  color: var(--text-faint);
+  /* 2026-12-17 UI 审查 #1：断种行标题原降到 --text-faint，而同一行的
+     数字列仍是 800 字重深色 —— 最需要被看见（等人来救种）的条目反而
+     最不显眼。标题只降一档到 muted 且保持可读；「断种」语义交给做种数
+     的 0（下方 danger 红）和行首红条表达，不再压标题。 */
+  color: var(--text-muted);
 }
 tr.torrent-dead .trow-card__seed,
 tr.torrent-dead .seed-arrow,

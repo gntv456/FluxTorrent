@@ -76,15 +76,18 @@ export function CatBlock({ ico, name, color }: {
   );
 }
 
-/** 封面回退块：类型色块底 + 唱片图标（外链海报无图/挂图时） */
+/** 封面回退块（外链海报无图/挂图时）：分类色只作浅底与淡图标，
+ *  不再整块铺分类纯色（2026-12-17 UI 审查 #2：20 行 20 根高饱和色柱
+ *  比标题还抢眼）。样式全部在 torrent-list.css，这里只把分类色交给
+ *  --trow-cat 变量带过去。不挂 data-shj-hue：那是山海经「实心色块」的
+ *  岩彩重映射钩子，浅底回退块不吃它。 */
 export function CoverFallback({ color }: { color: string }) {
   return (
     <span
       className="torrents-cover torrents-cover--fallback"
-      style={{ background: color }}
-      data-shj-hue={shjCatHue(color)}
+      style={{ ["--trow-cat" as string]: color }}
     >
-      <Icon name="disc" size={20} />
+      <Icon name="disc" size={22} />
     </span>
   );
 }

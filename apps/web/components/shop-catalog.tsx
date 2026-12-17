@@ -249,6 +249,7 @@ export function ShopCatalog({
               <BuyButton
                 itemId={it.id}
                 unitPrice={it.price}
+                featured={it.id === bestId}
                 stackable={stackableAllowed(it.kind, it.config?.stackable)}
                 affordable={!short}
                 shortBy={
@@ -256,8 +257,7 @@ export function ShopCatalog({
                     ? fmt(t.shortBy, { n: num(it.price - bal) })
                     : null
                 }
-                balance={bal}
-                gift={it.kind === "gift_spark"}
+                balance={bal} gift={it.kind === "gift_spark"}
                 onBought={(total) => {
                   markBought(it, total);
                   // P0：买券后「我的券」面板此前只在 mount 取一次，不刷新 ⇒

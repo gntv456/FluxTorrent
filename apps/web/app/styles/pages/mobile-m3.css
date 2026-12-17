@@ -33,6 +33,24 @@
   font-size: 12px;
   font-weight: 700;
 }
+/* 2026-12-17 UI 审查 #11：无海报时 56×76 的半透明分类色空块占了行高
+   98px 里的 76px，一屏只能看 5 条。没有真图就缩成 44×44 的圆角图标块，
+   让标题和数字上移；有海报的行仍用上方 56×76 竖版封面。
+   块内：有副分类名（.trow-card__cat）沿用分类色文字；否则是唱片图标，
+   取中性色——同色调淡底压同色图标看不清（与桌面回退块同口径）。 */
+.trow-card__cover--icon {
+  width: 44px;
+  height: 44px;
+  align-self: center;
+  background: color-mix(in srgb, var(--trow-cat, var(--line)) 14%, transparent);
+  font-size: 16px;
+}
+.trow-card__cover--icon > svg {
+  color: var(--text-muted);
+}
+.trow-card__cover--icon .trow-card__cat {
+  color: var(--trow-cat, var(--text-muted));
+}
 .trow-card__cover img {
   width: 100%;
   height: 100%;

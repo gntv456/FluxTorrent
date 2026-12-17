@@ -117,11 +117,12 @@ export function PosterBlock({
         size="lg"
         className="td-head__img"
         fallback={
+          /* 无海报回退（UI 审查 #5）：分类色走 --trow-cat，浅底 + 淡图标 */
           <span
             className="td-head__img td-head__img--fallback"
-            style={{ background: color }}
+            style={{ ["--trow-cat" as string]: color }}
           >
-            <Icon name="disc" size={34} />
+            <Icon name="disc" size={40} />
           </span>
         }
       />

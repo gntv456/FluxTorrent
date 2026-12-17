@@ -434,10 +434,14 @@
   right: 16px;
   bottom: calc(76px + env(safe-area-inset-bottom));
   z-index: 45;
+  /* 2026-12-17 UI 审查 #10：108×44 带字胶囊 → 44×44 纯图标圆钮
+     （文字进 sr-only，见 torrents-mobile-search.tsx） */
   min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
   align-items: center;
   gap: 6px;
-  padding: 0 16px;
+  padding: 0;
   border-radius: 999px;
   background: var(--sky-deep, #0a3d6b);
   color: var(--text-on-accent);
