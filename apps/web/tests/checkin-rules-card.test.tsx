@@ -89,7 +89,7 @@ vi.mock("next/dynamic", () => ({
     },
 }));
 
-import { CheckinPage } from "@/components/checkin-page";
+import { CheckinPage } from "@/components/attendance/checkin-page";
 
 describe("签到页规则卡", () => {
   beforeEach(() => {

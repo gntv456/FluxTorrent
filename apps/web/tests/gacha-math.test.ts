@@ -9,12 +9,12 @@ import {
   type PoolConfig,
   type RateRow,
 } from "../../../packages/gacha-math/src/index";
-import vectors from "../../api/src/gacha_math/gacha_math_vectors.json";
+import vectors from "../../api/src/features/gacha/math/gacha_math_vectors.json";
 
 /**
  * 抽卡数学（方案《抽卡玩法落地方案-2026-09-27》§3）的前端侧镜像测试。
  *
- * 这些用例是 `apps/api/src/gacha_math.rs` 那组单测的**逐条镜像**，两边共用同一份
+ * 这些用例是 `apps/api/src/features/gacha/math/mod.rs` 那组单测的**逐条镜像**，两边共用同一份
  * 向量 `apps/api/src/gacha_math_vectors.json` —— 它由未入库样张 oracle 生成
  * （`packages/gacha-math/scripts/gen-vectors.cjs`，生成时已对样张逐位比对）。
  * TS 实现服务前端公示，Rust 实现服务守卫与运行时预检：任何一边算术漂了，

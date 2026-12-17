@@ -1,8 +1,8 @@
 /**
  * 抽卡数学层 —— 样张 `.workbuddy/gacha-shared.js` 的 TS 镜像
  * （方案《抽卡玩法落地方案-2026-09-27》§3「必须先抽出来的一层」）。
- * 向量 `apps/api/src/gacha_math/gacha_math_vectors.json` 由样张生成，与
- * `apps/api/src/gacha_math/` 的 Rust 镜像共用（vitest 侧
+ * 向量 `apps/api/src/features/gacha/math/gacha_math_vectors.json` 由样张生成，与
+ * `apps/api/src/features/gacha/math/` 的 Rust 镜像共用（vitest 侧
  * `apps/web/tests/gacha-math.test.ts`；L7 互验先例）。改任何一行算术必须
  * 同步另一侧并用 `packages/gacha-math/scripts/gen-vectors.cjs` 重生成
  * （生成器对样张逐位比对，不一致即拒绝写向量）。与样张刻意出入：

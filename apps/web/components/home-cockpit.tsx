@@ -5,7 +5,7 @@ import { useI18n } from "@/i18n/client";
 import { uxMark } from "@/lib/ux-metrics";
 import type { HomeData } from "@/components/home-data";
 import type { HomeMeView } from "@/components/mobile-home-header";
-import { attOf } from "@/components/home-attendance-shared";
+import { attOf } from "@/components/attendance";
 
 /** 驾驶舱比移动仪表盘多读两个已取到的 /me/overview 字段（不新增请求）：
  *  username 用于问候语，seeding 用于「正在做种」；hr 缺省时以处置线做风险代理。 */

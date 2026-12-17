@@ -7,7 +7,7 @@ import {
   formatBytes, formatRatio, avatarFrameStyle, FrameImageOverlay,
 } from "@/lib/format";
 import { UserTools } from "@/components/user-tools";
-import { UserCheckin } from "@/components/user-checkin";
+import { UserCheckin } from "@/components/attendance";
 import { SparkChip } from "@/components/spark-chip";
 import { useSparkSync } from "@/lib/spark-event";
 import { MedalIcon } from "@/components/medal-icon";

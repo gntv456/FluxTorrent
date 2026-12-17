@@ -1,6 +1,6 @@
 import { getDict } from "@/i18n/server";
 import { PageHeader } from "@/components/ui/page-header";
-import { CheckinPage } from "@/components/checkin-page";
+import { CheckinPage } from "@/components/attendance";
 import { requireModule } from "@/components/module-gate";
 
 export const dynamic = "force-dynamic";

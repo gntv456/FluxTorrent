@@ -7,7 +7,7 @@
   "types": "./src/index.ts",
   "scripts": {
     "lint": "tsc --noEmit",
-    "test": "echo 用例不在本包跑：vitest 侧在 apps/web/tests/gacha-math.test.ts，Rust 镜像在 apps/api/src/gacha_math/（cargo test -p flux-api gacha_math）"
+    "test": "echo 用例不在本包跑：vitest 侧在 apps/web/tests/gacha-math.test.ts，Rust 镜像在 apps/api/src/features/gacha/math/（cargo test -p flux-api gacha_math）"
   },
   "devDependencies": {
     "typescript": "^5.7.2"

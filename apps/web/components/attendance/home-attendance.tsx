@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api-client";
-import { ResubButton } from "@/components/home-resub-button";
+import { ResubButton } from "@/components/attendance/home-resub-button";
 import { Icon } from "@/components/icons";
 import type { DictT, Home2T, HomeData } from "@/components/home-data";
 import {
   attOf,
   todayStr,
   type AttendanceShape,
-} from "@/components/home-attendance-shared";
+} from "@/components/attendance/home-attendance-shared";
 
 /** 年月标签走 i18n 字典，避免组件内硬编码中文。 */
 function ymLabel(t: Home2T, y: number, m: number): string {
@@ -21,8 +21,8 @@ function ymLabel(t: Home2T, y: number, m: number): string {
 /** 首页签到日历板块（从 home-sections.tsx 按域拆出，300 门禁）：
  *  桌面 = 本月网格卡；手机 = 首屏一条签到条 + 抽屉里的万年历月历。
  *  签到条与抽屉已拆至 home-attendance-strip / home-attendance-sheet。 */
-export { AttendanceStrip } from "@/components/home-attendance-strip";
-export { AttendanceSheet } from "@/components/home-attendance-sheet";
+export { AttendanceStrip } from "@/components/attendance/home-attendance-strip";
+export { AttendanceSheet } from "@/components/attendance/home-attendance-sheet";
 
 export function AttendanceCard({
   home,

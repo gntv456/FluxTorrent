@@ -5,16 +5,16 @@ import dynamic from "next/dynamic";
 import { withTicketNote, type CheckinResp } from "@/lib/checkin-msg";
 import { api, ApiError } from "@/lib/api-client";
 import { useI18n } from "@/i18n/client";
-import { ResubButton } from "@/components/home-resub-button";
+import { ResubButton } from "@/components/attendance/home-resub-button";
 import {
   AttendanceHeatmap,
   type HeatCell,
-} from "@/components/attendance-heatmap";
-import { CheckinHero } from "@/components/checkin-hero";
+} from "@/components/attendance/attendance-heatmap";
+import { CheckinHero } from "@/components/attendance/checkin-hero";
 import {
   CheckinRules,
   type AttendanceRules,
-} from "@/components/checkin-rules";
+} from "@/components/attendance/checkin-rules";
 
 /** 桌面签到页（重排版 2026-11-20）：hero 主动作卡压顶（今日可得 + 大按钮
  *  + 周期进度刻度），下方两栏——左=万年历（热力足迹并进日历卡尾，降权为
@@ -26,12 +26,14 @@ import {
 
 const AlmanacCalendar = dynamic(
   () =>
-    import("@/components/home-almanac-panel").then((m) => m.AlmanacCalendar),
+    import("@/components/attendance/home-almanac-panel").then(
+       (m) => m.AlmanacCalendar,
+     ),
   { ssr: false, loading: () => <p className="attendance-msg">…</p> },
 );
 const AlmanacDetailPanel = dynamic(
   () =>
-    import("@/components/home-almanac-panel").then(
+    import("@/components/attendance/home-almanac-panel").then(
       (m) => m.AlmanacDetailPanel,
     ),
   { ssr: false, loading: () => <p className="attendance-msg">…</p> },

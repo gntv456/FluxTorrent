@@ -10,7 +10,7 @@ import { HomeNewsPanel } from "@/components/home-news-panel";
 import { ShoutBox } from "@/components/shout-box";
 import { FunBox } from "@/components/fun-box";
 import { BottomSheet } from "@/components/bottom-sheet";
-import { AttendanceSheet, AttendanceStrip } from "@/components/home-attendance";
+import { AttendanceSheet, AttendanceStrip } from "@/components/attendance";
 import { HomeCockpit, type CockpitMe } from "@/components/home-cockpit";
 import { OnboardingCard } from "@/components/onboarding-card";
 import { SiteDataCard } from "@/components/home-site-data";

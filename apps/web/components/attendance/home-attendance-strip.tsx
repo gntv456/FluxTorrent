@@ -2,7 +2,7 @@
 
 import { Icon } from "@/components/icons";
 import type { Home2T, HomeData } from "@/components/home-data";
-import { attOf } from "@/components/home-attendance-shared";
+import { attOf } from "@/components/attendance/home-attendance-shared";
 
 /** 手机端首屏签到条（79px 一条）：签到主动作 + 连签概况 + 下一档里程碑。
  *  整月日历与补签都收进抽屉（AttendanceSheet），首屏不再常驻 490px。 */

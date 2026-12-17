@@ -9,7 +9,7 @@ import {
   dayOfYear,
   isoWeek,
   type AlmanacDetail,
-} from "@/components/home-almanac";
+} from "@/components/attendance/home-almanac";
 
 /** 签到日历的万年历形态（月历网格 + 选中日明细）。
  *

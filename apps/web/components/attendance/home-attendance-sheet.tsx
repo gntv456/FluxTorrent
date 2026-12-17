@@ -3,15 +3,20 @@
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { api } from "@/lib/api-client";
-import { ResubButton } from "@/components/home-resub-button";
+import { ResubButton } from "@/components/attendance/home-resub-button";
 import { BottomSheet } from "@/components/bottom-sheet";
 import type { Home2T, HomeData } from "@/components/home-data";
-import { attOf, todayStr } from "@/components/home-attendance-shared";
+import {
+  attOf,
+  todayStr,
+} from "@/components/attendance/home-attendance-shared";
 
 /** 万年历面板懒加载：lunar-javascript 的表 300KB，抽屉不开就不下载。 */
 const AlmanacSection = dynamic(
   () =>
-    import("@/components/home-almanac-panel").then((m) => m.AlmanacSection),
+    import("@/components/attendance/home-almanac-panel").then(
+      (m) => m.AlmanacSection,
+    ),
   { ssr: false, loading: () => <p className="mhome-sheet__note">…</p> },
 );
 

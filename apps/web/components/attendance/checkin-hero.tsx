@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { useI18n } from "@/i18n/client";
-import type { AttendanceRules } from "@/components/checkin-rules";
+import type { AttendanceRules } from "@/components/attendance/checkin-rules";
 
 /** 签到页主动作卡（重排版 2026-11-20）：把旧版「统计条 + 规则文字卡 +
  *  热力条」三块平铺压成一个 hero——主动作（大按钮）+ 今日可得（真实预估）
