@@ -389,6 +389,8 @@ const enBase: Omit<
       "Incorrect current password — enter the temporary password you were given when it was reset. (The new password is yours to choose; this field wants the one from before the change.)",
     pwTooShort: "New password must be at least 8 characters",
     pwMismatch: "The two new passwords do not match",
+    csrfDenied:
+      "The security check failed (the anti-cross-site token is missing or expired). This is not a permissions problem. Refresh the page and try again; if it keeps happening, your version still has this issue — please upgrade to the latest release.",
     goHome: "Enter the site",
     goAdmin: "Open admin panel",
     goUpload: "Publish the first torrent",
