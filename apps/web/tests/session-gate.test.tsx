@@ -16,7 +16,7 @@ vi.mock("@/i18n/server", () => ({
 }));
 
 import { api, ApiError } from "@/lib/api-client";
-import { requireActiveSession } from "@/components/session-gate";
+import { getMeOverview, requireActiveSession } from "@/components/session-gate";
 
 // React cache() 在 RSC 请求上下文之外不记忆化（两次调用各执行一次），
 // 所以这里不必 resetModules：每个用例 spyOn 一次即可，上一例的标志不会串味。
@@ -57,6 +57,22 @@ describe("受限会话守卫", () => {
     await requireActiveSession();
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy.mock.calls[0]?.[0]).toBe("/api/v1/me/overview");
+  });
+});
+
+/** getMeOverview 是 (main)/layout 的侧栏摘要与受限横幅的共用取数源。
+ *  布局原来的写法是 `api.get(...).catch(() => null)`——失败回 null 是契约
+ *  （未登录/接口挂了不能让整站布局一起崩），搬进共享函数后必须原样保留。 */
+describe("getMeOverview（布局与守卫的共用源）", () => {
+  it("成功：原样返回 overview", async () => {
+    const ov = { username: "u", twofa_restricted: false };
+    vi.spyOn(api, "get").mockResolvedValue(ov);
+    expect(await getMeOverview()).toEqual(ov);
+  });
+
+  it("取不到：回 null 而不是抛（布局不崩）", async () => {
+    vi.spyOn(api, "get").mockRejectedValue(new ApiError(2001, "未登录"));
+    expect(await getMeOverview()).toBeNull();
   });
 });
 
