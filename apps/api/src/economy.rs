@@ -3,10 +3,9 @@
 
 use chrono::{Datelike, Duration, Utc};
 
-// 银行利率原语（活期/罚息日利率、贷款年化、提前支取手续费）住在 economy/bank，
-// 这里整体再导出，调用方仍写 crate::economy::xxx。
-mod bank;
-pub use bank::*;
+// 银行利率原语（活期/罚息日利率、贷款年化、提前支取手续费）2026-12-17 归位
+// features/bank/domain；这里整体再导出，调用方仍写 crate::economy::xxx。
+pub use crate::features::bank::domain::bank::*;
 
 // ============ 银行规则（M11 旧站口径：7/30/90/180/365 天定期） ============
 

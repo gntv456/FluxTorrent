@@ -1,9 +1,12 @@
 //! 第八轮 P3：管理套件（参考站后台逐页深挖对照报告落地）。
 //! 按域拆分（300 行门禁）：见各子模块头注释。
-//! 种子批量工作台 / 标签字典 / H&R 总览 / 邀请·签到·改名·修改记录 /
-//! 勋章·道具 CRUD / 用户批量操作 / Section 多维 / 考核·任务配置 / Tracker URL / 后台运维。
+//! 种子批量工作台 / 标签字典 / H&R 总览 / 邀请·改名·修改记录 /
+//! 道具 CRUD / 用户批量操作 / Section 多维 / 任务配置 / Tracker URL / 后台运维。
+//!
+//! 2026-12-17 模块化重组（批一）：签到、勋章、绩效考核三组已归位
+//! `features/{attendance,medals,jixiao}/http/`——本目录按「第几批加的」命名，
+//! 不是领域；旧路径保留 re-export 壳，mount.rs 的裸名挂载零改动。
 
-mod attendance;
 mod auto_rules;
 mod ban_ip;
 mod broadcast;
@@ -29,15 +32,6 @@ mod increment_stock;
 mod increment_targets;
 mod invites;
 mod iyuu_health;
-mod jixiao_members;
-mod jixiao_ops;
-mod jixiao_reads;
-mod jixiao_types;
-#[cfg(test)]
-mod jixiao_types_test;
-mod medal_rarities;
-mod medal_users;
-mod medals;
 pub(crate) mod meta;
 mod mount;
 mod ops;
@@ -66,7 +60,16 @@ mod user_props;
 mod user_rename;
 mod users_batch;
 
-pub use attendance::*;
+// ---- 已归位 features/ 的模块：旧路径保留为 re-export 壳（mount.rs 裸名不变）----
+pub use crate::features::attendance::http::attendance::*;
+pub use crate::features::jixiao::http::jixiao_members::*;
+pub use crate::features::jixiao::http::jixiao_ops::*;
+pub use crate::features::jixiao::http::jixiao_reads::*;
+pub use crate::features::jixiao::http::jixiao_types::*;
+pub use crate::features::medals::http::medal_rarities::*;
+pub use crate::features::medals::http::medal_users::*;
+pub use crate::features::medals::http::medals::*;
+// ---- 仍住在本目录的模块 ----
 pub use auto_rules::*;
 pub use ban_ip::*;
 pub use broadcast::*;
@@ -83,13 +86,6 @@ pub use hr::*;
 pub use increment_bulk::*;
 pub use invites::*;
 pub use iyuu_health::*;
-pub use jixiao_members::*;
-pub use jixiao_ops::*;
-pub use jixiao_reads::*;
-pub use jixiao_types::*;
-pub use medal_rarities::*;
-pub use medal_users::*;
-pub use medals::*;
 pub use meta::*;
 pub use mount::*;
 pub use ops::*;

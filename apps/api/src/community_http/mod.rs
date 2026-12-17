@@ -36,11 +36,9 @@ mod lottery_draw;
 mod lottery_verify;
 pub(crate) use lottery_draw::*;
 pub(crate) use lottery_verify::*;
-pub mod medal;
-mod medal_buy;
-mod medal_gift;
-mod medal_progress;
-pub(crate) use medal_progress::*;
+// 勋章（2026-12-17 归位 features/medals/http）：旧路径保留 re-export 壳，
+// 路由按裸名挂载（.service(medal_buy)）零改动
+pub(crate) use crate::features::medals::http::medal_progress::*;
 mod message;
 mod message_box;
 mod message_folders;
@@ -90,9 +88,11 @@ pub use leak_bot::*;
 pub use like::*;
 pub use list_prefs::*;
 pub use lottery::*;
-pub use medal::*;
-pub use medal_buy::*;
-pub use medal_gift::*;
+// 勋章：见上方 mod 声明处的归位说明
+pub use crate::features::medals::http::medal;
+pub use crate::features::medals::http::medal::*;
+pub use crate::features::medals::http::medal_buy::*;
+pub use crate::features::medals::http::medal_gift::*;
 pub use message::*;
 pub use message_box::*;
 pub use message_folders::*;

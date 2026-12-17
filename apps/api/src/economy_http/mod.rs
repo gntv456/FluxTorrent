@@ -1,9 +1,12 @@
 //! 经济系统 HTTP 接口（M11 商店/流水/银行 + M12 签到 + M13 站免池）。
 //! 按域拆分（300 行门禁）：火花账本管线（spend/earn 四入口）在 ledger.rs，
-//! 商店+道具生效在 shop.rs，免费券在 vouchers.rs，银行在 bank.rs，活期与
-//! 贷款在 loans.rs，签到在 checkin.rs，站免池在 pool.rs，装扮中心在
-//! dressup.rs，对账+Torznab 在 recon.rs，定向众筹在 funding.rs；
-//! bank_settings 助手与挂载留在此。
+//! 免费券在 vouchers.rs，站免池在 pool.rs，装扮中心在 dressup.rs，
+//! 对账+Torznab 在 recon.rs，定向众筹在 funding.rs。
+//!
+//! 2026-12-17 模块化重组（批一）：银行 → `features/bank`、签到 →
+//! `features/attendance`、商店 → `features/shop`。本模块保留它们的 **re-export
+//! 壳**——路由按裸名挂载（`.service(bank_deposit)`），引用方的
+//! `crate::economy_http::bank::*` 等限定路径全部零改动。
 
 /// 经济路由（挂载进主 /api/v1 scope，单 scope 避免遮蔽）
 
@@ -51,63 +54,57 @@ pub fn mount_economy(scope: actix_web::Scope) -> actix_web::Scope {
         .service(contract_stats::contract_stats)
 }
 
-mod bank;
-mod bank_withdraw;
-mod checkin;
 mod clawback;
 mod contract_stats;
 mod dashboard;
 mod dressup;
 mod funding;
 mod funding_contribute;
-mod ledger;
-mod loan_repay;
-mod loans;
-mod loans_apply;
+// 2026-12-17：账本两件对 crate 可见——银行/签到/商店归位 features/ 后，
+// 它们经 crate::economy_http::{spend,ledger} 跨 feature 取用（原是同父兄弟，
+// 私有即可见；跨模块后须 pub(crate)）。对外语义不变：仍只在本 crate 内。
+pub(crate) mod ledger;
 mod my_orders;
 mod my_spark;
 mod pool;
 pub(crate) mod recon;
 mod seeding_est;
 mod seeding_public;
-mod shop;
-mod shop_effects;
-mod shop_gift;
-mod shop_guards;
-mod shop_list;
 mod spark_ledger_http;
 mod spark_merkle_http;
 mod spark_tiers;
-mod spend;
+pub(crate) mod spend;
 mod torznab_fmt;
 mod voucher_use;
 mod vouchers;
 
-pub use bank::*;
-pub use bank_withdraw::*;
-pub use checkin::*;
+// ---- 已归位到 features/ 的模块：旧路径保留为 re-export 壳 ----
+pub use crate::features::attendance::http::checkin::*;
+pub use crate::features::bank::http::bank::*;
+pub use crate::features::bank::http::bank_withdraw::*;
+pub use crate::features::bank::http::loan_repay::*;
+pub use crate::features::bank::http::loans::*;
+pub use crate::features::bank::http::loans_apply::*;
+pub use crate::features::shop::http::shop::*;
+pub use crate::features::shop::http::shop_list::*;
+// ---- 仍住在本目录的模块 ----
 pub use dashboard::*;
 pub use dressup::*;
 pub use funding::*;
 pub use funding_contribute::*;
 pub use ledger::*;
-pub use loan_repay::*;
-pub use loans::*;
-pub use loans_apply::*;
 pub use my_orders::*;
 pub use my_spark::*;
 pub use pool::*;
 pub use recon::*;
 pub use seeding_public::*;
-pub use shop::*;
 // 娱乐屋奖品的「使用」侧复用商店生效链：一件物品能干什么，只在这一个地方实现。
 // 三个 config 取值器同属「一把尺」：商店购买与管理端发放必须读同一组键，
 // 各读各的会让某一张 SKU 在某一侧静默空转（0291 实测 A1）。
 pub use clawback::*;
-pub(crate) use shop_effects::{
+pub(crate) use crate::features::shop::http::shop_effects::{
     apply_item_effect, credit_gb, has_effect, spark_amount, voucher_kind,
 };
-pub use shop_list::*;
 pub use spark_ledger_http::*;
 pub use spark_merkle_http::*;
 pub use spend::*;

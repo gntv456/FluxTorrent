@@ -11,7 +11,7 @@ mod cheat_http;
 mod frames_gomoku;
 mod fun_links;
 pub(crate) mod home;
-mod home_attendance;
+pub(crate) use crate::features::attendance::home_attendance; // 归位 features/
 mod home_layout;
 pub(crate) mod home_news;
 mod home_settings; // home.rs 经 super:: 取考勤/比例守望配置

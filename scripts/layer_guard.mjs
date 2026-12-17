@@ -27,10 +27,14 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 const BASELINE = path.resolve(import.meta.dirname, "layer_baseline.json");
 const SRC = path.join(ROOT, "apps", "api", "src");
 
-// ① 的 H 层定义：目录名带 _http 后缀的域包 + 顶层散置的 *_http.rs 单文件域。
-// repo/ 是 SQL 的家，天然豁免（它就是 R 层本身）。
+// ① 的 H 层定义：目录名带 _http 后缀的域包 + 顶层散置的 *_http.rs 单文件域
+// + features/<模块>/http/（2026-12-17 模块化重组：handler 归位到 feature 下，
+// 没有 _http 后缀——不补这一条，搬过去的 SQL-bearing handler 会静默掉出棘轮）。
+// repo/ 与 features/<模块>/repo/ 是 SQL 的家，天然豁免（它们就是 R 层本身）。
 const HTTP_DIR_RE = /(^|\/)[a-z0-9_]+_http\//i;
 const HTTP_TOP_RE = /(^|\/)[a-z0-9_]+_http\.rs$/i;
+const FEATURE_HTTP_RE = /^features\/[a-z0-9_]+\/http\//i;
+const REPO_DIR_RE = /^(repo|features\/[a-z0-9_]+\/repo)\//i;
 // 允许清单：住在 http 域命名空间里但不是 handler 的跨层共享件（登记须注明理由）
 const ALLOW_HTTP_SQL = [
   // 示例（当前为空）：apps/api/src/settings_http/expected.rs — 无 SQL 纯函数
@@ -69,9 +73,11 @@ const httpFiles = globSync("**/*.rs", { cwd: SRC, nodir: true })
   .map((f) => f.replace(/\\/g, "/"))
   .filter(
     (rel) =>
-      !rel.startsWith("repo/") &&
+      !REPO_DIR_RE.test(rel) &&
       !ALLOW_HTTP_SQL.includes(`apps/api/src/${rel}`) &&
-      (HTTP_DIR_RE.test(rel + "/") || HTTP_TOP_RE.test(rel)),
+      (HTTP_DIR_RE.test(rel + "/") ||
+        HTTP_TOP_RE.test(rel) ||
+        FEATURE_HTTP_RE.test(rel)),
   );
 
 for (const rel of httpFiles) {

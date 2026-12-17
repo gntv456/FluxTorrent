@@ -24,7 +24,7 @@ import { execFileSync } from "node:child_process";
 const ROOT = path.resolve(import.meta.dirname, "..");
 const MATH_TS = path.join(ROOT, "packages/gacha-math/src/index.ts");
 const VECTORS = path.join(
-  ROOT, "apps/api/src/gacha_math/gacha_math_vectors.json");
+  ROOT, "apps/api/src/features/gacha/math/gacha_math_vectors.json");
 
 const bad = [];
 const note = [];

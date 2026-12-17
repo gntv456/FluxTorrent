@@ -56,10 +56,10 @@ export const ANNOTATED_FILES = [
   "apps/api/src/community_http/list_prefs.rs",
   "apps/api/src/community_http/lottery.rs",
   "apps/api/src/community_http/lottery_verify.rs",
-  "apps/api/src/community_http/medal.rs",
-  "apps/api/src/community_http/medal_buy.rs",
-  "apps/api/src/community_http/medal_gift.rs",
-  "apps/api/src/community_http/medal_progress.rs",
+  "apps/api/src/features/medals/http/medal.rs",
+  "apps/api/src/features/medals/http/medal_buy.rs",
+  "apps/api/src/features/medals/http/medal_gift.rs",
+  "apps/api/src/features/medals/http/medal_progress.rs",
   "apps/api/src/community_http/message.rs",
   "apps/api/src/community_http/message_box.rs",
   "apps/api/src/community_http/message_folders.rs",
@@ -101,8 +101,18 @@ export const ANNOTATED_FILES = [
  * @returns {number} 失败数（0 = 全绿）
  */
 export function checkCommunityCoverage(read, manifest) {
-  const expected = manifest.routes.filter((r) =>
-    r.file.startsWith("apps/api/src/community_http/"),
+  // 社区域 = community_http/ + 勋章前台四件（2026-12-17 从 community_http/ 归位
+  // features/medals/http/：medal / medal_buy / medal_gift / medal_progress，仍在
+  // 社区聚合 open_api.rs 里）。同目录的 medals / medal_rarities / medal_users 是
+  // 后台面（原 admin_p3_http），不属于社区聚合。合计仍须 95——数字不变。
+  const MEDAL_DIR = "^apps/api/src/features/medals/http/";
+  const MEDAL_FRONT = new RegExp(
+    MEDAL_DIR + "medal(_buy|_gift|_progress)?\\.rs$",
+  );
+  const expected = manifest.routes.filter(
+    (r) =>
+      r.file.startsWith("apps/api/src/community_http/") ||
+      MEDAL_FRONT.test(r.file),
   );
   let fails = 0;
   if (expected.length !== 95) {

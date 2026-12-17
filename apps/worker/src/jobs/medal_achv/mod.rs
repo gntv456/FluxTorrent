@@ -22,10 +22,10 @@ pub(super) use eval::threshold_sweep;
 pub(super) use event::record_event;
 pub(crate) use seeding_bridge::record_seeding_hours;
 
-/// 判定矩阵的真身在 api（`api/src/domain/medal`），worker 用 include!
-/// 复用同一份源文件——两 crate 各写一份迟早漂移，而漂移的后果是
-/// 「api 算达标、worker 不发」或反过来。
-#[path = "../../../../api/src/domain/medal/mod.rs"]
+/// 判定矩阵的真身在 api（`api/src/features/medals/domain`，2026-12-17 模块化
+/// 重组从 `domain/medal` 归位），worker 用 include! 复用同一份源文件——两 crate
+/// 各写一份迟早漂移，而漂移的后果是「api 算达标、worker 不发」或反过来。
+#[path = "../../../../api/src/features/medals/domain/mod.rs"]
 mod api_domain;
 // 判定矩阵（真身在 api/src/domain/medal）整包转出：本模块的三个子文件
 // 统一用 `super::api_domain as md` 引用，避免各自写 #[path]。

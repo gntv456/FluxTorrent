@@ -816,24 +816,6 @@
   },
   {
    "method": "GET",
-   "path": "/admin/attendance",
-   "handler": "admin_attendance",
-   "file": "apps/api/src/admin_p3_http/attendance.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/admin/attendance/makeup",
-   "handler": "admin_attendance_makeup",
-   "file": "apps/api/src/admin_p3_http/attendance.rs"
-  },
-  {
-   "method": "DELETE",
-   "path": "/admin/attendance/makeup",
-   "handler": "admin_attendance_makeup_delete",
-   "file": "apps/api/src/admin_p3_http/attendance.rs"
-  },
-  {
-   "method": "GET",
    "path": "/admin/auto-promo-rules",
    "handler": "auto_rules_list",
    "file": "apps/api/src/admin_p3_http/auto_rules.rs"
@@ -1035,120 +1017,6 @@
    "path": "/admin/iyuu_health",
    "handler": "admin_iyuu_health",
    "file": "apps/api/src/admin_p3_http/iyuu_health.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/admin/jixiao/remove",
-   "handler": "jixiao_remove",
-   "file": "apps/api/src/admin_p3_http/jixiao_members.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/admin/jixiao/settle",
-   "handler": "jixiao_admin_settle",
-   "file": "apps/api/src/admin_p3_http/jixiao_members.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/admin/jixiao/assign-batch",
-   "handler": "jixiao_assign_batch",
-   "file": "apps/api/src/admin_p3_http/jixiao_ops.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/admin/jixiao/overview",
-   "handler": "jixiao_overview",
-   "file": "apps/api/src/admin_p3_http/jixiao_reads.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/admin/jixiao/payroll",
-   "handler": "jixiao_payroll",
-   "file": "apps/api/src/admin_p3_http/jixiao_reads.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/admin/jixiao-types",
-   "handler": "jixiao_types_list",
-   "file": "apps/api/src/admin_p3_http/jixiao_types.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/admin/jixiao-types",
-   "handler": "jixiao_type_add",
-   "file": "apps/api/src/admin_p3_http/jixiao_types.rs"
-  },
-  {
-   "method": "PUT",
-   "path": "/admin/jixiao-types/{id}",
-   "handler": "jixiao_type_update",
-   "file": "apps/api/src/admin_p3_http/jixiao_types.rs"
-  },
-  {
-   "method": "DELETE",
-   "path": "/admin/jixiao-types/{id}",
-   "handler": "jixiao_type_delete",
-   "file": "apps/api/src/admin_p3_http/jixiao_types.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/admin/medal-rarities",
-   "handler": "admin_medal_rarities",
-   "file": "apps/api/src/admin_p3_http/medal_rarities.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/admin/medal-rarities",
-   "handler": "admin_medal_rarity_add",
-   "file": "apps/api/src/admin_p3_http/medal_rarities.rs"
-  },
-  {
-   "method": "PUT",
-   "path": "/admin/medal-rarities/{value}",
-   "handler": "admin_medal_rarity_update",
-   "file": "apps/api/src/admin_p3_http/medal_rarities.rs"
-  },
-  {
-   "method": "DELETE",
-   "path": "/admin/medal-rarities/{value}",
-   "handler": "admin_medal_rarity_delete",
-   "file": "apps/api/src/admin_p3_http/medal_rarities.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/admin/user-medals",
-   "handler": "admin_user_medals",
-   "file": "apps/api/src/admin_p3_http/medal_users.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/admin/user-medals/delete",
-   "handler": "admin_user_medal_revoke",
-   "file": "apps/api/src/admin_p3_http/medal_users.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/admin/medals",
-   "handler": "admin_medals",
-   "file": "apps/api/src/admin_p3_http/medals.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/admin/medals",
-   "handler": "admin_medal_add",
-   "file": "apps/api/src/admin_p3_http/medals.rs"
-  },
-  {
-   "method": "PUT",
-   "path": "/admin/medals/{id}",
-   "handler": "admin_medal_update",
-   "file": "apps/api/src/admin_p3_http/medals.rs"
-  },
-  {
-   "method": "DELETE",
-   "path": "/admin/medals/{id}",
-   "handler": "admin_medal_delete",
-   "file": "apps/api/src/admin_p3_http/medals.rs"
   },
   {
    "method": "GET",
@@ -1974,48 +1842,6 @@
   },
   {
    "method": "GET",
-   "path": "/medal-rarities",
-   "handler": "medal_rarities",
-   "file": "apps/api/src/community_http/medal.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/medals",
-   "handler": "medal_list",
-   "file": "apps/api/src/community_http/medal.rs"
-  },
-  {
-   "method": "PUT",
-   "path": "/medals/wear",
-   "handler": "medal_wear",
-   "file": "apps/api/src/community_http/medal.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/me/medals",
-   "handler": "my_medals",
-   "file": "apps/api/src/community_http/medal.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/medals/buy",
-   "handler": "medal_buy",
-   "file": "apps/api/src/community_http/medal_buy.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/medals/gift",
-   "handler": "medal_gift",
-   "file": "apps/api/src/community_http/medal_gift.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/medals/progress",
-   "handler": "my_medal_progress",
-   "file": "apps/api/src/community_http/medal_progress.rs"
-  },
-  {
-   "method": "GET",
    "path": "/messages/inbox",
    "handler": "message_inbox",
    "file": "apps/api/src/community_http/message.rs"
@@ -2615,42 +2441,6 @@
    "file": "apps/api/src/content_http/top_torrents.rs"
   },
   {
-   "method": "POST",
-   "path": "/bank/deposit",
-   "handler": "bank_deposit",
-   "file": "apps/api/src/economy_http/bank.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/bank/deposits",
-   "handler": "bank_list",
-   "file": "apps/api/src/economy_http/bank.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/bank/withdraw",
-   "handler": "bank_withdraw",
-   "file": "apps/api/src/economy_http/bank_withdraw.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/attendance/checkin",
-   "handler": "checkin",
-   "file": "apps/api/src/economy_http/checkin.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/attendance/calendar",
-   "handler": "checkin_calendar",
-   "file": "apps/api/src/economy_http/checkin/calendar.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/attendance",
-   "handler": "checkin_status",
-   "file": "apps/api/src/economy_http/checkin/status.rs"
-  },
-  {
    "method": "GET",
    "path": "/admin/contract-stats",
    "handler": "contract_stats",
@@ -2711,54 +2501,6 @@
    "file": "apps/api/src/economy_http/funding_contribute.rs"
   },
   {
-   "method": "POST",
-   "path": "/bank/loan/repay",
-   "handler": "loan_repay",
-   "file": "apps/api/src/economy_http/loan_repay.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/bank/interest/records",
-   "handler": "bank_interest_records",
-   "file": "apps/api/src/economy_http/loan_repay.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/bank/status",
-   "handler": "bank_status_alias",
-   "file": "apps/api/src/economy_http/loan_repay.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/bank/overview",
-   "handler": "bank_overview",
-   "file": "apps/api/src/economy_http/loan_repay.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/bank/demand/deposit",
-   "handler": "demand_deposit",
-   "file": "apps/api/src/economy_http/loans.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/bank/demand/withdraw",
-   "handler": "demand_withdraw",
-   "file": "apps/api/src/economy_http/loans.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/bank/loan/apply",
-   "handler": "loan_apply",
-   "file": "apps/api/src/economy_http/loans_apply.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/bank/loans",
-   "handler": "loan_history",
-   "file": "apps/api/src/economy_http/loans_apply.rs"
-  },
-  {
    "method": "GET",
    "path": "/me/orders",
    "handler": "my_orders",
@@ -2801,18 +2543,6 @@
    "file": "apps/api/src/economy_http/recon.rs"
   },
   {
-   "method": "POST",
-   "path": "/shop/buy",
-   "handler": "shop_buy",
-   "file": "apps/api/src/economy_http/shop.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/shop/items",
-   "handler": "shop_items",
-   "file": "apps/api/src/economy_http/shop_list.rs"
-  },
-  {
    "method": "GET",
    "path": "/me/spark/ledger",
    "handler": "my_ledger",
@@ -2844,93 +2574,363 @@
   },
   {
    "method": "GET",
+   "path": "/admin/attendance",
+   "handler": "admin_attendance",
+   "file": "apps/api/src/features/attendance/http/attendance.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/attendance/makeup",
+   "handler": "admin_attendance_makeup",
+   "file": "apps/api/src/features/attendance/http/attendance.rs"
+  },
+  {
+   "method": "DELETE",
+   "path": "/admin/attendance/makeup",
+   "handler": "admin_attendance_makeup_delete",
+   "file": "apps/api/src/features/attendance/http/attendance.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/attendance/checkin",
+   "handler": "checkin",
+   "file": "apps/api/src/features/attendance/http/checkin.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/attendance/calendar",
+   "handler": "checkin_calendar",
+   "file": "apps/api/src/features/attendance/http/checkin/calendar.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/attendance",
+   "handler": "checkin_status",
+   "file": "apps/api/src/features/attendance/http/checkin/status.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/bank/deposit",
+   "handler": "bank_deposit",
+   "file": "apps/api/src/features/bank/http/bank.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/bank/deposits",
+   "handler": "bank_list",
+   "file": "apps/api/src/features/bank/http/bank.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/bank/withdraw",
+   "handler": "bank_withdraw",
+   "file": "apps/api/src/features/bank/http/bank_withdraw.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/bank/loan/repay",
+   "handler": "loan_repay",
+   "file": "apps/api/src/features/bank/http/loan_repay.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/bank/interest/records",
+   "handler": "bank_interest_records",
+   "file": "apps/api/src/features/bank/http/loan_repay.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/bank/status",
+   "handler": "bank_status_alias",
+   "file": "apps/api/src/features/bank/http/loan_repay.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/bank/overview",
+   "handler": "bank_overview",
+   "file": "apps/api/src/features/bank/http/loan_repay.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/bank/demand/deposit",
+   "handler": "demand_deposit",
+   "file": "apps/api/src/features/bank/http/loans.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/bank/demand/withdraw",
+   "handler": "demand_withdraw",
+   "file": "apps/api/src/features/bank/http/loans.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/bank/loan/apply",
+   "handler": "loan_apply",
+   "file": "apps/api/src/features/bank/http/loans_apply.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/bank/loans",
+   "handler": "loan_history",
+   "file": "apps/api/src/features/bank/http/loans_apply.rs"
+  },
+  {
+   "method": "GET",
    "path": "/admin/gacha/cards",
    "handler": "gacha_admin_cards",
-   "file": "apps/api/src/gacha_http/admin_cards.rs"
+   "file": "apps/api/src/features/gacha/http/admin_cards.rs"
   },
   {
    "method": "PUT",
    "path": "/admin/gacha/cards/{id}",
    "handler": "gacha_admin_card_update",
-   "file": "apps/api/src/gacha_http/admin_cards.rs"
+   "file": "apps/api/src/features/gacha/http/admin_cards.rs"
   },
   {
    "method": "GET",
    "path": "/admin/gacha/stats",
    "handler": "gacha_admin_stats",
-   "file": "apps/api/src/gacha_http/admin_stats.rs"
+   "file": "apps/api/src/features/gacha/http/admin_stats.rs"
   },
   {
    "method": "POST",
    "path": "/gacha/dismantle",
    "handler": "gacha_dismantle",
-   "file": "apps/api/src/gacha_http/craft.rs"
+   "file": "apps/api/src/features/gacha/http/craft.rs"
   },
   {
    "method": "POST",
    "path": "/gacha/exchange",
    "handler": "gacha_exchange",
-   "file": "apps/api/src/gacha_http/craft.rs"
+   "file": "apps/api/src/features/gacha/http/craft.rs"
   },
   {
    "method": "POST",
    "path": "/gacha/levelup",
    "handler": "gacha_levelup",
-   "file": "apps/api/src/gacha_http/craft.rs"
+   "file": "apps/api/src/features/gacha/http/craft.rs"
   },
   {
    "method": "POST",
    "path": "/gacha/draw",
    "handler": "gacha_draw",
-   "file": "apps/api/src/gacha_http/draw.rs"
+   "file": "apps/api/src/features/gacha/http/draw.rs"
   },
   {
    "method": "GET",
    "path": "/gacha/me",
    "handler": "gacha_me",
-   "file": "apps/api/src/gacha_http/me.rs"
+   "file": "apps/api/src/features/gacha/http/me.rs"
   },
   {
    "method": "GET",
    "path": "/gacha/rarities",
    "handler": "gacha_rarities",
-   "file": "apps/api/src/gacha_http/rates.rs"
+   "file": "apps/api/src/features/gacha/http/rates.rs"
   },
   {
    "method": "GET",
    "path": "/gacha/cards",
    "handler": "gacha_cards",
-   "file": "apps/api/src/gacha_http/rates.rs"
+   "file": "apps/api/src/features/gacha/http/rates.rs"
   },
   {
    "method": "GET",
    "path": "/gacha/banners",
    "handler": "gacha_banners",
-   "file": "apps/api/src/gacha_http/rates.rs"
+   "file": "apps/api/src/features/gacha/http/rates.rs"
   },
   {
    "method": "GET",
    "path": "/gacha/banner/{id}/rates",
    "handler": "gacha_banner_rates",
-   "file": "apps/api/src/gacha_http/rates.rs"
+   "file": "apps/api/src/features/gacha/http/rates.rs"
   },
   {
    "method": "GET",
    "path": "/gacha/series",
    "handler": "gacha_series_list",
-   "file": "apps/api/src/gacha_http/series.rs"
+   "file": "apps/api/src/features/gacha/http/series.rs"
   },
   {
    "method": "POST",
    "path": "/admin/gacha/grant",
    "handler": "gacha_grant_tickets",
-   "file": "apps/api/src/gacha_http/staff.rs"
+   "file": "apps/api/src/features/gacha/http/staff.rs"
   },
   {
    "method": "POST",
    "path": "/admin/gacha/grant-shards",
    "handler": "gacha_grant_shards",
-   "file": "apps/api/src/gacha_http/staff.rs"
+   "file": "apps/api/src/features/gacha/http/staff.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/jixiao/remove",
+   "handler": "jixiao_remove",
+   "file": "apps/api/src/features/jixiao/http/jixiao_members.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/jixiao/settle",
+   "handler": "jixiao_admin_settle",
+   "file": "apps/api/src/features/jixiao/http/jixiao_members.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/jixiao/assign-batch",
+   "handler": "jixiao_assign_batch",
+   "file": "apps/api/src/features/jixiao/http/jixiao_ops.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/jixiao/overview",
+   "handler": "jixiao_overview",
+   "file": "apps/api/src/features/jixiao/http/jixiao_reads.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/jixiao/payroll",
+   "handler": "jixiao_payroll",
+   "file": "apps/api/src/features/jixiao/http/jixiao_reads.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/jixiao-types",
+   "handler": "jixiao_types_list",
+   "file": "apps/api/src/features/jixiao/http/jixiao_types.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/jixiao-types",
+   "handler": "jixiao_type_add",
+   "file": "apps/api/src/features/jixiao/http/jixiao_types.rs"
+  },
+  {
+   "method": "PUT",
+   "path": "/admin/jixiao-types/{id}",
+   "handler": "jixiao_type_update",
+   "file": "apps/api/src/features/jixiao/http/jixiao_types.rs"
+  },
+  {
+   "method": "DELETE",
+   "path": "/admin/jixiao-types/{id}",
+   "handler": "jixiao_type_delete",
+   "file": "apps/api/src/features/jixiao/http/jixiao_types.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/medal-rarities",
+   "handler": "medal_rarities",
+   "file": "apps/api/src/features/medals/http/medal.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/medals",
+   "handler": "medal_list",
+   "file": "apps/api/src/features/medals/http/medal.rs"
+  },
+  {
+   "method": "PUT",
+   "path": "/medals/wear",
+   "handler": "medal_wear",
+   "file": "apps/api/src/features/medals/http/medal.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/me/medals",
+   "handler": "my_medals",
+   "file": "apps/api/src/features/medals/http/medal.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/medals/buy",
+   "handler": "medal_buy",
+   "file": "apps/api/src/features/medals/http/medal_buy.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/medals/gift",
+   "handler": "medal_gift",
+   "file": "apps/api/src/features/medals/http/medal_gift.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/medals/progress",
+   "handler": "my_medal_progress",
+   "file": "apps/api/src/features/medals/http/medal_progress.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/medal-rarities",
+   "handler": "admin_medal_rarities",
+   "file": "apps/api/src/features/medals/http/medal_rarities.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/medal-rarities",
+   "handler": "admin_medal_rarity_add",
+   "file": "apps/api/src/features/medals/http/medal_rarities.rs"
+  },
+  {
+   "method": "PUT",
+   "path": "/admin/medal-rarities/{value}",
+   "handler": "admin_medal_rarity_update",
+   "file": "apps/api/src/features/medals/http/medal_rarities.rs"
+  },
+  {
+   "method": "DELETE",
+   "path": "/admin/medal-rarities/{value}",
+   "handler": "admin_medal_rarity_delete",
+   "file": "apps/api/src/features/medals/http/medal_rarities.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/user-medals",
+   "handler": "admin_user_medals",
+   "file": "apps/api/src/features/medals/http/medal_users.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/user-medals/delete",
+   "handler": "admin_user_medal_revoke",
+   "file": "apps/api/src/features/medals/http/medal_users.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/medals",
+   "handler": "admin_medals",
+   "file": "apps/api/src/features/medals/http/medals.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/medals",
+   "handler": "admin_medal_add",
+   "file": "apps/api/src/features/medals/http/medals.rs"
+  },
+  {
+   "method": "PUT",
+   "path": "/admin/medals/{id}",
+   "handler": "admin_medal_update",
+   "file": "apps/api/src/features/medals/http/medals.rs"
+  },
+  {
+   "method": "DELETE",
+   "path": "/admin/medals/{id}",
+   "handler": "admin_medal_delete",
+   "file": "apps/api/src/features/medals/http/medals.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/shop/buy",
+   "handler": "shop_buy",
+   "file": "apps/api/src/features/shop/http/shop.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/shop/items",
+   "handler": "shop_items",
+   "file": "apps/api/src/features/shop/http/shop_list.rs"
   },
   {
    "method": "GET",
