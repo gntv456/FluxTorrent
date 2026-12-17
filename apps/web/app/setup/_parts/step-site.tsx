@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api, ApiError, setSessionCookie } from "@/lib/api-client";
+import { api, setSessionCookie } from "@/lib/api-client";
+import { postWithCsrfRetry, setupErrorMessage } from "./csrf-retry";
 import { tokenSecondsLeft } from "@/lib/session-ttl";
 import type { Status } from "./setup-types";
 import {
@@ -104,7 +105,9 @@ export function SetupStepSite({
         username: cred.username,
         password: cred.password,
       });
-      await api.post("/api/v1/me/password/change", {
+      // 改密是向导里第一个「带会话 cookie 的写请求」：令牌缺失被 2003 拒时
+      // 续期一次重发（见 ./csrf-retry.ts），而不是把「无权限」甩给站长。
+      await postWithCsrfRetry("/api/v1/me/password/change", {
         old_password: cred.password,
         new_password: cred.newPassword,
       });
@@ -123,7 +126,7 @@ export function SetupStepSite({
       // 「凭证无效」是登录端点的通用兜底文案，对「当前密码填错」毫无指示性。
       // 向导第二步手填旧口令时填错是高频操作（且用户无从确认是哪一栏错），
       // 这里就地补一句指路，而不是让人对着一句密码错误猜。
-      const raw = e instanceof ApiError ? e.message : String(e);
+      const raw = setupErrorMessage(e, t);
       setErr(
         /凭证无效|Invalid credentials/i.test(raw)
           ? t(

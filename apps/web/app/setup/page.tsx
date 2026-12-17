@@ -1,11 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api, ApiError, setSessionCookie } from "@/lib/api-client";
+import { api, setSessionCookie } from "@/lib/api-client";
 import { tokenSecondsLeft } from "@/lib/session-ttl";
 import { useI18n } from "@/i18n/client";
 import { SetupStepFinish } from "./_parts/step-finish";
-import { SetupStepSite, type SiteDraft } from "./_parts/step-site";
+import {
+  SetupStepSite,
+  type SiteDraft,
+} from "./_parts/step-site";
+import { postWithCsrfRetry, setupErrorMessage } from "./_parts/csrf-retry";
 import type { Status } from "./_parts/setup-types";
 import { useSetupStatus } from "./_parts/use-setup-status";
 import { SetupBootStatus } from "./_parts/setup-boot-status";
@@ -71,7 +75,8 @@ export default function SetupWizard() {
       });
       // 标记跟着票长（口径见 lib/session-ttl），别停在 12h 把有效票的人当游客
       setSessionCookie(true, tokenSecondsLeft(resp.token));
-      const res = await api.post<{
+      // 「完成安装」与改密同款：带会话 cookie 的写请求，2003 且缺令牌时续期重发
+      const res = await postWithCsrfRetry<{
         purged: [string, number][];
         extras: [string, number][];
         first_invite?: string | null;
@@ -87,7 +92,7 @@ export default function SetupWizard() {
       setFirstInvite(res.first_invite ?? null);
       setDoneOverride(true);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : String(e));
+      setError(setupErrorMessage(e, t));
     } finally {
       setBusy(false);
     }

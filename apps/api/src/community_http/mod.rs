@@ -71,6 +71,10 @@ mod topic_admin;
 mod topic_create;
 mod topic_title_edit;
 
+// 浏览器装站链（安装闸门 × CSRF 双提交）的回归测试，拆件见该文件头注释。
+#[cfg(test)]
+mod setup_chain_tests;
+
 pub use artists::*;
 pub use bounty::*;
 pub use embed_rules::*;

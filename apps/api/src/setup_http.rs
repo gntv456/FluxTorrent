@@ -16,6 +16,37 @@ use crate::ops_http::OnboardingApplyBodyRepr;
 use crate::state::AppState;
 use status::setup_status;
 
+/// 安装闸门白名单（`setup_done` 未置位时仍放行的路径前缀）。
+///
+/// 提成模块级常量是为了让回归测试能直接钉住它的内容（见
+/// `community_http::setup_chain_tests`）：这个 bug（2026-12-17 站长反馈
+/// 「这啥权限」）的根因就是白名单漏了 CSRF 签发口，而白名单的每一项都
+/// 对应一条「装机期必须走得通的自救路径」，漏一项就是一类站长卡死。
+pub(crate) const SETUP_GATE_ALLOW: &[&str] = &[
+    "/api/v1/setup",
+    "/api/v1/setup/status",
+    "/api/v1/health",
+    "/api/v1/ready",
+    "/api/v1/auth/login",
+    "/api/v1/auth/logout",
+    // 装机自救通道：0017 引导的 root 带 must_reset_password=true，而 auth_infra 的
+    // 强制改密闸门只放行 /me、/me/password*、/auth/logout。这里若不放行改密，
+    // 首启就死锁：改密被装机门拦 → 完不成向导（向导要鉴权）→ 站点永远装不完。
+    "/api/v1/me/password",
+    "/api/v1/compat/meta",
+    // CSRF 令牌签发口：全站唯一下发 flux_csrf 的地方（前端首次写请求前先来取）。
+    // 浏览器向导的每一次 POST（改密、完成安装）都带会话 cookie，取不到令牌就会被
+    // csrf_mw 回 403「无权限」——而 CI 装站走 Bearer（天然免疫），测不到这条路。
+    // 匿名可打、只签发随机串，放行无安全代价（2026-12-17 站长反馈截图）。
+    "/api/v1/me/csrf",
+    // 版本页（0276 页尾 FluxTorrent 入口）：装机未完成也应能渲染
+    // P2（2026-10-06 安全审计）：/api/v1/metrics 移出白名单——端点自身
+    // 有 ANN_METRICS_TOKEN 门禁（未配 token 404），但带运营指标的端点
+    // 不该进匿名白名单（最小化原则）
+    "/api/v1/about",
+    "/api/v1/auth/email-policy",
+];
+
 /// 业务 API 封锁中间件（module_gate 之前判断）：
 /// setup_done 未置位且路径不在白名单 → 403 引导向 /setup。
 pub async fn setup_gate_mw(
@@ -25,26 +56,8 @@ pub async fn setup_gate_mw(
     actix_web::dev::ServiceResponse<impl actix_web::body::MessageBody>,
 > {
     let path = req.path();
-    const ALLOW: &[&str] = &[
-        "/api/v1/setup",
-        "/api/v1/setup/status",
-        "/api/v1/health",
-        "/api/v1/ready",
-        "/api/v1/auth/login",
-        "/api/v1/auth/logout",
-        // 装机自救通道：0017 引导的 root 带 must_reset_password=true，而 auth_infra 的
-        // 强制改密闸门只放行 /me、/me/password*、/auth/logout。这里若不放行改密，
-        // 首启就死锁：改密被装机门拦 → 完不成向导（向导要鉴权）→ 站点永远装不完。
-        "/api/v1/me/password",
-        "/api/v1/compat/meta",
-        // 版本页（0276 页尾 FluxTorrent 入口）：装机未完成也应能渲染
-        // P2（2026-10-06 安全审计）：/api/v1/metrics 移出白名单——端点自身
-        // 有 ANN_METRICS_TOKEN 门禁（未配 token 404），但带运营指标的端点
-        // 不该进匿名白名单（最小化原则）
-        "/api/v1/about",
-        "/api/v1/auth/email-policy",
-    ];
-    if !path.starts_with("/api/v1") || ALLOW.iter().any(|p| path.starts_with(p))
+    if !path.starts_with("/api/v1")
+        || SETUP_GATE_ALLOW.iter().any(|p| path.starts_with(p))
     {
         return next.call(req).await;
     }
