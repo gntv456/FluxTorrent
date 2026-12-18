@@ -21,9 +21,15 @@ pub(crate) fn sort_of(sort: Option<&str>) -> String {
             "(SELECT count(*) FROM comments c WHERE c.torrent_id = t.id) {d}"
         ),
         "created" => format!("t.created_at {d}"),
-        _ => "COALESCE((SELECT max(s.last_seen_at) FROM snatches s \
-              WHERE s.torrent_id = t.id), t.created_at)"
-            .to_string(),
+        // 缺省 = 最近有活动倒序。2026-11-29 改白名单时这一支漏了方向
+        // （09-21 版是 `… DESC, t.id DESC`），纯 COALESCE 默认升序 ⇒ 最老
+        // 有活动的排最前、新死种沉到尾页——正是 P2 修掉的老毛病回潮。
+        // 2026-12-18 pt_audit_resurrection_claim 负控（翻回旧口径应命中
+        // 探针种却 hit=0）逼出。本支只认缺省键，不吃 `_asc` 后缀。
+        _ => format!(
+            "COALESCE((SELECT max(s.last_seen_at) FROM snatches s \
+             WHERE s.torrent_id = t.id), t.created_at) DESC"
+        ),
     }
 }
 
