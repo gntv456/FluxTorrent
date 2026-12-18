@@ -23,6 +23,8 @@
 import {
   cloneElement,
   isValidElement,
+  useEffect,
+  useState,
   type ReactElement,
   type ReactNode,
 } from "react";
@@ -124,6 +126,17 @@ export function FieldErrors({
   const entries = Object.entries(fields).filter(([, v]) =>
     Array.isArray(v) ? v.length > 0 : Boolean(v),
   );
+  // 控件存在性必须在 commit 之后判定：render 阶段读 document 拿到的是
+  // 上一帧的 DOM——与 FormField 同帧首渲染时控件还没落 DOM，全部字段
+  // 会被误判成「未知键」退化成不可点的纯文本（9f6af291 引入的回归，
+  // form-protocol 用例抓出）。首帧先按「非 form 键可点」渲染（点击时
+  // 实时查控件），effect 后把确实找不到控件的降级——未知键仍不可点的
+  // 初衷不变。记的是「已 commit 过的字段集合」而不是布尔：字段集合一变
+  // （新提交带回另一批错误）就回到「未 commit」，重新走一遍首帧可点。
+  const fieldsKey = entries.map(([f]) => f).join("\u0000");
+  const [committedKey, setCommittedKey] = useState<string | null>(null);
+  useEffect(() => setCommittedKey(fieldsKey), [fieldsKey]);
+  const mounted = committedKey === fieldsKey && committedKey !== null;
   if (entries.length === 0) return null;
   return (
     <div
@@ -143,17 +156,19 @@ export function FieldErrors({
           const label =
             field === "form" ? dict.review.formProblem : field;
           const control =
-            typeof document !== "undefined"
+            mounted && typeof document !== "undefined"
               ? document.getElementById(`field-${field}`)
               : null;
-          const known = field !== "form" && control !== null;
+          const known = field !== "form" && (!mounted || control !== null);
           return (
             <li key={field}>
               {known ? (
                 <button
                   type="button"
                   className="ui-ferr__field"
-                  onClick={() => control?.focus()}
+                  onClick={() =>
+                    document.getElementById(`field-${field}`)?.focus()
+                  }
                 >
                   {label}
                 </button>

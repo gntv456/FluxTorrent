@@ -53,8 +53,10 @@ export const SPARK_WRITE_PATHS: string[] = [
   "/forums/posts/{id}/like", "/forums/tip", "/forums/topics",
   "/forums/topics/{id}/favorite", "/forums/topics/{id}/reply", "/fun/vote",
   "/fundings/contribute", "/games/arcade/backpack/use", "/games/bigsmall",
+  "/games/bigsmall/room/bet",
   "/games/capsule", "/games/fruit", "/games/fishing/cast",
   "/games/fishing/reel", "/games/fishing/rod/upgrade", "/games/jgg",
+  "/games/mole/start",
   "/games/pet/claim", "/games/pet/feed", "/games/scratch", "/games/wheel",
   "/gomoku/games", "/gomoku/games/{id}/join", "/gomoku/games/{id}/move",
   "/invites", "/invites/redeem", "/jixiao/claim", "/magic-pool/donate",
@@ -65,7 +67,8 @@ export const SPARK_WRITE_PATHS: string[] = [
   "/subtitles/requests", "/subtitles/requests/{id}/accept",
   "/subtitles/requests/{id}/cancel", "/subtitles/requests/{id}/contribute",
   "/subtitles/requests/{id}/crew-accept", "/subtitles/requests/{id}/deliver",
-  "/tasks/claim", "/torrents/batch-download", "/torrents/{id}/download-link",
+  "/tasks/claim", "/tasks/shop/buy", "/torrents/batch-download",
+  "/torrents/{id}/comments", "/torrents/{id}/download-link",
 ];
 
 /** 逐段比较，`{xxx}` 段视作通配（避开正则转义坑）。 */

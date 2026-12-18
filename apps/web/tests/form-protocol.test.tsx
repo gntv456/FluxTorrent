@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import {
@@ -102,6 +102,72 @@ describe("FieldErrors", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "username" }));
     expect(screen.getByLabelText(/用户名/)).toHaveFocus();
+  });
+
+  // 9f6af291 的「未知键退化为纯文本」曾在 render 阶段读 DOM：与 FormField
+  // 同帧首渲染时控件还没落 DOM ⇒ 所有字段名一律退化成不可点的 <span>。
+  // 这两条把「首帧可点」钉死：挂载当帧、以及字段集合变化后的那一帧。
+  it("首帧（commit 之前）字段名就是按钮，不是纯文本", () => {
+    render(
+      <>
+        <FormField name="username" label="用户名">
+          <input />
+        </FormField>
+        <FieldErrors fields={{ username: "已被占用" }} />
+      </>,
+    );
+    const el = document.querySelector(".ui-ferr__field");
+    expect(el?.tagName).toBe("BUTTON");
+  });
+
+  it("字段集合变化后的首帧：新字段仍是按钮", async () => {
+    const { rerender, container } = render(
+      <>
+        <FormField name="a" label="甲">
+          <input />
+        </FormField>
+        <FormField name="b" label="乙">
+          <input />
+        </FormField>
+        <FieldErrors fields={{ a: "错甲" }} />
+      </>,
+    );
+    await waitFor(() =>
+      expect(
+        container.querySelectorAll("button.ui-ferr__field").length,
+      ).toBe(1),
+    );
+    rerender(
+      <>
+        <FormField name="a" label="甲">
+          <input />
+        </FormField>
+        <FormField name="b" label="乙">
+          <input />
+        </FormField>
+        <FieldErrors fields={{ b: "错乙" }} />
+      </>,
+    );
+    const el = container.querySelector(".ui-ferr__field");
+    expect(el?.tagName).toBe("BUTTON");
+    expect(el?.textContent).toBe("b");
+  });
+
+  it("未知键与表单级键 commit 后仍是纯文本（不可点的初衷不变）", async () => {
+    const { container } = render(
+      <>
+        <FormField name="username" label="用户名">
+          <input />
+        </FormField>
+        <FieldErrors fields={{ username: "a", ghost: "b", form: "c" }} />
+      </>,
+    );
+    await waitFor(() =>
+      expect(
+        container.querySelectorAll("button.ui-ferr__field").length,
+      ).toBe(1),
+    );
+    expect(container.querySelectorAll("span.ui-ferr__field")).toHaveLength(2);
   });
 });
 
