@@ -34,6 +34,7 @@ import { getDict } from "@/i18n/server";
 import type { SectionKindMeta } from "@/components/admin-sections-shared";
 import { isStaffClass } from "@/lib/domain/user-class";
 import { TorrentDutyNotice } from "@/components/torrent-duty-notice";
+import { TorrentReviewBar } from "@/components/torrent-review-bar";
 import { RecentViewTracker } from "@/components/recent-view-tracker";
 import { requireActiveSession } from "@/components/session-gate";
 import type { Aggregate } from "./_parts/torrent-detail-metadata";
@@ -88,11 +89,7 @@ export default async function TorrentDetailPage({
       />
     );
   }
-  const t = agg.torrent;
-  const ext = agg.detail;
-  const files = agg.files;
-  const thanks = agg.thanks;
-  const comments = agg.comments;
+  const { torrent: t, detail: ext, files, thanks, comments } = agg;
   // 聚合组（0069）：无组/接口失败时静默降级
   const group = await groupP;
   // 所属合集（0157）：一种可入多个合集/系列
@@ -167,6 +164,9 @@ export default async function TorrentDetailPage({
         <span>{category}</span>
         <span className="td-crumbs__id">#{t.id}</span>
       </nav>
+
+      {/* staff：待审种子详情页审核条（审核 / 一键通过） */}
+      {isStaff && <TorrentReviewBar id={t.id} status={t.approval_status} />}
 
       {/* ===== 双栏骨架（设计稿 §4：head 通栏 + 左主栏 + 右信息栏） ===== */}
       <div className="td-layout">

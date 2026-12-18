@@ -4903,6 +4903,8 @@ const zhCnBase = {
     queueWaiting: "已等 {t}",
     queueOpen: "看详情",
     reviewDetailTitle: "种子审核详情",
+    review: "审核",
+    quickApprove: "一键通过",
     reviewDetailLoading: "正在加载种子详情…",
     reviewDetailDescr: "简介",
     reviewDetailFiles: "文件列表",

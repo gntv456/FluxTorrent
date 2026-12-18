@@ -4883,6 +4883,8 @@ const zhTwBase: Omit<
     queueWaiting: "已等 {t}",
     queueOpen: "看詳情",
     reviewDetailTitle: "種子審核詳情",
+    review: "審核",
+    quickApprove: "一鍵通過",
     reviewDetailLoading: "正在載入種子詳情…",
     reviewDetailDescr: "簡介",
     reviewDetailFiles: "檔案列表",

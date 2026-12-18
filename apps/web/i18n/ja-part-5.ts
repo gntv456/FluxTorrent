@@ -203,6 +203,8 @@ export const jaPart5 = {
     queueWaiting: "待機時間 {t}",
     queueOpen: "詳細を見る",
     reviewDetailTitle: "シード審査詳細",
+    review: "審査",
+    quickApprove: "ワンクリック承認",
     reviewDetailLoading: "シード詳細を読み込み中…",
     reviewDetailDescr: "概要",
     reviewDetailFiles: "ファイル",

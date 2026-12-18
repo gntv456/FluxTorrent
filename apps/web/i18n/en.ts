@@ -5017,6 +5017,8 @@ const enBase: Omit<
     queueWaiting: "waiting {t}",
     queueOpen: "Open",
     reviewDetailTitle: "Review torrent detail",
+    review: "Review",
+    quickApprove: "Approve now",
     reviewDetailLoading: "Loading torrent detail…",
     reviewDetailDescr: "Description",
     reviewDetailFiles: "Files",
