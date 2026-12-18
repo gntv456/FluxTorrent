@@ -6,8 +6,8 @@
 //! 2. `upsert_user_card` —— 持有 +1 / 首抽点亮（ever-lit 语义 0232）；
 //! 3. `insert_draw_row` —— gacha_draws 留痕行（shards 含 dupe 结算）。
 
-use crate::repo::Repo;
 use crate::errors::{DomainError, DomainResult};
+use crate::repo::Repo;
 use chrono::{DateTime, Utc};
 
 /// 卡命中态：lit_at = None 即首抽（isNew），Some 即重复（发 dupe_shards）。

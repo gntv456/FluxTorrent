@@ -61,11 +61,11 @@ mod users_batch;
 
 // ---- 已归位 features/ 的模块：旧路径保留为 re-export 壳（mount.rs 裸名不变）----
 pub use crate::features::attendance::http::attendance::*;
+pub use crate::features::invites::http::admin_invites::*;
 pub use crate::features::jixiao::http::jixiao_members::*;
 pub use crate::features::jixiao::http::jixiao_ops::*;
 pub use crate::features::jixiao::http::jixiao_reads::*;
 pub use crate::features::jixiao::http::jixiao_types::*;
-pub use crate::features::invites::http::admin_invites::*;
 pub use crate::features::medals::http::medal_rarities::*;
 pub use crate::features::medals::http::medal_users::*;
 pub use crate::features::medals::http::medals::*;
@@ -78,8 +78,8 @@ pub use classes_admin::*;
 pub use classes_preview::*;
 pub use contests::*;
 // 考核/装扮框后台页：批四（12-18）归位 features/{exams,dressup}，旧路径保留壳
-pub use crate::features::exams::http::exam_users::*;
 pub use crate::features::dressup::http::frames::*;
+pub use crate::features::exams::http::exam_users::*;
 pub use fun_polls::*;
 pub use funnel::*;
 pub use grants::*;

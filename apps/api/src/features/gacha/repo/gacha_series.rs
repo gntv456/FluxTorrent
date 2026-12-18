@@ -4,8 +4,8 @@
 //! gacha_cards.series_kind / series_value（series_kind='gacha_series'）。
 //! 消费方：`gacha_http/series.rs`（卡册系列分组公示读侧，匿名可读）。
 
-use crate::repo::Repo;
 use crate::errors::{DomainError, DomainResult};
+use crate::repo::Repo;
 
 /// 启用中的系列行（repo 内部传输；http 侧投影 camelCase）。
 #[derive(Debug, sqlx::FromRow)]

@@ -2,6 +2,6 @@
 
 pub mod bank;
 pub mod bank_withdraw;
+pub mod loan_repay;
 pub mod loans;
 pub mod loans_apply;
-pub mod loan_repay;

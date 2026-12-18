@@ -80,12 +80,8 @@ async fn task_shop_buy(
     }
 
     // 门槛：该难度档已完成数
-    let done = task_shop::tier_done_count(
-        &state,
-        auth.id,
-        &item.require_tier,
-    )
-    .await?;
+    let done =
+        task_shop::tier_done_count(&state, auth.id, &item.require_tier).await?;
     if done < i64::from(item.require_count) {
         // 带参句子走参数化模板（D9）：key 查 validation_templates.tsv，
         // args 响应期插值——validation_i18n_guard 棘轮锁 format! 直拼。
@@ -132,20 +128,14 @@ async fn task_shop_buy(
     .await?;
     if matches!(outcome, crate::economy_http::SpendOutcome::Replayed) {
         // 极小并发窗口：同键已由另一请求扣款；归还本次占位
-        task_shop::release_stock(&state.repo.db, body.item_id)
-            .await?;
+        task_shop::release_stock(&state.repo.db, body.item_id).await?;
         return Err(DomainError::Validation(
             "该笔兑换已受理，请刷新后查看".into(),
         ));
     }
-    let order_id = task_shop::insert_order(
-        &mut tx,
-        auth.id,
-        body.item_id,
-        cost,
-        &idem,
-    )
-    .await?;
+    let order_id =
+        task_shop::insert_order(&mut tx, auth.id, body.item_id, cost, &idem)
+            .await?;
     tx.commit()
         .await
         .map_err(|e| DomainError::Internal(e.into()))?;

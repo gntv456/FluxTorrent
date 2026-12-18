@@ -8,7 +8,7 @@ use crate::dto::ok;
 use crate::errors::{DomainError, DomainResult};
 use crate::state::AppState;
 
-use crate::admin_p3_http::{ modify_log, staff };
+use crate::admin_p3_http::{modify_log, staff};
 
 // ============ P2-5 签到记录与补签 ============
 

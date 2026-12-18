@@ -7,12 +7,12 @@
 //! 它要被 `admin_p3_http` 的旧路径壳 `pub use …::admin_invites::*` glob，
 //! 所以模块本身必须 `pub`（私有模块里的 pub 项对外不可见，glob 穿不过去）。
 
+pub mod admin_invites;
 mod email;
 mod invitees;
 mod list;
 mod quota;
 mod status;
-pub mod admin_invites;
 
 pub use email::email_invite_handler;
 pub use invitees::list_invitees_handler;

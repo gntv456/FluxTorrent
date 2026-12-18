@@ -5,6 +5,6 @@ pub mod medal;
 pub mod medal_buy;
 pub mod medal_gift;
 pub mod medal_progress;
-pub mod medals;
 pub mod medal_rarities;
 pub mod medal_users;
+pub mod medals;

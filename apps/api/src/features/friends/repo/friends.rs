@@ -3,9 +3,9 @@
 //! 2026-10-16 下沉：见 follows.rs 头注。四个动作 black / unblack /
 //! accept / reject 的落库语义全在这里，H 层只做口径判断。
 
-use crate::repo::Repo;
 use crate::errors::{DomainError, DomainResult};
 use crate::repo::community::actor::actor_name;
+use crate::repo::Repo;
 
 /// 按用户名找活着的用户 id（status < 2 排除封禁/幽灵）。
 pub async fn find_live_user_id(

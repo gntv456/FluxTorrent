@@ -6,8 +6,8 @@
 //! （rarity/synth_shards/dupe_shards/lv_*）联动奖池档位权重，仍走 SQL/
 //! 内容包，不开编辑口。
 
-use crate::repo::Repo;
 use crate::errors::{DomainError, DomainResult};
+use crate::repo::Repo;
 
 /// 后台卡牌行（repo 内部传输；http 侧投影 camelCase）。
 #[derive(Debug, sqlx::FromRow)]

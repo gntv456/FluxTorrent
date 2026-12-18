@@ -12,9 +12,7 @@ mod misc;
 mod promo;
 mod top_torrents;
 
-use misc::*;
 use crate::features::offers::http::offers::*;
-use promo::*;
 use crate::features::requests::http::*;
 use crate::features::subtitles::http::subtitles::*;
 use crate::features::subtitles::http::subtitles_awards as awards;
@@ -29,6 +27,8 @@ use crate::features::subtitles::http::subtitles_govern::*;
 use crate::features::subtitles::http::subtitles_list::*;
 use crate::features::subtitles::http::subtitles_meta::*;
 use crate::features::subtitles::http::subtitles_requests::*;
+use misc::*;
+use promo::*;
 use top_torrents::*;
 
 pub fn mount_content(scope: actix_web::Scope) -> actix_web::Scope {

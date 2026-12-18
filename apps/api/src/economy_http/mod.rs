@@ -81,12 +81,12 @@ pub use crate::features::bank::http::bank_withdraw::*;
 pub use crate::features::bank::http::loan_repay::*;
 pub use crate::features::bank::http::loans::*;
 pub use crate::features::bank::http::loans_apply::*;
-pub use crate::features::shop::http::shop::*;
-pub use crate::features::shop::http::shop_list::*;
 pub use crate::features::dressup::http::dressup::*;
 pub use crate::features::magic_pool::http::funding::*;
 pub use crate::features::magic_pool::http::funding_contribute::*;
 pub use crate::features::magic_pool::http::pool::*;
+pub use crate::features::shop::http::shop::*;
+pub use crate::features::shop::http::shop_list::*;
 pub use crate::features::vouchers::http::voucher_use::*;
 pub use crate::features::vouchers::http::vouchers::*;
 // ---- 仍住在本目录的模块 ----
@@ -99,10 +99,10 @@ pub use seeding_public::*;
 // 娱乐屋奖品的「使用」侧复用商店生效链：一件物品能干什么，只在这一个地方实现。
 // 三个 config 取值器同属「一把尺」：商店购买与管理端发放必须读同一组键，
 // 各读各的会让某一张 SKU 在某一侧静默空转（0291 实测 A1）。
-pub use clawback::*;
 pub(crate) use crate::features::shop::http::shop_effects::{
     apply_item_effect, credit_gb, has_effect, spark_amount, voucher_kind,
 };
+pub use clawback::*;
 pub use spark_ledger_http::*;
 pub use spark_merkle_http::*;
 pub use spend::*;

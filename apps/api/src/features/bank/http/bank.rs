@@ -1,8 +1,8 @@
 //! 银行（M11）：定存存取。
 //! 从 economy_http.rs 按域拆出；2026-12-17 归位 features/bank。
 
-use crate::economy_http::ledger::spend_spark_tx;
 use super::loans::bank_settings;
+use crate::economy_http::ledger::spend_spark_tx;
 use crate::economy_http::spend::SpendOutcome;
 use actix_web::{get, post, web, HttpRequest, HttpResponse, Responder};
 use serde::Deserialize;

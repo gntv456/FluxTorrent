@@ -15,14 +15,14 @@ mod onboarding;
 mod preserve;
 
 use crate::features::exams::http::exams::*;
-pub use jixiao::*;
-use jixiao_claim::*;
-pub use onboarding::*;
-use preserve::*;
 use crate::features::resurrections::http::*;
 use crate::features::tasks::http::task_overview::*;
 use crate::features::tasks::http::task_shop_buy::*;
 use crate::features::tasks::http::tasks::*;
+pub use jixiao::*;
+use jixiao_claim::*;
+pub use onboarding::*;
+use preserve::*;
 
 pub fn mount_ops(scope: actix_web::Scope) -> actix_web::Scope {
     scope

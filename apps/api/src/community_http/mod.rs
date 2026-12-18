@@ -4,12 +4,12 @@
 //! 2026-12-18 模块化重组：好友 → `features/friends`（批三）。本模块保留它的
 //! **re-export 壳**——挂载用的裸名（`friend_add` / `friend_list` /
 //! `friend_action_op`）全部零改动。
+pub(crate) use crate::features::friends::http::friend_action::*;
 use actix_web::web;
 pub(crate) use follow_read::*;
 pub(crate) use forums_boards::*;
 pub(crate) use forums_mine::*;
 pub(crate) use forums_side::*;
-pub(crate) use crate::features::friends::http::friend_action::*;
 pub(crate) use post_topic_delete::*;
 pub(crate) use sport_match_detail::*;
 // 名字与模块同名/与既有导出歧义时用别名

@@ -1,14 +1,14 @@
 //! 贷款还款（0048）。
 //! 从 economy_http/loans_apply.rs 按域拆出。
 
-use crate::economy_http::ledger::spend_spark_tx;
 use super::loans::{bank_settings, max_loan_amount};
-use crate::economy_http::spend::SpendOutcome;
 use crate::dto::ok;
 use crate::economy;
 use crate::economy::{
     loan_annual_bp_with_rules, term_rate_with_rules, LOAN_TERMS, VALID_TERMS,
 };
+use crate::economy_http::ledger::spend_spark_tx;
+use crate::economy_http::spend::SpendOutcome;
 use crate::errors::{DomainError, DomainResult};
 use crate::http::require_auth;
 use crate::state::AppState;

@@ -8,8 +8,8 @@
 //! 冻结态；订单与冻结台账若分两次写，中途失败会留下「订单有、冻结台账
 //! 没有」的对账缺口——那比原先更难查。故本文件的两条 INSERT 共用一个事务。
 
-use crate::repo::Repo;
 use crate::errors::{DomainError, DomainResult};
+use crate::repo::Repo;
 
 fn internal(e: sqlx::Error) -> DomainError {
     DomainError::Internal(e.into())

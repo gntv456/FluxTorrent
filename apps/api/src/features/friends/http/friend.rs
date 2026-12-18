@@ -6,9 +6,9 @@ use serde::Deserialize;
 
 use crate::dto::ok;
 use crate::errors::{DomainError, DomainResult};
+use crate::features::friends::repo::friends as repo_friends;
 use crate::http::require_auth;
 use crate::repo::community::actor::actor_name;
-use crate::features::friends::repo::friends as repo_friends;
 use crate::state::AppState;
 
 // ============ 好友（M16） ============

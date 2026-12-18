@@ -3,8 +3,8 @@
 //! 消费方：`community_http/medal_progress.rs`（用户看「还差多少」）。
 //! 判定在 `domain::medal`（progress_ratio / progress_text），本文件只取数。
 
-use crate::repo::Repo;
 use crate::errors::{DomainError, DomainResult};
+use crate::repo::Repo;
 
 /// 一条自动成就 + 当前进度。
 #[derive(Debug, Clone, sqlx::FromRow, serde::Serialize)]

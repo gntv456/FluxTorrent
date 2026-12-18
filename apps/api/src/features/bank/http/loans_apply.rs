@@ -2,9 +2,9 @@
 //! 从 economy_http.rs 按域拆出。
 
 use super::loans::{bank_settings, max_loan_amount};
-use crate::economy_http::spend::earn_spark_tx;
 use crate::dto::ok;
 use crate::economy::{loan_annual_bp_with_rules, LOAN_TERMS};
+use crate::economy_http::spend::earn_spark_tx;
 use crate::errors::{DomainError, DomainResult};
 use crate::http::require_auth;
 use crate::state::AppState;
