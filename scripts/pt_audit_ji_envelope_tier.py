@@ -14,13 +14,20 @@
   JI2  正控：把修前的旧形状喂同一把尺，必须判为违例——否则这条判据是空的
   JI3  台账：全仓「以 Internal 携带中文文案」的位置必须**不增不减**
        （增＝又有人把业务结局塞进 500；减＝有人修好了却不同步这条尺，
-        与 IZ4/EY5 同一双向规矩）。现册 10 个文件 13 处，逐条都是真故障
+        与 IZ4/EY5 同一双向规矩）。现册 16 个文件 19 处，逐条都是真故障
         （存储/限流/PoW/余额溢出/系统审核员配置错乱/批量发放中断）。
+        2026-12-18 对账补登记 6 处（台账自 10 文件后未随批次更新）：
+        games_http/bs_room_http.rs、games_http/pool_batch.rs「限流服务不可用」
+        与 games/doudizhu_pvp_idle.rs「托管代打死循环」、
+        games/doudizhu_settle_repo.rs「终局无地主」= 基础设施故障/防御性
+        不变量，真故障；另两处见下「在册待裁」。
 
 在册待裁（本闸门不擅自改口）：admin_p3_http/increment_bulk.rs 两处
 （「已发放 N 人后中断」「账已落地无需重发」）与 admin_p3_http/ops.rs 一处
 ——它们既是业务结局也需要告警，档位该是 409 还是 500 归站长定，
-改谁的都要同步这条台账。
+改谁的都要同步这条台账。同族新增（管理口、操作者即站长，诊断信息对
+内部人有用）：admin_http/email_domains_file.rs「域名库文件导入第 N 批
+失败」、games_http/fixed_lottery_admin_write.rs「参与码生成冲突」。
 """
 import io
 import os
@@ -40,12 +47,18 @@ OLD_SHAPE = ('return Err(DomainError::Internal(anyhow::anyhow!(\n'
              '            "订单建立失败，已原路退回 {total} 火花；请稍后重试"\n'
              '        )));')
 LEDGER = {
+    "admin_http/email_domains_file.rs": 1,
     "admin_http/review_auto_decide.rs": 1,
     "admin_p3_http/increment_bulk.rs": 2,
     "admin_p3_http/ops.rs": 1,
     "economy_http/clawback.rs": 1,
     "economy_http/spend.rs": 1,
+    "games/doudizhu_pvp_idle.rs": 1,
+    "games/doudizhu_settle_repo.rs": 1,
+    "games_http/bs_room_http.rs": 1,
+    "games_http/fixed_lottery_admin_write.rs": 1,
     "games_http/helpers.rs": 1,
+    "games_http/pool_batch.rs": 1,
     "gaps_http/pow.rs": 2,
     "gaps_http/reg_quiz.rs": 2,
     "http/throttle.rs": 1,

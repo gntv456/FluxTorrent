@@ -55,14 +55,30 @@ SHIFT = ("AT TIME ZONE", "interval '8 hours'")
 # （checkin 的 `current_date - interval '30 days'` 只是日历条的取数窗口、
 #   bank_jobs/mod.rs 的 run_date 已经写站点日，两支都不算裸界，不在台账。）
 REGISTERED = {
+    # —— 银行计息族：last_interest_date 与 CURRENT_DATE 同天花板 ——
     "apps/worker/src/bank_jobs/deposit.rs",
     "apps/worker/src/bank_jobs/loan.rs",
+    # 活期计息的 repo 层（写 last_interest_date = CURRENT_DATE）与贷款扣息
+    # 的到期判定（last_interest_date <= CURRENT_DATE）：与上面两支同族同
+    # 口径，2026-12-18 补登记——此前一直在裸界里，只是台账没跟上拆件。
+    "apps/api/src/features/bank/repo/bank.rs",
+    "apps/worker/src/bank_jobs/loan_deduct.rs",
     "apps/api/src/features/bank/http/loan_repay.rs",
     "apps/api/src/features/bank/http/loans.rs",
     "apps/api/src/features/bank/http/loans_apply.rs",
     # 契约月是 UTC 自洽口径：签约 current_month()=UTC、worker 结算取上一
     # UTC 月、休眠豁免读本 UTC 月——三处同键同源，动用它会移动结算边界。
-    "apps/worker/src/jobs/achv_dormant.rs",
+    # achv_dormant.rs 的休眠臂 2026-11-17（f9b73adf）拆成 jobs/dormant.rs，
+    # 同一条裸界换了文件（原文件 2026-12-07 删除）；结算侧的采样清理
+    # （保留窗以月计）与只读的契约月报表同键同源，一并登记。
+    "apps/worker/src/jobs/dormant.rs",
+    "apps/worker/src/jobs/contract.rs",
+    "apps/api/src/economy_http/contract_stats.rs",
+    # —— 纯只读报表：零写语句、全是 #[get]，日界偏移只动统计口径 ——
+    # 2026-12-18 补登记（逐个核过：INSERT/UPDATE/DELETE 计数均为 0）。
+    "apps/api/src/admin_p3_http/funnel.rs",
+    "apps/api/src/admin_p3_http/ops_stats.rs",
+    "apps/api/src/games_http/arcade_leaderboard.rs",
 }
 PERIOD_KEY = re.compile(r"period\s*=\s*date_trunc\(\s*'week'", re.I)
 

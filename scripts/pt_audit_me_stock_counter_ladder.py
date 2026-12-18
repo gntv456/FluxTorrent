@@ -39,15 +39,42 @@ SRC = os.path.join(ROOT, "apps", "api", "src")
 # 台账两栏，都按**判据自己的输出**登记（不凭记忆）：
 #   GUARDED＝增减都带 quota 守卫（不限量 SKU 根本不碰计数器）
 #   PARTNER＝语句本身没写守卫、但被上游 token 挡住的（拆了上游守卫才会露出来）
-GUARDED = {"economy_http/shop.rs:+", "admin_http/user_grant_item.rs:+",
-           "admin_http/user_revoke.rs:-", "admin_http/user_vouchers.rs:-",
-           "admin_p3_http/increment_stock.rs:+"}
-PARTNER = {"economy_http/shop.rs:-":
+# 2026-12-18 键随模块化重组平移（批一/批四）：economy_http/shop.rs →
+# features/shop/http/shop.rs、admin_http/user_vouchers.rs →
+# features/vouchers/http/user_vouchers.rs；数值未变。
+# 任务商店（features/tasks/repo/task_shop.rs）是另一张表 task_shop_items：
+# 限额列叫 stock（`stock <= 0` = 不限量），守卫行内
+# `(stock <= 0 OR stock_used < stock)` + RETURNING、减支 GREATEST(0, …)。
+# 判据原先只认 shop_items 的 `stock_quota IS NOT NULL`，把它读成「无守卫」
+# ——任务商店上线后这条尺一直红，红的是尺。
+GUARDED = {"features/shop/http/shop.rs:+", "admin_http/user_grant_item.rs:+",
+           "admin_http/user_revoke.rs:-",
+           "features/vouchers/http/user_vouchers.rs:-",
+           "admin_p3_http/increment_stock.rs:+",
+           "features/tasks/repo/task_shop.rs:+",
+           "features/tasks/repo/task_shop.rs:-"}
+PARTNER = {"features/shop/http/shop.rs:-":
            "三处减都写在 `if let Some((item_id, q)) = stock_rollback` 里，"
            "而这个 token 只有增量真发生（quota 非空）才置位 ⇒ 负数不可达"
            "（现网实测 min(stock_used)=0、<0 的 0 只）"}
 CNT_RX = re.compile(r"(?:\w+\.)?stock_used\s*=\s*(?:GREATEST\(0,\s*)?"
                     r"(?:\w+\.)?stock_used\s*([+-])")
+# 两种合法守卫，各自钉在所属表的字面量上（见上）：
+#   shop_items      → `stock_quota IS NOT NULL`（不限量 SKU 不碰计数器）
+#   task_shop_items → 增支 `stock_used < stock`（超出限额不增）、减支
+#                     `GREATEST(0, stock_used - 1)`（不可负）
+QUOTA_GUARD = "stock_quota IS NOT NULL"
+TASK_INC_GUARD = re.compile(r"stock_used\s*<\s*stock")
+TASK_DEC_GUARD = re.compile(r"GREATEST\(0,\s*stock_used\s*-\s*1\)")
+
+
+def _guarded(lit, sign):
+    if QUOTA_GUARD in lit:
+        return True
+    if "task_shop_items" in lit:
+        g = TASK_INC_GUARD if sign == "+" else TASK_DEC_GUARD
+        return bool(g.search(lit))
+    return False
 
 
 def sql_literal(txt, i):
@@ -72,7 +99,7 @@ def stock_sites():
             rel = os.path.relpath(p, SRC).replace(os.sep, "/")
             for m in CNT_RX.finditer(txt):
                 key = "%s:%s" % (rel, m.group(1))
-                if "stock_quota IS NOT NULL" in sql_literal(txt, m.start()):
+                if _guarded(sql_literal(txt, m.start()), m.group(1)):
                     out.add(key)
                 else:
                     ung.add(key)
@@ -80,7 +107,7 @@ def stock_sites():
 
 
 guarded, unguarded = stock_sites()
-print("[读数] 带 quota 守卫=%s" % sorted(guarded))
+print("[读数] 带守卫=%s" % sorted(guarded))
 print("[读数] 无守卫（含被上游 token 挡住的）=%s" % sorted(unguarded))
 newg = unguarded - set(PARTNER)
 goneg = set(PARTNER) - unguarded

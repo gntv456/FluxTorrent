@@ -42,7 +42,11 @@ MISC = os.path.join(SRC, "gaps_http", "misc.rs")
 BUY = os.path.join(SRC, "features", "medals", "http", "medal_buy.rs")
 GIFT = os.path.join(SRC, "features", "medals", "http", "medal_gift.rs")
 ATT = os.path.join(SRC, "features", "attendance")
-HOLDERS = [os.path.join(ATT, "http", "checkin.rs"), MISC,
+# 签到口的「补签卡持有数」在 checkin/status.rs（GET /attendance 的状态查询）：
+# 这块早先就从 checkin.rs 拆到了 checkin/status.rs，2026-12-18 批一随目录
+# 平移到 features/ 下。本尺一直指着 checkin.rs，拆件后就恒红——尺子过期，
+# 不是逻辑走偏（三要素与 home_attendance.rs 那份逐字同形）。
+HOLDERS = [os.path.join(ATT, "http", "checkin", "status.rs"), MISC,
            os.path.join(ATT, "home_attendance.rs")]
 # 真正的「资产授予表」：写一行＝用户多了一件东西，写 0 行＝没发到
 GRANT_TABLES = ("user_medals", "user_dressups", "user_vouchers",
