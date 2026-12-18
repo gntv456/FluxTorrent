@@ -36,9 +36,10 @@ from pt_audit_lib import ok, summary  # noqa: E402
 ROOTDIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOTDIR, "apps", "api", "src")
 WALLET_UNBALANCED_MAX = 1  # ④b 只降不升（历史残留 1 人，新增不符＝洞）
+MAGIC = os.path.join(SRC, "features", "magic_pool", "http")
 ENTRY = [os.path.join(SRC, "payment", "settle.rs"),
-         os.path.join(SRC, "staff_http", "donate_admin.rs"),
-         os.path.join(SRC, "staff_http", "donate_notify.rs")]
+         os.path.join(MAGIC, "donate_admin.rs"),
+         os.path.join(MAGIC, "donate_notify.rs")]
 
 
 def rd(p):
@@ -145,11 +146,11 @@ ok("DP4c 正控：插一条 balance_after=999999 的假流水后判据数到 %s�
    "数不到＝DP4 是空判据；读数缺失＝psql 报错，别当绿")
 
 # ---------- DP5/DP6 订单归属与回调回执 ----------
-st = cut(os.path.join(SRC, "staff_http", "donate.rs"))
+st = cut(os.path.join(MAGIC, "donate.rs"))
 ok("DP5 订单状态查询带 user 归属（防越权读别人的支付状态）",
    "order_no = $1" in st and "user_id = $2" in st,
    "只按 order_no 查＝登录用户可探测他人订单状态")
-nf = cut(os.path.join(SRC, "staff_http", "donate_notify.rs"))
+nf = cut(os.path.join(MAGIC, "donate_notify.rs"))
 ok("DP6 回调回执是网关认的字面量 success/fail（不走统一信封）",
    'body("success")' in nf and 'body("fail")' in nf,
    "回执改成 JSON 信封＝网关按非 success 重推或当失败告警")

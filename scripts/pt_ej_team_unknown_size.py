@@ -54,7 +54,8 @@ def strip_comments(path):
     return "".join(out)
 
 
-tr = strip_comments(os.path.join(SF, "social_http", "team.rs"))
+tr = strip_comments(os.path.join(SF, "features", "social", "http",
+                                 "team.rs"))
 m = re.search(r"struct CreateTeamReq \{(.+?)\n\}", tr, re.S)
 DECL = m.group(1) if m else ""
 FIELDS = re.findall(r"^\s*(\w+)\s*:", DECL, re.M)

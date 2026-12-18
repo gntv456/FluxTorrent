@@ -88,9 +88,9 @@ ok("DC2 入池文件都走 pool_month 这一把尺（入池文件 %d 个，本�
    "、".join(c[0] for c in copies[:5]))
 
 # DC3：写侧四个口 + 读侧一个口必须都调 pool_month（漏一个就写进别的桶）
-WRITERS = ("apps/api/src/community_http/medal_gift.rs",
-           "apps/api/src/economy_http/funding_contribute.rs",
-           "apps/api/src/economy_http/pool.rs",
+WRITERS = ("apps/api/src/features/medals/http/medal_gift.rs",
+           "apps/api/src/features/magic_pool/http/funding_contribute.rs",
+           "apps/api/src/features/magic_pool/http/pool.rs",
            "apps/api/src/torrents/charge.rs")
 no_call = [f for f in WRITERS if "pool_month(" not in read(f) or
            "magic_pool" not in read(f)]
@@ -100,9 +100,9 @@ ok("DC3 四个入池口都在同一把尺上（都调 pool_month；magic_pool �
    "没调的=%s" % "、".join(no_call))
 pd_writes = sum(
     read(f).count("INSERT INTO pool_donations")
-    for f in ("apps/api/src/community_http/medal_gift.rs",
-              "apps/api/src/economy_http/funding_contribute.rs",
-              "apps/api/src/economy_http/pool.rs"))
+    for f in ("apps/api/src/features/medals/http/medal_gift.rs",
+              "apps/api/src/features/magic_pool/http/funding_contribute.rs",
+              "apps/api/src/features/magic_pool/http/pool.rs"))
 ok("DC3b 「本月捐赠榜」明细表也同一把尺（pool_donations 写入点 %d）" % pd_writes,
    pd_writes >= 3)
 

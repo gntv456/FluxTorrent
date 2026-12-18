@@ -262,7 +262,8 @@ def sec_f_source_wired():
     # 商店购买 / 站外 API 字面量」四面。
     for rel in ["apps/worker/src/jobs/seeding.rs",
                 "apps/api/src/economy_http/seeding_est.rs",
-                "apps/api/src/economy_http/shop.rs",
+                # 2026-12-17 features/ 重组批一：shop.rs 归位 features/shop/http/
+                "apps/api/src/features/shop/http/shop.rs",
                 "crates/flux-shared/src/lib.rs"]:
         p = os.path.join(ROOT, rel)
         try:

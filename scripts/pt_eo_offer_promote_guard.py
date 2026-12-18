@@ -25,11 +25,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pt_audit_lib import ok, summary, FAILURES  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# 修前的路径：只在 `FIX^` 里取旧形状时用（历史提交里只有旧路径，不随搬家改）
 OFFERS = "apps/api/src/content_http/offers.rs"
 # 3641db86「SQL 下沉 repo 层」把盖章的 SQL 搬到了 repo/offers.rs，
 # http 层只留调用与拒单分支。批一百五十三：这两条断言因此恒红，而
 # **守卫本身在位**（repo/offers.rs:161 的 AND approval_status = 1）。
 REPO_OFFERS = "apps/api/src/repo/offers.rs"
+# 现网（HEAD）的路径：2026-12-18 模块化重组（批三，aad48d52）平移到
+# features/offers/。`blob("HEAD", 旧路径)` 自那笔起取文失败 ⇒ EO1 空转。
+OFFERS_NOW = "apps/api/src/features/offers/http/offers.rs"
+REPO_OFFERS_NOW = "apps/api/src/features/offers/repo/offers.rs"
 FIX = "872d2d26"  # 批一百三十一：P-317 转正态守卫
 
 # 旧形状：把 approval_status 写成 1 且 WHERE 里没有 approval_status 守卫
@@ -82,9 +87,9 @@ def blind(text):
 
 print("== EO0/EO1 转正的态守卫 ==")
 old = blob("%s^" % FIX, OFFERS)
-now = blob("HEAD", OFFERS)
+now = blob("HEAD", OFFERS_NOW)
 # 两层都算「现网体」：守卫可以落在任一层，只认 http 层会把下沉误判成丢失
-now_both = now + "\n" + blob("HEAD", REPO_OFFERS)
+now_both = now + "\n" + blob("HEAD", REPO_OFFERS_NOW)
 ok("EO0 正控：修前 offers.rs 的盲目写回被抓到 >=1 处", blind(old) >= 1,
    "实抓 %s" % blind(old))
 ok("EO1a 现网体盲目写回 0 处", blind(now) == 0, "实抓 %s" % blind(now))

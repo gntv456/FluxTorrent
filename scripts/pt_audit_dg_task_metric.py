@@ -31,11 +31,12 @@ from pt_audit_lib import ok, summary  # noqa: E402
 ROOTDIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SETTLE = os.path.join(ROOTDIR, "apps", "worker", "src", "task_jobs",
                       "settle.rs")
-CLAIM = os.path.join(ROOTDIR, "apps", "api", "src", "ops_http",
-                     "task_overview.rs")
-EXAMS = os.path.join(ROOTDIR, "apps", "api", "src", "ops_http", "exams.rs")
-RECORDS = os.path.join(ROOTDIR, "apps", "api", "src", "ops_http",
-                       "task_records.rs")
+CLAIM = os.path.join(ROOTDIR, "apps", "api", "src", "features", "tasks",
+                     "http", "task_overview.rs")
+EXAMS = os.path.join(ROOTDIR, "apps", "api", "src", "features", "exams",
+                     "http", "exams.rs")
+RECORDS = os.path.join(ROOTDIR, "apps", "api", "src", "features", "tasks",
+                       "http", "task_records.rs")
 TAG = int(time.time()) % 100000
 
 

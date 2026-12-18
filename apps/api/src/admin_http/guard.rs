@@ -6,7 +6,10 @@ use crate::errors::{DomainError, DomainResult};
 use crate::http::require_auth;
 use crate::state::AppState;
 
-pub(super) async fn staff(
+/// staff 门槛守卫。`pub(crate)`：2026-12-18 模块化重组（批四）后券的后台读口
+/// （`features/vouchers/http/user_vouchers.rs`）从本目录搬走，仍要用它；
+/// `pub(super)` 只对本目录可见，放宽到 crate 内（对 crate 外仍不可见）。
+pub(crate) async fn staff(
     req: &HttpRequest,
     state: &web::Data<std::sync::Arc<AppState>>,
 ) -> DomainResult<crate::http::AuthUser> {

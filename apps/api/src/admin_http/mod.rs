@@ -168,8 +168,6 @@ mod roles;
 mod site;
 // PUT /admin/settings（旧版单项写，0354 加乐观并发）：从 site.rs 拆出
 mod site_put;
-mod subtitle_awards;
-mod subtitle_certs;
 mod torrent_ops;
 mod torrents;
 mod user_del;
@@ -184,7 +182,6 @@ mod user_passkey;
 mod user_revoke;
 mod user_status;
 mod user_status_notify;
-mod user_vouchers;
 
 pub use agent_rules::*;
 pub use audit::*;
@@ -216,8 +213,9 @@ pub use review_batch::*;
 pub use roles::*;
 pub use site::*;
 pub use site_put::*;
-pub use subtitle_awards::*;
-pub use subtitle_certs::*;
+// 字幕后台两件：2026-12-18 模块化重组（批四）归位 features/subtitles，旧路径保留壳
+pub use crate::features::subtitles::http::admin_subtitle_awards::*;
+pub use crate::features::subtitles::http::admin_subtitle_certs::*;
 pub use torrent_ops::*;
 pub use torrents::*;
 pub use user_del::*;
@@ -232,5 +230,6 @@ pub use user_passkey::*;
 pub use user_revoke::*;
 pub use user_status::*;
 pub use user_status_notify::*;
-pub use user_vouchers::*;
+// 券后台读口：2026-12-18 模块化重组（批四）归位 features/vouchers，旧路径保留壳
+pub use crate::features::vouchers::http::user_vouchers::*;
 pub use webhook_ops::*;

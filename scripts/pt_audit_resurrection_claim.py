@@ -37,7 +37,15 @@ from pt_audit_lib import ok, summary  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RS = "apps/api/src/ops_http/resurrections.rs"
 TM = "apps/api/src/social_http/team.rs"
-FIX = "b73c81e6"
+# 现网工作树的路径：2026-12-18 模块化重组（批二/批四）平移到 features/。
+# 修前的两个路径只用于 `FIX^` 取旧形状——历史提交里只有旧路径，不随搬家改。
+RS_NOW = "apps/api/src/features/resurrections/http.rs"
+TM_NOW = "apps/api/src/features/social/http/team.rs"
+# P-457 的修复提交。原先写的是 b73c81e6——那个 SHA 在本仓历史里不存在
+# （2026-12-18 实测 `git cat-file -e` 报 malformed），V0 取文一直拿空串。
+# f7844066 才是入库的那一笔：其父提交列表 SQL 带 1 处 status='open'、
+# 谎话文案 1 处、无 done 臂；本提交之后限定消失、出现 done 臂。
+FIX = "f7844066"
 PSQL = ["docker", "exec", "-i", "flux-postgres",
         "psql", "-U", "flux", "-q", "-d", "fluxtorrent", "-tA", "-v",
          "ON_ERROR_STOP=1", "-F", "|",
@@ -91,7 +99,6 @@ def cells_of(text):
 
 def main():
     old_list = list_sql(RS, FIX + "^")
-    new_list = list_sql(RS)
     old_src = read(RS, FIX + "^")
     # ---------- V0 正控 ----------
     ok("V0 正控：FIX^ 列表 SQL 带「只排 open」限定、冲突分支只有一句"
@@ -101,8 +108,9 @@ def main():
        and 'if st == "done"' not in old_src,
        "旧形状不在＝这条尺看的已经不是这批修复")
     # ---------- V1 静态口径 ----------
-    body = strip_comments(read(RS))
-    team_body = strip_comments(read(TM))
+    new_list = list_sql(RS_NOW)
+    body = strip_comments(read(RS_NOW))
+    team_body = strip_comments(read(TM_NOW))
     ok("V1a 列表排除谓词不再限定状态、且「有任何行就排除」在册",
        STATUS_OLD not in new_list
        and "NOT EXISTS (SELECT 1 FROM resurrections r WHERE "
@@ -178,7 +186,7 @@ SELECT 'RESIDUE|' || count(*)::text FROM resurrections;
 
 def selftest(tid):
     """把列表排除谓词翻回「只排 open」⇒ V1a/V2 必然红；按字节还原。"""
-    p = os.path.join(ROOT, RS)
+    p = os.path.join(ROOT, RS_NOW)
     snap = io.open(p, "rb").read()
     txt = snap.decode("utf-8")
     a = "NOT EXISTS (SELECT 1 FROM resurrections r WHERE r.torrent_id = t.id)"
@@ -189,7 +197,7 @@ def selftest(tid):
         return
     try:
         io.open(p, "wb").write(txt.replace(a, b, 1).encode("utf-8"))
-        flipped = list_sql(RS)
+        flipped = list_sql(RS_NOW)
         uids = psql("SELECT string_agg(id::text, ',') FROM (SELECT id FROM "
                     "users ORDER BY id LIMIT 3) t;").split(",")
         probe = ("\\set ON_ERROR_STOP on\nBEGIN;\n"
@@ -210,8 +218,8 @@ def selftest(tid):
         io.open(p, "wb").write(snap)
     back = io.open(p, "rb").read() == snap
     ok("S2 负控还原：按字节回到翻转前（%s）且正向复跑无 status 限定（%s）"
-       % (back, STATUS_OLD not in list_sql(RS)),
-       back and STATUS_OLD not in list_sql(RS),
+       % (back, STATUS_OLD not in list_sql(RS_NOW)),
+       back and STATUS_OLD not in list_sql(RS_NOW),
        "还原不干净＝把翻转态留在了工作树")
 
 

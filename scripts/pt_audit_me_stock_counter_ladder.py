@@ -106,9 +106,10 @@ behind = psql_stdin(
 print("[读数] 不限量 SKU 里计数器落后于真实订单数的：%s 只"
       % behind.splitlines()[0].strip())
 
-list_src = open(os.path.join(SRC, "economy_http", "shop_list.rs"),
+SHOPDIR = os.path.join(SRC, "features", "shop", "http")
+list_src = open(os.path.join(SHOPDIR, "shop_list.rs"),
                 encoding="utf-8", errors="replace").read()
-buy_src = open(os.path.join(SRC, "economy_http", "shop.rs"),
+buy_src = open(os.path.join(SHOPDIR, "shop.rs"),
                encoding="utf-8", errors="replace").read()
 ok("ME3 目录价与扣款价同源 stock_used（改成两处取数=第二个洞，别单边改）",
    "si.stock_used, 0) AS sold" in re.sub(r"\s+", " ", list_src)

@@ -21,8 +21,6 @@ mod torrent_batch_tags;
 // 等级门槛影响预览（classes_admin 的只读姊妹端点，300 行门禁拆出）
 mod category_flags;
 mod classes_preview;
-mod exam_users;
-mod frames;
 mod funnel;
 mod grants;
 pub(crate) mod hr;
@@ -37,7 +35,9 @@ mod mount;
 mod ops;
 mod ops_jobs;
 mod ops_stats;
-mod penalty_menu;
+/// `pub(crate)`：任务配置页（`features/tasks/http/admin_tasks.rs`）用它的
+/// `validate_fail_penalty`——2026-12-18 模块化重组（批四）后那是另一个模块。
+pub(crate) mod penalty_menu;
 mod promo_kinds;
 mod promo_tiers;
 mod rename_logs;
@@ -51,7 +51,6 @@ mod sections;
 mod shop;
 mod shop_orders_admin;
 mod tags;
-mod tasks;
 mod templates;
 mod torrent_batch;
 mod tracker_urls;
@@ -78,8 +77,9 @@ pub use category_flags::*;
 pub use classes_admin::*;
 pub use classes_preview::*;
 pub use contests::*;
-pub use exam_users::*;
-pub use frames::*;
+// 考核/装扮框后台页：批四（12-18）归位 features/{exams,dressup}，旧路径保留壳
+pub use crate::features::exams::http::exam_users::*;
+pub use crate::features::dressup::http::frames::*;
 pub use fun_polls::*;
 pub use funnel::*;
 pub use grants::*;
@@ -104,7 +104,8 @@ pub use sections::*;
 pub use shop::*;
 pub use shop_orders_admin::*;
 pub use tags::*;
-pub use tasks::*;
+// 任务配置后台页：批四（12-18）归位 features/tasks/http/admin_tasks.rs，旧路径保留壳
+pub use crate::features::tasks::http::admin_tasks::*;
 pub use templates::*;
 pub use torrent_batch::*;
 pub use tracker_urls::*;

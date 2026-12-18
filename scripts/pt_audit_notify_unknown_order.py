@@ -43,7 +43,7 @@ from pt_audit_lib import BASE, ok, psql_stdin, summary  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIVE = "--live" in sys.argv
 SETTLE = "apps/api/src/payment/settle.rs"
-HANDLER = "apps/api/src/staff_http/donate_notify.rs"
+HANDLER = "apps/api/src/features/magic_pool/http/donate_notify.rs"
 KEY = "0123456789abcdef0123456789abcdef"   # 只用于签名，跑完即还原
 PROBE_TAG = "P463"
 

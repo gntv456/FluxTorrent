@@ -74,7 +74,7 @@ export const ANNOTATED_FILES = [
   "apps/api/src/community_http/post_topic_delete.rs",
   "apps/api/src/community_http/post_write.rs",
   "apps/api/src/community_http/seasonal.rs",
-  "apps/api/src/community_http/shoutbox.rs",
+  "apps/api/src/features/shoutbox/http/shoutbox.rs",
   "apps/api/src/community_http/sport_matches.rs",
   "apps/api/src/community_http/sport_match_detail.rs",
   "apps/api/src/community_http/staff_answer.rs",
@@ -107,17 +107,21 @@ export function checkCommunityCoverage(read, manifest) {
   // 后台面（原 admin_p3_http），不属于社区聚合。合计仍须 95——数字不变。
   // 好友两件（2026-12-18 批三归位 features/friends/http/：friend / friend_action）
   // 同理：仍在社区聚合里，只是文件搬了家。
+  // 聊天室（2026-12-18 批四归位 features/shoutbox/http/shoutbox.rs）同理。
   const MEDAL_DIR = "^apps/api/src/features/medals/http/";
   const MEDAL_FRONT = new RegExp(
     MEDAL_DIR + "medal(_buy|_gift|_progress)?\\.rs$",
   );
   const FRIEND_FRONT =
     /^apps\/api\/src\/features\/friends\/http\/friend(_action)?\.rs$/;
+  const SHOUTBOX_FRONT =
+    /^apps\/api\/src\/features\/shoutbox\/http\/shoutbox\.rs$/;
   const expected = manifest.routes.filter(
     (r) =>
       r.file.startsWith("apps/api/src/community_http/") ||
       MEDAL_FRONT.test(r.file) ||
-      FRIEND_FRONT.test(r.file),
+      FRIEND_FRONT.test(r.file) ||
+      SHOUTBOX_FRONT.test(r.file),
   );
   let fails = 0;
   if (expected.length !== 95) {

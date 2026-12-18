@@ -11,7 +11,8 @@ P-472 refundable 同日退两次、P-473 大盘日界），根因都是「拿会
 看得见的日历」。
 
 口径分工（别说第二遍）：
-  IC1 尺自证（正控）：HEAD 的 invite_http 必须被这把尺抓到 ≥3 处裸周界；
+  IC1 尺自证（正控）：修复前（accd9077^）的 invite_http 必须被这把尺抓到
+      ≥3 处裸周界；
   IC2 「写进库里的日历键 / 配额周期」裸界必须为 0——这条是硬线，不设棘轮；
   IC3 台账集合钉：剩下的裸界只许是 REGISTERED 那几支（银行计息内部自洽的
       UTC 日算），文件集合多一个少一个都红；
@@ -56,9 +57,9 @@ SHIFT = ("AT TIME ZONE", "interval '8 hours'")
 REGISTERED = {
     "apps/worker/src/bank_jobs/deposit.rs",
     "apps/worker/src/bank_jobs/loan.rs",
-    "apps/api/src/economy_http/loan_repay.rs",
-    "apps/api/src/economy_http/loans.rs",
-    "apps/api/src/economy_http/loans_apply.rs",
+    "apps/api/src/features/bank/http/loan_repay.rs",
+    "apps/api/src/features/bank/http/loans.rs",
+    "apps/api/src/features/bank/http/loans_apply.rs",
     # 契约月是 UTC 自洽口径：签约 current_month()=UTC、worker 结算取上一
     # UTC 月、休眠豁免读本 UTC 月——三处同键同源，动用它会移动结算边界。
     "apps/worker/src/jobs/achv_dormant.rs",
@@ -107,16 +108,22 @@ def walk():
 
 
 print("== IC1 正控：这把尺必须抓得到修复前的裸周界 ==")
+# 对照必须钉在**修掉之前**的那一版：原先钉 HEAD，修复一合进来 HEAD 就干净了，
+# 这条「≥3」从 accd9077 起恒红了一个多月（2026-12-18 实测各版本读数）。
+# 旧路径 invite_http.rs 只存在于历史提交里（2026-12-18 已平移到
+# features/invites/http.rs），所以对照修订连路径一起钉死。
+PRE_FIX = "accd9077^"
 old = subprocess.run(["git", "-C", ROOT, "show",
-                      "HEAD:apps/api/src/invite_http.rs"],
+                      "%s:apps/api/src/invite_http.rs" % PRE_FIX],
                      capture_output=True, text=True, encoding="utf-8",
                      errors="replace")
 if old.returncode != 0:
-    print("!! git show 失败 rc=%s（128=文件不在 HEAD）" % old.returncode)
+    print("!! git show 失败 rc=%s（128=该提交里没有这个文件）"
+          % old.returncode)
     sys.exit(2)
 ctl = [x for x in scan(strip(old.stdout)) if not x[2]]
-ok("IC1 正控：HEAD 的 invite_http 裸周界 >=3 处（实抓 %d）" % len(ctl),
-   len(ctl) >= 3, "抓到=%s" % ctl[:3])
+ok("IC1 正控：修复前（%s）的 invite_http 裸周界 >=3 处（实抓 %d）"
+   % (PRE_FIX, len(ctl)), len(ctl) >= 3, "抓到=%s" % ctl[:3])
 
 print("== IC2/IC3 现网工作树 ==")
 hits, period_files = walk()

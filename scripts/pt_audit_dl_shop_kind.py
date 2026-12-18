@@ -35,21 +35,22 @@ from pt_audit_lib import ok, summary  # noqa: E402
 
 ROOTDIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHARED = os.path.join(ROOTDIR, "crates", "flux-shared", "src", "lib.rs")
-SHOP = os.path.join(ROOTDIR, "apps", "api", "src", "economy_http", "shop.rs")
-GUARDS = os.path.join(ROOTDIR, "apps", "api", "src", "economy_http",
-                      "shop_guards.rs")
+SHOP = os.path.join(ROOTDIR, "apps", "api", "src", "features", "shop",
+                    "http", "shop.rs")
+GUARDS = os.path.join(ROOTDIR, "apps", "api", "src", "features", "shop",
+                      "http", "shop_guards.rs")
 # 卡类：不走 apply_item_effect，按张插订单行；反向比对时豁免
 # 「有核销口的卡类」白名单在代码侧（shop_guards::card_kind_probe → 下面的 cards）。
 # 这张台账钉的是**反向**：在售、但全仓找不到任何核销口的卡类——rename_card（P-477）。
 # 站方若实现「用户自助改名 + 卡消耗」，就把它从这里删掉并加回 card_kind_probe；
 # 若选择下架，也从这里删掉（那时 DB 里不再有这一 kind，DL1 自然收口）。
 NO_REDEEM = {"rename_card": "全仓无核销口：用户侧没有自助改名端点"}
-PLUMBING = ("economy_http/shop", "economy_http/shop_guards",
-            "economy_http/shop_list", "economy_http/my_orders",
+PLUMBING = ("features/shop/http/shop", "features/shop/http/shop_guards",
+            "features/shop/http/shop_list", "economy_http/my_orders",
             "admin_p3_http/increment", "admin_http/user_grant_item",
             "games_http/arcade_cfg")
-ASKERS = [os.path.join(ROOTDIR, "apps", "api", "src", "admin_p3_http",
-                       "shop.rs"),
+ASKERS = [os.path.join(ROOTDIR, "apps", "api", "src", "features", "shop",
+                       "http", "shop.rs"),
           os.path.join(ROOTDIR, "apps", "api", "src", "games_http",
                        "item_use.rs"), GUARDS]
 

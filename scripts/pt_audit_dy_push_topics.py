@@ -32,7 +32,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pt_audit_lib import ok, summary  # noqa: E402
 
 ROOTDIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SUB = os.path.join(ROOTDIR, "apps", "api", "src", "push_http.rs")
+SUB = os.path.join(ROOTDIR, "apps", "api", "src", "features", "push", "http.rs")
 NOT = os.path.join(ROOTDIR, "apps", "api", "src", "push_notify.rs")
 UI = os.path.join(ROOTDIR, "apps", "web", "components", "push-settings.tsx")
 NOTICE = os.path.join(ROOTDIR, "apps", "api", "src", "community_http",

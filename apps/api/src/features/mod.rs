@@ -9,17 +9,27 @@
 //! 批一 = attendance / bank / medals / shop / gacha / jixiao（6 个示范模块）。
 //! 批二 = invites / push / social（目录型整体平移的 3 个纯归属模块）。
 //! 批三 = friends / offers / requests / wiki（4 个无共享文件的模块，归巢方式各异）。
+//! 批四 = vouchers / resurrections / shoutbox / dressup / tasks / exams /
+//! subtitles / magic_pool（8 个可直接搬的模块，各有可见性或跨层前置条件）。
 
 pub mod attendance;
 pub mod bank;
+pub mod dressup;
+pub mod exams;
 pub mod friends;
 pub mod gacha;
 pub mod invites;
 pub mod jixiao;
+pub mod magic_pool;
 pub mod medals;
 pub mod offers;
 pub mod push;
 pub mod requests;
+pub mod resurrections;
 pub mod shop;
+pub mod shoutbox;
 pub mod social;
+pub mod subtitles;
+pub mod tasks;
+pub mod vouchers;
 pub mod wiki;

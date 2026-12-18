@@ -20,7 +20,11 @@
     "       features/<m>/http.rs、子目录落 features/<m>/http/（根文件与子目录必须同名，",
     "       否则根文件里的 `mod x;` 找不到 features/<m>/http/x.rs）。",
     "       第三批 = 四个无共享文件的模块（friends/offers/requests/wiki），归巢方式各异：",
-    "       混合布局（H+repo 分层）、目录型、mod.rs 风格目录。"
+    "       混合布局（H+repo 分层）、目录型、mod.rs 风格目录。",
+    "       第四批 = 八个可直接搬的模块（vouchers/resurrections/shoutbox/dressup/tasks/",
+    "       exams/subtitles/magic_pool）：无共享文件，但各有前置条件——pub(super) 项被",
+    "       旧父模块 glob 的要放宽到 pub(crate)；跨 feature 的 use super::X 显式化为",
+    "       crate::旧父::X；exams 的 domain 反向 #[path] 指 worker，搬一层加一个 ../。"
   ],
   "batch1": [
     "attendance",
@@ -40,6 +44,16 @@
     "offers",
     "requests",
     "wiki"
+  ],
+  "batch4": [
+    "vouchers",
+    "resurrections",
+    "shoutbox",
+    "dressup",
+    "tasks",
+    "exams",
+    "subtitles",
+    "magic_pool"
   ],
   "features": {
     "attendance": {
@@ -181,10 +195,91 @@
         "staff_http/wiki_validate.rs"
       ],
       "_note": "→ features/wiki/http/（mod.rs 风格目录）。http/mod.rs 用 crate::staff_http::wiki_* 限定路径挂 8 条；staff_http/mod.rs 有 3 行 pub use x::*。wiki_validate 是私有模块（仅 wiki.rs 用）；wiki_revisions 用 super::wiki::require_wiki_manage（兄弟引用，保留）。"
+    },
+    "vouchers": {
+      "files": [
+        "economy_http/vouchers.rs",
+        "economy_http/voucher_use.rs",
+        "admin_http/user_vouchers.rs"
+      ],
+      "_note": "→ features/vouchers/http/{vouchers,voucher_use,user_vouchers}.rs。vouchers/voucher_use 同层兄弟（voucher_use 用 super::vouchers::why_unusable，保留）；pub(super) 项对旧父 economy_http 的可见性随搬家失效 → pub(crate)。user_vouchers 的 handler 是 pub(super)，被 admin_http/mod.rs glob → pub(crate)。invite_admin_ttl_days（pub）被 features/invites 经 crate::economy_http:: 调用——壳 glob 保持。"
+    },
+    "resurrections": {
+      "files": [
+        "ops_http/resurrections.rs",
+        "ops_http/resurrections/res_list_sql.rs"
+      ],
+      "_note": "目录型（根文件 + 同名子目录）→ features/resurrections/http.rs + http/res_list_sql.rs。ops_http/mod.rs 私有 glob 挂 3 条路由；全是 pub(super) → pub(crate)。res_list_sql 用 super::DEAD_TORRENT_CLAUSE（父引用，保留）。"
+    },
+    "shoutbox": {
+      "files": [
+        "community_http/shoutbox.rs"
+      ],
+      "_note": "→ features/shoutbox/http/shoutbox.rs。community_http/mod.rs pub use shoutbox::* + openapi_http/open_api.rs 6 个 crate::community_http::shoutbox_* 限定路径——壳保持。handler 是 pub(crate)。"
+    },
+    "dressup": {
+      "files": [
+        "economy_http/dressup.rs",
+        "admin_p3_http/frames.rs"
+      ],
+      "_note": "→ features/dressup/http/{dressup,frames}.rs。dressup.rs 正好 300 行（搬运不增行）；handler 私有，靠 economy_http/mod.rs glob。frames.rs 的 sanitize_frame_css / normalize_frame_image 是 pub fn，被 settings_http/pack_assets.rs 经 crate::admin_p3_http:: 用——admin_p3_http 壳要 glob 再导出；`use super::staff` → crate::admin_p3_http::staff。"
+    },
+    "tasks": {
+      "files": [
+        "ops_http/tasks.rs",
+        "ops_http/task_overview.rs",
+        "ops_http/task_records.rs",
+        "ops_http/task_shop_buy.rs",
+        "ops_http/task_shop_buy_tests.rs",
+        "repo/task_shop.rs",
+        "admin_p3_http/tasks.rs"
+      ],
+      "_note": "ops_http/task* 五件 → features/tasks/http/；repo/task_shop.rs → repo/；admin_p3_http/tasks.rs（296 行贴顶，搬运不增行）→ http/admin_tasks.rs。task_overview 用 super::task_records（兄弟，保留）。task_shop_buy 用 crate::repo::task_shop::*（改指新路径）。admin tasks 的 `use super::penalty_menu::validate_fail_penalty`：penalty_menu 是 admin_p3_http 的私有 mod → 改 pub(crate) mod。"
+    },
+    "exams": {
+      "files": [
+        "ops_http/exams.rs",
+        "admin_p3_http/exam_users.rs",
+        "domain/exam/mod.rs"
+      ],
+      "_note": "H 层 → features/exams/http/{exams,exam_users}.rs；domain/exam/mod.rs → features/exams/domain/mod.rs。⚠ 它是转发壳：两个 #[path] 反向指 worker/src/task_jobs/exam_fair/{mod,tests}.rs——api crate 内零消费者，只为把 worker 的状态机源码编进 api 跑测试。搬一层后 #[path] 的 ../ 加一层（4 → 5）。⚠ domain/exam/tests.rs 是**孤儿**（无任何 mod 声明/#[path] 指向它；mod.rs 的 #[path] 指的是 worker 那份），不参与编译——不搬也不删，原地保留。"
+    },
+    "subtitles": {
+      "files": [
+        "content_http/subtitles.rs",
+        "content_http/subtitles_awards.rs",
+        "content_http/subtitles_cancel.rs",
+        "content_http/subtitles_close.rs",
+        "content_http/subtitles_detail.rs",
+        "content_http/subtitles_dl.rs",
+        "content_http/subtitles_flow.rs",
+        "content_http/subtitles_fulfill.rs",
+        "content_http/subtitles_govern.rs",
+        "content_http/subtitles_list.rs",
+        "content_http/subtitles_meta.rs",
+        "content_http/subtitles_requests.rs",
+        "content_http/subtitles_upload.rs",
+        "content_http/subtitles_util.rs",
+        "admin_http/subtitle_awards.rs",
+        "admin_http/subtitle_certs.rs"
+      ],
+      "_note": "14 件 → features/subtitles/http/；admin_http/subtitle_{awards,certs}.rs → http/admin_subtitle_{awards,certs}.rs。content_http/mod.rs 里保留 pub async fn subtitles_awards_build 包装（admin 补跑与 worker 共用的 crate 出口），只把 subtitles_awards:: 改指新路径。subtitles_requests.rs 298 行贴顶（搬运不增行）。"
+    },
+    "magic_pool": {
+      "files": [
+        "economy_http/pool.rs",
+        "economy_http/funding.rs",
+        "economy_http/funding_contribute.rs",
+        "staff_http/donate.rs",
+        "staff_http/donate_notify.rs",
+        "staff_http/donate_admin.rs"
+      ],
+      "_note": "pool/funding/funding_contribute → features/magic_pool/http/；staff_http/donate* 三件 → http/。pool/funding* 用 super::spend::SpendOutcome / super::ledger::spend_spark_tx——spend/ledger 是 economy 核心件不搬，属真正跨 feature → 显式化为 crate::economy_http::spend::…。donate 三件被 http/mod.rs 经 crate::staff_http::donate_* 挂 5 条——staff_http 壳保持。funding.rs 295 行贴顶。community_http/notice.rs 的 pool_honor 是共享件（混着勋章的 notice_prefs），不搬。"
     }
   },
   "cross_crate_path": [
     "domain/medal/mod.rs 被 worker/src/jobs/medal_achv/mod.rs 以 #[path] 引用——搬 medals 时必须同步改 worker 侧相对路径",
-    "domain/exam ↔ worker/src/task_jobs/exam_fair、domain/hr_warn ↔ worker/src/jobs/hr_warn_ladder 同款（本批不搬）"
+    "domain/exam ↔ worker/src/task_jobs/exam_fair、domain/hr_warn ↔ worker/src/jobs/hr_warn_ladder 同款（本批不搬）",
+    "批四：domain/exam → features/exams/domain/（api 侧 #[path] 反向指 worker，改的是 api 这头的相对路径；worker 侧不动）"
   ]
 }

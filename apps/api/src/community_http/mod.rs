@@ -57,7 +57,6 @@ mod post_read;
 mod post_topic_delete;
 mod post_write;
 mod seasonal;
-mod shoutbox;
 mod site_activity;
 mod sport_match_detail;
 mod sport_matches;
@@ -110,7 +109,8 @@ pub use post_pin::*;
 pub use post_read::*;
 pub use post_write::*;
 pub use seasonal::*;
-pub use shoutbox::*;
+// 聊天室：批四（12-18）归位 features/shoutbox，旧路径保留壳
+pub use crate::features::shoutbox::http::shoutbox::*;
 pub use site_activity::*;
 pub use sport_matches::*;
 pub use staff_answer::*;

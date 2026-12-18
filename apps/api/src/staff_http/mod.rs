@@ -8,9 +8,6 @@ mod categories_admin;
 mod content;
 mod custom_pages;
 mod custom_pages_public;
-mod donate;
-mod donate_admin;
-mod donate_notify;
 mod emailbans;
 mod help_docs;
 mod ipcheck;
@@ -52,9 +49,11 @@ pub use categories_admin::*;
 pub use content::*;
 pub use custom_pages::*;
 pub use custom_pages_public::*;
-pub use donate::*;
-pub use donate_admin::*;
-pub use donate_notify::*;
+// 捐赠三件：批四（12-18）归位 features/magic_pool，旧路径保留壳
+// （http/mod.rs 经 crate::staff_http::donate_* 挂 5 条）
+pub use crate::features::magic_pool::http::donate::*;
+pub use crate::features::magic_pool::http::donate_admin::*;
+pub use crate::features::magic_pool::http::donate_notify::*;
 pub use emailbans::*;
 pub use help_docs::*;
 pub use ipcheck::*;

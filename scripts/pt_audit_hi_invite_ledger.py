@@ -94,8 +94,8 @@ ok("HI4 承重：旧写法会被本判据抓住",
 prod = {
     "user_del.rs": "apps/api/src/admin_http/user_del.rs",
     "user_status.rs": "apps/api/src/admin_http/user_status.rs",
-    "invite_http.rs": "apps/api/src/invite_http.rs",
-    "invites.rs": "apps/api/src/admin_p3_http/invites.rs",
+    "invite_http.rs": "apps/api/src/features/invites/http.rs",
+    "invites.rs": "apps/api/src/features/invites/http/admin_invites.rs",
 }
 bad_prod = []
 for name, rel in prod.items():

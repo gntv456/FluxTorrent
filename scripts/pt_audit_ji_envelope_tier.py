@@ -33,7 +33,7 @@ from pt_audit_lib import ok, summary  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRCDIR = os.path.join(ROOT, "apps", "api", "src")
-SHOP = os.path.join("economy_http", "shop.rs")
+SHOP = os.path.join("features", "shop", "http", "shop.rs")
 MSG = "订单建立失败"
 # 修前形状（裁 B 落地后残留的尾巴，P-434）
 OLD_SHAPE = ('return Err(DomainError::Internal(anyhow::anyhow!(\n'

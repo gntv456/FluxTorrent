@@ -32,7 +32,7 @@ from pt_audit_lib import ok, summary  # noqa: E402
 
 ROOTDIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOTDIR, "apps", "api", "src")
-GIFT = os.path.join(SRC, "community_http", "medal_gift.rs")
+GIFT = os.path.join(SRC, "features", "medals", "http", "medal_gift.rs")
 # DI4 基线：批一百六十一把 medal_gift 的收件通知改成出声后的实测处数。
 # 口径＝语句体内出现 INSERT INTO messages 的 `let _ = sqlx::query(`；
 # 只许降不许升，升了就说明新写了静默吞失败的通知口（P-323/P-328 同族）。

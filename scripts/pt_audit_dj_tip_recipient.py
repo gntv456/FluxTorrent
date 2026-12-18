@@ -34,9 +34,12 @@ from pt_audit_lib import ok, summary  # noqa: E402
 ROOTDIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HTTP = os.path.join(ROOTDIR, "apps", "api", "src")
 VOLUNTARY = [os.path.join(HTTP, "community_http", "tip.rs"),
-             os.path.join(HTTP, "community_http", "medal_gift.rs")]
-EARNED = [os.path.join(HTTP, "content_http", "subtitles_close.rs"),
-          os.path.join(HTTP, "content_http", "subtitles_fulfill.rs")]
+             os.path.join(HTTP, "features", "medals", "http",
+                          "medal_gift.rs")]
+EARNED = [os.path.join(HTTP, "features", "subtitles", "http",
+                       "subtitles_close.rs"),
+          os.path.join(HTTP, "features", "subtitles", "http",
+                       "subtitles_fulfill.rs")]
 
 
 def cut(f):

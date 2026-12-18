@@ -216,7 +216,6 @@ pub mod seedbox;
 pub mod settings;
 pub use crate::features::shop::repo::shop;
 pub mod spark_ledger;
-pub mod task_shop;
 pub mod terms_gov;
 pub mod torrent;
 pub mod twofa;

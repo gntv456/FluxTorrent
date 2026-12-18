@@ -397,15 +397,16 @@ wipe_from(1)
 craft_att(CID, 1, 0, 0, True)
 
 
-def flat_src(p):
+def flat_src(rel):
     """静态判据用源码：剥注释（本批注释里写着旧形状）+ 拼平 Rust 字符串续行。"""
-    t = re.sub(r"/\*.*?\*/", "", open(p, encoding="utf-8").read(), flags=re.S)
+    src = open(os.path.join(REPO, rel), encoding="utf-8").read()
+    t = re.sub(r"/\*.*?\*/", "", src, flags=re.S)
     t = "\n".join(re.sub(r"(?<!:)//.*", "", ln) for ln in t.split("\n"))
     return re.sub(r"\\\n[ \t]*", "", t)
 
 
-CKF = flat_src(os.path.join(REPO, "apps/api/src/economy_http/checkin.rs"))
-HAF = flat_src(os.path.join(REPO, "apps/api/src/http/home_attendance.rs"))
+CKF = flat_src("apps/api/src/features/attendance/http/checkin.rs")
+HAF = flat_src("apps/api/src/features/attendance/home_attendance.rs")
 ok("S2 P-471 静态：两端口都走 economy_checkin::shown_streak（判定只一处）",
    "economy_checkin::shown_streak(" in CKF
    and "economy_checkin::shown_streak(" in HAF,
@@ -443,7 +444,7 @@ ok("S5 P-92 新式（+8h）7 天恰为站内合法窗口（北京 03:00 求值�
 ok("S5 P-92 旧式缺「昨天」且尾项是第 8 天（缺陷在案）",
    out.get("old") is not None and "2026-10-11" not in out["old"]
    and "2026-10-04" in out["old"], brief(out.get("old")))
-tsx = os.path.join(REPO, "apps", "web", "components",
+tsx = os.path.join(REPO, "apps", "web", "components", "attendance",
                    "home-resub-button.tsx")
 txt = open(tsx, encoding="utf-8").read()
 ok("S5 前端已按站点时区取日（+8 偏移在案）", "8 * 3600e3" in txt)

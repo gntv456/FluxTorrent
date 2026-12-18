@@ -4,41 +4,31 @@
 //!
 //! 2026-12-18 模块化重组（批三）：求种 → `features/requests`、候选 →
 //! `features/offers`。本模块只留挂载用的 `use`，裸名不变。
+//! 批四：字幕 → `features/subtitles`（14 件 + 后台 2 件），同上。
+//! `pub async fn subtitles_awards_build` 是 admin 补跑与 worker 共用的 crate 出口，
+//! 仍留在这里，只把它指向的模块路径换到新位置。
 
 mod misc;
 mod promo;
-mod subtitles;
-mod subtitles_awards;
-mod subtitles_cancel;
-mod subtitles_close;
-mod subtitles_detail;
-mod subtitles_dl;
-mod subtitles_flow;
-mod subtitles_fulfill;
-mod subtitles_govern;
-mod subtitles_list;
-mod subtitles_meta;
-mod subtitles_requests;
-mod subtitles_upload;
-mod subtitles_util;
 mod top_torrents;
 
 use misc::*;
 use crate::features::offers::http::offers::*;
 use promo::*;
 use crate::features::requests::http::*;
-use subtitles::*;
-use subtitles_awards::*;
-use subtitles_cancel::*;
-use subtitles_close::*;
-use subtitles_detail::*;
-use subtitles_dl::*;
-use subtitles_flow::*;
-use subtitles_fulfill::*;
-use subtitles_govern::*;
-use subtitles_list::*;
-use subtitles_meta::*;
-use subtitles_requests::*;
+use crate::features::subtitles::http::subtitles::*;
+use crate::features::subtitles::http::subtitles_awards as awards;
+use crate::features::subtitles::http::subtitles_awards::*;
+use crate::features::subtitles::http::subtitles_cancel::*;
+use crate::features::subtitles::http::subtitles_close::*;
+use crate::features::subtitles::http::subtitles_detail::*;
+use crate::features::subtitles::http::subtitles_dl::*;
+use crate::features::subtitles::http::subtitles_flow::*;
+use crate::features::subtitles::http::subtitles_fulfill::*;
+use crate::features::subtitles::http::subtitles_govern::*;
+use crate::features::subtitles::http::subtitles_list::*;
+use crate::features::subtitles::http::subtitles_meta::*;
+use crate::features::subtitles::http::subtitles_requests::*;
 use top_torrents::*;
 
 pub fn mount_content(scope: actix_web::Scope) -> actix_web::Scope {
@@ -109,5 +99,5 @@ pub async fn subtitles_awards_build(
     db: &sqlx::PgPool,
     period: &str,
 ) -> anyhow::Result<usize> {
-    subtitles_awards::build_candidates(db, period).await
+    awards::build_candidates(db, period).await
 }

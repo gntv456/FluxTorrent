@@ -516,42 +516,6 @@
   },
   {
    "method": "GET",
-   "path": "/admin/subtitles/awards/candidates",
-   "handler": "awards_candidates",
-   "file": "apps/api/src/admin_http/subtitle_awards.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/admin/subtitles/awards/build",
-   "handler": "awards_build",
-   "file": "apps/api/src/admin_http/subtitle_awards.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/admin/subtitles/awards/grant",
-   "handler": "awards_grant",
-   "file": "apps/api/src/admin_http/subtitle_awards.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/admin/subtitles/certs/grant",
-   "handler": "certs_grant",
-   "file": "apps/api/src/admin_http/subtitle_certs.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/admin/subtitles/certs/revoke",
-   "handler": "certs_revoke",
-   "file": "apps/api/src/admin_http/subtitle_certs.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/admin/subtitles/certs",
-   "handler": "certs_list",
-   "file": "apps/api/src/admin_http/subtitle_certs.rs"
-  },
-  {
-   "method": "GET",
    "path": "/admin/torrent-ops",
    "handler": "torrent_op_logs",
    "file": "apps/api/src/admin_http/torrent_ops.rs"
@@ -663,18 +627,6 @@
    "path": "/admin/users/class",
    "handler": "user_set_class",
    "file": "apps/api/src/admin_http/user_status.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/admin/user-vouchers",
-   "handler": "admin_voucher_list",
-   "file": "apps/api/src/admin_http/user_vouchers.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/admin/user-vouchers/void",
-   "handler": "admin_voucher_void",
-   "file": "apps/api/src/admin_http/user_vouchers.rs"
   },
   {
    "method": "GET",
@@ -903,54 +855,6 @@
    "path": "/admin/contests/{id}",
    "handler": "admin_contests_close",
    "file": "apps/api/src/admin_p3_http/contests.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/admin/exam-users",
-   "handler": "exam_users",
-   "file": "apps/api/src/admin_p3_http/exam_users.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/admin/exam-users/{claim_id}/exempt",
-   "handler": "exam_user_exempt",
-   "file": "apps/api/src/admin_p3_http/exam_users.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/admin/exam-users/{claim_id}/recover",
-   "handler": "exam_user_recover",
-   "file": "apps/api/src/admin_p3_http/exam_users.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/admin/exam-users/{claim_id}/revoke",
-   "handler": "exam_user_revoke",
-   "file": "apps/api/src/admin_p3_http/exam_users.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/admin/avatar-frames",
-   "handler": "admin_avatar_frames",
-   "file": "apps/api/src/admin_p3_http/frames.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/admin/avatar-frames",
-   "handler": "admin_avatar_frame_add",
-   "file": "apps/api/src/admin_p3_http/frames.rs"
-  },
-  {
-   "method": "PUT",
-   "path": "/admin/avatar-frames/{id}",
-   "handler": "admin_avatar_frame_update",
-   "file": "apps/api/src/admin_p3_http/frames.rs"
-  },
-  {
-   "method": "DELETE",
-   "path": "/admin/avatar-frames/{id}",
-   "handler": "admin_avatar_frame_delete",
-   "file": "apps/api/src/admin_p3_http/frames.rs"
   },
   {
    "method": "POST",
@@ -1263,30 +1167,6 @@
    "path": "/admin/tags-dict/{id}",
    "handler": "tags_dict_delete",
    "file": "apps/api/src/admin_p3_http/tags.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/admin/tasks",
-   "handler": "tasks_list",
-   "file": "apps/api/src/admin_p3_http/tasks.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/admin/tasks",
-   "handler": "task_add",
-   "file": "apps/api/src/admin_p3_http/tasks.rs"
-  },
-  {
-   "method": "PUT",
-   "path": "/admin/tasks/{id}",
-   "handler": "task_update",
-   "file": "apps/api/src/admin_p3_http/tasks.rs"
-  },
-  {
-   "method": "DELETE",
-   "path": "/admin/tasks/{id}",
-   "handler": "task_delete",
-   "file": "apps/api/src/admin_p3_http/tasks.rs"
   },
   {
    "method": "POST",
@@ -1968,30 +1848,6 @@
   },
   {
    "method": "GET",
-   "path": "/shoutbox",
-   "handler": "shoutbox_list",
-   "file": "apps/api/src/community_http/shoutbox.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/shoutbox",
-   "handler": "shoutbox_send",
-   "file": "apps/api/src/community_http/shoutbox.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/shoutbox/delete",
-   "handler": "shoutbox_delete",
-   "file": "apps/api/src/community_http/shoutbox.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/shoutbox/clear",
-   "handler": "shoutbox_clear",
-   "file": "apps/api/src/community_http/shoutbox.rs"
-  },
-  {
-   "method": "GET",
    "path": "/site-activity",
    "handler": "site_activity_list",
    "file": "apps/api/src/community_http/site_activity.rs"
@@ -2231,126 +2087,6 @@
    "file": "apps/api/src/content_http/promo.rs"
   },
   {
-   "method": "POST",
-   "path": "/subtitles",
-   "handler": "subtitle_upload",
-   "file": "apps/api/src/content_http/subtitles.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/subtitles/awards",
-   "handler": "subtitle_awards_board",
-   "file": "apps/api/src/content_http/subtitles_awards.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/subtitles/requests/{id}/cancel",
-   "handler": "subtitle_request_cancel",
-   "file": "apps/api/src/content_http/subtitles_cancel.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/subtitles/requests/{id}/accept",
-   "handler": "subtitle_request_accept",
-   "file": "apps/api/src/content_http/subtitles_close.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/subtitles/requests/{id}/crew-accept",
-   "handler": "subtitle_request_crew_accept",
-   "file": "apps/api/src/content_http/subtitles_close.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/subtitles/requests/{id}/deliver",
-   "handler": "subtitle_request_deliver",
-   "file": "apps/api/src/content_http/subtitles_close.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/subtitles/{id}/detail",
-   "handler": "subtitle_detail",
-   "file": "apps/api/src/content_http/subtitles_detail.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/subtitles/{id}/download",
-   "handler": "subtitle_download",
-   "file": "apps/api/src/content_http/subtitles_dl.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/subtitles/langs",
-   "handler": "subtitle_langs",
-   "file": "apps/api/src/content_http/subtitles_dl.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/subtitles/requests/{id}/claim",
-   "handler": "subtitle_request_claim",
-   "file": "apps/api/src/content_http/subtitles_flow.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/subtitles/requests/{id}/abandon",
-   "handler": "subtitle_request_abandon",
-   "file": "apps/api/src/content_http/subtitles_flow.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/subtitles/requests/{id}/fulfill",
-   "handler": "subtitle_request_fulfill",
-   "file": "apps/api/src/content_http/subtitles_fulfill.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/subtitles/{id}/vote",
-   "handler": "subtitle_vote",
-   "file": "apps/api/src/content_http/subtitles_govern.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/subtitles/{id}/report",
-   "handler": "subtitle_report",
-   "file": "apps/api/src/content_http/subtitles_govern.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/subtitles",
-   "handler": "subtitle_list",
-   "file": "apps/api/src/content_http/subtitles_list.rs"
-  },
-  {
-   "method": "PATCH",
-   "path": "/subtitles/{id}",
-   "handler": "subtitle_patch",
-   "file": "apps/api/src/content_http/subtitles_meta.rs"
-  },
-  {
-   "method": "DELETE",
-   "path": "/subtitles/{id}",
-   "handler": "subtitle_delete",
-   "file": "apps/api/src/content_http/subtitles_meta.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/subtitles/requests",
-   "handler": "subtitle_request_create",
-   "file": "apps/api/src/content_http/subtitles_requests.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/subtitles/requests",
-   "handler": "subtitle_request_list",
-   "file": "apps/api/src/content_http/subtitles_requests.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/subtitles/requests/{id}/contribute",
-   "handler": "subtitle_request_contribute",
-   "file": "apps/api/src/content_http/subtitles_requests.rs"
-  },
-  {
    "method": "GET",
    "path": "/top/torrents",
    "handler": "top_torrents",
@@ -2370,54 +2106,6 @@
   },
   {
    "method": "GET",
-   "path": "/dressup/list",
-   "handler": "dressup_list",
-   "file": "apps/api/src/economy_http/dressup.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/dressup/wear",
-   "handler": "dressup_wear",
-   "file": "apps/api/src/economy_http/dressup.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/fundings",
-   "handler": "fundings_list",
-   "file": "apps/api/src/economy_http/funding.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/fundings",
-   "handler": "funding_create",
-   "file": "apps/api/src/economy_http/funding.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/admin/fundings",
-   "handler": "admin_fundings_list",
-   "file": "apps/api/src/economy_http/funding.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/admin/fundings/cancel",
-   "handler": "admin_funding_cancel",
-   "file": "apps/api/src/economy_http/funding.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/fundings/contribute",
-   "handler": "funding_contribute",
-   "file": "apps/api/src/economy_http/funding_contribute.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/fundings/mine",
-   "handler": "funding_my",
-   "file": "apps/api/src/economy_http/funding_contribute.rs"
-  },
-  {
-   "method": "GET",
    "path": "/me/orders",
    "handler": "my_orders",
    "file": "apps/api/src/economy_http/my_orders.rs"
@@ -2427,18 +2115,6 @@
    "path": "/me/spark",
    "handler": "my_spark",
    "file": "apps/api/src/economy_http/my_spark.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/magic-pool",
-   "handler": "pool_status",
-   "file": "apps/api/src/economy_http/pool.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/magic-pool/donate",
-   "handler": "pool_donate",
-   "file": "apps/api/src/economy_http/pool.rs"
   },
   {
    "method": "GET",
@@ -2475,18 +2151,6 @@
    "path": "/system/ledger/roots",
    "handler": "ledger_roots",
    "file": "apps/api/src/economy_http/spark_merkle_http.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/me/vouchers/use",
-   "handler": "voucher_use",
-   "file": "apps/api/src/economy_http/voucher_use.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/me/vouchers",
-   "handler": "my_vouchers",
-   "file": "apps/api/src/economy_http/vouchers.rs"
   },
   {
    "method": "GET",
@@ -2589,6 +2253,72 @@
    "path": "/bank/loans",
    "handler": "loan_history",
    "file": "apps/api/src/features/bank/http/loans_apply.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/dressup/list",
+   "handler": "dressup_list",
+   "file": "apps/api/src/features/dressup/http/dressup.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/dressup/wear",
+   "handler": "dressup_wear",
+   "file": "apps/api/src/features/dressup/http/dressup.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/avatar-frames",
+   "handler": "admin_avatar_frames",
+   "file": "apps/api/src/features/dressup/http/frames.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/avatar-frames",
+   "handler": "admin_avatar_frame_add",
+   "file": "apps/api/src/features/dressup/http/frames.rs"
+  },
+  {
+   "method": "PUT",
+   "path": "/admin/avatar-frames/{id}",
+   "handler": "admin_avatar_frame_update",
+   "file": "apps/api/src/features/dressup/http/frames.rs"
+  },
+  {
+   "method": "DELETE",
+   "path": "/admin/avatar-frames/{id}",
+   "handler": "admin_avatar_frame_delete",
+   "file": "apps/api/src/features/dressup/http/frames.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/exam-users",
+   "handler": "exam_users",
+   "file": "apps/api/src/features/exams/http/exam_users.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/exam-users/{claim_id}/exempt",
+   "handler": "exam_user_exempt",
+   "file": "apps/api/src/features/exams/http/exam_users.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/exam-users/{claim_id}/recover",
+   "handler": "exam_user_recover",
+   "file": "apps/api/src/features/exams/http/exam_users.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/exam-users/{claim_id}/revoke",
+   "handler": "exam_user_revoke",
+   "file": "apps/api/src/features/exams/http/exam_users.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/me/exams",
+   "handler": "my_exams",
+   "file": "apps/api/src/features/exams/http/exams.rs"
   },
   {
    "method": "POST",
@@ -2814,6 +2544,96 @@
   },
   {
    "method": "GET",
+   "path": "/donate/state",
+   "handler": "donate_state",
+   "file": "apps/api/src/features/magic_pool/http/donate.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/donate/topup",
+   "handler": "donate_topup",
+   "file": "apps/api/src/features/magic_pool/http/donate.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/donate/order-status",
+   "handler": "donate_order_status",
+   "file": "apps/api/src/features/magic_pool/http/donate.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/payment-orders",
+   "handler": "admin_payment_orders",
+   "file": "apps/api/src/features/magic_pool/http/donate_admin.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/payment-orders/complete",
+   "handler": "admin_payment_complete",
+   "file": "apps/api/src/features/magic_pool/http/donate_admin.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/donate/notify",
+   "handler": "donate_notify",
+   "file": "apps/api/src/features/magic_pool/http/donate_notify.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/donate/order",
+   "handler": "donate_order",
+   "file": "apps/api/src/features/magic_pool/http/donate_notify.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/fundings",
+   "handler": "fundings_list",
+   "file": "apps/api/src/features/magic_pool/http/funding.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/fundings",
+   "handler": "funding_create",
+   "file": "apps/api/src/features/magic_pool/http/funding.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/fundings",
+   "handler": "admin_fundings_list",
+   "file": "apps/api/src/features/magic_pool/http/funding.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/fundings/cancel",
+   "handler": "admin_funding_cancel",
+   "file": "apps/api/src/features/magic_pool/http/funding.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/fundings/contribute",
+   "handler": "funding_contribute",
+   "file": "apps/api/src/features/magic_pool/http/funding_contribute.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/fundings/mine",
+   "handler": "funding_my",
+   "file": "apps/api/src/features/magic_pool/http/funding_contribute.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/magic-pool",
+   "handler": "pool_status",
+   "file": "apps/api/src/features/magic_pool/http/pool.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/magic-pool/donate",
+   "handler": "pool_donate",
+   "file": "apps/api/src/features/magic_pool/http/pool.rs"
+  },
+  {
+   "method": "GET",
    "path": "/medal-rarities",
    "handler": "medal_rarities",
    "file": "apps/api/src/features/medals/http/medal.rs"
@@ -2987,6 +2807,24 @@
    "file": "apps/api/src/features/requests/http/create.rs"
   },
   {
+   "method": "GET",
+   "path": "/resurrections",
+   "handler": "resurrection_list",
+   "file": "apps/api/src/features/resurrections/http.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/resurrections/claim",
+   "handler": "resurrection_claim",
+   "file": "apps/api/src/features/resurrections/http.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/resurrections/mine",
+   "handler": "resurrection_my",
+   "file": "apps/api/src/features/resurrections/http.rs"
+  },
+  {
    "method": "POST",
    "path": "/shop/buy",
    "handler": "shop_buy",
@@ -2997,6 +2835,30 @@
    "path": "/shop/items",
    "handler": "shop_items",
    "file": "apps/api/src/features/shop/http/shop_list.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/shoutbox",
+   "handler": "shoutbox_list",
+   "file": "apps/api/src/features/shoutbox/http/shoutbox.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/shoutbox",
+   "handler": "shoutbox_send",
+   "file": "apps/api/src/features/shoutbox/http/shoutbox.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/shoutbox/delete",
+   "handler": "shoutbox_delete",
+   "file": "apps/api/src/features/shoutbox/http/shoutbox.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/shoutbox/clear",
+   "handler": "shoutbox_clear",
+   "file": "apps/api/src/features/shoutbox/http/shoutbox.rs"
   },
   {
    "method": "GET",
@@ -3033,6 +2895,234 @@
    "path": "/social/team/list",
    "handler": "team_list",
    "file": "apps/api/src/features/social/http/team_members.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/subtitles/awards/candidates",
+   "handler": "awards_candidates",
+   "file": "apps/api/src/features/subtitles/http/admin_subtitle_awards.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/subtitles/awards/build",
+   "handler": "awards_build",
+   "file": "apps/api/src/features/subtitles/http/admin_subtitle_awards.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/subtitles/awards/grant",
+   "handler": "awards_grant",
+   "file": "apps/api/src/features/subtitles/http/admin_subtitle_awards.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/subtitles/certs/grant",
+   "handler": "certs_grant",
+   "file": "apps/api/src/features/subtitles/http/admin_subtitle_certs.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/subtitles/certs/revoke",
+   "handler": "certs_revoke",
+   "file": "apps/api/src/features/subtitles/http/admin_subtitle_certs.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/subtitles/certs",
+   "handler": "certs_list",
+   "file": "apps/api/src/features/subtitles/http/admin_subtitle_certs.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/subtitles",
+   "handler": "subtitle_upload",
+   "file": "apps/api/src/features/subtitles/http/subtitles.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/subtitles/awards",
+   "handler": "subtitle_awards_board",
+   "file": "apps/api/src/features/subtitles/http/subtitles_awards.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/subtitles/requests/{id}/cancel",
+   "handler": "subtitle_request_cancel",
+   "file": "apps/api/src/features/subtitles/http/subtitles_cancel.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/subtitles/requests/{id}/accept",
+   "handler": "subtitle_request_accept",
+   "file": "apps/api/src/features/subtitles/http/subtitles_close.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/subtitles/requests/{id}/crew-accept",
+   "handler": "subtitle_request_crew_accept",
+   "file": "apps/api/src/features/subtitles/http/subtitles_close.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/subtitles/requests/{id}/deliver",
+   "handler": "subtitle_request_deliver",
+   "file": "apps/api/src/features/subtitles/http/subtitles_close.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/subtitles/{id}/detail",
+   "handler": "subtitle_detail",
+   "file": "apps/api/src/features/subtitles/http/subtitles_detail.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/subtitles/{id}/download",
+   "handler": "subtitle_download",
+   "file": "apps/api/src/features/subtitles/http/subtitles_dl.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/subtitles/langs",
+   "handler": "subtitle_langs",
+   "file": "apps/api/src/features/subtitles/http/subtitles_dl.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/subtitles/requests/{id}/claim",
+   "handler": "subtitle_request_claim",
+   "file": "apps/api/src/features/subtitles/http/subtitles_flow.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/subtitles/requests/{id}/abandon",
+   "handler": "subtitle_request_abandon",
+   "file": "apps/api/src/features/subtitles/http/subtitles_flow.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/subtitles/requests/{id}/fulfill",
+   "handler": "subtitle_request_fulfill",
+   "file": "apps/api/src/features/subtitles/http/subtitles_fulfill.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/subtitles/{id}/vote",
+   "handler": "subtitle_vote",
+   "file": "apps/api/src/features/subtitles/http/subtitles_govern.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/subtitles/{id}/report",
+   "handler": "subtitle_report",
+   "file": "apps/api/src/features/subtitles/http/subtitles_govern.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/subtitles",
+   "handler": "subtitle_list",
+   "file": "apps/api/src/features/subtitles/http/subtitles_list.rs"
+  },
+  {
+   "method": "PATCH",
+   "path": "/subtitles/{id}",
+   "handler": "subtitle_patch",
+   "file": "apps/api/src/features/subtitles/http/subtitles_meta.rs"
+  },
+  {
+   "method": "DELETE",
+   "path": "/subtitles/{id}",
+   "handler": "subtitle_delete",
+   "file": "apps/api/src/features/subtitles/http/subtitles_meta.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/subtitles/requests",
+   "handler": "subtitle_request_create",
+   "file": "apps/api/src/features/subtitles/http/subtitles_requests.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/subtitles/requests",
+   "handler": "subtitle_request_list",
+   "file": "apps/api/src/features/subtitles/http/subtitles_requests.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/subtitles/requests/{id}/contribute",
+   "handler": "subtitle_request_contribute",
+   "file": "apps/api/src/features/subtitles/http/subtitles_requests.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/tasks",
+   "handler": "tasks_list",
+   "file": "apps/api/src/features/tasks/http/admin_tasks.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/tasks",
+   "handler": "task_add",
+   "file": "apps/api/src/features/tasks/http/admin_tasks.rs"
+  },
+  {
+   "method": "PUT",
+   "path": "/admin/tasks/{id}",
+   "handler": "task_update",
+   "file": "apps/api/src/features/tasks/http/admin_tasks.rs"
+  },
+  {
+   "method": "DELETE",
+   "path": "/admin/tasks/{id}",
+   "handler": "task_delete",
+   "file": "apps/api/src/features/tasks/http/admin_tasks.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/tasks/overview",
+   "handler": "task_overview",
+   "file": "apps/api/src/features/tasks/http/task_overview.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/tasks/claim",
+   "handler": "task_claim",
+   "file": "apps/api/src/features/tasks/http/task_overview.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/tasks/shop/buy",
+   "handler": "task_shop_buy",
+   "file": "apps/api/src/features/tasks/http/task_shop_buy.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/tasks",
+   "handler": "task_list",
+   "file": "apps/api/src/features/tasks/http/tasks.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/user-vouchers",
+   "handler": "admin_voucher_list",
+   "file": "apps/api/src/features/vouchers/http/user_vouchers.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/user-vouchers/void",
+   "handler": "admin_voucher_void",
+   "file": "apps/api/src/features/vouchers/http/user_vouchers.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/me/vouchers/use",
+   "handler": "voucher_use",
+   "file": "apps/api/src/features/vouchers/http/voucher_use.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/me/vouchers",
+   "handler": "my_vouchers",
+   "file": "apps/api/src/features/vouchers/http/vouchers.rs"
   },
   {
    "method": "GET",
@@ -4314,12 +4404,6 @@
   },
   {
    "method": "GET",
-   "path": "/me/exams",
-   "handler": "my_exams",
-   "file": "apps/api/src/ops_http/exams.rs"
-  },
-  {
-   "method": "GET",
    "path": "/jixiao/types",
    "handler": "jixiao_types",
    "file": "apps/api/src/ops_http/jixiao.rs"
@@ -4371,48 +4455,6 @@
    "path": "/preserve/claim",
    "handler": "preserve_claim",
    "file": "apps/api/src/ops_http/preserve/claim.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/resurrections",
-   "handler": "resurrection_list",
-   "file": "apps/api/src/ops_http/resurrections.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/resurrections/claim",
-   "handler": "resurrection_claim",
-   "file": "apps/api/src/ops_http/resurrections.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/resurrections/mine",
-   "handler": "resurrection_my",
-   "file": "apps/api/src/ops_http/resurrections.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/tasks/overview",
-   "handler": "task_overview",
-   "file": "apps/api/src/ops_http/task_overview.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/tasks/claim",
-   "handler": "task_claim",
-   "file": "apps/api/src/ops_http/task_overview.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/tasks/shop/buy",
-   "handler": "task_shop_buy",
-   "file": "apps/api/src/ops_http/task_shop_buy.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/tasks",
-   "handler": "task_list",
-   "file": "apps/api/src/ops_http/tasks.rs"
   },
   {
    "method": "POST",
@@ -4737,48 +4779,6 @@
    "path": "/pages/{slug}",
    "handler": "custom_page_public",
    "file": "apps/api/src/staff_http/custom_pages_public.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/donate/state",
-   "handler": "donate_state",
-   "file": "apps/api/src/staff_http/donate.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/donate/topup",
-   "handler": "donate_topup",
-   "file": "apps/api/src/staff_http/donate.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/donate/order-status",
-   "handler": "donate_order_status",
-   "file": "apps/api/src/staff_http/donate.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/admin/payment-orders",
-   "handler": "admin_payment_orders",
-   "file": "apps/api/src/staff_http/donate_admin.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/admin/payment-orders/complete",
-   "handler": "admin_payment_complete",
-   "file": "apps/api/src/staff_http/donate_admin.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/donate/notify",
-   "handler": "donate_notify",
-   "file": "apps/api/src/staff_http/donate_notify.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/donate/order",
-   "handler": "donate_order",
-   "file": "apps/api/src/staff_http/donate_notify.rs"
   },
   {
    "method": "GET",

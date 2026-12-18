@@ -160,9 +160,9 @@ ok("IW7 class=91（发布员）删他人发言 ⇒ code=%s 行数=%s 审计=%s �
 
 print("== IW8 清空口 ==")
 c403 = call("POST", "/shoutbox/clear", token=tkA)
-src = open(os.path.join(ROOTDIR, "apps", "api", "src", "community_http",
-                        "shoutbox.rs"), encoding="utf-8",
-           errors="replace").read()
+src = open(os.path.join(ROOTDIR, "apps", "api", "src", "features",
+                        "shoutbox", "http", "shoutbox.rs"),
+           encoding="utf-8", errors="replace").read()
 ok("IW8 非职员 clear ⇒ http=%s code=%s；clear 的实现是全表 DELETE + class≥90 闸"
    % (c403[0], c403[1].get("code")), c403[1].get("code") == 2003
    and "DELETE FROM shoutbox" in src and "class_id < 90" in src,

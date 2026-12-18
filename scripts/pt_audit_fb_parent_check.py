@@ -181,9 +181,19 @@ else:
        before == after, "探针写脏了收藏表")
 
 # ---------- FB7 P-374：/requests 的未知键必须被拒（P-314 家族） ----------
-reqs = cut(os.path.join(APISRC, "content_http", "requests.rs"))
-n_deny = reqs.count("#[serde(deny_unknown_fields)]")
-ok("FB7 requests.rs 的写口结构带 deny_unknown_fields（%d 处，须 2）" % n_deny,
+# 2026-12-18 模块化重组（批三）把 requests 拆成 features/requests/http.rs +
+# http/ 子目录：RequestCreateReq 在 http/create.rs、FulfillReq 在 http.rs。
+# 旧读法「单文件里数 2 处」自 1b4700d2 把 create 拆出去起就只剩 1 处（恒红）；
+# 改成按结构体各查一次——判据语义不变：create 与 fulfill 都要带 deny。
+REQ_DIR = os.path.join(APISRC, "features", "requests")
+_req_create = re.search(r"#\[serde\(deny_unknown_fields\)\]\s*\n"
+                        r"struct RequestCreateReq\b",
+                        cut(os.path.join(REQ_DIR, "http", "create.rs")))
+_req_fulfill = re.search(r"#\[serde\(deny_unknown_fields\)\]\s*\n"
+                         r"struct FulfillReq\b",
+                         cut(os.path.join(REQ_DIR, "http.rs")))
+n_deny = int(bool(_req_create)) + int(bool(_req_fulfill))
+ok("FB7 requests 的写口结构带 deny_unknown_fields（%d 处，须 2）" % n_deny,
    n_deny == 2,
    "create 与 fulfill 都要收：静默忽略未知键＝会员以为提交成功了")
 rows0 = psql("SELECT count(*) FROM requests")

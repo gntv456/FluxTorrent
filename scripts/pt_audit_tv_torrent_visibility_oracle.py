@@ -206,7 +206,8 @@ ok("TV16 torrents/related.rs 候选段仍带 approval_status = 1（4 段都在�
 # 同族的**写**口：入口种没准入门时，别人能往隐种上落一行数据。
 # 字幕上传口此前只判 `EXISTS(...)` ⇒ 任意会员可给待审/被驳的种挂字幕。
 print("== S17 写口同族：字幕上传不许挂到看不见的种上 ==")
-sub_src = open(os.path.join(SRC, "content_http", "subtitles.rs"),
+sub_src = open(os.path.join(SRC, "features", "subtitles", "http",
+                            "subtitles.rs"),
                encoding="utf-8", errors="replace").read()
 ok("TV17 subtitles.rs 上传口走 assert_visible（不再是裸 EXISTS）",
    "assert_visible" in sub_src and

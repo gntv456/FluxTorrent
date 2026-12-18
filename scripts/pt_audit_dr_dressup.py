@@ -41,7 +41,7 @@ from pt_audit_lib import ok, summary  # noqa: E402
 
 ROOTDIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOTDIR, "apps", "api", "src")
-DRESS = os.path.join(SRC, "economy_http", "dressup.rs")
+DRESS = os.path.join(SRC, "features", "dressup", "http", "dressup.rs")
 ORPHAN_MAX = 1  # 现网 user 4406 一例（P-356 待裁），只降不升
 
 

@@ -67,11 +67,11 @@ def strip_comments(t):
 
 
 CLAIM = strip_comments(read(os.path.join(
-    "apps", "api", "src", "ops_http", "resurrections.rs")))
+    "apps", "api", "src", "features", "resurrections", "http.rs")))
 SETTLE = strip_comments(read(os.path.join(
     "apps", "worker", "src", "jobs", "settle_periodic.rs")))
 TEAM = strip_comments(read(os.path.join(
-    "apps", "api", "src", "social_http", "team.rs")))
+    "apps", "api", "src", "features", "social", "http", "team.rs")))
 
 ok("IY1 领取口引用共用死种谓词（=%s）、INSERT 带 seed_base_seconds（=%s）"
    % ("DEAD_TORRENT_CLAUSE" in CLAIM, "seed_base_seconds" in CLAIM),

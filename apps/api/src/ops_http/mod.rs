@@ -1,8 +1,11 @@
 //! M21 绩效考核 + M22 任务中心 + M19 保种区前台 HTTP 接口。
 //! 按域拆分（300 行门禁）：绩效考核在 jixiao.rs，任务中心在 tasks.rs，
 //! 考核考试在 exams.rs，保种/插件总览/复活在 preserve.rs；挂载留在此。
+//!
+//! 2026-12-18 模块化重组（批四）：任务 → `features/tasks`、复活 →
+//! `features/resurrections`、考核考试 → `features/exams`。本模块只留挂载用的
+//! `use`，裸名不变。（绩效考核的 jixiao* 五件是批一遗漏，另行归位。）
 
-mod exams;
 mod jixiao;
 mod jixiao_claim;
 mod jixiao_claim_helpers;
@@ -10,23 +13,16 @@ pub(crate) mod jixiao_compute;
 mod jixiao_me_row;
 mod onboarding;
 mod preserve;
-mod resurrections;
-mod task_overview;
-mod task_records;
-mod task_shop_buy;
-#[cfg(test)]
-mod task_shop_buy_tests;
-mod tasks;
 
-use exams::*;
+use crate::features::exams::http::exams::*;
 pub use jixiao::*;
 use jixiao_claim::*;
 pub use onboarding::*;
 use preserve::*;
-use resurrections::*;
-use task_overview::*;
-use task_shop_buy::*;
-use tasks::*;
+use crate::features::resurrections::http::*;
+use crate::features::tasks::http::task_overview::*;
+use crate::features::tasks::http::task_shop_buy::*;
+use crate::features::tasks::http::tasks::*;
 
 pub fn mount_ops(scope: actix_web::Scope) -> actix_web::Scope {
     scope

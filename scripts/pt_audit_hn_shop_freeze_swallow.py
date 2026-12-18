@@ -51,8 +51,8 @@ sys.path.insert(0, HERE)
 from pt_audit_lib import call, login, ok, summary  # noqa: E402
 
 LIVE = os.environ.get("HN_LIVE", "1") != "0"
-REPO_SHOP = "apps/api/src/repo/shop.rs"
-BUY = "apps/api/src/economy_http/shop.rs"
+REPO_SHOP = "apps/api/src/features/shop/repo/shop.rs"
+BUY = "apps/api/src/features/shop/http/shop.rs"
 # 违例台账（2026-10-19 实测，集合级钉：多一个少一个都红）。逐笔来源已核：
 #   shop:69:e2e-buy-mk-1 / shop:1:probe-1791332041488 —— 本闸门要抓的正主：
 #     钱扣了（kind='shop' 流水在）、订单行一条没有，账号至今在册；

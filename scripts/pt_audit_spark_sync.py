@@ -34,7 +34,7 @@ EV = os.path.join(WEB, "lib", "spark-event.ts")
 CLI = os.path.join(WEB, "lib", "api-client.ts")
 PRIM_FILES = [os.path.join("economy_http", "spend.rs"),
               os.path.join("economy_http", "ledger.rs"),
-              os.path.join("economy_http", "funding.rs"),
+              os.path.join("features", "magic_pool", "http", "funding.rs"),
               os.path.join("economy_http", "clawback.rs"),
               os.path.join("torrents", "charge.rs")]
 PRIM_WORDS = re.compile(

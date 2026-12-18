@@ -39,10 +39,11 @@ from pt_audit_lib import ok, summary  # noqa: E402
 ROOTDIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOTDIR, "apps", "api", "src")
 MISC = os.path.join(SRC, "gaps_http", "misc.rs")
-BUY = os.path.join(SRC, "community_http", "medal_buy.rs")
-GIFT = os.path.join(SRC, "community_http", "medal_gift.rs")
-HOLDERS = [os.path.join(SRC, "economy_http", "checkin.rs"), MISC,
-           os.path.join(SRC, "http", "home_attendance.rs")]
+BUY = os.path.join(SRC, "features", "medals", "http", "medal_buy.rs")
+GIFT = os.path.join(SRC, "features", "medals", "http", "medal_gift.rs")
+ATT = os.path.join(SRC, "features", "attendance")
+HOLDERS = [os.path.join(ATT, "http", "checkin.rs"), MISC,
+           os.path.join(ATT, "home_attendance.rs")]
 # 真正的「资产授予表」：写一行＝用户多了一件东西，写 0 行＝没发到
 GRANT_TABLES = ("user_medals", "user_dressups", "user_vouchers",
                 "arcade_item_grants", "torrent_purchases", "user_achievements")

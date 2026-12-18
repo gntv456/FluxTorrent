@@ -51,7 +51,7 @@ OPT_PORTS = [
     ("apps/api/src/games_http/pets.rs", 2),
     ("apps/api/src/games_http/pet_custom.rs", 1),
     ("apps/api/src/games_http/linkage.rs", 1),
-    ("apps/api/src/economy_http/loan_repay.rs", 1),
+    ("apps/api/src/features/bank/http/loan_repay.rs", 1),
     ("apps/api/src/compat_http/download_keys.rs", 1),
     ("apps/api/src/torrent_http/interact.rs", 1),
 ]

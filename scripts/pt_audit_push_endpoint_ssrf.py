@@ -29,7 +29,9 @@ delivered / gone / 失败分三类回给调用方 ⇒ 一个**状态码 oracle**
 判据：
   S0 正控   修前：subscribe 是字符串前缀白名单、client 没有 resolve/timeout
   S1        现网接线：两处都过 guard_endpoint；闸门本体只有一份
-  S2        纯函数行为：cargo test push_http::endpoint（4 用例 24 条断言）
+  S2        纯函数行为：cargo test features::push::http::endpoint
+            （4 用例 24 条断言；过滤器随 2026-12-18 模块化重组批二改名——
+              cargo 对匹配不到的过滤器回 rc=0 + 0 passed，靠「4 passed」承重）
   S3        活体·可判红：字面量内网 endpoint 必须被拒（两个镜像都得拒）
   S4        活体·自升级：通配 DNS / 自建域三条——新镜像拒（PASS），
             旧镜像穿到 p256dh 才拒（WARN 记部署账）；跑完删净自己造的订阅行
@@ -50,10 +52,19 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 from pt_audit_lib import BASE, ok, summary  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# 修前的路径：只在 `FIX^` 里取旧形状时用（历史提交里只有旧路径，不随搬家改）
 EP = "apps/api/src/push_http/endpoint.rs"
 PUSH = "apps/api/src/push_http.rs"
 CRY = "apps/api/src/push_http/crypto.rs"
-FIX = "bb5f9c4f"          # 本批修复的提交（S0 从它的父提交取旧形状）
+# 现网工作树的路径：2026-12-18 模块化重组（批二）平移到 features/push/
+EP_NOW = "apps/api/src/features/push/http/endpoint.rs"
+PUSH_NOW = "apps/api/src/features/push/http.rs"
+CRY_NOW = "apps/api/src/features/push/http/crypto.rs"
+FIX = "6991c389"          # P-453 修复提交（S0 从它的父提交取旧形状）。
+# 原先写的 bb5f9c4f 在本仓历史里不存在（2026-12-18 实测 `git cat-file -e`
+# 报 Not a valid object name），git_show 直接 SystemExit ⇒ 整条闸门跑不起来。
+# 6991c389 才是入库的那一笔：父提交是前缀白名单、无 guard_endpoint、无
+# resolve/timeout；本提交三项全有（实测读数见 _scratch/push_fix_probe.py）。
 FAKE_P256 = "BG" + "A" * 86          # 65 字节 0x04 开头的假非压缩点
 RUN = int(time.time())
 PSQL = ["docker", "exec", "-i", "flux-postgres", "psql", "-U", "flux", "-q",
@@ -119,7 +130,7 @@ ok("S0b 修前投递端没钉地址也没有超时",
    ".resolve(" not in old_cry and ".timeout(" not in old_cry)
 
 print("== S1 现网接线 ==")
-push_s, cry_s, ep_s = read(PUSH), read(CRY), read(EP)
+push_s, cry_s, ep_s = read(PUSH_NOW), read(CRY_NOW), read(EP_NOW)
 ok("S1a subscribe 与 deliver 都过同一个 guard_endpoint",
    "guard_endpoint(&body.endpoint)" in push_s
    and "guard_endpoint(endpoint).await" in cry_s)
@@ -141,11 +152,11 @@ ok("S1e IP 分类全仓只有一处实现（push 委托 domain::webhook::is_forb
 
 print("== S2 纯函数行为 ==")
 t = subprocess.run(["cargo", "test", "--bin", "flux-api",
-                    "push_http::endpoint"],
+                    "features::push::http::endpoint"],
                    capture_output=True, text=True, encoding="utf-8",
                    errors="replace", cwd=ROOT)
 out = (t.stdout or "") + (t.stderr or "")
-ok("S2 cargo test push_http::endpoint 通过（rc=%d）" % t.returncode,
+ok("S2 cargo test features::push::http::endpoint 通过（rc=%d）" % t.returncode,
    t.returncode == 0 and "4 passed" in out,
    "红账=%s" % [l for l in out.splitlines() if "panicked" in l][:2])
 

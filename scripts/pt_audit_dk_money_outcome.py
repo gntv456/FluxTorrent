@@ -161,8 +161,8 @@ ok("DK3b 反向钉：自愿转账口仍要求收件方在册（tip/medal_gift �
         io.open(f, encoding="utf-8", errors="replace").read()))
         for f in [os.path.join(APPS, "api", "src", "community_http",
                                "tip.rs"),
-                  os.path.join(APPS, "api", "src", "community_http",
-                               "medal_gift.rs")]), "-")
+                  os.path.join(APPS, "api", "src", "features", "medals",
+                               "http", "medal_gift.rs")]), "-")
 
 # ---------- DK4 可选：编译级收口 ----------
 if os.environ.get("DK_FULL") == "1":
@@ -314,7 +314,8 @@ ROWKEY = re.compile(
     r'format!\("(fun-vote|task_fee):\{\}:\{\}"\s*,\s*'
     r'(?:auth\.id,\s*)?(vote_id|claim_id)')
 GF = os.path.join(APPS, "api", "src", "games_http", "fun.rs")
-TO = os.path.join(APPS, "api", "src", "ops_http", "task_overview.rs")
+TO = os.path.join(APPS, "api", "src", "features", "tasks", "http",
+                  "task_overview.rs")
 gfun = strip_comments(io.open(GF, encoding="utf-8", errors="replace").read())
 gtask = strip_comments(io.open(TO, encoding="utf-8", errors="replace").read())
 got2 = set(ROWKEY.findall(gfun + gtask))
@@ -352,7 +353,8 @@ ok("DK11c 撤占位的退款分支已随事务删除（craft-start-refund 不许
 # 发码一步失败 ⇒ 券已消耗、码没到手，而 CAS 只认 used_at IS NULL ⇒ 重试被
 # 「券不存在、已使用或已过期」挡回：会员手里既没券也没码。同型口径见 P-364、
 # P-406（撤销的 CAS 与退款同事务）、bank_withdraw（销单与入账同事务）。
-VU = os.path.join(APPS, "api", "src", "economy_http", "voucher_use.rs")
+VU = os.path.join(APPS, "api", "src", "features", "vouchers", "http",
+                  "voucher_use.rs")
 vu = strip_comments(io.open(VU, encoding="utf-8", errors="replace").read())
 
 

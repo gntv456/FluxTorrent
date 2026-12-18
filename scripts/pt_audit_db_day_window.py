@@ -61,8 +61,8 @@ RIGHT = re.compile(TOK + SEP + r"AT TIME ZONE 'Asia/Shanghai'\)" + SEP
 WRONG_D = re.compile(r"::date\s*=\s*\(\s*now\(\)\s*[-+]\s*interval")
 # 待裁台账（不是本批的活）：这些口把日/周界写进了**持久化的 date 键**，
 # 换窗口等于给存量数据换身份证 ⇒ 要站方拍板 + 迁移，本批只登记不动。
-PENDING = ("apps/api/src/invite_http.rs", "apps/api/src/economy_http/",
-           "apps/worker/src/bank_jobs")
+PENDING = ("apps/api/src/features/invites/http.rs",
+           "apps/api/src/economy_http/", "apps/worker/src/bank_jobs")
 
 
 def strip_comments(text):
@@ -360,7 +360,7 @@ CMP13 = re.compile(r"(?:[<>]=?|::date\s*=)\s*current_date\b"
                    r"|current_date\b\s*(?:[-+]\s*\d|[-+]\s*interval|<=?|>=?)",
                    re.I)
 NAIVE_LEDGER = {
-    "apps/api/src/economy_http/checkin.rs": "签到近 30 天列表（展示窗口）",
+    "apps/api/src/features/attendance/http/checkin.rs": "签到近 30 天列表（展示窗口）",
     "apps/worker/src/bank_jobs/deposit.rs": "利息日界＝持久化 date 键（待裁）",
     "apps/worker/src/bank_jobs/loan.rs": "同上（待裁）",
 }

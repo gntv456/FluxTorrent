@@ -34,10 +34,10 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 from pt_audit_lib import ok, summary  # noqa: E402
 
-CLOSE = "apps/api/src/content_http/subtitles_close.rs"
-FULFILL = "apps/api/src/content_http/subtitles_fulfill.rs"
-CANCEL = "apps/api/src/content_http/subtitles_cancel.rs"
-CONTRIB = "apps/api/src/content_http/subtitles_requests.rs"
+CLOSE = "apps/api/src/features/subtitles/http/subtitles_close.rs"
+FULFILL = "apps/api/src/features/subtitles/http/subtitles_fulfill.rs"
+CANCEL = "apps/api/src/features/subtitles/http/subtitles_cancel.rs"
+CONTRIB = "apps/api/src/features/subtitles/http/subtitles_requests.rs"
 
 # 旧形状（修前字面码，注释另写）——只用于 GE6 承重自证
 OLD_ACCEPT = r"""
@@ -85,10 +85,23 @@ def strip(src):
         ln for ln in src.split("\n") if not ln.strip().startswith("//"))
 
 
-def body_of(src, marker):
-    i = src.index(marker)
-    ends = [src.find(m, i) for m in ("\n#[post(", "\n/// ", "\nasync fn",
-                                     "\npub(super) async fn")]
+def body_of(src, name):
+    """取 `fn name` 的函数体：从签名到下一个 handler/文档/函数边界。
+
+    可见性不写死：2026-12-18 模块化重组把这些 fn 从 `pub(super)` 放宽到
+    `pub(crate)`（父模块换了，`super` 的含义跟着变）。判据盯的是事务形状，
+    不是可见性写法——按字面量找 `pub(super) async fn` 会在这类纯可见性改动后
+    `substring not found` 整条崩掉。
+    """
+    m = re.search(r"\n(?:pub(?:\((?:super|crate)\))?\s+)?async fn %s\b"
+                  % re.escape(name), src)
+    if not m:
+        raise SystemExit("找不到 fn %s（改名/搬家了？先更新本闸门的路径）" % name)
+    i = m.start() + 1
+    ends = [src.find(s, i) for s in ("\n#[post(", "\n/// ", "\nasync fn")]
+    ends += [x.start() + 1 for x in
+             re.finditer(r"\npub(?:\((?:super|crate)\))?\s+async fn \w+", src)
+             if x.start() + 1 > i]
     ends = [e for e in ends if e > i]
     return src[i:min(ends)] if ends else src[i:]
 
@@ -122,8 +135,8 @@ def violations(body, cas):
 
 cs = strip(rd(CLOSE))
 fs = strip(rd(FULFILL))
-acc = body_of(cs, "pub(super) async fn subtitle_request_accept")
-ful = body_of(fs, "pub(super) async fn subtitle_request_fulfill")
+acc = body_of(cs, "subtitle_request_accept")
+ful = body_of(fs, "subtitle_request_fulfill")
 va = violations(acc, "UPDATE subtitle_requests SET status = 1")
 vf = violations(fs, "UPDATE subtitle_requests SET status = 1")
 
@@ -191,8 +204,8 @@ def unatomic(body):
 
 
 SITES = {
-    "contribute": ("pub(super) async fn subtitle_request_contribute", CONTRIB),
-    "cancel": ("pub(super) async fn subtitle_request_cancel", CANCEL),
+    "contribute": ("subtitle_request_contribute", CONTRIB),
+    "cancel": ("subtitle_request_cancel", CANCEL),
 }
 still = sorted(k for k, (m, rel) in SITES.items()
                if unatomic(body_of(strip(rd(rel)), m)))

@@ -100,7 +100,7 @@ ok("DN2 凡是写池账/榜单的文件都用 economy::pool_month 定月键（�
    % ("、".join(bad_key) or "-"))
 
 # ---------- DN3 三个读数各自的来源钉住 ----------
-st = cut(os.path.join(SRC, "economy_http", "pool.rs"))
+st = cut(os.path.join(SRC, "features", "magic_pool", "http", "pool.rs"))
 dash = cut(os.path.join(SRC, "economy_http", "dashboard.rs"))
 ok("DN3 /magic-pool 进度读 donated_total、榜单读 pool_donations；看板读"
    "合计（来源混用就红）",

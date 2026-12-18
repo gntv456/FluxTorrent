@@ -34,8 +34,8 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 from pt_audit_lib import BASE, call, ok, psql_stdin, summary  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LIST_SRC = os.path.join(ROOT, "apps", "api", "src", "economy_http",
-                        "shop_list.rs")
+LIST_SRC = os.path.join(ROOT, "apps", "api", "src", "features", "shop",
+                        "http", "shop_list.rs")
 DOMAIN = os.path.join(ROOT, "apps", "api", "src", "domain", "shop", "mod.rs")
 # 目录 SQL 必须带上的档位列
 COLS = ("price_step", "price_max", "price_anchor_qty", "stock_used")

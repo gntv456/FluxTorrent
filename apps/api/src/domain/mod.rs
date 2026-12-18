@@ -31,8 +31,8 @@ pub mod seedbox;
 // 勋章自动成就（双模式 + 回填 + 进度）
 pub use crate::features::medals::domain as medal;
 
-// 考核多阶段推进 + 补救期（状态机判定进 domain）
-pub mod exam;
+// 考核多阶段推进 + 补救期：2026-12-18 模块化重组（批四）归位
+// features/exams/domain/（api crate 内无消费者，不留旧路径壳）
 
 use argon2::password_hash::{rand_core::OsRng, PasswordHasher, SaltString};
 use argon2::Argon2;

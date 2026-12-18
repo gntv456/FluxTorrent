@@ -26,7 +26,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 from pt_audit_lib import ok, summary  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-API = os.path.join(ROOT, "apps", "api", "src", "push_http.rs")
+API = os.path.join(ROOT, "apps", "api", "src", "features", "push", "http.rs")
 UI = os.path.join(
     ROOT, "apps", "web", "components", "push-settings.tsx")
 LIB = os.path.join(ROOT, "apps", "web", "lib", "push-test-result.ts")
