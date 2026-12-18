@@ -68,8 +68,10 @@ pub async fn list_torrents_noclamp_as(
         super::tag_pred::tag_pred(&filter.tag_ids, filter.tag_all, 9),
         super::tag_pred::tag_pred(&filter.tag_ids, filter.tag_all, 8),
     );
-    let sec_sql = super::section_pred::section_where(db, &filter.sections).await; // 搜索范围分流（旧站口径）：0=标题+全字段(默认) 1=副标题/简介 3=发布者 4=IMDb
-                                                                        // 搜索谓词 + 同义词扩展（E9）：合成收在 syn_search（含白名单防注入说明）
+    // 搜索范围分流（旧站口径）：0=标题+全字段(默认) 1=副标题/简介 3=发布者 4=IMDb
+    let sec_sql =
+        super::section_pred::section_where(db, &filter.sections).await;
+    // 搜索谓词 + 同义词扩展（E9）：合成收在 syn_search（含白名单防注入说明）
     let (search_pred, _short_search) = super::syn_search::search_pred_with_syn(
         db,
         filter.search.as_deref(),
@@ -91,47 +93,13 @@ pub async fn list_torrents_noclamp_as(
             }
         }
     };
-    // 审核状态（0102 + 0170 站点开关）：默认视图 = 已通过；开关放行待审/被拒
-    // （列表带徽标）。集合由白名单枚举拼接常量文本，无注入面。
-    // 3 = 回收站独立视图：`POST /torrents/{id}/restore` 的读端，没有它
-    // 软删种只能靠 approval=2 混在被拒种里被看见，恢复口等于没入口。
-    // 被拒视图含软删 3 维持原口径；外层闸门与计数侧同口径（见 approval_gate）。
-    let allowed: Vec<i16> = match filter.approval {
-        Some(3) => vec![3],
-        Some(2) => vec![2, 3],
-        Some(1) => vec![1],
-        _ => {
-            let mut set = vec![1];
-            if filter.show_pending {
-                set.insert(0, 0);
-            }
-            if filter.show_rejected {
-                set.push(2);
-            }
-            set
-        }
-    };
-    let in_list = allowed
-        .iter()
-        .map(|v| v.to_string())
-        .collect::<Vec<_>>()
-        .join(", ");
-    // 内层谓词与外层闸门必须同口径放行：include_unapproved（staff see_banned）
-    // 为真时待审/被拒/软删都要出现在结果里，这里若仍是纯 AND IN，会把闸门
-    // 刚放行的行又滤掉——`?include_unapproved=1` 静默退化成「只看过审」
-    // （2026-10-25 版主三轮深测实测：库内 0/2/3 态 86 行一行不出）。
-    let approval_pred =
-        format!(" AND (t.approval_status IN ({in_list}) OR $10::bool)");
-    // 计数侧复用同一谓词文本，但 include_unapproved 在 count_bind 的槽位是 $7
-    let approval_pred_count =
-        format!(" AND (t.approval_status IN ({in_list}) OR $7::bool)");
-    // 外层闸门：include_unapproved（staff see_banned）放行全部之外，开关放行的
-    // 默认集合也须放行 —— 否则开关开了仍被 (status=1 OR ...) 滤掉。
-    // 列表侧外层参数是 $10，计数侧是 $7（两处 bind 序号不同，分别生成）。
-    let approval_gate =
-        format!("(t.approval_status IN ({in_list}) OR $10::bool)");
-    let approval_gate_count =
-        format!("(t.approval_status IN ({in_list}) OR $7::bool)");
+    // 审核状态谓词（内层 / 外层闸门，列表 $10 与计数 $7 两套槽位）：
+    // 口径说明与构造见 approval_pred.rs（2026-12-18 从本文件拆出）。
+    let ap = super::approval_pred::approval_preds(filter);
+    let approval_pred = ap.list_inner;
+    let approval_pred_count = ap.count_inner;
+    let approval_gate = ap.list_gate;
+    let approval_gate_count = ap.count_gate;
     // 种子状态 + 书签（viewer 维度谓词，阶段三筛选粒度收编 viewer_preds）
     let status_pred =
         super::viewer_preds::status_pred(filter.status.as_deref(), &viewer_sql);

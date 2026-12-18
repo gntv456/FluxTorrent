@@ -5,6 +5,7 @@
 //! 在 delete_dispose.rs，下载计费与站点统计在
 //! charge.rs；全部 pub use re-export，crate::torrents::xxx 路径不变。
 
+mod approval_pred;
 mod cat_map;
 mod charge;
 mod comments;
