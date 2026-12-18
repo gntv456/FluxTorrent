@@ -6,6 +6,13 @@ import { ClaimButton } from "@/components/claim-button";
 
 /** 交互叶子组件主链路：勋章购买/赠送、保种认领 —— mock api，断言请求与 UI 反馈 */
 
+// 两个组件买/领成功后都 router.refresh()——next/navigation 在 jsdom 里
+// 没有 app router 上下文会抛 invariant（与其它用例文件同款 mock）。
+const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh }),
+}));
+
 function ok(data: unknown = {}) {
   return Promise.resolve(data);
 }

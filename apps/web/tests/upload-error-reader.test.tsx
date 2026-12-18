@@ -98,7 +98,9 @@ async function submitAndWait() {
 
 async function submitTorrent() {
   await submitAndWait();
-  const st = await screen.findByRole("status");
+  // 失败原因自 9f6af291（五问评审）起落在 role="alert"（发布失败：{原因}）
+  // ——失败是告警不是状态播报；role="status" 只留给成功/网络错误等中性消息。
+  const st = await screen.findByRole("alert");
   return st.textContent ?? "";
 }
 
@@ -128,7 +130,8 @@ describe("发种拒单的读者（P-303）", () => {
   it("负控：信封没给 message 仍落回字典粗标签（没把兜底删掉）", async () => {
     postReply = { code: 3003, message: "", data: null };
     const text = await submitTorrent();
-    expect(text).toEqual(zhCN.errors?.[3003]);
+    // 告警节点带固定前缀「发布失败：」——除此之外只剩字典粗标签
+    expect(text).toEqual(`发布失败：${zhCN.errors?.[3003]}`);
   });
 
   it("内部诊断形态的 message 不摊给用户（serde 原文只剩粗标签）", async () => {
@@ -143,7 +146,7 @@ describe("发种拒单的读者（P-303）", () => {
     const text = await submitTorrent();
     expect(text).not.toContain("deserialize");
     expect(text).not.toContain("column");
-    expect(text).toEqual(zhCN.errors?.[1002]);
+    expect(text).toEqual(`发布失败：${zhCN.errors?.[1002]}`);
   });
 
   it("HTTP 400 的真实状态码下，信封原因必须露出来（P-569）", async () => {

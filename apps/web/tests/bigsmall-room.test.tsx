@@ -5,6 +5,7 @@ import { LocaleProvider } from "@/i18n/client";
 import { zhCN } from "@/i18n/zh-CN";
 import { RoomStage } from "@/app/(main)/games/bigsmall/_parts/room-stage";
 import { RoomControls } from "@/app/(main)/games/bigsmall/_parts/room-controls";
+import { PlayerRail } from "@/app/(main)/games/bigsmall/_parts/player-rail";
 import type { RoomState } from "@/app/(main)/games/bigsmall/_parts/room-types";
 
 /** 猜大小房间子件：回落态渲染、截止禁用、上期回放与三骰结构。 */
@@ -74,10 +75,9 @@ describe("猜大小房间舞台", () => {
     expect(recent?.textContent).toContain(tg.bsPickBig);
   });
 
-  it("舞台下接在线玩家头像圈（静态演示 7 席）", () => {
+  it("舞台不再接演示头像圈（2026-11-23 布局优化：假名会让人误以为是真人）", () => {
     mountStage(roomFixture());
-    expect(document.querySelector(".bs-rail")).toBeTruthy();
-    expect(document.querySelectorAll(".bs-rail-player")).toHaveLength(7);
+    expect(document.querySelector(".bs-rail")).toBeNull();
   });
 
   it("展示当前期号徽章", () => {
@@ -115,5 +115,24 @@ describe("猜大小房间下注盘", () => {
     mountControls(false, null);
     expect(screen.getByText(tg.bsPickSmall)).toBeTruthy();
     expect(screen.getByText(tg.bsPickBig)).toBeTruthy();
+  });
+});
+
+describe("在线玩家头像圈（PlayerRail 组件保留件）", () => {
+  // 组件已从舞台摘下，但文件保留：房间口日后给出真实玩家列表时按原
+  // DOM 结构接回——这里锁住结构，接回时不必重新摸清它长什么样。
+  it("静态演示 7 席：首字母头像 + 名字，整排带可及名", () => {
+    render(
+      <LocaleProvider dict={zhCN} locale="zh-CN">
+        <PlayerRail />
+      </LocaleProvider>,
+    );
+    const rail = document.querySelector(".bs-rail");
+    expect(rail?.getAttribute("aria-label")).toBe(tg.roomPlayersLabel);
+    expect(document.querySelectorAll(".bs-rail-player")).toHaveLength(7);
+    const names = [
+      ...document.querySelectorAll(".bs-rail-name"),
+    ].map((n) => n.textContent);
+    expect(names).toEqual(tg.roomDemoNames.split("|"));
   });
 });

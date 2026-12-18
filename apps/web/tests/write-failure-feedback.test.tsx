@@ -120,9 +120,12 @@ describe("写失败必须出声", () => {
       }),
     );
     await confirmDanger(zhCN.forums.bountyAccept);
-    await waitFor(() =>
-      expect(errSpy).toHaveBeenCalledWith("赏金已经发完了"),
-    );
+    // 核心意图：后端判据原文进 toast 首参。第二参是后来加的 requestId
+    // 透传（工单排查用），全参严格匹配会把它误判成回归——只锁首参。
+    await waitFor(() => {
+      const first = errSpy.mock.calls.at(-1)?.[0];
+      expect(first).toBe("赏金已经发完了");
+    });
   });
 
   it("趣味盒禁止失败：toast 出声（父级 flash 只管读，不背写的锅）", async () => {

@@ -4,6 +4,12 @@ import path from "node:path";
 
 export default defineConfig({
   plugins: [react()],
+  // 页面级组件会把 .css 当模块 import（ux-product.css 等）。vitest 不需要
+  // 样式，但 vite 的 vite:css 仍会去找 postcss.config.mjs——里面的
+  // `@tailwindcss/postcss` 是 Tailwind v4 的插件形态，vite 8 认不出，
+  // 整个测试文件在加载阶段就失败（account-health-page 6 例连坐）。
+  // 内联空 postcss 配置 = 跳过配置文件搜索，.css 模块按空样式处理。
+  css: { postcss: {} },
   test: {
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],

@@ -76,10 +76,11 @@ describe("my-spark 标签化", () => {
     );
     // 流水行出现（默认 tab 激活）
     expect(await screen.findByText(/论坛/)).toBeTruthy();
-    // tab 条三枚
+    // tab 条四枚：流水 / 收益计算 / 每日凭证 + 发布者看板（0498 批新增）
     const tabs = screen.getAllByRole("tab");
-    expect(tabs).toHaveLength(3);
+    expect(tabs).toHaveLength(4);
     expect(tabs[0].getAttribute("aria-selected")).toBe("true");
+    expect(tabs[3].textContent).toContain("发布者看板");
     // 挂载门卫：Merkle 的 manifest 未拉（未访问该 tab）
     const manifestCalls = vi
       .mocked(fetch)
