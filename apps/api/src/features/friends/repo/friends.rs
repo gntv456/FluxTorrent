@@ -3,7 +3,7 @@
 //! 2026-10-16 下沉：见 follows.rs 头注。四个动作 black / unblack /
 //! accept / reject 的落库语义全在这里，H 层只做口径判断。
 
-use super::super::Repo;
+use crate::repo::Repo;
 use crate::errors::{DomainError, DomainResult};
 use crate::repo::community::actor::actor_name;
 

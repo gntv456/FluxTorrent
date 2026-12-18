@@ -1716,24 +1716,6 @@
   },
   {
    "method": "POST",
-   "path": "/friends",
-   "handler": "friend_add",
-   "file": "apps/api/src/community_http/friend.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/friends",
-   "handler": "friend_list",
-   "file": "apps/api/src/community_http/friend.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/friends/action",
-   "handler": "friend_action",
-   "file": "apps/api/src/community_http/friend_action.rs"
-  },
-  {
-   "method": "POST",
    "path": "/forums/poll/vote",
    "handler": "poll_vote",
    "file": "apps/api/src/community_http/interact.rs"
@@ -2237,30 +2219,6 @@
    "file": "apps/api/src/content_http/misc.rs"
   },
   {
-   "method": "POST",
-   "path": "/offers",
-   "handler": "offer_create",
-   "file": "apps/api/src/content_http/offers.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/offers",
-   "handler": "offer_list",
-   "file": "apps/api/src/content_http/offers.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/offers/vote",
-   "handler": "offer_vote",
-   "file": "apps/api/src/content_http/offers.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/offers/promote",
-   "handler": "offer_promote",
-   "file": "apps/api/src/content_http/offers.rs"
-  },
-  {
    "method": "GET",
    "path": "/promo/plans",
    "handler": "promo_plans",
@@ -2271,30 +2229,6 @@
    "path": "/promo/buy",
    "handler": "promo_buy",
    "file": "apps/api/src/content_http/promo.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/requests",
-   "handler": "request_list",
-   "file": "apps/api/src/content_http/requests.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/requests/fulfill",
-   "handler": "request_fulfill",
-   "file": "apps/api/src/content_http/requests.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/requests/{id}/bid",
-   "handler": "request_bid",
-   "file": "apps/api/src/content_http/requests/bid.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/requests",
-   "handler": "request_create",
-   "file": "apps/api/src/content_http/requests/create.rs"
   },
   {
    "method": "POST",
@@ -2657,6 +2591,24 @@
    "file": "apps/api/src/features/bank/http/loans_apply.rs"
   },
   {
+   "method": "POST",
+   "path": "/friends",
+   "handler": "friend_add",
+   "file": "apps/api/src/features/friends/http/friend.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/friends",
+   "handler": "friend_list",
+   "file": "apps/api/src/features/friends/http/friend.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/friends/action",
+   "handler": "friend_action",
+   "file": "apps/api/src/features/friends/http/friend_action.rs"
+  },
+  {
    "method": "GET",
    "path": "/admin/gacha/cards",
    "handler": "gacha_admin_cards",
@@ -2964,6 +2916,30 @@
   },
   {
    "method": "POST",
+   "path": "/offers",
+   "handler": "offer_create",
+   "file": "apps/api/src/features/offers/http/offers.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/offers",
+   "handler": "offer_list",
+   "file": "apps/api/src/features/offers/http/offers.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/offers/vote",
+   "handler": "offer_vote",
+   "file": "apps/api/src/features/offers/http/offers.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/offers/promote",
+   "handler": "offer_promote",
+   "file": "apps/api/src/features/offers/http/offers.rs"
+  },
+  {
+   "method": "POST",
    "path": "/push/subscribe",
    "handler": "subscribe",
    "file": "apps/api/src/features/push/http.rs"
@@ -2985,6 +2961,30 @@
    "path": "/push/vapid-key",
    "handler": "vapid_public_key",
    "file": "apps/api/src/features/push/http.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/requests",
+   "handler": "request_list",
+   "file": "apps/api/src/features/requests/http.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/requests/fulfill",
+   "handler": "request_fulfill",
+   "file": "apps/api/src/features/requests/http.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/requests/{id}/bid",
+   "handler": "request_bid",
+   "file": "apps/api/src/features/requests/http/bid.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/requests",
+   "handler": "request_create",
+   "file": "apps/api/src/features/requests/http/create.rs"
   },
   {
    "method": "POST",
@@ -3033,6 +3033,54 @@
    "path": "/social/team/list",
    "handler": "team_list",
    "file": "apps/api/src/features/social/http/team_members.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/wiki",
+   "handler": "wiki_list",
+   "file": "apps/api/src/features/wiki/http/wiki.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/wiki",
+   "handler": "wiki_create",
+   "file": "apps/api/src/features/wiki/http/wiki.rs"
+  },
+  {
+   "method": "PUT",
+   "path": "/admin/wiki/{id}",
+   "handler": "wiki_update",
+   "file": "apps/api/src/features/wiki/http/wiki.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/wiki/{id}/delete",
+   "handler": "wiki_delete",
+   "file": "apps/api/src/features/wiki/http/wiki.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/wiki",
+   "handler": "wiki_public_index",
+   "file": "apps/api/src/features/wiki/http/wiki_public.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/wiki/search",
+   "handler": "wiki_public_search",
+   "file": "apps/api/src/features/wiki/http/wiki_public.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/wiki/{slug}",
+   "handler": "wiki_public_page",
+   "file": "apps/api/src/features/wiki/http/wiki_public.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/wiki/{id}/revisions",
+   "handler": "wiki_revisions",
+   "file": "apps/api/src/features/wiki/http/wiki_revisions.rs"
   },
   {
    "method": "GET",
@@ -5127,54 +5175,6 @@
    "path": "/admin/warned/{user_id}",
    "handler": "unwarn_user",
    "file": "apps/api/src/staff_http/warned.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/admin/wiki",
-   "handler": "wiki_list",
-   "file": "apps/api/src/staff_http/wiki.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/admin/wiki",
-   "handler": "wiki_create",
-   "file": "apps/api/src/staff_http/wiki.rs"
-  },
-  {
-   "method": "PUT",
-   "path": "/admin/wiki/{id}",
-   "handler": "wiki_update",
-   "file": "apps/api/src/staff_http/wiki.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/admin/wiki/{id}/delete",
-   "handler": "wiki_delete",
-   "file": "apps/api/src/staff_http/wiki.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/wiki",
-   "handler": "wiki_public_index",
-   "file": "apps/api/src/staff_http/wiki_public.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/wiki/search",
-   "handler": "wiki_public_search",
-   "file": "apps/api/src/staff_http/wiki_public.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/wiki/{slug}",
-   "handler": "wiki_public_page",
-   "file": "apps/api/src/staff_http/wiki_public.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/admin/wiki/{id}/revisions",
-   "handler": "wiki_revisions",
-   "file": "apps/api/src/staff_http/wiki_revisions.rs"
   },
   {
    "method": "GET",

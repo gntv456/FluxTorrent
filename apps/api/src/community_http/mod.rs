@@ -1,16 +1,20 @@
 //! 社区模块 HTTP 接口（M14 勋章 + M15 论坛 + M16 短讯/好友）。
 //! 按域拆分（300 行门禁）：见各子模块头注释。
+//!
+//! 2026-12-18 模块化重组：好友 → `features/friends`（批三）。本模块保留它的
+//! **re-export 壳**——挂载用的裸名（`friend_add` / `friend_list` /
+//! `friend_action_op`）全部零改动。
 use actix_web::web;
 pub(crate) use follow_read::*;
 pub(crate) use forums_boards::*;
 pub(crate) use forums_mine::*;
 pub(crate) use forums_side::*;
-pub(crate) use friend_action::*;
+pub(crate) use crate::features::friends::http::friend_action::*;
 pub(crate) use post_topic_delete::*;
 pub(crate) use sport_match_detail::*;
 // 名字与模块同名/与既有导出歧义时用别名
 pub(crate) use follow_read::follow_status as follow_status_op;
-pub(crate) use friend_action::friend_action as friend_action_op;
+pub(crate) use friend_action as friend_action_op;
 
 mod artists;
 mod bounty;
@@ -25,8 +29,6 @@ mod forums;
 mod forums_boards;
 mod forums_mine;
 mod forums_side;
-mod friend;
-mod friend_action;
 mod interact;
 mod leak_bot;
 mod like;
@@ -82,7 +84,8 @@ pub use follow::*;
 pub use forum_perm::*;
 pub use forum_util::*;
 pub use forums::*;
-pub use friend::*;
+// 好友：见上方 mod 声明处的归位说明
+pub use crate::features::friends::http::friend::*;
 pub use interact::*;
 pub use leak_bot::*;
 pub use like::*;

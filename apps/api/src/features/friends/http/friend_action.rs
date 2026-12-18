@@ -8,7 +8,7 @@ use super::friend::FriendActionReq;
 use crate::dto::ok;
 use crate::errors::{DomainError, DomainResult};
 use crate::http::require_auth;
-use crate::repo::community::friends as repo_friends;
+use crate::features::friends::repo::friends as repo_friends;
 use crate::state::AppState;
 use actix_web::{post, web, HttpRequest, HttpResponse};
 

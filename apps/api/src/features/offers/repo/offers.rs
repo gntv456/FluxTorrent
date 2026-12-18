@@ -8,7 +8,7 @@
 //!     **回滚 promoted**（P-317：过期的候选不得撤销审核台的裁决）
 //!   · 自审拦截在转正之后做，回滚同样要把 promoted 置回 false
 
-use super::Repo;
+use crate::repo::Repo;
 use sqlx::FromRow;
 
 /// 候选行（含提名人与种子名，LEFT JOIN 允许两列为空）。

@@ -18,7 +18,9 @@
     "批次：第一批 = 用户拍板的 6 个示范模块（attendance/bank/medals/shop/gacha/jixiao）。",
     "       第二批 = 目录型整体平移的三个纯归属模块（invites/push/social）：根文件落",
     "       features/<m>/http.rs、子目录落 features/<m>/http/（根文件与子目录必须同名，",
-    "       否则根文件里的 `mod x;` 找不到 features/<m>/http/x.rs）。"
+    "       否则根文件里的 `mod x;` 找不到 features/<m>/http/x.rs）。",
+    "       第三批 = 四个无共享文件的模块（friends/offers/requests/wiki），归巢方式各异：",
+    "       混合布局（H+repo 分层）、目录型、mod.rs 风格目录。"
   ],
   "batch1": [
     "attendance",
@@ -32,6 +34,12 @@
     "invites",
     "push",
     "social"
+  ],
+  "batch3": [
+    "friends",
+    "offers",
+    "requests",
+    "wiki"
   ],
   "features": {
     "attendance": {
@@ -141,6 +149,38 @@
         "social_http/team_members.rs"
       ],
       "_note": "mod.rs 风格目录 → features/social/http/（mod.rs 一并平移）。对外只有 http/mod.rs 的 use crate::social_http::{6 个 handler 名}。"
+    },
+    "friends": {
+      "files": [
+        "community_http/friend.rs",
+        "community_http/friend_action.rs",
+        "repo/community/friends.rs"
+      ],
+      "_note": "H 层两件 → features/friends/http/{friend,friend_action}.rs；SQL → features/friends/repo/friends.rs。handler 全是 pub(crate)，只被 community_http/mod.rs 挂载（含别名 `friend_action as friend_action_op`）。repo/community/friends.rs 的 `use super::super::Repo` 改 crate::repo::Repo；actor_name 留 core（repo::community::actor）。"
+    },
+    "offers": {
+      "files": [
+        "content_http/offers.rs",
+        "repo/offers.rs"
+      ],
+      "_note": "→ features/offers/http/offers.rs + repo/offers.rs。content_http/mod.rs 裸名挂载（mod offers; use offers::*）。repo/offers.rs 的 `use super::Repo` 改 crate::repo::Repo。"
+    },
+    "requests": {
+      "files": [
+        "content_http/requests.rs",
+        "content_http/requests/bid.rs",
+        "content_http/requests/create.rs"
+      ],
+      "_note": "目录型（根文件 + 同名子目录）→ features/requests/http.rs + http/{bid,create}.rs。根文件 295 行贴 300 门禁顶——搬运不往里加行（头注写进旧位置壳）。"
+    },
+    "wiki": {
+      "files": [
+        "staff_http/wiki.rs",
+        "staff_http/wiki_public.rs",
+        "staff_http/wiki_revisions.rs",
+        "staff_http/wiki_validate.rs"
+      ],
+      "_note": "→ features/wiki/http/（mod.rs 风格目录）。http/mod.rs 用 crate::staff_http::wiki_* 限定路径挂 8 条；staff_http/mod.rs 有 3 行 pub use x::*。wiki_validate 是私有模块（仅 wiki.rs 用）；wiki_revisions 用 super::wiki::require_wiki_manage（兄弟引用，保留）。"
     }
   },
   "cross_crate_path": [

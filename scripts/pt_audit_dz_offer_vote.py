@@ -57,8 +57,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pt_audit_lib import ok, summary  # noqa: E402
 
 ROOTDIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-H = os.path.join(ROOTDIR, "apps", "api", "src", "content_http", "offers.rs")
-R = os.path.join(ROOTDIR, "apps", "api", "src", "repo", "offers.rs")
+H = os.path.join(ROOTDIR, "apps", "api", "src", "features", "offers", "http",
+                 "offers.rs")
+R = os.path.join(ROOTDIR, "apps", "api", "src", "features", "offers", "repo",
+                 "offers.rs")
 TSV = os.path.join(ROOTDIR, "apps", "api", "i18n", "validation_details.tsv")
 DK = os.path.join(ROOTDIR, "scripts", "pt_audit_dk_money_outcome.py")
 NEW_SENTENCE = "这一票的火花已经扣过"

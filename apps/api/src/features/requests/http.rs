@@ -173,7 +173,7 @@ pub(super) async fn request_fulfill(
     if status != 0 {
         return Err(DomainError::Validation("该求种已处理".into()));
     }
-    if super::is_expired(status, created) {
+    if is_expired(status, created) {
         return Err(DomainError::Validation("该求种已过期".into()));
     }
     let t_exists: bool = sqlx::query_scalar(

@@ -193,7 +193,7 @@ ok("W5a 本轮新写的 wiki 审计行都要带 ref 与 slug（delete 那条尤�
    "空 ref=%s 带 slug=%s" % (sorted(set(noref)), have_slug))
 
 # ===== W6 同族：字节判长的其它站点 =====
-FAM = ["apps/api/src/staff_http/wiki.rs",
+FAM = ["apps/api/src/features/wiki/http/wiki.rs",
        "apps/api/src/staff_http/custom_pages.rs",
        "apps/api/src/admin_p2_http/menus_crud.rs",
        "apps/api/src/admin_http/embed_rule_check.rs",

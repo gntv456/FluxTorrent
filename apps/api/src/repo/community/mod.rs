@@ -5,6 +5,9 @@
 //! 仓储层，H 层只留鉴权、口径判断与 JSON 组装。
 //!
 //! 分文件是因为单文件装不下四个域的 SQL；每个文件对应一组路由。
+//!
+//! 2026-12-18 模块化重组（批三）：好友的 SQL 归位 `features/friends/repo/`，
+//! 引用方已改指新路径，旧路径 `repo::community::friends` 不再保留壳。
 
 pub mod actor;
 pub mod ban_log;
@@ -13,7 +16,6 @@ pub mod follows;
 pub mod forum_mine;
 pub mod forum_reward;
 pub mod forum_side;
-pub mod friends;
 pub mod matches;
 pub mod topic_delete;
 pub mod topic_flags;

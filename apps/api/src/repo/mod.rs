@@ -205,7 +205,7 @@ pub mod lottery_draw;
 pub mod lottery_fair;
 pub mod magnet;
 pub use crate::features::medals::repo::medal_auto;
-pub mod offers;
+pub use crate::features::offers::repo::offers;
 pub mod pack_catalog;
 pub mod passkey;
 pub mod pmboxes;

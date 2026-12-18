@@ -56,7 +56,7 @@ from pt_audit_lib import call, dig, login, ok, psql_stdin, summary  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SEND = "apps/api/src/community_http/message_send.rs"
 BOX = "apps/api/src/community_http/staffbox.rs"
-REQ = "apps/api/src/content_http/requests/create.rs"
+REQ = "apps/api/src/features/requests/http/create.rs"
 APL = "apps/api/src/gaps_http/appeals/create.rs"
 HAN = "apps/api/src/gaps_http/appeals.rs"
 INC = "apps/api/src/admin_p3_http/increment_targets.rs"

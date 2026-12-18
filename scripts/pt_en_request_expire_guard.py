@@ -29,7 +29,7 @@ from pt_audit_lib import ok, summary, FAILURES  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JOB = "apps/worker/src/jobs/request_expire.rs"
-API = "apps/api/src/content_http/requests.rs"
+API = "apps/api/src/features/requests/http.rs"
 LBL = "apps/web/lib/spark-kind-labels.ts"
 FIX = "e04a0298"  # 批一百三十：P-315 双花修复提交
 

@@ -39,10 +39,6 @@ mod terms;
 mod terms_gov;
 mod users_ops;
 mod warned;
-mod wiki;
-mod wiki_public;
-mod wiki_revisions;
-mod wiki_validate;
 
 /// setup 向导复用站型物化链路（pack_core）：跨 crate 边界的引用别名。
 /// setup_http 属 http 域，不在此 pub use 展开避免路由符号污染。
@@ -79,6 +75,7 @@ pub use terms::*;
 pub use terms_gov::*;
 pub use users_ops::*;
 pub use warned::*;
-pub use wiki::*;
-pub use wiki_public::*;
-pub use wiki_revisions::*;
+// 知识库：2026-12-18 模块化重组（批三）归位 features/wiki，旧路径保留 re-export
+pub use crate::features::wiki::http::wiki::*;
+pub use crate::features::wiki::http::wiki_public::*;
+pub use crate::features::wiki::http::wiki_revisions::*;

@@ -1,11 +1,12 @@
 //! M17 求种/候选/字幕 + M18 课本中心 + M20 排行榜 HTTP 接口。
 //! 按域拆分（300 行门禁）：求种 requests.rs、候选 offers.rs、字幕 subtitles.rs、
 //! 课本/排行榜/促销 misc.rs；mount_content 留在此。
+//!
+//! 2026-12-18 模块化重组（批三）：求种 → `features/requests`、候选 →
+//! `features/offers`。本模块只留挂载用的 `use`，裸名不变。
 
 mod misc;
-mod offers;
 mod promo;
-mod requests;
 mod subtitles;
 mod subtitles_awards;
 mod subtitles_cancel;
@@ -23,9 +24,9 @@ mod subtitles_util;
 mod top_torrents;
 
 use misc::*;
-use offers::*;
+use crate::features::offers::http::offers::*;
 use promo::*;
-use requests::*;
+use crate::features::requests::http::*;
 use subtitles::*;
 use subtitles_awards::*;
 use subtitles_cancel::*;

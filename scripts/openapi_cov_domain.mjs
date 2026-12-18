@@ -48,8 +48,8 @@ export const ANNOTATED_FILES = [
   "apps/api/src/community_http/forums_boards.rs",
   "apps/api/src/community_http/forums_mine.rs",
   "apps/api/src/community_http/forums_side.rs",
-  "apps/api/src/community_http/friend.rs",
-  "apps/api/src/community_http/friend_action.rs",
+  "apps/api/src/features/friends/http/friend.rs",
+  "apps/api/src/features/friends/http/friend_action.rs",
   "apps/api/src/community_http/interact.rs",
   "apps/api/src/community_http/leak_bot.rs",
   "apps/api/src/community_http/like.rs",
@@ -105,14 +105,19 @@ export function checkCommunityCoverage(read, manifest) {
   // features/medals/http/：medal / medal_buy / medal_gift / medal_progress，仍在
   // 社区聚合 open_api.rs 里）。同目录的 medals / medal_rarities / medal_users 是
   // 后台面（原 admin_p3_http），不属于社区聚合。合计仍须 95——数字不变。
+  // 好友两件（2026-12-18 批三归位 features/friends/http/：friend / friend_action）
+  // 同理：仍在社区聚合里，只是文件搬了家。
   const MEDAL_DIR = "^apps/api/src/features/medals/http/";
   const MEDAL_FRONT = new RegExp(
     MEDAL_DIR + "medal(_buy|_gift|_progress)?\\.rs$",
   );
+  const FRIEND_FRONT =
+    /^apps\/api\/src\/features\/friends\/http\/friend(_action)?\.rs$/;
   const expected = manifest.routes.filter(
     (r) =>
       r.file.startsWith("apps/api/src/community_http/") ||
-      MEDAL_FRONT.test(r.file),
+      MEDAL_FRONT.test(r.file) ||
+      FRIEND_FRONT.test(r.file),
   );
   let fails = 0;
   if (expected.length !== 95) {
