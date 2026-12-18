@@ -996,24 +996,6 @@
   },
   {
    "method": "GET",
-   "path": "/admin/invites",
-   "handler": "admin_invites",
-   "file": "apps/api/src/admin_p3_http/invites.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/admin/invites",
-   "handler": "admin_invite_issue",
-   "file": "apps/api/src/admin_p3_http/invites.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/admin/invites/revoke",
-   "handler": "admin_invite_revoke",
-   "file": "apps/api/src/admin_p3_http/invites.rs"
-  },
-  {
-   "method": "GET",
    "path": "/admin/iyuu_health",
    "handler": "admin_iyuu_health",
    "file": "apps/api/src/admin_p3_http/iyuu_health.rs"
@@ -2766,6 +2748,66 @@
   },
   {
    "method": "POST",
+   "path": "/invites",
+   "handler": "issue_invite_handler",
+   "file": "apps/api/src/features/invites/http.rs"
+  },
+  {
+   "method": "DELETE",
+   "path": "/invites/{id}",
+   "handler": "revoke_invite_handler",
+   "file": "apps/api/src/features/invites/http.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/invites/redeem",
+   "handler": "redeem_invite_handler",
+   "file": "apps/api/src/features/invites/http.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/invites",
+   "handler": "admin_invites",
+   "file": "apps/api/src/features/invites/http/admin_invites.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/invites",
+   "handler": "admin_invite_issue",
+   "file": "apps/api/src/features/invites/http/admin_invites.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/invites/revoke",
+   "handler": "admin_invite_revoke",
+   "file": "apps/api/src/features/invites/http/admin_invites.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/invites/email",
+   "handler": "email_invite_handler",
+   "file": "apps/api/src/features/invites/http/email.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/invites/invitees",
+   "handler": "list_invitees_handler",
+   "file": "apps/api/src/features/invites/http/invitees.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/invites",
+   "handler": "list_invites_handler",
+   "file": "apps/api/src/features/invites/http/list.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/invites/status",
+   "handler": "invites_status_handler",
+   "file": "apps/api/src/features/invites/http/status.rs"
+  },
+  {
+   "method": "POST",
    "path": "/admin/jixiao/remove",
    "handler": "jixiao_remove",
    "file": "apps/api/src/features/jixiao/http/jixiao_members.rs"
@@ -2922,6 +2964,30 @@
   },
   {
    "method": "POST",
+   "path": "/push/subscribe",
+   "handler": "subscribe",
+   "file": "apps/api/src/features/push/http.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/push/unsubscribe",
+   "handler": "unsubscribe",
+   "file": "apps/api/src/features/push/http.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/push/test",
+   "handler": "push_test",
+   "file": "apps/api/src/features/push/http.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/push/vapid-key",
+   "handler": "vapid_public_key",
+   "file": "apps/api/src/features/push/http.rs"
+  },
+  {
+   "method": "POST",
    "path": "/shop/buy",
    "handler": "shop_buy",
    "file": "apps/api/src/features/shop/http/shop.rs"
@@ -2931,6 +2997,42 @@
    "path": "/shop/items",
    "handler": "shop_items",
    "file": "apps/api/src/features/shop/http/shop_list.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/social/endangered/list",
+   "handler": "endangered_list",
+   "file": "apps/api/src/features/social/http/endangered.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/social/team/create",
+   "handler": "team_create",
+   "file": "apps/api/src/features/social/http/team.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/social/team/join",
+   "handler": "team_join",
+   "file": "apps/api/src/features/social/http/team.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/social/team/mine",
+   "handler": "team_mine",
+   "file": "apps/api/src/features/social/http/team_members.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/social/team/leave",
+   "handler": "team_leave",
+   "file": "apps/api/src/features/social/http/team_members.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/social/team/list",
+   "handler": "team_list",
+   "file": "apps/api/src/features/social/http/team_members.rs"
   },
   {
    "method": "GET",
@@ -4025,48 +4127,6 @@
    "file": "apps/api/src/http/view_layout.rs"
   },
   {
-   "method": "POST",
-   "path": "/invites",
-   "handler": "issue_invite_handler",
-   "file": "apps/api/src/invite_http.rs"
-  },
-  {
-   "method": "DELETE",
-   "path": "/invites/{id}",
-   "handler": "revoke_invite_handler",
-   "file": "apps/api/src/invite_http.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/invites/redeem",
-   "handler": "redeem_invite_handler",
-   "file": "apps/api/src/invite_http.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/invites/email",
-   "handler": "email_invite_handler",
-   "file": "apps/api/src/invite_http/email.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/invites/invitees",
-   "handler": "list_invitees_handler",
-   "file": "apps/api/src/invite_http/invitees.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/invites",
-   "handler": "list_invites_handler",
-   "file": "apps/api/src/invite_http/list.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/invites/status",
-   "handler": "invites_status_handler",
-   "file": "apps/api/src/invite_http/status.rs"
-  },
-  {
    "method": "GET",
    "path": "/iyuu/icon/{sid}",
    "handler": "iyuu_icon",
@@ -4397,30 +4457,6 @@
    "file": "apps/api/src/publish_http/work_backfill.rs"
   },
   {
-   "method": "POST",
-   "path": "/push/subscribe",
-   "handler": "subscribe",
-   "file": "apps/api/src/push_http.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/push/unsubscribe",
-   "handler": "unsubscribe",
-   "file": "apps/api/src/push_http.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/push/test",
-   "handler": "push_test",
-   "file": "apps/api/src/push_http.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/push/vapid-key",
-   "handler": "vapid_public_key",
-   "file": "apps/api/src/push_http.rs"
-  },
-  {
    "method": "GET",
    "path": "/rss/{token}",
    "handler": "rss_feed",
@@ -4551,42 +4587,6 @@
    "path": "/setup/status",
    "handler": "setup_status",
    "file": "apps/api/src/setup_http/status.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/social/endangered/list",
-   "handler": "endangered_list",
-   "file": "apps/api/src/social_http/endangered.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/social/team/create",
-   "handler": "team_create",
-   "file": "apps/api/src/social_http/team.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/social/team/join",
-   "handler": "team_join",
-   "file": "apps/api/src/social_http/team.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/social/team/mine",
-   "handler": "team_mine",
-   "file": "apps/api/src/social_http/team_members.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/social/team/leave",
-   "handler": "team_leave",
-   "file": "apps/api/src/social_http/team_members.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/social/team/list",
-   "handler": "team_list",
-   "file": "apps/api/src/social_http/team_members.rs"
   },
   {
    "method": "GET",

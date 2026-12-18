@@ -6,6 +6,7 @@
 //! 2026-12-17 模块化重组（批一）：签到、勋章、绩效考核三组已归位
 //! `features/{attendance,medals,jixiao}/http/`——本目录按「第几批加的」命名，
 //! 不是领域；旧路径保留 re-export 壳，mount.rs 的裸名挂载零改动。
+//! 批二（12-18）：邀请管理页归位 `features/invites/http/admin_invites.rs`。
 
 mod auto_rules;
 mod ban_ip;
@@ -30,7 +31,6 @@ mod increment_grant;
 mod increment_grant_item;
 mod increment_stock;
 mod increment_targets;
-mod invites;
 mod iyuu_health;
 pub(crate) mod meta;
 mod mount;
@@ -66,6 +66,7 @@ pub use crate::features::jixiao::http::jixiao_members::*;
 pub use crate::features::jixiao::http::jixiao_ops::*;
 pub use crate::features::jixiao::http::jixiao_reads::*;
 pub use crate::features::jixiao::http::jixiao_types::*;
+pub use crate::features::invites::http::admin_invites::*;
 pub use crate::features::medals::http::medal_rarities::*;
 pub use crate::features::medals::http::medal_users::*;
 pub use crate::features::medals::http::medals::*;
@@ -84,7 +85,6 @@ pub use funnel::*;
 pub use grants::*;
 pub use hr::*;
 pub use increment_bulk::*;
-pub use invites::*;
 pub use iyuu_health::*;
 pub use meta::*;
 pub use mount::*;

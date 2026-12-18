@@ -15,7 +15,10 @@
     "  · 搬运脚本 scripts/features_move.mjs 读本表执行；新文件必须先登记才能搬；",
     "  · 本表只覆盖 api crate；worker jobs 与 web components 另表（见 features_worker.json / features_web.json）。",
     "",
-    "批次：第一批 = 用户拍板的 6 个示范模块（attendance/bank/medals/shop/gacha/jixiao）。"
+    "批次：第一批 = 用户拍板的 6 个示范模块（attendance/bank/medals/shop/gacha/jixiao）。",
+    "       第二批 = 目录型整体平移的三个纯归属模块（invites/push/social）：根文件落",
+    "       features/<m>/http.rs、子目录落 features/<m>/http/（根文件与子目录必须同名，",
+    "       否则根文件里的 `mod x;` 找不到 features/<m>/http/x.rs）。"
   ],
   "batch1": [
     "attendance",
@@ -24,6 +27,11 @@
     "shop",
     "gacha",
     "jixiao"
+  ],
+  "batch2": [
+    "invites",
+    "push",
+    "social"
   ],
   "features": {
     "attendance": {
@@ -104,6 +112,35 @@
         "admin_p3_http/jixiao_*.rs"
       ],
       "_note": "domain/hr、domain/hr_warn、admin_p3_http/hr.rs 是 H&R 执法（核心域，worker 三处 #[path] 共享），不属 jixiao，留 core/；admin_p3_http/jixiao_* 是后台考核管理面"
+    },
+    "invites": {
+      "files": [
+        "invite_http.rs",
+        "invite_http/email.rs",
+        "invite_http/invitees.rs",
+        "invite_http/list.rs",
+        "invite_http/quota.rs",
+        "invite_http/status.rs",
+        "admin_p3_http/invites.rs"
+      ],
+      "_note": "目录型整体平移 → features/invites/http.rs + features/invites/http/。对外只有 http/mod.rs 的 7 个 crate::invite_http::*_handler 限定路径；内部 super:: 全指向模块自身。admin_p3_http/invites.rs（后台邀请管理页，批一漏搬）→ features/invites/http/admin_invites.rs：handler 是私有 fn，经 http 根模块再导出给 admin_p3_http 壳；`use super::staff` 改 `crate::admin_p3_http::staff`。"
+    },
+    "push": {
+      "files": [
+        "push_http.rs",
+        "push_http/crypto.rs",
+        "push_http/endpoint.rs"
+      ],
+      "_note": "目录型整体平移 → features/push/http.rs + http/。对外：community_http/routes.rs 的 mount_push、push_notify.rs 与 main.rs 的 crate::push_http::crypto::{…}（pub(crate) 子模块——旧位置壳要用 pub(crate) use 再导出）。"
+    },
+    "social": {
+      "files": [
+        "social_http/mod.rs",
+        "social_http/endangered.rs",
+        "social_http/team.rs",
+        "social_http/team_members.rs"
+      ],
+      "_note": "mod.rs 风格目录 → features/social/http/（mod.rs 一并平移）。对外只有 http/mod.rs 的 use crate::social_http::{6 个 handler 名}。"
     }
   },
   "cross_crate_path": [

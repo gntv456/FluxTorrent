@@ -1,5 +1,10 @@
 //! P2-4 邀请管理（参考站 user/invites 口径）
 //! 从 admin_p3_http.rs 按域拆出。0204：发码/作废 + 邮箱/被邀请人筛选。
+//!
+//! 2026-12-18 模块化重组（批二）：从 `admin_p3_http/invites.rs` 归位到邀请模块——
+//! 它与用户侧的发码/兑换是同一个域（`invite_quota_limit` 同源），此前按「第几批
+//! 加的」落在管理套件目录。handler 仍是私有 fn，经 `http` 根模块再导出给
+//! `admin_p3_http` 的旧路径壳（mount.rs 的裸名 `.service(admin_invites)` 不变）。
 
 use actix_web::{get, post, web, HttpRequest, HttpResponse};
 use serde::Deserialize;
@@ -8,7 +13,7 @@ use crate::dto::ok;
 use crate::errors::{DomainError, DomainResult};
 use crate::state::AppState;
 
-use super::staff;
+use crate::admin_p3_http::staff;
 
 // ============ P2-4 邀请管理（参考站 user/invites 口径） ============
 

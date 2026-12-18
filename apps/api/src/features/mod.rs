@@ -7,10 +7,14 @@
 //!
 //! 批次：映射表与执行器见 `scripts/features_map.json` / `features_move.mjs`。
 //! 批一 = attendance / bank / medals / shop / gacha / jixiao（6 个示范模块）。
+//! 批二 = invites / push / social（目录型整体平移的 3 个纯归属模块）。
 
 pub mod attendance;
 pub mod bank;
 pub mod gacha;
+pub mod invites;
 pub mod jixiao;
 pub mod medals;
+pub mod push;
 pub mod shop;
+pub mod social;
