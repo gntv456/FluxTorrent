@@ -31,6 +31,7 @@
 """
 import io
 import os
+import re
 import sys
 import time
 
@@ -68,10 +69,29 @@ def strip_line_comments(src):
 
 
 def count_sql(rel):
-    """取该文件里所有含 user_medals 的计数 SQL 串（按字面量跨度粗切）。"""
+    """取该文件里**按人计数**的 user_medals 计数 SQL 串（按字面量跨度粗切）。
+
+    区分维度是 count(*) 自己的 WHERE 按谁聚合（片段**开头**那一段）：
+      ….user_id = …   这个人持有/在戴几枚 → 要按过期过滤（本闸门）
+      ….medal_id = …  这一款被持有几枚     → **不滤**（限量已售量）
+    后者是 medal.rs 的库存计数（um2/um3，2026-11-13 加）：过期不退货，滤了
+    限量库存会回血被重复卖。此前一并扫进来，JD4a 自 11-13 起恒红；
+    12-18 勋章归位后路径失效，本条又静默消失。
+
+    不能对整个片段判 medal_id：粗切的片段一直延伸到下一个 SELECT，
+    佩戴计数那段尾部会带上下一条 UPDATE 的 `AND medal_id = $2`。
+    """
     body = strip_line_comments(read_src(rel))
-    return [s for s in body.split("SELECT")
-            if "FROM user_medals" in s and "count(*)" in s]
+    out = []
+    for s in body.split("SELECT"):
+        if "FROM user_medals" not in s or "count(*)" not in s:
+            continue
+        head = s[:s.index("count(*)") + 200]  # count(*) 起 200 字 = 它自己的 WHERE
+        head = head.split("SELECT")[0]
+        if re.search(r"medal_id\s*=", head):
+            continue  # 按「款」聚合：库存计数，不滤
+        out.append(s)
+    return out
 
 
 def medal_ids(n):
