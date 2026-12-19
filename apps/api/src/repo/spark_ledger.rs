@@ -11,7 +11,7 @@
 //! * 「摘要」列：`kind='shop'` 的行 JOIN 出商品名；其余行退到
 //!   `ref_type`/`ref_id`（表里本来就有，旧查询没投影，这里补上）。
 //! * 列表与计数共用同一段 WHERE 常量：可选筛选用「参数为 NULL 即不筛」
-//!   的写法（与 `community_http/feed.rs` 的 `$n::timestamptz IS NULL`
+//!   的写法（与 `features/forums/http/feed.rs` 的 `$n::timestamptz IS NULL`
 //!   同形），这样参数位次固定为 $1..$7，两处不可能漂移。
 
 use super::Repo;

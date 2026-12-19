@@ -6,9 +6,9 @@
 //! commit-reveal（0379）：公平场用 seed 派生的次序定中奖并落公开证明；
 //! 老抽奖（无 seed）保持 `RANDOM()` 洗牌，行为与迁移前逐位一致。
 
+use super::forum_perm::forum_access;
+use super::forum_util::notify_user;
 use super::*;
-use crate::community_http::forum_perm::forum_access;
-use crate::community_http::forum_util::notify_user;
 use crate::domain::lottery_fair as fair;
 use crate::dto::ok;
 use crate::economy_http::earn_spark;

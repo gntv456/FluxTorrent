@@ -41,8 +41,8 @@ from pt_audit_lib import ok, summary  # noqa: E402
 
 LIVE = os.environ.get("GF_LIVE", "1") != "0"
 SRC = os.path.join(ROOT, "apps")
-EDIT = "apps/api/src/community_http/post_edit.rs"
-TOPIC = "apps/api/src/community_http/post_topic_delete.rs"
+EDIT = "apps/api/src/features/forums/http/post_edit.rs"
+TOPIC = "apps/api/src/features/forums/http/post_topic_delete.rs"
 CLAW = "apps/api/src/economy_http/clawback.rs"
 FINE = "apps/api/src/admin_http/reports_resolve.rs"
 NEG_BASELINE = 25

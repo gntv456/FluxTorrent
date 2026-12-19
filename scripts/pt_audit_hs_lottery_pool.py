@@ -7,7 +7,7 @@
   · 否则 ⇒ 逐个 `picked` 派彩 `prize`。
 **参与人数少于中奖名额时（0 < picked < winners），差额
 `(winners - picked) × prize` 谁也不退**。而楼主发帖时是按
-`winners × prize` 全额押奖池的（`community_http/topic_create.rs:202`
+`winners × prize` 全额押奖池的（`features/forums/http/topic_create.rs:202`
 `spend_spark_tx`，P-399 已把它与悬赏的 kind 分开）。
 ⇒ 那截钱静默蒸发：押款有流水、派彩有流水，全站
 「快照 = 基线 + 流水」的对账视图仍然平，**没有任何人会看见这笔损失**。
@@ -29,7 +29,7 @@
   HS5 正控：判据取数路径写错时不得恒真（同法在代码里必须能搜到
       `forum_lottery` 这个 kind 字面量）。
   HS6 双入口：同一笔退还还必须在 **API 手动开奖** 那条腿里
-      （`community_http/lottery_draw.rs::lottery_draw_core`）。P-429 只修了
+      （`features/forums/http/lottery_draw.rs::lottery_draw_core`）。P-429 只修了
       worker，楼主提前开奖/worker 兜底走的是这条，差额照样蒸发（P-580）；
       HS6b 用摘掉该支的合成旧码做承重。
 
@@ -49,7 +49,7 @@ from pt_audit_lib import grep_count, ok, summary  # noqa: E402
 
 LIVE = os.environ.get("HS_LIVE", "1") != "0"
 JOB = "apps/worker/src/jobs/lottery.rs"
-DRAW = "apps/api/src/community_http/lottery_draw.rs"
+DRAW = "apps/api/src/features/forums/http/lottery_draw.rs"
 
 
 def rd(rel):

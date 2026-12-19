@@ -11,11 +11,13 @@
 //! 批三 = friends / offers / requests / wiki（4 个无共享文件的模块，归巢方式各异）。
 //! 批四 = vouchers / resurrections / shoutbox / dressup / tasks / exams /
 //! subtitles / magic_pool（8 个可直接搬的模块，各有可见性或跨层前置条件）。
+//! 批五 = forums（community_http 的论坛簇 29 件，按路由前缀 /forums 归位）。
 
 pub mod attendance;
 pub mod bank;
 pub mod dressup;
 pub mod exams;
+pub mod forums;
 pub mod friends;
 pub mod gacha;
 pub mod invites;

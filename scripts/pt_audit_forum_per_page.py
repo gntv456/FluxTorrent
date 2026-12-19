@@ -59,7 +59,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 from pt_audit_lib import BASE, ok, summary  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TOPIC = "apps/api/src/community_http/topic.rs"
+TOPIC = "apps/api/src/features/forums/http/topic.rs"
 PREFS = "apps/api/src/repo/user_prefs.rs"
 WEBPAGE = os.path.join("apps", "web", "app", "(main)", "forums", "(shell)",
                        "[id]", "page.tsx")

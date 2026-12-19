@@ -11,7 +11,7 @@
     `shop_orders_admin.rs`、`templates.rs` 全走它；
   · `torrents/list.rs:13 esc_like()` + SQL 侧 `ESCAPE chr(92)` ——`/torrents`、
     `syn_search.rs`、`count_bind.rs`；
-  · `community_http/forums.rs:78` 自带同口径三行 replace；
+  · `features/forums/http/forums.rs:78` 自带同口径三行 replace；
   · `invites.rs:76` / `artists.rs:78` / `networks.rs` 用 `ILIKE '%' || $n || '%'`
     包配，绑定值仍过 `esc_like`。
 

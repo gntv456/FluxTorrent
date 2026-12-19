@@ -1,6 +1,6 @@
 //! 抽奖开奖的 SQL 唯一居所（FRAME §2 H 层不下沉 sqlx）。
 //!
-//! 消费方：`community_http/lottery_draw.rs`（手动开奖 + worker 到点 tick
+//! 消费方：`features/forums/http/lottery_draw.rs`（手动开奖 + worker 到点 tick
 //! 共用同一入口）。CAS `open→drawn` 是防重复发奖的关键，必须在同一
 //! 事务里与发奖一起提交——旧版先 autocommit 置位再开事务，中途崩溃会
 //! 让状态已 drawn 而奖金永久卡死（worker 三轮审计 P2 的原案）。

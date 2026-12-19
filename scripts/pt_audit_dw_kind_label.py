@@ -109,7 +109,7 @@ for root, _, files in os.walk(SRCDIR):
                 used.add(s)
 unlabeled_code = {k for k in used if k not in labels}
 # 取值是「spend/earn 调用之后第一个字符串量」的位置启发式：`forum-like` 已人工
-# 核实（community_http/like.rs:103 `earn_spark(&db, author, 1, "forum-like",
+# 核实（features/forums/http/like.rs:103 `earn_spark(&db, author, 1, "forum-like",
 # &idem)`——点赞给作者 +1 魔力，会员流水页会直出英文键）；其余三条来自同一启发
 # 式的相邻位置（ref_type 或邻近调用），**未逐条核实**，所以记成在册候选，
 # 不冒充判据。硬判据是 DW1（真库出现过的 kind 必须有译名，集合级台账）。

@@ -6,7 +6,7 @@
 或者这个屏压根用的是 `?limit=` 参数 / 用户偏好列。
 
 现网实锤（2026-10-27，逐把核过消费者）：`*_per_page_default` 一族四把卡里
-只有 `topics_per_page_default` 被读（community_http/topic.rs:191，且全仓无
+只有 `topics_per_page_default` 被读（features/forums/http/topic.rs:191，且全仓无
 `format!` 拼这族键名 ⇒ 不是动态读取的假阴），另外三把零引用：
   pm_per_page_default / posts_per_page_default / torrents_per_page_default
 

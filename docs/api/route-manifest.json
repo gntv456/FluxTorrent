@@ -1511,102 +1511,6 @@
    "file": "apps/api/src/community_http/artists.rs"
   },
   {
-   "method": "POST",
-   "path": "/forums/bounty/award",
-   "handler": "bounty_award",
-   "file": "apps/api/src/community_http/bounty.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/forums/embed-rules",
-   "handler": "forum_embed_rules",
-   "file": "apps/api/src/community_http/embed_rules.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/forums/feed",
-   "handler": "forum_feed",
-   "file": "apps/api/src/community_http/feed.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/follows",
-   "handler": "follow_create",
-   "file": "apps/api/src/community_http/follow.rs"
-  },
-  {
-   "method": "DELETE",
-   "path": "/follows/{ttype}/{tid}",
-   "handler": "follow_delete",
-   "file": "apps/api/src/community_http/follow.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/follows/status",
-   "handler": "follow_status",
-   "file": "apps/api/src/community_http/follow_read.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/follows/mine",
-   "handler": "follow_mine",
-   "file": "apps/api/src/community_http/follow_read.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/forums/tags",
-   "handler": "forum_tags_dict",
-   "file": "apps/api/src/community_http/forum_util.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/forums/search",
-   "handler": "forum_search",
-   "file": "apps/api/src/community_http/forums.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/forums",
-   "handler": "forum_list",
-   "file": "apps/api/src/community_http/forums.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/forums/boards",
-   "handler": "forum_boards",
-   "file": "apps/api/src/community_http/forums_boards.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/forums/mine",
-   "handler": "forum_mine",
-   "file": "apps/api/src/community_http/forums_mine.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/forums/side",
-   "handler": "forum_side",
-   "file": "apps/api/src/community_http/forums_side.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/forums/recent",
-   "handler": "forum_recent",
-   "file": "apps/api/src/community_http/forums_side.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/forums/poll/vote",
-   "handler": "poll_vote",
-   "file": "apps/api/src/community_http/interact.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/forums/poll/close",
-   "handler": "poll_close",
-   "file": "apps/api/src/community_http/interact.rs"
-  },
-  {
    "method": "GET",
    "path": "/staff/leaks",
    "handler": "leak_list",
@@ -1631,30 +1535,6 @@
    "file": "apps/api/src/community_http/leak_bot.rs"
   },
   {
-   "method": "POST",
-   "path": "/forums/posts/{id}/like",
-   "handler": "post_like",
-   "file": "apps/api/src/community_http/like.rs"
-  },
-  {
-   "method": "DELETE",
-   "path": "/forums/posts/{id}/like",
-   "handler": "post_unlike",
-   "file": "apps/api/src/community_http/like.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/forums/topics/{id}/favorite",
-   "handler": "topic_favorite",
-   "file": "apps/api/src/community_http/like.rs"
-  },
-  {
-   "method": "DELETE",
-   "path": "/forums/topics/{id}/favorite",
-   "handler": "topic_unfavorite",
-   "file": "apps/api/src/community_http/like.rs"
-  },
-  {
    "method": "GET",
    "path": "/me/list-prefs",
    "handler": "list_prefs_get",
@@ -1665,24 +1545,6 @@
    "path": "/me/list-prefs",
    "handler": "list_prefs_set",
    "file": "apps/api/src/community_http/list_prefs.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/forums/lottery/join",
-   "handler": "lottery_join",
-   "file": "apps/api/src/community_http/lottery.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/forums/lottery/draw",
-   "handler": "lottery_draw",
-   "file": "apps/api/src/community_http/lottery.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/forums/lottery/{topic_id}/fairness",
-   "handler": "lottery_fairness",
-   "file": "apps/api/src/community_http/lottery_verify.rs"
   },
   {
    "method": "GET",
@@ -1799,48 +1661,6 @@
    "file": "apps/api/src/community_http/notice.rs"
   },
   {
-   "method": "PUT",
-   "path": "/forums/posts/{id}",
-   "handler": "post_edit",
-   "file": "apps/api/src/community_http/post_edit.rs"
-  },
-  {
-   "method": "DELETE",
-   "path": "/forums/posts/{id}",
-   "handler": "post_delete",
-   "file": "apps/api/src/community_http/post_edit.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/forums/posts/{id}/pin",
-   "handler": "post_pin",
-   "file": "apps/api/src/community_http/post_pin.rs"
-  },
-  {
-   "method": "DELETE",
-   "path": "/forums/posts/{id}/pin",
-   "handler": "post_unpin",
-   "file": "apps/api/src/community_http/post_pin.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/forums/topics/{id}",
-   "handler": "topic_detail",
-   "file": "apps/api/src/community_http/post_read.rs"
-  },
-  {
-   "method": "DELETE",
-   "path": "/forums/topics/{id}",
-   "handler": "topic_delete",
-   "file": "apps/api/src/community_http/post_topic_delete.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/forums/topics/{id}/reply",
-   "handler": "post_reply",
-   "file": "apps/api/src/community_http/post_write.rs"
-  },
-  {
    "method": "GET",
    "path": "/seasonal",
    "handler": "seasonal_anime",
@@ -1941,42 +1761,6 @@
    "path": "/stafftickets/update",
    "handler": "ticket_update",
    "file": "apps/api/src/community_http/ticket.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/forums/tip",
-   "handler": "post_tip",
-   "file": "apps/api/src/community_http/tip.rs"
-  },
-  {
-   "method": "GET",
-   "path": "/forums/{id}/topics",
-   "handler": "topic_list",
-   "file": "apps/api/src/community_http/topic.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/forums/topics/{id}/manage",
-   "handler": "topic_manage",
-   "file": "apps/api/src/community_http/topic_admin.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/forums/topics/manage-batch",
-   "handler": "topic_manage_batch",
-   "file": "apps/api/src/community_http/topic_admin.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/forums/topics",
-   "handler": "topic_create",
-   "file": "apps/api/src/community_http/topic_create.rs"
-  },
-  {
-   "method": "PUT",
-   "path": "/forums/topics/{id}/title",
-   "handler": "topic_title_edit",
-   "file": "apps/api/src/community_http/topic_title_edit.rs"
   },
   {
    "method": "GET",
@@ -2319,6 +2103,222 @@
    "path": "/me/exams",
    "handler": "my_exams",
    "file": "apps/api/src/features/exams/http/exams.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/forums/bounty/award",
+   "handler": "bounty_award",
+   "file": "apps/api/src/features/forums/http/bounty.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/forums/embed-rules",
+   "handler": "forum_embed_rules",
+   "file": "apps/api/src/features/forums/http/embed_rules.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/forums/feed",
+   "handler": "forum_feed",
+   "file": "apps/api/src/features/forums/http/feed.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/follows",
+   "handler": "follow_create",
+   "file": "apps/api/src/features/forums/http/follow.rs"
+  },
+  {
+   "method": "DELETE",
+   "path": "/follows/{ttype}/{tid}",
+   "handler": "follow_delete",
+   "file": "apps/api/src/features/forums/http/follow.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/follows/status",
+   "handler": "follow_status",
+   "file": "apps/api/src/features/forums/http/follow_read.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/follows/mine",
+   "handler": "follow_mine",
+   "file": "apps/api/src/features/forums/http/follow_read.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/forums/tags",
+   "handler": "forum_tags_dict",
+   "file": "apps/api/src/features/forums/http/forum_util.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/forums/search",
+   "handler": "forum_search",
+   "file": "apps/api/src/features/forums/http/forums.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/forums",
+   "handler": "forum_list",
+   "file": "apps/api/src/features/forums/http/forums.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/forums/boards",
+   "handler": "forum_boards",
+   "file": "apps/api/src/features/forums/http/forums_boards.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/forums/mine",
+   "handler": "forum_mine",
+   "file": "apps/api/src/features/forums/http/forums_mine.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/forums/side",
+   "handler": "forum_side",
+   "file": "apps/api/src/features/forums/http/forums_side.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/forums/recent",
+   "handler": "forum_recent",
+   "file": "apps/api/src/features/forums/http/forums_side.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/forums/poll/vote",
+   "handler": "poll_vote",
+   "file": "apps/api/src/features/forums/http/interact.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/forums/poll/close",
+   "handler": "poll_close",
+   "file": "apps/api/src/features/forums/http/interact.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/forums/posts/{id}/like",
+   "handler": "post_like",
+   "file": "apps/api/src/features/forums/http/like.rs"
+  },
+  {
+   "method": "DELETE",
+   "path": "/forums/posts/{id}/like",
+   "handler": "post_unlike",
+   "file": "apps/api/src/features/forums/http/like.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/forums/topics/{id}/favorite",
+   "handler": "topic_favorite",
+   "file": "apps/api/src/features/forums/http/like.rs"
+  },
+  {
+   "method": "DELETE",
+   "path": "/forums/topics/{id}/favorite",
+   "handler": "topic_unfavorite",
+   "file": "apps/api/src/features/forums/http/like.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/forums/lottery/join",
+   "handler": "lottery_join",
+   "file": "apps/api/src/features/forums/http/lottery.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/forums/lottery/draw",
+   "handler": "lottery_draw",
+   "file": "apps/api/src/features/forums/http/lottery.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/forums/lottery/{topic_id}/fairness",
+   "handler": "lottery_fairness",
+   "file": "apps/api/src/features/forums/http/lottery_verify.rs"
+  },
+  {
+   "method": "PUT",
+   "path": "/forums/posts/{id}",
+   "handler": "post_edit",
+   "file": "apps/api/src/features/forums/http/post_edit.rs"
+  },
+  {
+   "method": "DELETE",
+   "path": "/forums/posts/{id}",
+   "handler": "post_delete",
+   "file": "apps/api/src/features/forums/http/post_edit.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/forums/posts/{id}/pin",
+   "handler": "post_pin",
+   "file": "apps/api/src/features/forums/http/post_pin.rs"
+  },
+  {
+   "method": "DELETE",
+   "path": "/forums/posts/{id}/pin",
+   "handler": "post_unpin",
+   "file": "apps/api/src/features/forums/http/post_pin.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/forums/topics/{id}",
+   "handler": "topic_detail",
+   "file": "apps/api/src/features/forums/http/post_read.rs"
+  },
+  {
+   "method": "DELETE",
+   "path": "/forums/topics/{id}",
+   "handler": "topic_delete",
+   "file": "apps/api/src/features/forums/http/post_topic_delete.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/forums/topics/{id}/reply",
+   "handler": "post_reply",
+   "file": "apps/api/src/features/forums/http/post_write.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/forums/tip",
+   "handler": "post_tip",
+   "file": "apps/api/src/features/forums/http/tip.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/forums/{id}/topics",
+   "handler": "topic_list",
+   "file": "apps/api/src/features/forums/http/topic.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/forums/topics/{id}/manage",
+   "handler": "topic_manage",
+   "file": "apps/api/src/features/forums/http/topic_admin.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/forums/topics/manage-batch",
+   "handler": "topic_manage_batch",
+   "file": "apps/api/src/features/forums/http/topic_admin.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/forums/topics",
+   "handler": "topic_create",
+   "file": "apps/api/src/features/forums/http/topic_create.rs"
+  },
+  {
+   "method": "PUT",
+   "path": "/forums/topics/{id}/title",
+   "handler": "topic_title_edit",
+   "file": "apps/api/src/features/forums/http/topic_title_edit.rs"
   },
   {
    "method": "POST",

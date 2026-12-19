@@ -89,8 +89,10 @@ ok("EI4 未知字段有中文出口，不会把 serde 原文糊到界面上（pa
    and "含未识别的字段" in src("path_cfg.rs"))
 ok("EI5 /forums/topics/manage-batch 拒未知字段（P-311 同族：面板发 "
    "{ids, ...op}，op 键名拼错 ⇒ COALESCE 原值写回、界面照报「已处理 N 条」）",
-   denies(src("community_http/topic_admin.rs"), "TopicManageBatchReq") is True,
-   str(denies(src("community_http/topic_admin.rs"), "TopicManageBatchReq")))
+   denies(src("features/forums/http/topic_admin.rs"),
+          "TopicManageBatchReq") is True,
+   str(denies(src("features/forums/http/topic_admin.rs"),
+              "TopicManageBatchReq")))
 
 # P-310/P-311 同族（2026-10-25 版主四轮）：这些管理写口的缺省分支会让权限/
 # 处置**反向执行**——minclassread 少一个字母=版块对所有人可读、

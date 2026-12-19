@@ -4,40 +4,27 @@
 //! 2026-12-18 模块化重组：好友 → `features/friends`（批三）。本模块保留它的
 //! **re-export 壳**——挂载用的裸名（`friend_add` / `friend_list` /
 //! `friend_action_op`）全部零改动。
+//!
+//! 2026-12-19 模块化重组（批五）：论坛簇 29 件 → `features/forums/http`
+//! （路由以 /forums 开头的 22 件 + 关注订阅 2 件 + 只被本簇引用的辅助 5 件）。
+//! 同样保留 **re-export 壳**——`mount_community` 按裸名挂载零改动，
+//! `crate::community_http::<模块>` 的 glob 旧路径仍可解析。
+pub(crate) use crate::features::forums::http::follow_read::*;
+pub(crate) use crate::features::forums::http::forums_boards::*;
+pub(crate) use crate::features::forums::http::forums_mine::*;
+pub(crate) use crate::features::forums::http::forums_side::*;
+pub(crate) use crate::features::forums::http::post_topic_delete::*;
 pub(crate) use crate::features::friends::http::friend_action::*;
 use actix_web::web;
-pub(crate) use follow_read::*;
-pub(crate) use forums_boards::*;
-pub(crate) use forums_mine::*;
-pub(crate) use forums_side::*;
-pub(crate) use post_topic_delete::*;
 pub(crate) use sport_match_detail::*;
 // 名字与模块同名/与既有导出歧义时用别名
-pub(crate) use follow_read::follow_status as follow_status_op;
 pub(crate) use friend_action as friend_action_op;
 
 mod artists;
-mod bounty;
-mod embed_rules;
-mod embed_video;
-mod feed;
-mod follow;
-mod follow_read;
-mod forum_perm;
-mod forum_util;
-mod forums;
-mod forums_boards;
-mod forums_mine;
-mod forums_side;
-mod interact;
 mod leak_bot;
-mod like;
 mod list_prefs;
-mod lottery;
-mod lottery_draw;
-mod lottery_verify;
-pub(crate) use lottery_draw::*;
-pub(crate) use lottery_verify::*;
+pub(crate) use crate::features::forums::http::lottery_draw::*;
+pub(crate) use crate::features::forums::http::lottery_verify::*;
 // 勋章（2026-12-17 归位 features/medals/http）：旧路径保留 re-export 壳，
 // 路由按裸名挂载（.service(medal_buy)）零改动
 pub(crate) use crate::features::medals::http::medal_progress::*;
@@ -49,13 +36,6 @@ mod message_stream;
 mod network_subs;
 mod networks;
 mod notice;
-mod post_ctx;
-mod post_edit;
-mod post_group;
-mod post_pin;
-mod post_read;
-mod post_topic_delete;
-mod post_write;
 mod seasonal;
 mod site_activity;
 mod sport_match_detail;
@@ -64,33 +44,33 @@ mod staff_answer;
 mod staffbox;
 mod subs_calendar;
 mod ticket;
-mod tip;
-mod topic;
-mod topic_admin;
-mod topic_create;
-mod topic_title_edit;
 
 // 浏览器装站链（安装闸门 × CSRF 双提交）的回归测试，拆件见该文件头注释。
 #[cfg(test)]
 mod setup_chain_tests;
 
+pub use crate::features::forums::http::bounty::*;
+pub use crate::features::forums::http::embed_rules::*;
+pub use crate::features::forums::http::embed_video::*;
+pub use crate::features::forums::http::feed::*;
+pub use crate::features::forums::http::follow::*;
+pub use crate::features::forums::http::forum_perm::*;
+pub use crate::features::forums::http::forum_util::*;
+pub use crate::features::forums::http::forums::*;
 pub use artists::*;
-pub use bounty::*;
-pub use embed_rules::*;
-pub use embed_video::*;
-pub use feed::*;
-pub use follow::*;
-pub use forum_perm::*;
-pub use forum_util::*;
-pub use forums::*;
 // 好友：见上方 mod 声明处的归位说明
+pub use crate::features::forums::http::interact::*;
+pub use crate::features::forums::http::like::*;
+pub use crate::features::forums::http::lottery::*;
 pub use crate::features::friends::http::friend::*;
-pub use interact::*;
 pub use leak_bot::*;
-pub use like::*;
 pub use list_prefs::*;
-pub use lottery::*;
 // 勋章：见上方 mod 声明处的归位说明
+pub use crate::features::forums::http::post_ctx::*;
+pub use crate::features::forums::http::post_edit::*;
+pub use crate::features::forums::http::post_pin::*;
+pub use crate::features::forums::http::post_read::*;
+pub use crate::features::forums::http::post_write::*;
 pub use crate::features::medals::http::medal;
 pub use crate::features::medals::http::medal::*;
 pub use crate::features::medals::http::medal_buy::*;
@@ -103,13 +83,13 @@ pub use message_stream::*;
 pub use network_subs::*;
 pub use networks::*;
 pub use notice::*;
-pub use post_ctx::*;
-pub use post_edit::*;
-pub use post_pin::*;
-pub use post_read::*;
-pub use post_write::*;
 pub use seasonal::*;
 // 聊天室：批四（12-18）归位 features/shoutbox，旧路径保留壳
+pub use crate::features::forums::http::tip::*;
+pub use crate::features::forums::http::topic::*;
+pub use crate::features::forums::http::topic_admin::*;
+pub use crate::features::forums::http::topic_create::*;
+pub use crate::features::forums::http::topic_title_edit::*;
 pub use crate::features::shoutbox::http::shoutbox::*;
 pub use site_activity::*;
 pub use sport_matches::*;
@@ -117,11 +97,6 @@ pub use staff_answer::*;
 pub use staffbox::*;
 pub use subs_calendar::*;
 pub use ticket::*;
-pub use tip::*;
-pub use topic::*;
-pub use topic_admin::*;
-pub use topic_create::*;
-pub use topic_title_edit::*;
 
 pub fn mount_community(scope: actix_web::Scope) -> actix_web::Scope {
     scope
@@ -188,7 +163,7 @@ pub fn mount_community(scope: actix_web::Scope) -> actix_web::Scope {
         // M15 论坛关注订阅（0121 用户/版块/主题 + 关注流）
         .service(follow_create)
         .service(follow_delete)
-        .service(follow_status_op)
+        .service(follow_status)
         .service(follow_mine)
         .service(forum_feed)
         // M15 论坛标签（0123：词表复用 tag_dict，只建 topic_tags 关联）

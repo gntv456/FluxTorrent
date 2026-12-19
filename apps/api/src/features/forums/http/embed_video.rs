@@ -1,6 +1,6 @@
 //! 论坛视频内嵌的服务端计数口径（0189 语法 + 0190 每帖上限）。
 //! 规则表本身的读写在 admin_http/embed_rules.rs，公开只读端点在
-//! community_http/embed_rules.rs。
+//! 同目录 embed_rules.rs。
 
 use sqlx::PgPool;
 

@@ -5,7 +5,7 @@
 现网事实（2026-10-28 实查）：`topics.bounty_status` 是
 `NOT NULL DEFAULT '"open"'`——**每一条主题行都从 'open' 起算**，包括普通讨论帖
 （实测 topic 569/555/471 全是 `topic_type=normal` + `bounty=0` + `status=open`）。
-而 `community_http/topic_create.rs:107-118` 只在 `topic_type == "bounty"` 时才
+而 `features/forums/http/topic_create.rs:107-118` 只在 `topic_type == "bounty"` 时才
 认赏金，其它类型一律写 0。所以 `'open'` 这个值的真实含义不是「有悬赏待采纳」，
 而是「这行从没被悬赏流程碰过」。
 
@@ -35,7 +35,7 @@ CMP = re.compile(r"bounty_status\s*[=!]=?", re.I)
 GUARD = re.compile(r"topic_type|bounty_spark", re.I)
 # 台账：文件 -> 判定形态与生效谓词在哪一行（多一个少一个都红）
 LEDGER = {
-    "apps/api/src/community_http/bounty.rs": "53 行先判 ttype != \"bounty\"",
+    "apps/api/src/features/forums/http/bounty.rs": "53 行先判 ttype != \"bounty\"",
     "apps/api/src/repo/community/topic_delete.rs":
         "38-40 行 SELECT 带 bounty_spark > 0；51-52 的 UPDATE 只在同一 "
         "repo 函数里被上面那道 SELECT 选中后才执行",

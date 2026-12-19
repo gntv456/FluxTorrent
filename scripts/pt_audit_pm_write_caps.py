@@ -69,9 +69,9 @@ ANCHOR = "let target: Option<(i64, String, i32)>"
 
 # 待收口清单：写口 → 该装的列 + 为什么这轮没装
 IN_FLIGHT = {  # 站方正在同一文件里排版/改口径
-    "apps/api/src/community_http/topic_create.rs": ["title", "body"],
-    "apps/api/src/community_http/post_write.rs": ["body"],
-    "apps/api/src/community_http/post_edit.rs": ["body"],
+    "apps/api/src/features/forums/http/topic_create.rs": ["title", "body"],
+    "apps/api/src/features/forums/http/post_write.rs": ["body"],
+    "apps/api/src/features/forums/http/post_edit.rs": ["body"],
 }
 # 载体行数卡死，护栏塞不进去（各自的原因不同，别混写成一句）。
 # P-632 起两个口都已按「文件内子模块」拆出（requests/create.rs、

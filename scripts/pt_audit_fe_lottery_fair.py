@@ -21,10 +21,10 @@ sys.path.insert(0, HERE)
 from pt_audit_lib import call, login, ok, summary, clear_register_rl  # noqa
 
 LIVE = os.environ.get("FE_LIVE", "1") != "0"
-JOIN = "apps/api/src/community_http/lottery.rs"
-DRAW = "apps/api/src/community_http/lottery_draw.rs"
+JOIN = "apps/api/src/features/forums/http/lottery.rs"
+DRAW = "apps/api/src/features/forums/http/lottery_draw.rs"
 FAIR = "apps/api/src/repo/lottery_fair.rs"
-CREATE = "apps/api/src/community_http/topic_create.rs"
+CREATE = "apps/api/src/features/forums/http/topic_create.rs"
 SEED = "cd" * 32
 GENESIS = "0" * 64
 RUN = int(time.time()) % 100000   # 探针号名要按轮次唯一，否则重跑撞「用户名已占用」

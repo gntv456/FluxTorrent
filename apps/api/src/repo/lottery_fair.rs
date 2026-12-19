@@ -1,6 +1,6 @@
 //! 抽奖可验证公平的 SQL 唯一居所（FRAME §2 H 层不下沉 sqlx）。
 //!
-//! 消费方：`community_http/lottery.rs`（开售承诺 / 售票 / 验证页）与
+//! 消费方：`features/forums/http/lottery.rs`（开售承诺 / 售票 / 验证页）与
 //! `worker/jobs/lottery.rs`（结算 + 揭晓）。哈希派生与排序判定在
 //! `domain/lottery_fair.rs`（纯函数），本文件只负责读写与链式推进。
 //!

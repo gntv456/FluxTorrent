@@ -330,7 +330,7 @@ def _live(label, stmt, key, params, probe):
        _chk.returncode == 0, ( _chk.stdout or "").strip())
 
 _qa = chr(39)
-_fu = _take("apps/api/src/community_http/forum_util.rs",
+_fu = _take("apps/api/src/features/forums/http/forum_util.rs",
             r"INSERT INTO messages \(sender_id, receiver_id, subject, "
             r"body, kind\) \\[^;]*?u_notice_enabled\(\$1, \$5\)")
 _live("comment_reply", _fu, "comment_reply",

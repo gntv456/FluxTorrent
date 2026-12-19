@@ -36,7 +36,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 from pt_audit_lib import ok, summary  # noqa: E402
 
-TARGET = "apps/api/src/community_http/bounty.rs"
+TARGET = "apps/api/src/features/forums/http/bounty.rs"
 TSV = "apps/api/i18n/validation_details.tsv"
 SAY = "该悬赏的款项已发放过，未重复出账"
 

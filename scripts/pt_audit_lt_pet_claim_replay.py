@@ -157,7 +157,7 @@ ok("LT6 正控：合成的旧形状（重放清账）必须被判为 matches! �
 
 # ---- 全站 earn 调用点普查：每个点必须有处置，丢弃型必须逐条论证 ----
 DISCARD_LEDGER = {
-    "community_http/tip.rs":
+    "features/forums/http/tip.rs":
         "idem 每次带新 uuid（tip.rs:93），且 spend 腿已先闸成 Spent ⇒ "
         "锚定它的 {idem}:to 不可能撞上重放；代码注释写明该论证",
     "economy_http/checkin.rs":

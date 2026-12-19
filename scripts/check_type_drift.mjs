@@ -167,14 +167,15 @@ const CONTRACTS = [
   // 作品聚合（资源页「作品聚合」视图 + 作品详情）：作品行两端口径一致
   ["作品列表 GET /works", "torrent_http/works.rs", "WorkRow", DT,
     "WorkListItem"],
-  ["版块列表 GET /forums", "community_http/forums.rs", "ForumRow", DT, "Forum"],
-  ["分区（前台）GET /forums.categories", "community_http/forums.rs",
+  ["版块列表 GET /forums", "features/forums/http/forums.rs",
+    "ForumRow", DT, "Forum"],
+  ["分区（前台）GET /forums.categories", "features/forums/http/forums.rs",
     "ForumCatRow", DT, "ForumCategory"],
   ["分区（后台）GET /admin/forums.categories", "admin_http/forum.rs",
     "ForumCategoryRow", DT, "ForumCategory"],
   ["版块（后台）GET /admin/forums.forums", "admin_http/forum.rs",
     "ForumAdminRow", ADMIN_TYPES, "ForumAdminForum"],
-  ["版块精简 GET /forums/boards", "community_http/forums.rs",
+  ["版块精简 GET /forums/boards", "features/forums/http/forums.rs",
     "BoardBrief", DT, "BoardBrief"],
   // 农场两投影（0253 作物行表 / 0260 地块阶梯）：两侧字段必须逐字对齐，
   // 接口改了前端没跟就是「读到 undefined」。

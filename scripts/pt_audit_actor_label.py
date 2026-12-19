@@ -8,7 +8,7 @@
   A1 源码里（**剥掉注释后**再扫，否则注释里提到 `用户 #{}` 会造假红，
      而别人注释里写的键名也能洗白真洞）出现 `用户 #` + 占位/数字 ⇒ 红；
      白名单只放「给职员的」出口：leak_bot 工单、审计日志文案。
-  A2 台账钉桩：仍在途未收的那一处（community_http/topic_create.rs 的发帖
+  A2 台账钉桩：仍在途未收的那一处（features/forums/http/topic_create.rs 的发帖
      关注者通知）**多一处少一处都红**——多＝新缺陷；少＝已修好，要同步
      把这里从钉桩转成硬断言，不许留着空壳骗自己。
   A3 正控：白名单里的 leak_bot 必须仍带 uid 形状（它是给职员的行，
@@ -40,7 +40,7 @@ ALLOW = {
     "i18n/zh-CN.ts": 3,
     "content_http/subtitles_flow.rs": 1,
 }
-# 待收口台账：本轮清空。最后一条 `community_http/topic_create.rs`
+# 待收口台账：本轮清空。最后一条 `features/forums/http/topic_create.rs`
 # （「关注的人发了新主题 · 来自用户 #123」）已于 2026-10-21 收口成真人名字，
 # 该文件从此按 A1 的零裸 uid 硬判据管。将来若又要钉桩「站方在途文件」，
 # 重新加 PENDING 字典 + A2 那条「数量必须等于登记值」的断言，别只改注释。

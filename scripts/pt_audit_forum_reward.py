@@ -31,10 +31,10 @@ from pt_audit_lib import ok, summary  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FR = "apps/api/src/repo/community/forum_reward.rs"
 TD = "apps/api/src/repo/community/topic_delete.rs"
-TC = "apps/api/src/community_http/topic_create.rs"
-PW = "apps/api/src/community_http/post_write.rs"
-PE = "apps/api/src/community_http/post_edit.rs"
-PTD = "apps/api/src/community_http/post_topic_delete.rs"
+TC = "apps/api/src/features/forums/http/topic_create.rs"
+PW = "apps/api/src/features/forums/http/post_write.rs"
+PE = "apps/api/src/features/forums/http/post_edit.rs"
+PTD = "apps/api/src/features/forums/http/post_topic_delete.rs"
 FIX = "a85d5fe1"
 PSQL = ["docker", "exec", "-i", "flux-postgres",
         "psql", "-U", "flux", "-q", "-d", "fluxtorrent", "-tA", "-v",

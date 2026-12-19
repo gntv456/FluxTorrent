@@ -37,25 +37,25 @@ export const ANNOTATED_FILES = [
   "apps/api/src/torrent_http/suggest.rs",
   // 社区域（F4 2026-10-16 第三批：85 条路由注解化）
   "apps/api/src/community_http/artists.rs",
-  "apps/api/src/community_http/bounty.rs",
-  "apps/api/src/community_http/embed_rules.rs",
+  "apps/api/src/features/forums/http/bounty.rs",
+  "apps/api/src/features/forums/http/embed_rules.rs",
   "apps/api/src/community_http/site_activity.rs",
-  "apps/api/src/community_http/feed.rs",
-  "apps/api/src/community_http/follow.rs",
-  "apps/api/src/community_http/follow_read.rs",
-  "apps/api/src/community_http/forum_util.rs",
-  "apps/api/src/community_http/forums.rs",
-  "apps/api/src/community_http/forums_boards.rs",
-  "apps/api/src/community_http/forums_mine.rs",
-  "apps/api/src/community_http/forums_side.rs",
+  "apps/api/src/features/forums/http/feed.rs",
+  "apps/api/src/features/forums/http/follow.rs",
+  "apps/api/src/features/forums/http/follow_read.rs",
+  "apps/api/src/features/forums/http/forum_util.rs",
+  "apps/api/src/features/forums/http/forums.rs",
+  "apps/api/src/features/forums/http/forums_boards.rs",
+  "apps/api/src/features/forums/http/forums_mine.rs",
+  "apps/api/src/features/forums/http/forums_side.rs",
   "apps/api/src/features/friends/http/friend.rs",
   "apps/api/src/features/friends/http/friend_action.rs",
-  "apps/api/src/community_http/interact.rs",
+  "apps/api/src/features/forums/http/interact.rs",
   "apps/api/src/community_http/leak_bot.rs",
-  "apps/api/src/community_http/like.rs",
+  "apps/api/src/features/forums/http/like.rs",
   "apps/api/src/community_http/list_prefs.rs",
-  "apps/api/src/community_http/lottery.rs",
-  "apps/api/src/community_http/lottery_verify.rs",
+  "apps/api/src/features/forums/http/lottery.rs",
+  "apps/api/src/features/forums/http/lottery_verify.rs",
   "apps/api/src/features/medals/http/medal.rs",
   "apps/api/src/features/medals/http/medal_buy.rs",
   "apps/api/src/features/medals/http/medal_gift.rs",
@@ -68,11 +68,11 @@ export const ANNOTATED_FILES = [
   "apps/api/src/community_http/network_subs.rs",
   "apps/api/src/community_http/networks.rs",
   "apps/api/src/community_http/notice.rs",
-  "apps/api/src/community_http/post_edit.rs",
-  "apps/api/src/community_http/post_pin.rs",
-  "apps/api/src/community_http/post_read.rs",
-  "apps/api/src/community_http/post_topic_delete.rs",
-  "apps/api/src/community_http/post_write.rs",
+  "apps/api/src/features/forums/http/post_edit.rs",
+  "apps/api/src/features/forums/http/post_pin.rs",
+  "apps/api/src/features/forums/http/post_read.rs",
+  "apps/api/src/features/forums/http/post_topic_delete.rs",
+  "apps/api/src/features/forums/http/post_write.rs",
   "apps/api/src/community_http/seasonal.rs",
   "apps/api/src/features/shoutbox/http/shoutbox.rs",
   "apps/api/src/community_http/sport_matches.rs",
@@ -81,11 +81,11 @@ export const ANNOTATED_FILES = [
   "apps/api/src/community_http/staffbox.rs",
   "apps/api/src/community_http/subs_calendar.rs",
   "apps/api/src/community_http/ticket.rs",
-  "apps/api/src/community_http/tip.rs",
-  "apps/api/src/community_http/topic.rs",
-  "apps/api/src/community_http/topic_admin.rs",
-  "apps/api/src/community_http/topic_create.rs",
-  "apps/api/src/community_http/topic_title_edit.rs",
+  "apps/api/src/features/forums/http/tip.rs",
+  "apps/api/src/features/forums/http/topic.rs",
+  "apps/api/src/features/forums/http/topic_admin.rs",
+  "apps/api/src/features/forums/http/topic_create.rs",
+  "apps/api/src/features/forums/http/topic_title_edit.rs",
 ];
 
 
@@ -108,6 +108,9 @@ export function checkCommunityCoverage(read, manifest) {
   // 好友两件（2026-12-18 批三归位 features/friends/http/：friend / friend_action）
   // 同理：仍在社区聚合里，只是文件搬了家。
   // 聊天室（2026-12-18 批四归位 features/shoutbox/http/shoutbox.rs）同理。
+  // 论坛簇 29 件（2026-12-19 批五归位 features/forums/http/）同理：仍在社区
+  // 聚合里，route_manifest 的 @file 换成新路径。合计仍须 95——数字不变
+  // 就是「一条路由没丢」的证据。
   const MEDAL_DIR = "^apps/api/src/features/medals/http/";
   const MEDAL_FRONT = new RegExp(
     MEDAL_DIR + "medal(_buy|_gift|_progress)?\\.rs$",
@@ -116,9 +119,11 @@ export function checkCommunityCoverage(read, manifest) {
     /^apps\/api\/src\/features\/friends\/http\/friend(_action)?\.rs$/;
   const SHOUTBOX_FRONT =
     /^apps\/api\/src\/features\/shoutbox\/http\/shoutbox\.rs$/;
+  const FORUMS_DIR = "apps/api/src/features/forums/http/";
   const expected = manifest.routes.filter(
     (r) =>
       r.file.startsWith("apps/api/src/community_http/") ||
+      r.file.startsWith(FORUMS_DIR) ||
       MEDAL_FRONT.test(r.file) ||
       FRIEND_FRONT.test(r.file) ||
       SHOUTBOX_FRONT.test(r.file),

@@ -159,8 +159,8 @@ ok("DK3b 反向钉：自愿转账口仍要求收件方在册（tip/medal_gift �
    all(("status < 2" in strip_comments(io.open(f, encoding="utf-8",
              errors="replace").read()) or "st < 2" in strip_comments(
         io.open(f, encoding="utf-8", errors="replace").read()))
-        for f in [os.path.join(APPS, "api", "src", "community_http",
-                               "tip.rs"),
+        for f in [os.path.join(APPS, "api", "src", "features", "forums",
+                               "http", "tip.rs"),
                   os.path.join(APPS, "api", "src", "features", "medals",
                                "http", "medal_gift.rs")]), "-")
 
@@ -189,9 +189,9 @@ else:
 # 谁修掉一处就把清单缩一行，**新增一条就红**。
 LEDGER = {
     # P-365 同族：负数走 earn_spark（回收 +1 惩罚），修法属资金口径，待站方裁
-    "apps/api/src/community_http/post_edit.rs": 1,
+    "apps/api/src/features/forums/http/post_edit.rs": 1,
     # P-365 同族两条：删主题扣 2 + 级联回收回帖各扣 1
-    "apps/api/src/community_http/post_topic_delete.rs": 2,
+    "apps/api/src/features/forums/http/post_topic_delete.rs": 2,
 }
 found = {}
 _root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -299,7 +299,8 @@ ok("DK9b 承重自证：旧 lottery_join 那句 `if let Err(e) = spend_spark(` "
    "打不中说明这条判据已经瞎了（白拿口不会被普查抓到）")
 # DK9c 抽奖票价的键必须锚在「这一张票」上（created_at 微秒），且扣款
 # 走同事务的 spend_spark_tx——只改判断不改键＝白拿翻成永久死端（P-380）
-LJ = os.path.join(APPS, "api", "src", "community_http", "lottery.rs")
+LJ = os.path.join(APPS, "api", "src", "features", "forums", "http",
+                  "lottery.rs")
 lot = strip_comments(io.open(LJ, encoding="utf-8", errors="replace").read())
 ok("DK9c 抽奖票价键含行周期且走 spend_spark_tx",
    re.search(r'format!\(\s*\n?\s*"forum-lottery-ticket:\{\}:\{\}:\{\}"',
