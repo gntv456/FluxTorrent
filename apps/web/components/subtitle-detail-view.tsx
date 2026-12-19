@@ -114,7 +114,7 @@ export function SubtitleDetailView({ sid }: { sid: number }) {
             <span
               className={
                 d.cert_tier === "gold"
-                  ? "ml-1 text-amber-500"
+                  ? "ml-1 text-[var(--warning-text)]"
                   : "ml-1 text-mint"
               }
             >

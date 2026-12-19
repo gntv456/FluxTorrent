@@ -438,7 +438,7 @@
 }
 .ntf-card__extra {
   font-size: 0.75rem;
-  color: var(--coral);
+  color: var(--danger-text);
 }
 /* 2026-12-06 站长拍板「显示重点内容」：通知中心的分类入口卡在手机端
    单列竖排，4 张就占 434px（超过半屏）——它们只是几个导航入口。
@@ -491,7 +491,7 @@
   padding: 1px 8px;
   border-radius: 999px;
   background: var(--mint-soft);
-  color: var(--mint);
+  color: var(--success-text);
   font-size: 0.75rem;
 }
 .client-card__ban {
@@ -499,7 +499,7 @@
   padding: 1px 8px;
   border-radius: 999px;
   background: var(--coral-soft);
-  color: var(--coral);
+  color: var(--danger-text);
   font-size: 0.75rem;
 }
 .client-card__ver {

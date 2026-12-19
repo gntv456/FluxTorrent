@@ -66,7 +66,7 @@ function CertTierSpan({
     <span
       className={
         tier === "gold"
-          ? "font-bold text-amber-500"
+          ? "font-bold text-[var(--warning-text)]"
           : "font-bold text-mint"
       }
     >

@@ -29,7 +29,7 @@ export function ResultFlash({
   }, [kind]);
   const cls =
     kind === "jackpot"
-      ? "text-[var(--warning)]"
+      ? "text-[var(--warning-text)]"
       : kind === "win"
         ? "text-mint"
         : kind === "lose"

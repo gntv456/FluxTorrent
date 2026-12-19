@@ -111,7 +111,9 @@ export function AdminArcade() {
                 <td className="num">
                   <span
                     className={
-                      r.ev < 1 ? "text-[var(--mint)]" : "text-[var(--coral)]"
+                      r.ev < 1
+                        ? "text-[var(--success-text)]"
+                        : "text-[var(--danger-text)]"
                     }
                   >
                     {r.ev.toFixed(3)}

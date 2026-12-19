@@ -61,7 +61,11 @@
   justify-content: center;
   overflow: hidden;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--sky), var(--indigo));
+  background: linear-gradient(
+    135deg,
+    var(--sky-surface),
+    var(--indigo-surface)
+  );
   color: var(--text-on-accent);
   /* 首字母占位有意用 px（理由同 .usermenu__avatar）：圆框固定 42px，
      用户名在同一行完整显示。放大后字母会撑出圆框。 */
@@ -208,7 +212,7 @@
 /* 前三名用 coral（样图 .f3b-hot .row:nth-child(-n+3) .rk） */
 .fh-hot__rk--top {
   background: var(--coral-soft);
-  color: var(--coral);
+  color: var(--danger-text);
 }
 .fh-hot__tt {
   flex: 1;
@@ -432,17 +436,19 @@
 }
 .fh-badge--ess {
   background: var(--sun-soft);
-  color: #92400e;
+  color: var(--sun-text);
 }
 .fh-badge--notice {
-  background: var(--coral);
-  color: #fff;
+  background: var(--coral-surface);
+  color: var(--text-on-accent);
 }
-/* 深色主题：sun-soft 是深底、coral 提亮，字色跟着翻 */
+/* 深色主题：sun-soft 是深底、coral 提亮，字色跟着翻。
+   公告徽章在夜档是「深墨字压亮珊瑚」（8.07），底不能用压深的表面位 */
 [data-theme="brand-night"] .fh-badge--ess {
   color: #fbbf24;
 }
 [data-theme="brand-night"] .fh-badge--notice {
+  background: var(--coral);
   color: #2a1005;
 }
 .fh-topic__av {
@@ -527,7 +533,7 @@
 }
 .fh-topic__hot {
   flex-shrink: 0;
-  color: var(--coral);
+  color: var(--danger-text);
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -894,7 +900,7 @@
 }
 .tp-side__act--like.is-on {
   border-color: var(--coral);
-  color: var(--coral);
+  color: var(--danger-text);
 }
 .tp-side__act[disabled] {
   opacity: 0.55;
@@ -1078,12 +1084,12 @@
   padding: 6px 12px 0;
   font-size: 0.75rem;
   font-weight: 800;
-  color: var(--sky);
+  color: var(--sky-text);
 }
 /* 已解决徽章（0542）：绿系，与公告 coral / 置顶 indigo / 精华 sun 区分 */
 .fh-badge--solved {
   background: var(--success-soft);
-  color: var(--success);
+  color: var(--success-text);
 }
 
 /* ---------- 标题后标签胶囊（0572，2026-12-14） ----------

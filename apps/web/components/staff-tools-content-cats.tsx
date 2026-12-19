@@ -34,11 +34,11 @@ interface CatsPanelProps {
   guard: (fn: () => Promise<void>, ok: string) => Promise<void>;
 }
 
-/** 类型包切换按钮（激活=橙底白字） */
+/** 类型包切换按钮（激活=实心主操作底；--compat-fill-mid 各档白字均 ≥4.5） */
 const PACK_BTN_CLS =
   "min-h-11 rounded-full border px-4 text-xs font-bold disabled:opacity-50";
 const PACK_ON_CLS =
-  "border-[var(--compat-orange)] bg-[var(--compat-orange)] text-white";
+  "border-transparent bg-[var(--compat-fill-mid)] text-[var(--text-on-accent)]";
 /** 另存为自定义站型的小按钮 */
 const PACK_SAVE_CLS =
   "rounded-full border border-line px-3 text-xs text-sub disabled:opacity-50";

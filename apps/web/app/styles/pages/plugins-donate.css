@@ -33,7 +33,7 @@
   margin-left: 8px;
   padding: 1px 8px;
   border-radius: 999px;
-  background: var(--success-bright);
+  background: var(--success-bright-surface);
   color: var(--text-on-accent);
   font-size: 0.75rem;
   font-weight: 700;
@@ -150,7 +150,7 @@
   background: linear-gradient(
     135deg,
     var(--compat-fill-a),
-    var(--compat-orange)
+    var(--compat-on-fill)
   );
   color: var(--text-on-accent);
   font-size: 0.78125rem;
@@ -627,15 +627,15 @@
 
 /* 指标磁贴的语义色变体（上传绿 / 下载橙 / 魔力黄），仍走 token，随主题换肤 */
 .up-stat__icon--up {
-  color: var(--success);
+  color: var(--success-text);
   background: var(--success-soft);
 }
 .up-stat__icon--down {
-  color: var(--coral);
+  color: var(--danger-text);
   background: var(--coral-soft);
 }
 .up-stat__icon--spark {
-  color: var(--warning);
+  color: var(--warning-text);
   background: var(--warning-soft);
 }
 /* 卡片内嵌表格去掉自身外框，避免出现「框中框」 */
@@ -664,23 +664,23 @@
   color: var(--on-sun); /* P1-6：同 .torrents-promo，token 化漏改处 */
 }
 .medal-rarity[data-tone="coral"] {
-  background: var(--coral);
-  color: #fff;
+  background: var(--coral-surface);
+  color: var(--text-on-accent);
 }
 .medal-rarity[data-tone="mint"] {
-  background: var(--mint);
-  color: #fff;
+  background: var(--mint-surface);
+  color: var(--text-on-accent);
 }
 .medal-rarity[data-tone="sky"] {
-  background: var(--sky);
-  color: #fff;
+  background: var(--sky-surface);
+  color: var(--text-on-accent);
 }
 .medal-rarity[data-tone="indigo"] {
-  background: var(--indigo);
-  color: #fff;
+  background: var(--indigo-surface);
+  color: var(--text-on-accent);
 }
 .medal-rarity[data-tone="candy"] {
-  background: var(--candy);
-  color: #fff;
+  background: var(--candy-surface);
+  color: var(--text-on-accent);
 }
 

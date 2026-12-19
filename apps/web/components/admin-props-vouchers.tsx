@@ -107,8 +107,8 @@ export function VoucherPanel({ uid, setUid, flash }: Props) {
           title={at.vVoidNHint}
         />
         <button
-          className="min-h-11 rounded-full border border-red-300
-            px-3 text-xs font-bold text-red-600 disabled:opacity-40"
+          className="min-h-11 rounded-full border border-red-300 px-3 text-xs
+            font-bold text-[var(--danger-text)] disabled:opacity-40"
           disabled={busy || voidable.length === 0}
           onClick={() => {
             const n = Number(count);
@@ -172,7 +172,9 @@ export function VoucherPanel({ uid, setUid, flash }: Props) {
               <td className="text-sub">{fmtTime(r.granted_at)}</td>
               <td
                 className={
-                  r.expired && !r.used_at ? "text-red-600" : "text-sub"
+                  r.expired && !r.used_at
+                    ? "text-[var(--danger-text)]"
+                    : "text-sub"
                 }
               >
                 {fmtTime(r.expires_at)}

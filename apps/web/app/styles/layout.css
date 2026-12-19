@@ -310,7 +310,7 @@
   border-radius: 50%;
   background:linear-gradient(145deg,
     var(--compat-fill-a),
-    var(--compat-orange));
+    var(--compat-on-fill));
   box-shadow: inset 0 0 0 3px var(--hairline-strong);
   overflow: hidden;
 }
@@ -601,7 +601,9 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 
 .bz-login-intro-desc {
   max-width: 34ch;
-  color: var(--text-muted);
+  /* 底是「--surface-sunken + 径向渐变 + 登录页背景图(multiply)」，比卡面重：
+     --text-muted 在 19 个主题档实测只有 4.27–4.32，提一档走正文色 */
+  color: var(--text-body);
   font-size: 0.8125rem;
   line-height: 1.7;
 }
@@ -915,8 +917,8 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 .bz-totp-toggle:hover,
 .bz-totp-toggle[aria-expanded="true"] {
   color: var(--text-on-accent);
-  border-color: var(--compat-orange);
-  background: var(--compat-orange);
+  border-color: var(--compat-on-fill);
+  background: var(--compat-on-fill);
 }
 /* 2026-12-10 第六轮界面体检（动效检查）：按下无变化，手法同 .brand-button。 */
 .bz-totp-toggle:active {
@@ -938,11 +940,11 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   font-weight: 800;
   line-height: 1.35;
   letter-spacing: 4px;
-  border: 1px solid var(--compat-orange);
+  border: 1px solid var(--compat-on-fill);
   border-radius: 7px;
   background:linear-gradient(100deg,
     var(--compat-fill-a),
-    var(--compat-orange));
+    var(--compat-on-fill));
   box-shadow: 0 8px 18px var(--accent-shadow-soft);
   cursor: pointer;
 }
@@ -951,7 +953,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 .bz-submit:focus-visible {
   background:linear-gradient(100deg,
     var(--compat-fill-mid),
-    var(--compat-orange-dark));
+    var(--compat-fill-b));
 }
 
 /* 2026-12-10 第六轮界面体检（动效检查）：登录 / 两步验证两个提交钮按下
@@ -1004,7 +1006,8 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 
 .bz-assistance a {
   margin-left: 4px;
-  color: var(--compat-orange);
+  /* 字色走 --tone-brand（品牌色文字位）：--compat-orange 在淡彩档压卡片底只有 2.8–4.0 */
+  color: var(--tone-brand);
   font-weight: 800;
   padding-bottom: 1px;
   border-bottom: 1px dashed var(--accent-rule);
@@ -1197,7 +1200,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 }
 .usercp-saved {
   margin-left: 10px;
-  color: var(--success);
+  color: var(--success-text);
   font-weight: 700;
   font-size: 0.8125rem;
 }
@@ -1274,7 +1277,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   border-radius: 8px;
   background:linear-gradient(135deg,
     var(--compat-fill-mid),
-    var(--compat-orange-dark));
+    var(--compat-fill-b));
   cursor: pointer;
 }
 .usercp-form input[type="submit"]:disabled {
@@ -1339,7 +1342,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   border-radius: 50%;
   object-fit: cover;
   border: 2px solid var(--text-on-accent);
-  background: var(--compat-orange);
+  background: var(--compat-on-fill);
   color: var(--text-on-accent);
   font-size: 1.375rem;
   font-weight: 800;
@@ -1427,7 +1430,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   color: var(--text-strong);
 }
 .uc-metric--upload dd {
-  color: var(--success);
+  color: var(--success-text);
 }
 .uc-metric--download dd {
   color: var(--danger-text);
@@ -1645,7 +1648,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   margin-bottom: 0;
 }
 .uc-uploader {
-  color: var(--success);
+  color: var(--success-text);
 }
 .uc-poweruser {
   color: var(--accent-purple);
@@ -1916,7 +1919,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   color: var(--text-on-accent);
   font-size: 0.71875rem;
   font-weight: 700;
-  background: var(--compat-orange);
+  background: var(--compat-on-fill);
 }
 .home-news__item strong {
   flex: 1 1 auto;
@@ -1933,7 +1936,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 
 /* ---- 签到日历 ---- */
 .attendance-done {
-  color: var(--success);
+  color: var(--success-text);
   font-size: 0.78125rem;
   font-weight: 800;
 }
@@ -1948,7 +1951,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 }
 .attendance-msg {
   margin: 8px 14px 0;
-  color: var(--success);
+  color: var(--success-text);
   font-size: 0.78125rem;
   font-weight: 700;
 }

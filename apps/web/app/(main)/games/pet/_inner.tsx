@@ -277,7 +277,7 @@ export default function PetFocusPage({
             />
           )}
           {st && st.level >= st.max_level && (
-            <p className="text-xs font-bold text-[var(--warning)]">
+            <p className="text-xs font-bold text-[var(--warning-text)]">
               {tp.full}
             </p>
           )}

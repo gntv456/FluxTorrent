@@ -250,7 +250,7 @@ export function FarmQuestSection({
             <span className="num text-xs text-sub">
               {q.done}/{q.target}
             </span>
-            <span className="num text-xs font-black text-[var(--sun)]">
+            <span className="num text-xs font-black text-[var(--sun-text)]">
               +{q.reward}
             </span>
             <button

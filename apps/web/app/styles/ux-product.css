@@ -96,7 +96,7 @@
 .ux-coldstart__mark {
   flex: none;
   font-weight: 800;
-  color: var(--success);
+  color: var(--success-text);
 }
 .ux-coldstart__item.is-todo .ux-coldstart__mark { color: var(--warning); }
 .ux-coldstart__label { flex: 1; min-width: 0; color: var(--text-body); }
@@ -477,5 +477,5 @@
 }
 .ux-foot__cleared {
   font-size: 0.75rem;
-  color: var(--success);
+  color: var(--success-text);
 }

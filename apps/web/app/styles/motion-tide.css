@@ -222,7 +222,7 @@
 .tide-icon-btn:hover {
   border-color: var(--tide-foam);
   background: var(--sky-soft);
-  color: var(--tide-deep);
+  color: var(--tide-text);
   transform: translateY(-1px);
 }
 .tide-icon-btn:active {

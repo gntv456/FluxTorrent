@@ -130,13 +130,17 @@
   line-height: 1.7;
 }
 .torrents-approval--rejected {
-  background: var(--danger);
-  color: #fff;
+  background: var(--danger-surface);
+  color: var(--text-on-accent);
 }
 /* 0306 暂缓(4)：中性灰——挂起等证据，非终态也非拒绝 */
 .torrents-approval--held { background: var(--line-soft); color: var(--ink); }
-/* 审核通过(1)：绿系变体——列表每颗种都带状态徽标 */
-.torrents-approval--approved { background: var(--mint); color: #fff; }
+/* 审核通过(1)：绿系变体——列表每颗种都带状态徽标。
+   底色走表面位（2026-12-19 HIG）：文字位的薄荷压白字只有 2.32 / 1.99。 */
+.torrents-approval--approved {
+  background: var(--mint-surface);
+  color: var(--text-on-accent);
+}
 .torrents-promo {
   padding: 0 6px;
   border-radius: 4px;
@@ -147,8 +151,8 @@
   line-height: 1.7;
 }
 .torrents-promo--free {
-  background: var(--mint);
-  color: #fff;
+  background: var(--mint-surface);
+  color: var(--text-on-accent);
 }
 /* 0427 角标「文字即色」轻量变体（同类站 UI 对标采纳②）：
    无底色无圆角，纯品牌色粗体文字——表格密度模式下角标不撑行高，
@@ -335,7 +339,7 @@
 .torrents-colset__save {
   border: none;
   background: var(--accent-surface);
-  color: #fff;
+  color: var(--text-on-accent);
 }
 .torrents-colset__save:disabled { opacity: 0.5; cursor: default; }
 .torrents-colset__cancel {
@@ -346,8 +350,8 @@
 .torrents-tag--official {
   padding: 0 6px;
   border-radius: 4px;
-  background: var(--indigo);
-  color: #fff;
+  background: var(--indigo-surface);
+  color: var(--text-on-accent);
   font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.7;
@@ -370,8 +374,8 @@
 .torrents-tag--sky {
   padding: 0 6px;
   border-radius: 4px;
-  background: var(--sky);
-  color: #fff;
+  background: var(--sky-surface);
+  color: var(--text-on-accent);
   font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.7;
@@ -379,8 +383,8 @@
 .torrents-tag--mint {
   padding: 0 6px;
   border-radius: 4px;
-  background: var(--mint);
-  color: #fff;
+  background: var(--mint-surface);
+  color: var(--text-on-accent);
   font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.7;
@@ -397,8 +401,8 @@
 .torrents-tag--candy {
   padding: 0 6px;
   border-radius: 4px;
-  background: var(--candy);
-  color: #fff;
+  background: var(--candy-surface);
+  color: var(--text-on-accent);
   font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.7;
@@ -414,7 +418,7 @@
 }
 .torrents-tag--mint.td-tag--off {
   background: var(--mint-soft);
-  color: var(--mint);
+  color: var(--success-text);
 }
 .torrents-tag--sun.td-tag--off {
   background: var(--sun-soft);
@@ -427,8 +431,8 @@
 .torrents-tag--sticky {
   padding: 0 6px;
   border-radius: 4px;
-  background: var(--candy);
-  color: #fff;
+  background: var(--candy-surface);
+  color: var(--text-on-accent);
   font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.7;
@@ -463,7 +467,7 @@
 }
 .torrents-specs .ui-badge.wk-ch265 {
   background: var(--success-soft);
-  color: var(--success);
+  color: var(--success-text);
 }
 .torrents-specs .ui-badge.wk-cbit {
   background: var(--surface-sunken);
@@ -471,7 +475,7 @@
 }
 .torrents-specs .ui-badge.wk-caud {
   background: var(--sun-soft);
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .torrents-specs .ui-badge.wk-chdr {
   background: var(--indigo-soft);
@@ -479,7 +483,7 @@
 }
 .torrents-specs .ui-badge.wk-cep {
   background: var(--coral-soft);
-  color: var(--coral);
+  color: var(--danger-text);
 }
 .torrents-subtitle {
   margin-top: 3px;
@@ -529,7 +533,8 @@
   background: var(--surface-hover);
 }
 .torrents-action:first-child {
-  color: var(--coral);
+  /* 下载键的红走危险色「文字位」：--coral 是装饰色，压淡彩带色卡面 4.34–4.49 擦线 */
+  color: var(--danger-text);
 }
 /* 次级动作键（收藏/复制直链）：默认淡到接近行文字色，行悬停/键盘聚焦才
    亮起——同类站口径，行尾四键全亮会跟标题抢视线。触屏（无 hover）保持

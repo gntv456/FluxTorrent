@@ -94,7 +94,7 @@ export function JixiaoPostCard({
               <dt className="text-xs text-sub">{reqLabel[c.key] ?? c.key}</dt>
               <dd
                 className={`num text-sm ${
-                  c.ok ? "text-emerald-600" : "text-sub"
+                  c.ok ? "text-[var(--success-text)]" : "text-sub"
                 }`}
               >
                 {fmtVal(c.key, c.current)} / {fmtVal(c.key, c.required)}

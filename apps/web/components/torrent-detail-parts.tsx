@@ -4,6 +4,7 @@ import { Icon } from "@/components/icons";
 import { PosterImage } from "@/components/poster-image";
 import { RichText } from "@/components/rich-text";
 import type { Dict } from "@/i18n/zh-CN";
+import type { CSSProperties } from "react";
 
 /** 种子详情页展示件（从 app/(main)/torrent/[id]/page.tsx 按域拆出）：
  *  Descr 简介渲染、Spec 规格网格单元、Fold 折叠分区。数据装载留在 page.tsx。 */
@@ -99,7 +100,7 @@ export function PosterBlock({
   poster,
 }: {
   category: string;
-  /** 分类色（categories.bg_color 下发，0183） */
+  /** 分类色（categories.bg_color 下发，0183）；经 --cat 淡染成角标底（.td-head__cat） */
   color: string;
   poster?: string | null;
 }) {
@@ -107,7 +108,7 @@ export function PosterBlock({
     <div className="td-head__poster">
       <span
         className="td-head__cat"
-        style={{ background: color }}
+        style={color ? ({ "--cat": color } as CSSProperties) : undefined}
       >
         {category}
       </span>

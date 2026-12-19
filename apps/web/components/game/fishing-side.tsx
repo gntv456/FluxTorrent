@@ -136,9 +136,11 @@ export function FishingSide({
                     key={i}
                     className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                       (p.value ?? p.payout * ticket) >= ticket * 5
-                        ? "bg-[var(--tone-warn-soft)] text-[var(--warning)]"
+                        ? "bg-[var(--tone-warn-soft)] " +
+                          "text-[var(--warning-text)]"
                         : (p.value ?? p.payout * ticket) > ticket
-                          ? "bg-[var(--tone-success-soft)] text-[var(--mint)]"
+                          ? "bg-[var(--tone-success-soft)] " +
+                            "text-[var(--success-text)]"
                           : "bg-[var(--surface-sunken)] text-sub"
                     }`}
                   >
@@ -188,7 +190,8 @@ export function FishingSide({
                   text-xs text-sub"
               >
                 {tf.poolNote}
-              </p>            </>
+              </p>
+            </>
           ),
         },
         {

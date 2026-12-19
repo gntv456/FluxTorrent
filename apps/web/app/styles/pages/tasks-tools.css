@@ -223,10 +223,10 @@
   color: var(--sky-text);
 }
 .task-history td.task-history__st--done {
-  color: var(--success);
+  color: var(--success-text);
 }
 .task-history td.task-history__st--failed {
-  color: var(--coral);
+  color: var(--danger-text);
 }
 /* 末两列是领取/结算时间戳：不折行 + 等宽数字，否则换行把行高撑乱 */
 .task-history td:nth-last-child(-n + 2) {
@@ -335,7 +335,7 @@
   color: var(--text-brand);
 }
 .task-msg {
-  color: var(--success);
+  color: var(--success-text);
   font-size: 0.8125rem;
   font-weight: 700;
 }
@@ -371,7 +371,7 @@
   min-width: 16px;
   padding: 0 4px;
   border-radius: 999px;
-  background: var(--danger);
+  background: var(--danger-surface);
   color: var(--text-on-accent);
   font-size: 0.75rem;
   font-weight: 700;
@@ -400,9 +400,9 @@
     border-color 0.14s ease;
 }
 .userbar-tool:hover {
-  border-color: var(--accent);
+  border-color: var(--accent-surface);
   color: var(--text-on-accent);
-  background: var(--accent);
+  background: var(--accent-surface);
 }
 .userbar-tool > span:first-child {
   font-size: 0.9375rem;
@@ -431,7 +431,7 @@
   padding: 4px 10px;
   border-radius: 8px;
   background: var(--surface-raised);
-  color: var(--success);
+  color: var(--success-text);
   font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;

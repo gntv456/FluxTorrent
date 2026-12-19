@@ -19,7 +19,7 @@ export function TwofaRequiredBanner({
       role="alert"
       className="border-b border-[var(--warning-border)]
         bg-[var(--warning-soft)] px-4 py-2 text-center
-        text-sm text-[var(--warning)]"
+        text-sm text-[var(--warning-text)]"
     >
       {t.requiredBanner}{" "}
       <Link href="/my?tab=security" className="font-bold underline">

@@ -147,12 +147,12 @@ export function BigsmallRoadPage() {
                   key={i}
                   className={`grid h-7 w-7 place-items-center rounded-full
                     text-xs
-                    font-black text-white ${
+                    font-black ${
                     r.net > 0
-                      ? "bg-[var(--coral)]"
+                      ? "bg-[var(--coral-surface)] text-[var(--text-on-accent)]"
                       : r.net < 0
-                        ? "bg-mint"
-                        : "bg-sub"
+                        ? "bg-mint text-[var(--text-on-accent)]"
+                        : "bg-[var(--surface-hover)] text-[var(--text-body)]"
                   }`}
                 >
                   {r.net > 0 ? dict.review.roadWin : r.net < 0 ?

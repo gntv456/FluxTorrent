@@ -321,13 +321,13 @@ export default function FishingPage({
             </span>
             <span>
               {tf.fTodayGold}{" "}
-              <b className="num text-[var(--warning)]">
+              <b className="num text-[var(--warning-text)]">
                 {hist.filter((h) => h.net >= (ticket ?? 100) * 5).length}
               </b>
             </span>
             <span>
               {tf.fBest}{" "}
-              <b className="num text-[var(--mint)]">
+              <b className="num text-[var(--success-text)]">
                 {hist.length > 0
                   ? `+${Math.max(...hist.map((h) => h.net))}`
                   : "—"}

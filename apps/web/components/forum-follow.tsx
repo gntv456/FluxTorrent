@@ -112,7 +112,7 @@ export function FollowButton({
       className={`inline-flex min-h-11 items-center gap-1 rounded-full border px-3 text-xs
         font-bold transition disabled:opacity-50 ${
         on
-          ? "border-transparent bg-[var(--sky-soft)] text-sky"
+          ? "border-transparent bg-[var(--sky-soft)] text-[var(--tone-brand)]"
           : "border-line text-sub hover:border-sky hover:text-sky"
       } ${className}`}
     >

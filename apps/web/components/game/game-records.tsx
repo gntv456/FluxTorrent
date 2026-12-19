@@ -200,7 +200,7 @@ function GameRecords({
                 <span
                   className={`num w-20 shrink-0 text-right font-bold ${
                     r.net > 0
-                      ? "text-[var(--mint)]"
+                      ? "text-[var(--success-text)]"
                       : r.net < 0
                         ? "text-[var(--danger-text)]"
                         : "text-sub"

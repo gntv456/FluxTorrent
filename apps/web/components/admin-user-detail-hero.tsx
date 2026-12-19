@@ -41,10 +41,11 @@ export function UserDetailHero({
     <section className="brand-panel flex flex-wrap items-start gap-4 p-4">
       <div
         className="grid h-14 w-14 shrink-0 place-items-center rounded-full
-          text-2xl font-bold text-white"
+          text-2xl font-bold text-[var(--text-on-accent)]"
         style={{
           backgroundImage:
-            "linear-gradient(135deg, var(--sky), var(--indigo))",
+            "linear-gradient(135deg, var(--accent-surface-strong), " +
+            "var(--accent-surface))",
         }}
       >
         {d.username.slice(0, 1)}

@@ -50,7 +50,7 @@ export function GroupSubscribeButton({
         className={`min-h-11 rounded-full px-3 text-xs font-bold transition-transform active:scale-[0.97] disabled:opacity-50 ${
           subscribed
             ? "border border-[var(--compat-orange)] text-[var(--compat-orange-dark)]"
-            : "bg-[linear-gradient(135deg,var(--compat-orange-bright),var(--compat-orange))] text-white"
+            : "bg-[linear-gradient(135deg,var(--compat-fill-a),var(--compat-on-fill))] text-[var(--text-on-accent)]"
         }`}
       >
         {subscribed ? `🔔 ${t.subscribed}` : `🔕 ${t.subscribe}`}

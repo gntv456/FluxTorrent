@@ -80,7 +80,9 @@ export function ReplyBox({
         onClick={() => setOpen(true)}
         className={
           "min-h-[44px] w-full max-w-[320px] rounded-full bg-sky " +
-          "px-6 text-sm font-bold text-white active:scale-[0.98]"
+          "px-6 text-sm font-bold " +
+          "text-[var(--accent-on,var(--text-on-accent))] " +
+          "active:scale-[0.98]"
         }
       >
         {dict.forums.replyTitle}

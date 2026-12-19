@@ -112,7 +112,7 @@ export function TaskTierPanel({
               {!task.claimed_by_me && task.reward ? (
                 <i
                   className={
-                    "ml-1 rounded-[6px] bg-white/25 px-1 py-px " +
+                    "ml-1 rounded-[6px] border border-white/40 px-1 py-px " +
                     "text-[0.6875rem] not-italic"
                   }
                 >
@@ -152,7 +152,7 @@ export function TaskTierPanel({
               {!task.claimed_by_me && task.reward ? (
                 <i
                   className={
-                    "ml-1 rounded-[6px] bg-white/25 px-1 py-px " +
+                    "ml-1 rounded-[6px] border border-white/40 px-1 py-px " +
                     "text-[0.6875rem] not-italic"
                   }
                 >

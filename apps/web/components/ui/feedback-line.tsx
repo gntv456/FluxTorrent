@@ -16,7 +16,7 @@ export function FeedbackLine({
       role={ok ? "status" : "alert"}
       className={`text-xs ${
         ok
-          ? "text-[var(--success)]"
+          ? "text-[var(--success-text)]"
           : "text-[var(--danger-text)]"
       } ${className}`}
     >

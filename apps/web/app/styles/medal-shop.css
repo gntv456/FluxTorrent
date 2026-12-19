@@ -97,8 +97,8 @@
   transform: translateX(-50%);
   padding: 0 5px;
   border-radius: 4px;
-  background: var(--sun);
-  color: #fff;
+  background: var(--sun-surface);
+  color: var(--text-on-accent);
   font-family: var(--font-body);
   font-size: 0.75rem;
   font-weight: 700;
@@ -113,8 +113,8 @@
   right: -4px;
   padding: 0 5px;
   border-radius: 5px;
-  background: var(--warning);
-  color: #fff;
+  background: var(--warning-surface);
+  color: var(--text-on-accent);
   font-family: var(--font-body);
   font-size: 0.75rem;
   font-weight: 700;
@@ -543,12 +543,12 @@
 .btn-own {
   border-color: var(--success-border);
   background: var(--success-soft);
-  color: var(--success);
+  color: var(--success-text);
 }
 .btn-own:hover {
-  border-color: var(--success);
-  background: var(--success);
-  color: #fff;
+  border-color: var(--success-surface);
+  background: var(--success-surface);
+  color: var(--text-on-accent);
 }
 
 /* 状态小标签（已拥有 / 限时 / 未达成） */
@@ -568,12 +568,12 @@
 .mtag.is-limited {
   background: var(--warning-soft);
   border-color: var(--warning-border);
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .mtag.is-owned {
   background: var(--success-soft);
   border-color: var(--success-border);
-  color: var(--success);
+  color: var(--success-text);
 }
 
 /* ---------- 6. 魔力商店 ---------- */
@@ -866,7 +866,7 @@
   padding: 2px 8px;
   border-bottom-left-radius: 8px;
   background: var(--accent-surface);
-  color: #fff;
+  color: var(--accent-on, var(--text-on-accent));
   font-size: 0.75rem;
   font-weight: 700;
 }

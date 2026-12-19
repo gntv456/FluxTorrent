@@ -65,9 +65,10 @@ export function PostVoteBar({
       className={`inline-flex min-h-9 items-center gap-1 rounded-full border
         px-2 text-xs font-bold transition disabled:opacity-50 ${
         on
-          ? "border-transparent bg-[var(--coral-soft)] text-[var(--coral)]"
+          ? "border-transparent bg-[var(--coral-soft)] " +
+            "text-[var(--danger-text)]"
           : "border-transparent text-sub hover:bg-[var(--surface-sunken)]" +
-            " hover:text-[var(--coral)]"
+            " hover:text-[var(--danger-text)]"
       }`}
     >
       <span aria-hidden="true">{on ? "❤️" : "🤍"}</span>
@@ -130,9 +131,10 @@ export function TopicFavoriteButton({
       className={`inline-flex min-h-11 items-center gap-1 rounded-full border
         px-3 text-xs font-bold transition disabled:opacity-50 ${
         on
-          ? "border-transparent bg-[var(--coral-soft)] text-[var(--coral)]"
+          ? "border-transparent bg-[var(--coral-soft)] " +
+            "text-[var(--danger-text)]"
           : "border-line text-sub hover:border-[var(--coral)]" +
-            " hover:text-[var(--coral)]"
+            " hover:text-[var(--danger-text)]"
       }`}
     >
       <span aria-hidden="true">{on ? "⭐" : "☆"}</span>
@@ -267,8 +269,8 @@ export function BountyAcceptButton({
         title={dict.forums.bountyAccept}
         className="inline-flex min-h-11 items-center gap-1 rounded-full border
                    border-[var(--coral)] bg-transparent px-3 text-xs font-bold
-                   text-[var(--coral)] transition hover:bg-[var(--coral-soft)]
-                   disabled:opacity-50"
+                   text-[var(--danger-text)] transition
+                   hover:bg-[var(--coral-soft)] disabled:opacity-50"
       >
         <span aria-hidden="true">💰</span>
         {dict.forums.bountyAccept}

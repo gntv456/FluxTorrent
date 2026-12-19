@@ -93,11 +93,13 @@ function LazyIframe({
   }
   const PLAY_BTN =
     "flex h-12 w-12 items-center justify-center rounded-full " +
-    "bg-[var(--sky)] text-xl text-white shadow-[var(--shadow-hover)] " +
+    "bg-[var(--accent-surface-strong)] text-xl " +
+    "text-[var(--text-on-accent)] shadow-[var(--shadow-hover)] " +
     "transition group-hover:scale-110";
+  /* 角标压在任意视频封面图上：遮罩取 65% 黑，最不利的纯白封面上白字仍 5.7 */
   const ORIGIN_LINK =
-    "absolute right-2 top-2 rounded-full bg-black/40 px-2 py-0.5 " +
-    "text-xs text-white/90 hover:bg-black/60";
+    "absolute right-2 top-2 rounded-full bg-black/65 px-2 py-0.5 " +
+    "text-xs text-white/90 hover:bg-black/75";
   const CLICK_AREA =
     "group absolute inset-0 flex w-full flex-col items-center " +
     "justify-center gap-2";

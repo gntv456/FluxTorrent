@@ -71,7 +71,7 @@ export function LoginHistory() {
               </td>
               <td className="num text-xs">{r.ip ?? "—"}</td>
               <td
-                className={`text-xs ${r.ok ? "text-emerald-600" : "text-coral"}`}
+                className={`text-xs ${r.ok ? "text-[var(--success-text)]" : "text-coral"}`}
               >
                 {reasonLabel(r.reason, r.ok)}
               </td>

@@ -102,10 +102,10 @@
   font-weight: 800;
 }
 .request-status.is-progress {
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .request-status.is-done {
-  color: var(--success);
+  color: var(--success-text);
 }
 .brand-wide-table-scroll {
   overflow-x: auto;
@@ -321,7 +321,7 @@ table.subtitles-upload-table {
 }
 .subtitles-msg {
   margin: 8px 2px 0;
-  color: var(--success);
+  color: var(--success-text);
   font-size: 0.8125rem;
   font-weight: 700;
 }
@@ -366,8 +366,8 @@ table.subtitles-upload-table {
   color: var(--compat-orange);
 }
 .subtitles-letters button[data-active="true"] {
-  background: var(--compat-orange);
-  border-color: var(--compat-orange);
+  background: var(--compat-on-fill);
+  border-color: var(--compat-on-fill);
   color: var(--text-on-accent);
 }
 .subtitles-list-table td {

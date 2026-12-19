@@ -94,7 +94,7 @@ export function ComposeForm({
                 type="submit"
                 disabled={busy}
                 aria-busy={busy || undefined}
-                className="min-h-[44px] rounded-[10px] border border-[var(--compat-orange-dark)] bg-[linear-gradient(135deg,var(--compat-orange-bright),var(--compat-orange))] px-5 text-sm font-bold text-white active:scale-[0.97] disabled:opacity-50"
+                className="min-h-[44px] rounded-[10px] border border-[var(--compat-orange-dark)] bg-[linear-gradient(135deg,var(--compat-fill-a),var(--compat-on-fill))] px-5 text-sm font-bold text-[var(--text-on-accent)] active:scale-[0.97] disabled:opacity-50"
               >
                 <BusyLabel label={t.send} busy={busy} size="sm" />
               </button>

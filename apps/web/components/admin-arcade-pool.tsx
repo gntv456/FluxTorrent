@@ -218,8 +218,8 @@ export function AdminArcadePool({
         <button
           type="button"
           className={
-            "rounded-full bg-[var(--coral)] px-4 py-2 text-xs font-bold " +
-            "text-white disabled:opacity-60"
+            "rounded-full bg-[var(--coral-surface)] px-4 py-2 text-xs " +
+            "font-bold text-[var(--text-on-accent)] disabled:opacity-60"
           }
           disabled={busy || rows.length === 0}
           onClick={() => void save()}

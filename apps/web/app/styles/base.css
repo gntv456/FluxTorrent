@@ -35,6 +35,8 @@
   /* 琥珀当字色用时的文本位（同 --sky-text 的分法）：--sun 本身偏亮，
      压白底只有 1.5，直接拿来做小字不达标。 */
   --sun-text: #8a5f00;
+  /* 内容壳下的垫层强度（见 .site-shell）：明色默认不垫，暗色主题各自给值 */
+  --content-scrim: 0;
   /* 金石底上的字色（P1-6）：--sun 在潮汐是深琥珀 #b4790a，
      原先写死的 #6b4e00 只有 2.09；改统一深墨（5.2:1）。 */
   --on-sun: #1a1408;
@@ -140,8 +142,12 @@
   --danger-soft: #ffe9e2;
   --danger-border: #ffc7ba;
   /* 文本位危险色：默认与 --danger 同值（brand/tide 视觉零变化）；
-     只有山海经把文本位单独提亮，实心底/边框/描边仍用 --danger */
+     只有山海经把文本位单独提亮，实心底/边框/描边仍用 --danger。
+     成功/警告同理（2026-12-19）：信号色被 76 处规则当字色用，28 档下原值
+     即达标，仅山海经亮档的亮底不够，文本位单独给值、不动信号色本体 */
   --danger-text: var(--danger);
+  --success-text: var(--success);
+  --warning-text: var(--warning);
   --info: #1768ae;
   /* ===== 用户等级色（level 0-15，2026-12-12 参照 HHanClub 语义令牌）=====
      色相沿 灰(0) → 蓝 → 青 → 绿 → 黄 → 橙 → 品红 循环，与品牌六色同调；
@@ -205,11 +211,27 @@
   --accent-surface: var(--sky-deep);
   --accent-surface-strong: var(--sky);
   --accent-on: var(--text-on-accent);
+  /* 语义色的「表面位」（2026-12-19 HIG 多主题实测）：--mint / --coral / --candy …
+     是文字位与装饰位，拿它当实心底再压白字，在夜间主题下不足 4.5（薄荷 1.99、
+     糖果 1.84、琥珀 1.43）。徽章 / 标签 / 实心按钮一律改接这组：需要压暗的主题
+     在自己的块里给值；这里默认同值回落（TIDE 明色层的深色文字位本身能压白字）。
+     「审核通过」「免费」、种子标签、勋章稀有度角标、未读数红点都在此列。 */
+  --mint-surface: var(--mint);
+  --sky-surface: var(--sky);
+  --indigo-surface: var(--indigo);
+  --danger-surface: var(--danger);
+  --coral-surface: var(--coral);
+  --candy-surface: var(--candy);
+  --sun-surface: var(--sun);
+  --success-bright-surface: var(--success-bright);
+  --warning-surface: var(--warning);
+  --success-surface: var(--success);
   /* Hero 身份卡（P1-1）：金箔渐变在山海经是「题字底」，白字不可读；
      单独出组令牌，供主题整组覆写，避免动 --on-dark（图片压字还要用）。 */
   --hero-bg: var(--grad-aurora);
   --hero-on: var(--on-dark);
-  --hero-on-muted: var(--on-dark-muted);
+  /* 辅助行取 90% 白（不跟 --on-dark-muted 的 75%）：压在渐变中段只有 4.1–4.5 */
+  --hero-on-muted: rgba(255, 255, 255, 0.9);
   --hero-on-line: var(--on-dark-line);
   --hero-on-soft: var(--on-dark-soft);
   /* ===== 圆角（按钮统一胶囊 999，见 .btn 类） ===== */
@@ -384,6 +406,10 @@
   --compat-fill-mid: var(--compat-orange);
   --compat-fill-b: var(--compat-orange-dark);
   --compat-fill-glow: var(--compat-glow);
+  /* 实心底位：规则直接拿 --compat-orange 铺底再压白字的那一类
+     （::selection、.bz-open-reg-badge、.home-news__badge、.uc-avatar-fallback …）。
+     明色下与文字位同值；夜间/淡彩夜文字位是提亮色，须在主题层压深。 */
+  --compat-on-fill: var(--compat-orange);
   --compat-green: var(--mint);
   --compat-blue: var(--info);
   --compat-ink: var(--ink);
@@ -436,18 +462,39 @@
   --surface-hover: #232c4a;
   --surface-sunken: #161d33;
   --surface-cream: #1c2340;
+  /* 站点背景图之上、内容壳之下垫一层页面底色（HIG 暗色：背景更暗、内容对比
+     更强）。同一张背景图、同一个不透明度，明色下底亮度只变 7%，暗色下被
+     抬亮 8 倍——透明容器里的次级字实测掉到 3.3 ~ 3.9。实测垫 60% 即全部
+     回到 5.5 以上，这里取 70% 再留余量；背景图在内容区仍透出三成。 */
+  --content-scrim: 0.7;
+  /* 语义色表面位（夜间取值）：品牌六色在夜间整体提亮当文字 / 装饰用，直接作底
+     压白字全部不足（见 :root 处说明）。这里按同一色相重新给「能压白字」的值。 */
+  --mint-surface: #228067;
+  --sky-surface: #0075c6;
+  --indigo-surface: #4c5eff;
+  --danger-surface: #e21700;
+  --coral-surface: #da2e00;
+  --candy-surface: #de0074;
+  --sun-surface: #946b00;
+  --success-bright-surface: #1b8165;
+  --warning-surface: #946b00;
+  --success-surface: #228067;
   --head-a: #1e2a4d;
   --head-b: #1a2036;
   /* 文本（W-40 暗色 AA 校准：faint 76849f→8b99b3 达 5.2、
-     fainter 5c6a84→7f8da6 把卡片底 11px 辅助字从 4.3 抬到 4.8） */
+     fainter 5c6a84→7f8da6 把卡片底 11px 辅助字从 4.3 抬到 4.8）
+     2026-12-19 HIG 暗色全量实测后再提一档：上一轮只按卡片底校准，
+     压凸起面 / 悬停面不足（faint 4.77、fainter 4.09）。保持色相与
+     饱和度不变只提亮度——三档压最紧的悬停面 6.64 / 6.00 / 5.46，
+     与正文的亮度比 0.72 / 0.65 / 0.58，层级仍分明。 */
   --text-strong: #e8eef9;
   --text-heading: #f4f7fd;
   --text-body: #c6d1e6;
   --text-body-deep: #b4c1da;
   --text-brand: #6cc0ff;
-  --text-muted: #93a2bf;
-  --text-faint: #8b99b3;
-  --text-fainter: #7f8da6;
+  --text-muted: #a9b5cc;
+  --text-faint: #a1acc1;
+  --text-fainter: #99a4b8;
   --text-on-accent: #fff;
   /* 边框 */
   --border-soft: #262f4a;
@@ -517,6 +564,8 @@
   --compat-fill-mid: #0d4f9f;
   --compat-fill-b: #0a2b4f;
   --compat-fill-glow: #14417c;
+  /* 实心底位：白字压这个底 = 5.89 */
+  --compat-on-fill: #0f62c4;
   --compat-green: var(--mint);
   --compat-blue: var(--info);
   --compat-ink: var(--ink);
@@ -579,6 +628,26 @@
   }
   .bg-sky-deep {
     background-color: var(--accent-surface);
+  }
+  /* 同理：sky / coral / danger 工具类被当字色用（TSX 65 / 24 / 3 处），接文字位。
+     淡彩日间 --sky 是中间调色相（压白底 3.9–4.1）、--coral 压染色行 4.3；
+     brand、各夜档、山海经两档的文字位与原值同色或深一档。 */
+  .text-sky {
+    color: var(--sky-text);
+  }
+  .text-coral,
+  .text-danger {
+    color: var(--danger-text);
+  }
+  /* 文字用途的 mint 工具类接「语义文字位」（2026-12-19 主题档全量）：
+     --mint 是装饰色，淡彩日间档是白底 4.6 的取值，被 63 处 TSX 当字色用、
+     压 mint-soft 染色底只有 3.4–4.4；--tone-success 是同一色相的深一档文字位。
+     brand 与各夜档两令牌同值，渲染不变。bg-mint（底色类）走表面位，同 bg-sky 手法。 */
+  .text-mint {
+    color: var(--tone-success);
+  }
+  .bg-mint {
+    background-color: var(--mint-surface);
   }
 }
 
@@ -824,7 +893,7 @@ select:focus-visible {
 
 /* ===== 选中文本：品牌蓝底白字（默认浏览器蓝在夜间主题下突兀） ===== */
 ::selection {
-  background: var(--compat-orange);
+  background: var(--compat-on-fill);
   color: var(--text-on-accent);
 }
 
@@ -884,6 +953,14 @@ body {
 .site-shell {
   position: relative;
   z-index: 10;
+  /* 内容壳垫层：只在 --content-scrim > 0 的主题下生效（明色为 0，渲染不变）。
+     color-mix 的 0% 结果是全透明，不必另写选择器。垫在壳上而不是 main 上——
+     顶栏吸顶、页脚、右下角悬浮钮同在壳内，文字底色一致。 */
+  background-color: color-mix(
+    in srgb,
+    var(--surface-page) calc(var(--content-scrim, 0) * 100%),
+    transparent
+  );
 }
 
 h1,
@@ -919,7 +996,7 @@ h2 {
   padding: 2px 10px;
   border-radius: 9px;
   border: 2px solid #fff;
-  background: var(--indigo);
+  background: var(--indigo-surface);
   /* P1-1：贴纸底是语义色（mint/coral/candy/indigo/sun），实心底上的字色
      必须走令牌——山海经亮档底色需要深字，亮/暗主题仍是白字。 */
   color: var(--text-on-accent);
@@ -935,21 +1012,23 @@ h2 {
 [data-theme="brand-night"] .sticker {
   border-color: var(--surface-card);
 }
+/* 变体底色一律走「表面位」令牌：贴纸上是白字，文字位的亮色压不住
+   （2026-12-19 HIG 多主题实测，薄荷 2.32 / 珊瑚 2.57 / 糖果 2.10）。 */
 .sticker.s-free,
 .sticker[data-variant="free"] {
-  background: var(--mint);
+  background: var(--mint-surface);
 }
 .sticker.s-two,
 .sticker[data-variant="two"] {
-  background: var(--coral);
+  background: var(--coral-surface);
 }
 .sticker.s-new,
 .sticker[data-variant="new"] {
-  background: var(--candy);
+  background: var(--candy-surface);
 }
 .sticker.s-official,
 .sticker[data-variant="official"] {
-  background: var(--indigo);
+  background: var(--indigo-surface);
 }
 .sticker.s-hr,
 .sticker[data-variant="hr"] {
@@ -1222,10 +1301,16 @@ h2 {
   top: 10px;
   padding: 2px 10px;
   border-radius: 0 999px 999px 0;
-  color: #fff;
+  /* 底色是后台可配的分类色（任意色），白字压上去无法保证可读（默认蓝压白字 3.7）：
+     改成「分类色淡染卡面 + 标题色字」，任何分类色、任何主题都由构造保证对比 */
+  background: color-mix(
+    in srgb,
+    var(--cat, var(--accent-surface-strong)) 18%,
+    var(--surface-card)
+  );
+  color: var(--text-strong);
   font-size: 0.75rem;
   font-weight: 800;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
   max-width: 190px;
   white-space: nowrap;
   overflow: hidden;
@@ -1516,16 +1601,16 @@ h2 {
   color: var(--text-muted);
 }
 .td-vitals__cell--seed b {
-  color: var(--success);
+  color: var(--success-text);
 }
 .td-vitals__cell--leech b {
-  color: var(--coral);
+  color: var(--danger-text);
 }
 .td-vitals__cell--done b {
   color: var(--sky-deep);
 }
 .td-vitals__cell--thanks b {
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .td-vitals__health {
   margin-top: 8px;
@@ -1549,7 +1634,7 @@ h2 {
 }
 .td-vitals__health.is-alive {
   background: var(--success-soft);
-  color: var(--success);
+  color: var(--success-text);
 }
 .td-vitals__health.is-dead {
   /* 本地完善版样图：dead 用 coral-soft（与 --leech 数字同色系） */
@@ -1957,12 +2042,12 @@ h2 {
   background: var(--warning-soft);
   font-size: 0.75rem;
   line-height: 1.4;
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .td-head__hr--off {
   border-color: var(--success-soft);
   background: var(--success-soft);
-  color: var(--success);
+  color: var(--success-text);
 }
 /* MediaInfo 一致性提示（0390：标题声明的规格与实解析不符）。判定只提示
    不拦截，故沿用 H&R 义务行的 warning 三件套，位置在折叠块正文之前。 */
@@ -1972,7 +2057,7 @@ h2 {
   border: 1px solid var(--warning-border);
   border-radius: var(--r-sm);
   background: var(--warning-soft);
-  color: var(--warning);
+  color: var(--warning-text);
   font-size: 0.75rem;
   line-height: 1.45;
 }
@@ -2013,7 +2098,8 @@ h2 {
   padding: 4px 10px;
   border: 0;
   border-radius: var(--r-sm);
-  background: var(--sky-deep, var(--text-brand));
+  /* 底走表面位：--sky-deep 在暗色档是提亮的文字位（brand-night 下白字压它只有 2.0） */
+  background: var(--accent-surface, var(--sky-deep, var(--text-brand)));
   color: var(--text-on-accent);
   font-size: 0.75rem;
   font-weight: 700;
@@ -2026,7 +2112,7 @@ h2 {
 .td-curate__msg {
   margin: 0;
   font-size: 0.71875rem;
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .td-curate__hint {
   margin: 0;
@@ -2180,10 +2266,10 @@ h2 {
   background: var(--accent-surface-strong);
   color: var(--text-on-accent);
 }
-.td-tag--on-official {
-  background: var(--indigo);
-  color: var(--text-on-accent);
-}
+  .td-tag--on-official {
+    background: var(--indigo-surface);
+    color: var(--text-on-accent);
+  }
 .td-tag--off {
   background: var(--muted-soft);
   color: var(--text-muted);

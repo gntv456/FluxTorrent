@@ -22,7 +22,8 @@
   --t1: #eaf1fd;
   --t2: #a6bbdc;
   --t3: #7288a8;
-  --t4: #536683;
+  /* 最暗一档文字：压面板底须 ≥4.5，原最暗档只有 3.1 */
+  --t4: #7a8eac;
   --star: #8fc0ff;
   --star-d: #4a7ede;
   --star-glow: rgba(143, 192, 255, 0.42);
@@ -1303,7 +1304,8 @@
 .gx .card-lv {
   font-size: 0.53125rem;
   font-weight: 700;
-  color: #8a7a5e;
+  /* 压米色/淡紫卡面须 ≥4.5，原值只有 2.8 */
+  color: #62523d;
   letter-spacing: 0.04em;
 }
 .gx .card-gem {

@@ -73,12 +73,12 @@
 
 .ux-chip--safe {
   background: var(--mint-soft);
-  color: var(--mint);
+  color: var(--success-text);
 }
 
 .ux-chip--watch {
   background: var(--warning-soft);
-  color: var(--warning);
+  color: var(--warning-text);
 }
 
 .ux-health-card__value {

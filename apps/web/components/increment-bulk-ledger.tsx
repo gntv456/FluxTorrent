@@ -106,7 +106,9 @@ export function BulkLedger({ kindLabel, tick = 0 }: LedgerProps) {
         <button className={btn} disabled={busy} onClick={() => void load()}>
           {t.lgRefresh}
         </button>
-        {msg && <span className="text-xs text-red-600">{msg}</span>}
+        {msg && (
+          <span className="text-xs text-[var(--danger-text)]">{msg}</span>
+        )}
       </div>
       <table className="nexus-table text-xs">
         <thead>

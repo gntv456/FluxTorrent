@@ -173,7 +173,7 @@ export function VoucherPanel() {
       </div>
       <div className="flex flex-col gap-3 p-3">
         {message && (
-          <p className="text-xs text-[var(--success)]">{message}</p>
+          <p className="text-xs text-[var(--success-text)]">{message}</p>
         )}
         {error && <p className="text-xs text-[var(--danger-text)]">{error}</p>}
         {open.length === 0 && (

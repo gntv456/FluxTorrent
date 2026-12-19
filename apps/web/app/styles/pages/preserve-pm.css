@@ -336,7 +336,7 @@ textarea.bbcode {
 }
 .contactstaff-msg {
   margin-top: 8px;
-  color: var(--success);
+  color: var(--success-text);
   font-size: 0.8125rem;
   font-weight: 700;
 }

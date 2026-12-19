@@ -96,7 +96,7 @@ export function BalanceBar({
             todayNet === null || todayNet === 0
               ? "text-sub"
               : todayNet > 0
-                ? "text-[var(--mint)]"
+                ? "text-[var(--success-text)]"
                 : "text-[var(--danger-text)]"
           }`}
         >

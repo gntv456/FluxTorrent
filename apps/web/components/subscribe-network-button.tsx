@@ -62,8 +62,8 @@ export function SubscribeNetworkButton({
             on
               ? "border border-[var(--compat-orange)] " +
                 "text-[var(--compat-orange-dark)]"
-              : "bg-[linear-gradient(135deg,var(--compat-orange-bright)," +
-                "var(--compat-orange))] text-white"
+              : "bg-[linear-gradient(135deg,var(--compat-fill-a))," +
+                "var(--compat-on-fill))] text-[var(--text-on-accent)]"
           }`}
       >
         {on ? `🔔 ${t.subscribed}` : `🔕 ${t.subscribe}`}
@@ -72,7 +72,7 @@ export function SubscribeNetworkButton({
         <span
           role={msg.ok ? "status" : "alert"}
           className={`text-xs ${
-  msg.ok ? "text-[var(--success)]" : "text-[var(--danger-text)]"
+  msg.ok ? "text-[var(--success-text)]" : "text-[var(--danger-text)]"
 }`}
         >
           {msg.text}

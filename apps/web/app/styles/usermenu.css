@@ -5,6 +5,10 @@
  ============================================================ */
 /* ============ 头像弹窗（usermenu，0147 同类站 同类站布局口径） ============ */
 .usermenu {
+  /* 占位头像首字母的字色：占位渐变是与主题无关的固定橙面，
+     字色不能跟 --text-on-accent（白字压上去 1.91–2.93，暗色主题的宣纸字更低）。
+     写死暖墨，压渐变最亮端 6.3 */
+  --avatar-initial-ink: #1c1206;
   position: relative;
   /* IA-2 ①：chip 与头像同排常显 */
   display: inline-flex;
@@ -67,7 +71,8 @@
   flex: 0 0 38px;
   align-items: center;
   justify-content: center;
-  color: var(--text-on-accent);
+  /* 字色见 .usermenu 的 --avatar-initial-ink（固定橙面 → 写死暖墨） */
+  color: var(--avatar-initial-ink);
   /* 首字母占位是有意用 px：圆框是固定 38px，这个字 aria-hidden、用户名在
      旁边完整显示。px→rem 批次（2026-12-19）实测：跟着根字号放大后 32px 的
      字母撑出圆框被裁（89 个路由各 1 处）。装饰字不随用户字号缩放。 */
@@ -146,7 +151,7 @@
   flex: 0 0 46px;
   align-items: center;
   justify-content: center;
-  color: var(--text-on-accent);
+  color: var(--avatar-initial-ink); /* 同 .usermenu__avatar：固定橙面 → 写死暖墨 */
   font-size: 1.125rem;
   font-weight: 800;
   border: 2px solid rgba(255, 255, 255, 0.25);
@@ -248,12 +253,12 @@
 }
 .usermenu__checkin:hover:not(.is-checked) {
   color: var(--text-on-accent);
-  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
-  background: color-mix(in srgb, var(--accent) 28%, transparent);
+  border-color: var(--accent-surface);
+  background: var(--accent-surface);
 }
 .usermenu__checkin.is-checked {
   cursor: default;
-  color: var(--success);
+  color: var(--success-text);
   background: color-mix(in srgb, var(--success) 14%, transparent);
   border-color: color-mix(in srgb, var(--success) 50%, transparent);
 }
@@ -270,7 +275,7 @@
   cursor: pointer;
 }
 .usermenu__logout:hover {
-  color: var(--danger);
+  color: var(--danger-text);
   border-color: color-mix(in srgb, var(--danger) 50%, transparent);
 }
 /* 数据条：五卡票券格（对齐样图集：浮起底 + 发丝分隔 + hover 浅蓝） */
@@ -356,13 +361,13 @@
 }
 /* 管理组「管理后台」：橙底描边 pill（样图集 staff 口径） */
 .usermenu__links a.usermenu__staff {
-  color: var(--warning);
+  color: var(--warning-text);
   background: var(--warning-soft);
   border: 1px solid var(--warning-border);
   font-weight: 700;
 }
 .usermenu__links a.usermenu__staff:hover {
-  color: var(--warning);
+  color: var(--warning-text);
   background: var(--warning-border);
 }
 /* 信箱工具行：4 列等宽图标网格（样图集 4+3 阵列，格 77px 铺满整行）。

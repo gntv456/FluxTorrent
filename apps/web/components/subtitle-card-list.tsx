@@ -144,7 +144,7 @@ export function SubtitleCardList({
                 <span
                   className={
                     s.cert_tier === "gold"
-                      ? "ml-1 font-bold text-amber-500"
+                      ? "ml-1 font-bold text-[var(--warning-text)]"
                       : "ml-1 font-bold text-mint"
                   }
                   title={

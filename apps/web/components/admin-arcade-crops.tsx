@@ -188,7 +188,7 @@ export function AdminArcadeCrops({ onChanged }: { onChanged?: () => void }) {
                   </td>
                   <td
                     className={`num py-1 pr-1 text-right ${
-                      over ? "text-[var(--coral)]" : "text-sub"
+                      over ? "text-[var(--danger-text)]" : "text-sub"
                     }`}
                   >
                     {r.expected_value === undefined

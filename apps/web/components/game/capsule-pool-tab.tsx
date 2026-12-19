@@ -46,9 +46,9 @@ export function CapsulePoolTab({
               key={i}
               className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                 v >= ticket * 10
-                  ? "bg-[var(--tone-warn-soft)] text-[var(--warning)]"
+                  ? "bg-[var(--tone-warn-soft)] text-[var(--warning-text)]"
                   : v > ticket
-                    ? "bg-[var(--tone-success-soft)] text-[var(--mint)]"
+                    ? "bg-[var(--tone-success-soft)] text-[var(--success-text)]"
                     : "bg-[var(--surface-sunken)] text-sub"
               }`}
             >

@@ -50,7 +50,7 @@ export function FarmHarvestLog() {
             <span className="font-bold">
               {r.crop}
               {r.doubled && (
-                <span className="ml-1 text-[var(--warning)]">×2</span>
+                <span className="ml-1 text-[var(--warning-text)]">×2</span>
               )}
             </span>
             <span className="num text-sub">

@@ -1390,8 +1390,8 @@
   border-color: var(--sun);
 }
 .fruit-light.hit {
-  color: #fff;
-  background: var(--coral);
+  color: var(--text-on-accent);
+  background: var(--coral-surface);
   border-color: var(--coral);
 }
 .fruit-stage {

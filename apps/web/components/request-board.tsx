@@ -346,8 +346,8 @@ export function RequestBoard({
           />
           <button
             type="submit"
-            className={"min-h-11 rounded-full bg-[var(--sky)] px-4 text-sm " +
-              "font-bold text-[var(--text-on-accent)]"}
+            className={`min-h-11 rounded-full bg-[var(--accent-surface-strong)]
+              px-4 text-sm font-bold text-[var(--text-on-accent)]`}
             disabled={loading}
           >
             {t.search}

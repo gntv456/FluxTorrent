@@ -226,7 +226,7 @@ export function MedalActions({
           role={msg.ok ? "status" : "alert"}
           className={`text-xs ${
             msg.ok
-              ? "text-[var(--success)]"
+              ? "text-[var(--success-text)]"
               : "text-[var(--danger-text)]"
           }`}
         >

@@ -61,6 +61,9 @@
 
   /* ===== 渐变（去彩虹，改单色蓝渐层） ===== */
   --grad-aurora: linear-gradient(135deg, #0a3d6b 0%, #0f62c4 55%, #2e86e0 100%);
+  /* 身份卡底单列：aurora 末端是亮蓝（压白字 3.6），手机上文字区会铺到末端；
+     这里每个色标白字 ≥5.9、90% 白辅助行 ≥5.1 */
+  --hero-bg: linear-gradient(135deg, #0a3d6b 0%, #0f62c4 55%, #0f62c4 100%);
   --grad-rainbow: linear-gradient(
     90deg,
     #0a3d6b,
@@ -112,6 +115,11 @@
      --sun 是装饰/促销色（非正文），不在此口径内，未动。 */
   --success: #137559;
   --success-bright: #1b9573;
+  /* 明色语义色里只有这三个当实心底压不住白字（3.74 / 3.70 / 3.75）；
+     其余（薄荷 5.43、蓝 5.89、砖红 5.44、危险 6.21 …）在 base.css :root 同值回落。 */
+  --candy-surface: #007d91;
+  --sun-surface: #9a6709;
+  --success-bright-surface: #178164;
   --success-soft: #dff1eb;
   --success-border: #a9d8c9;
   --warning: #8d5f08;
@@ -181,6 +189,10 @@
   /* ===== Tide 专有令牌（P2/P4 使用，P1 仅声明不消费） ===== */
   --tide-abyss: #062a47;
   --tide-deep: #0a3d6b;
+  /* --tide-deep 当字色用时的文字位（同 --sky-text 的分法，2026-12-19 HIG 多主题
+     实测）：夜间 --tide-deep 是给实心分页钮用的深蓝，顶栏当前项 / 页签选中 /
+     各类悬停拿它当字色，压夜间底只有 2.68。明色两值相同。 */
+  --tide-text: var(--tide-deep);
   --tide-sea: #0f62c4;
   --tide-surf: #2e86e0;
   --tide-foam: #7fb6f0;
@@ -226,7 +238,7 @@
 }
 .btn:hover {
   border-color: var(--tide-surf);
-  color: var(--tide-deep);
+  color: var(--tide-text);
   background: var(--surface-hover);
 }
 .btn:active {
@@ -279,7 +291,7 @@
 }
 .btn-ghost:hover {
   background: var(--surface-hover);
-  color: var(--tide-deep);
+  color: var(--tide-text);
   border-color: transparent;
 }
 
@@ -290,7 +302,7 @@
 }
 .btn-danger:hover {
   border-color: var(--danger-text);
-  background: var(--danger);
+  background: var(--danger-surface);
   /* 同上：--text-on-accent 在亮暗三主题均为 #fff，山海经为深字 */
   color: var(--text-on-accent);
 }
@@ -319,7 +331,7 @@ button.btn2 {
 button.btn2:hover {
   border-color: var(--tide-surf);
   background: var(--surface-hover);
-  color: var(--tide-deep);
+  color: var(--tide-text);
 }
 
 /* 主按钮形态统一：极光胶囊 → 细圆角实心（渐变已由 P1 变量改为蓝阶） */
@@ -381,7 +393,7 @@ button.btn2:hover {
 .tide-pager__btn:hover:not(:disabled) {
   border-color: var(--tide-foam);
   background: var(--surface-hover);
-  color: var(--tide-deep);
+  color: var(--tide-text);
 }
 .tide-pager__btn[aria-current="page"],
 .tide-pager__btn[aria-current="true"] {
@@ -421,12 +433,12 @@ button.btn2:hover {
     color 0.16s var(--tide-ease);
 }
 .tide-tab:hover {
-  color: var(--tide-deep);
+  color: var(--tide-text);
 }
 .tide-tab[aria-selected="true"],
 .tide-tab[data-active="true"] {
   background: var(--surface-card);
-  color: var(--tide-deep);
+  color: var(--tide-text);
   box-shadow: 0 1px 2px rgba(14, 27, 42, 0.08);
 }
 
@@ -540,13 +552,13 @@ button.btn2:hover {
 }
 .tide-header .mainmenu-link:hover {
   background: var(--surface-hover);
-  color: var(--tide-deep);
+  color: var(--tide-text);
 }
 /* 激活态：底部 2px 标尺 + 浅蓝底（与四主题统一口径，2026-11-09） */
 .tide-header .mainmenu-link[data-active="true"] {
   position: relative;
   background: var(--sky-soft);
-  color: var(--tide-deep);
+  color: var(--tide-text);
   border-color: transparent;
   box-shadow: none;
   font-weight: 700;
@@ -568,7 +580,7 @@ button.btn2:hover {
 .tide-header .mainmenu-drop__link:hover,
 .tide-header .mainmenu-drop__link[data-active="true"] {
   background: var(--sky-soft);
-  color: var(--tide-deep);
+  color: var(--tide-text);
 }
 
 /* ---------- 2.8 表格：行 hover 左侧标尺 + 数据等宽 + 表头强化 ---------- */
@@ -803,10 +815,14 @@ button.btn2:hover {
   --glass-floor: 0.94; /* 同浅色：承载文字的面板不透明度下限 */
   --tide-abyss: #03080f;
   --tide-deep: #0f62c4;
+  /* 文字位走亮蓝（压夜间底 7.98 / 悬停面 6.94）；表面位仍是上面的深蓝 */
+  --tide-text: var(--tide-surf);
   /* 实心主操作（P1-1）：夜间 --sky-deep 是亮蓝文字位，作底压白字仅 1.98，
      这里改回深蓝底（5.97），hover 略提亮到 4.73。 */
   --accent-surface: #0f62c4;
   --accent-surface-strong: #1a6fd1;
+  /* 身份卡底单列：夜间的 --grad-aurora 整条是亮渐变（压白字 2.6），取与日间同一条深渐变 */
+  --hero-bg: linear-gradient(135deg, #0a3d6b 0%, #0f62c4 55%, #0f62c4 100%);
   --tide-sea: #47b3ff;
   --tide-surf: #6cc0ff;
   --tide-foam: #2e86e0;

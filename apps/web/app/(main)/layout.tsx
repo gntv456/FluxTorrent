@@ -97,7 +97,7 @@ export default async function MainLayout({
             role="status"
             className="border-b border-[var(--warning-border)]
               bg-[var(--warning-soft)] px-4 py-2 text-center
-              text-sm text-[var(--warning)]"
+              text-sm text-[var(--warning-text)]"
           >
             {dict.maintenance.banner}
           </div>

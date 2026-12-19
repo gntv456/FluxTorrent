@@ -185,7 +185,7 @@
 }
 .ui-btn--danger {
   color: var(--text-on-accent);
-  background: var(--danger);
+  background: var(--danger-surface);
   border-color: var(--danger-text);
 }
 .ui-btn--danger:hover:not(:disabled) {
@@ -1494,9 +1494,9 @@
   flex-wrap: wrap;
   gap: 6px 22px;
   margin-top: 10px;
-  /* 深色卡上必须提亮：本段晚于上面的统一覆盖，写 --text-muted 会把
-     注册时间/最近活动压回深灰（同特异性后者胜），实测对比度读不清。 */
-  color: var(--on-dark-muted);
+  /* 用身份卡自己的辅助色（随主题整组翻转：深卡 90% 白 / 宣纸卡深灰 72%）。
+     本段晚于上面的统一覆盖，同特异性后者胜——写别的令牌会把这两行带偏。 */
+  color: var(--hero-on-muted);
   font-size: 0.78125rem;
 }
 .up-hero__meta span {
@@ -1640,7 +1640,7 @@
   padding: 10px 9px;
   border-radius: 7px;
   background: none;
-  color: var(--coral);
+  color: var(--danger-text);
   font-size: 0.84375rem;
   font-weight: 700;
   text-align: left;

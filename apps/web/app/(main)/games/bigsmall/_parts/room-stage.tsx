@@ -112,11 +112,11 @@ export function RoomStage({
         </span>
         <span>
           {tg.bsStatMax}{" "}
-          <b className="num text-[var(--warning)]">{fmtMult(winMult)}x</b>
+          <b className="num text-[var(--warning-text)]">{fmtMult(winMult)}x</b>
         </span>
         <span>
           {tg.bsStatLeft}{" "}
-          <b className="num text-[var(--mint)]">
+          <b className="num text-[var(--success-text)]">
             {limitLeft != null ? String(limitLeft) : "—"}
           </b>
         </span>

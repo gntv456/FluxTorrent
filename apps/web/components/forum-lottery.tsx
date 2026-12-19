@@ -116,7 +116,8 @@ export function LotteryWidget({
           disabled={busy || lottery.joined}
           className={`mt-2 min-h-11 rounded-full px-4 text-sm font-bold transition disabled:opacity-60 ${
             lottery.joined
-              ? "border border-line bg-[var(--sky-soft)] text-sky"
+              ? "border border-line bg-[var(--sky-soft)] " +
+                "text-[var(--tone-brand)]"
               : "bg-[var(--accent-surface)] text-[var(--accent-on)] active:scale-[0.97]"
           }`}
         >

@@ -126,7 +126,7 @@ export function GroupVersions({
                   dict.current
                 ) : (
                   <>
-                    <span className="text-green">{g.seeders}</span> ·{" "}
+                    <span className="text-success">{g.seeders}</span> ·{" "}
                     {formatBytes(g.size)}
                   </>
                 )}

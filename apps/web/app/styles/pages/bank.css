@@ -5,10 +5,16 @@
  * 它们是「白/红叠在品牌蓝上」的半透明层，令牌里没有对应项）。 */
 
 /* ===== 净资产条：首屏唯一焦点 =====
- * 品牌蓝阶做底（--sky-deep → --sky，单色渐层随主题变深浅）；
- * 不用 --grad-aurora——base 主题下它是彩虹渐变，会喧宾夺主。 */
+ * 品牌蓝阶做底（单色渐层随主题变深浅）；不用 --grad-aurora——base 主题下
+ * 它是彩虹渐变，会喧宾夺主。
+ * 端点走表面位（2026-12-19 HIG 多主题实测）：文字位的亮蓝在夜间压白字只有
+ * 2.0，标签再叠 0.85 不透明度后实测 1.24。明色下表面位与原值相同。 */
 .bank-net {
-  background: linear-gradient(135deg, var(--sky-deep) 0%, var(--sky) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--accent-surface) 0%,
+    var(--accent-surface-strong) 100%
+  );
   border-radius: var(--r-xl);
   color: var(--text-on-accent);
   box-shadow: var(--shadow-card);
@@ -219,11 +225,11 @@
   font-family: var(--font-mono);
   font-size: 1.125rem;
   font-weight: 700;
-  color: var(--success);
+  color: var(--success-text);
 }
 /* 贷款「到手金额」：是负债不是收益，用红色而非绿色 */
 .bank-sum__value--loan {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .bank-btn {
   min-height: 46px;
@@ -247,7 +253,7 @@
 .bank-btn--danger-ghost {
   border-color: var(--warning-border);
   background: var(--surface-card);
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .bank-note {
   font-size: 0.75rem;
@@ -399,7 +405,7 @@
   color: var(--ink);
 }
 .bank-panel__foot b.is-neg {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .bank-panel__more {
   min-height: 44px;
@@ -464,7 +470,7 @@
 .bank-table__due {
   font-family: var(--font-mono);
   font-weight: 700;
-  color: var(--success);
+  color: var(--success-text);
 }
 /* 「利息已发完 · 到期只还本」是说明不是金额：常规字重、次要色，
    绿色粗体只留给真正的到期利息，免得读成「到期还能拿这么多」 */
@@ -549,7 +555,7 @@
 .bank-alert__title {
   font-size: 0.8125rem;
   font-weight: 700;
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .bank-alert__desc {
   margin-top: 2px;
@@ -560,12 +566,12 @@
   font-family: var(--font-mono);
   font-size: 1.5rem;
   font-weight: 700;
-  color: var(--warning);
+  color: var(--warning-text);
   white-space: nowrap;
 }
 .bank-alert.is-overdue .bank-alert__title,
 .bank-alert.is-overdue .bank-alert__amount {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .bank-kv {
   border-radius: var(--r-md);
@@ -678,11 +684,11 @@
 .bank-rec__amt {
   font-family: var(--font-mono);
   font-weight: 700;
-  color: var(--success);
+  color: var(--success-text);
   white-space: nowrap;
 }
 .bank-rec__amt.is-neg {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 
 /* ===== 页签 / 站点银行弹层 ===== */
@@ -712,11 +718,11 @@
 }
 .bank-pill__ok {
   font-weight: 700;
-  color: var(--success);
+  color: var(--success-text);
 }
 .bank-pill__warn {
   font-weight: 700;
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .bank-pop {
   position: absolute;
@@ -860,7 +866,7 @@
     color: var(--text-sub);
   }
   .bank-table tr.is-due .bank-table__left {
-    color: var(--warning);
+    color: var(--warning-text);
     font-weight: 700;
   }
   /* 第二行：本金（独占，金额大） */

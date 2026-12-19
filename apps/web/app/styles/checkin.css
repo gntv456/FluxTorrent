@@ -45,7 +45,7 @@
   color: var(--text-muted);
 }
 .ck-hero__gain-num.is-done {
-  color: var(--mint);
+  color: var(--success-text);
 }
 .ck-hero__act {
   display: flex;
@@ -91,7 +91,7 @@
   min-height: 46px;
   padding: 0 26px;
   border-radius: 999px;
-  color: var(--success);
+  color: var(--success-text);
   font-size: 0.9375rem;
   font-weight: 800;
   background: var(--mint-soft);
@@ -214,7 +214,7 @@
   font-size: 0.875rem;
 }
 .ck-rules__chain li.is-next b {
-  color: var(--mint);
+  color: var(--success-text);
 }
 .ck-rules__chain li small {
   color: var(--text-faint);

@@ -168,7 +168,11 @@ export function MessageTable({
                   </div>
                 )}
               </td>
-              <td className="hidden text-sky sm:table-cell">{cp}</td>
+              {/* 文字位走品牌色文字令牌：--sky（text-sky）在淡彩档是「白底 4.6」的主色，
+                  压斑马纹染色行底只有 3.4；--tone-brand 是「白底 7.6」的文字位 */}
+              <td className="hidden text-[var(--tone-brand)] sm:table-cell">
+                {cp}
+              </td>
               <td className="hidden text-[0.75rem] text-sub md:table-cell">
                 {time}
               </td>
@@ -177,7 +181,7 @@ export function MessageTable({
                 <button
                   type="button"
                   onClick={() => onOpen(m)}
-                  className="text-xs font-bold text-sky hover:text-[var(--compat-orange)]"
+                  className="text-xs font-bold text-[var(--tone-brand)] hover:text-[var(--compat-orange)]"
                 >
                   {openId === m.id ? t.backToList : t.view}
                 </button>

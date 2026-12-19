@@ -166,7 +166,9 @@ export function sectionTabs(ctx: TabCtx): SectionTab[] {
                         d.current
                       ) : (
                         <>
-                          <span className="text-green">{g.seeders}</span> ·{" "}
+                          <span className="text-success">{g.seeders}</span>
+                          {" "}
+                          ·{" "}
                           {formatBytes(g.size)}
                         </>
                       )}

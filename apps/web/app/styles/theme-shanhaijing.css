@@ -43,6 +43,9 @@
   --sun: #d3a13f; /* 金 · 促销 FREE/2X */
   --sun-soft: rgba(211, 161, 63, 0.12);
   --sun-text: #d3a13f; /* 暗底金压玄墨 7.0，文本位同值 */
+  --sky-text: var(--sky-deep); /* 石青文字位：根默认深蓝压玄墨只有 3.0 */
+  --success-text: #8fe0c8; /* 石绿文字位：--success 压同色淡染底只有 3.8 */
+  --tone-success: var(--success-text);
   --coral: #e88d7a; /* 浅朱 · 危险亮档 */
   --coral-soft: rgba(208, 68, 42, 0.14);
   --mint: #3fae8f; /* 石绿归并（与主交互同色） */
@@ -79,7 +82,7 @@
   --text-brand: #63c9aa; /* 石绿亮 · 链接 9.6:1 */
   --text-muted: #b7c0ad; /* 10.3:1 */
   --text-faint: #9aa697; /* 5.1:1（玻璃面板合成底） */
-  --text-fainter: #8f9a8d; /* 4.56:1（玻璃面板合成底，11.5px 辅助字底线） */
+  --text-fainter: #909b8e; /* 全表面最差 4.6（抬升面）；玻璃面板合成底 4.6 */
   --text-on-accent: #101914; /* 深字压亮钮（石绿底上 6.5:1） */
 
   /* ===== 实心主操作 / Hero（P1-1）=====
@@ -89,6 +92,19 @@
   --accent-surface: var(--sky-deep);
   --accent-surface-strong: var(--sky);
   --accent-on: var(--text-on-accent);
+  /* 语义色表面位（base.css 为亮 / 暗品牌主题给的「能压白字」的深色值）在山海经
+     两档都同值回落：这里实心徽标沿用岩彩亮底 + 深墨字（--text-on-accent），
+     白纸字压石绿 / 金 / 石青是 6.5 ~ 8.6，不需要压暗。 */
+  --mint-surface: var(--mint);
+  --sky-surface: var(--sky);
+  --indigo-surface: var(--indigo);
+  --danger-surface: var(--danger);
+  --coral-surface: var(--coral);
+  --candy-surface: var(--candy);
+  --sun-surface: var(--sun);
+  --success-bright-surface: var(--success-bright);
+  --warning-surface: var(--warning);
+  --success-surface: var(--success);
   --hero-bg: linear-gradient(135deg, #14261d 0%, #1b3a2b 55%, #102018 100%);
   --hero-on: var(--text-strong);
   --hero-on-muted: rgba(244, 238, 221, 0.78);
@@ -175,6 +191,8 @@
   --compat-orange: var(--sky);
   --compat-orange-bright: #63c9aa;
   --compat-orange-dark: #8fd4bd;
+  /* 实心底位：两档都是岩彩亮底 + --text-on-accent 深墨字（暗档墨压 8.94 / 亮档白压 5.15） */
+  --compat-on-fill: var(--accent-surface);
   --compat-green: var(--mint);
   --compat-blue: var(--info);
   --compat-ink: var(--ink);
@@ -525,7 +543,7 @@
   border: 1px dashed var(--border-deep);
   border-radius: var(--r-sm);
   background: transparent;
-  color: var(--sun);
+  color: var(--sun-text);
   cursor: pointer;
   font-family: var(--font-wei);
   font-size: 0.71875rem;
@@ -551,7 +569,7 @@
   border: 0;
   border-radius: var(--r-sm);
   background: none;
-  color: var(--sun);
+  color: var(--sun-text);
   cursor: pointer;
   font-family: var(--font-wei);
   font-size: 0.78125rem;
@@ -687,7 +705,7 @@
 }
 [data-theme="shanhaijing"] .shj-atlas__rtext i,
 [data-theme="shanhaijing-light"] .shj-atlas__rtext i {
-  color: var(--sun);
+  color: var(--sun-text);
   font-size: 0.75rem;
   font-style: normal;
   letter-spacing: 1px;
@@ -794,7 +812,7 @@
   [data-theme="shanhaijing"] .shj-atlas__ftitle,
   [data-theme="shanhaijing-light"] .shj-atlas__ftitle {
     margin: 2px 8px 8px;
-    color: var(--sun);
+    color: var(--sun-text);
     font-family: var(--font-wei);
     font-size: 0.78125rem;
     letter-spacing: 2px;
@@ -868,7 +886,7 @@
 }
 [data-theme="shanhaijing"] .navdrawer__gtitle,
 [data-theme="shanhaijing-light"] .navdrawer__gtitle {
-  color: var(--sun);
+  color: var(--sun-text);
   font-family: var(--font-wei);
   font-weight: 400;
   letter-spacing: 2px;
@@ -1028,7 +1046,7 @@
   border: 1px solid var(--border-strong);
   border-radius: 999px;
   background: rgba(10, 15, 13, 0.55);
-  color: var(--warning);
+  color: var(--warning-text);
   font-family: var(--font-wei);
   font-size: 0.75rem;
   letter-spacing: 5px;
@@ -1039,7 +1057,7 @@
   background: var(--grad-aurora);
   background-clip: text;
   -webkit-background-clip: text;
-  color: var(--sun); /* 不支持 background-clip 的回退色 */
+  color: var(--sun-text); /* 不支持 background-clip 的回退色 */
   font-family: var(--font-display);
   font-size: clamp(40px, 9vw, 76px);
   font-weight: 400;
@@ -1160,14 +1178,14 @@
   background: var(--shj-slip-head-bg);
   border-bottom: 1px solid var(--border-deep);
   box-shadow: 0 3px 0 -1px var(--line-soft); /* 表头下双线，简册压边 */
-  color: var(--sun);
+  color: var(--sun-text);
   font-family: var(--font-wei);
   font-weight: 400;
   letter-spacing: 2px;
 }
 [data-theme="shanhaijing"] .nexus-table.torrents-table thead th a,
 [data-theme="shanhaijing-light"] .nexus-table.torrents-table thead th a {
-  color: var(--sun);
+  color: var(--sun-text);
 }
 [data-theme="shanhaijing"] .nexus-table.torrents-table tbody tr,
 [data-theme="shanhaijing-light"] .nexus-table.torrents-table tbody tr {
@@ -1467,8 +1485,21 @@
   --indigo-soft: rgba(46, 122, 140, 0.12);
   --sun: #b07f1e; /* 金深 · 促销（亮底 4.8:1 大字位） */
   --sun-soft: rgba(176, 127, 30, 0.12);
-  /* 琥珀文本位：上面的金深只够大字（小字压宣纸 3.6），小字走这一档 */
-  --sun-text: #805c12;
+  /* 琥珀文本位：上面的金深只够大字（小字压宣纸 3.6），小字走这一档；
+     再深一档——压带色卡面（图鉴脚 / 公告条）原值只有 4.2 */
+  --sun-text: #6e4d0c;
+  /* 信号色文本位：--warning/--success 在亮档是「亮底大字位」（4.8 / 5.2），
+     被 .mtag / .tcol-label / ui-badge 等当小字色用时压带色卡面只有 2.6–3.9；
+     文本位沿同色相压深（最不利底：身份卡在线胶囊的淡染底，实测 → 5.5） */
+  --warning-text: #6e4d0c;
+  --success-text: #175a48;
+  --tone-success: var(--success-text);
+  --sky-text: #175a48; /* 青绿文字位：根默认深蓝压带色卡面只有 4.1 */
+  /* 基础色也被当字色用（text-success / text-warning / text-danger 与底同源）：
+     亮档原值是「亮底大字位」，当小字压带色卡面只有 2.7–3.9，整组跟随文字位 */
+  --success: var(--success-text);
+  --warning: var(--warning-text);
+  --danger: var(--danger-text);
   --coral: #c1512f; /* 朱砂深（亮底 5.1:1） */
   --coral-soft: rgba(193, 81, 47, 0.1);
   --mint: #2c7a64;
@@ -1503,14 +1534,25 @@
   --text-body-deep: #47524a; /* 淡墨 8.6:1 */
   --text-brand: #1f6e59; /* 石绿文字位 5.4:1 */
   --text-muted: #55605a; /* 灰墨 7.3:1 */
-  --text-faint: #6a746d; /* 5.1:1 */
-  --text-fainter: #757f77; /* 4.6:1（辅助小字底线） */
+  /* 2026-12-19 主题档全量：原值 5.1 / 4.6 是压纯宣纸的数，压带色卡面
+     （素笺 / 毛边纸 / 染色底）只有 3.5–4.4，亮档实测 170 处不足；
+     各压深一档，压最深卡面 ≥4.5。层级 muted < faint < fainter 不变 */
+  --text-faint: #5c655f; /* 全表面最差 4.6（凹陷面） */
+  --text-fainter: #5d645e; /* 全表面最差 4.65（凹陷面）；辅助小字底线 */
   --text-on-accent: #f7f3e8; /* 宣纸字压深色实心钮 */
 
   /* ===== 实心主操作 / Hero ===== */
   --accent-surface: var(--sky);
   --accent-surface-strong: #235f4e;
   --accent-on: var(--text-on-accent);
+  /* 实心语义色表面位：亮档文字位（--indigo 4.6 / --sun 4.8 / --coral 5.1）是按「宣纸底上
+     当字」调的，反过来当底压宣纸字只有 3.2–4.4；表面位沿同色相压深到宣纸字 ≥4.6 */
+  --indigo-surface: #2d7688;
+  --candy-surface: #2d7688;
+  --sun-surface: #8d6618;
+  --warning-surface: #8d6618;
+  --coral-surface: #b74d2d;
+  --danger-surface: #b74d2d;
   --hero-bg: linear-gradient(135deg, #e8dfc6 0%, #f2edde 55%, #dcd3b8 100%);
   --hero-on: var(--text-strong);
   --hero-on-muted: rgba(35, 45, 39, 0.72);
@@ -1534,7 +1576,7 @@
   --danger: #c1512f;
   --danger-soft: rgba(193, 81, 47, 0.1);
   --danger-border: rgba(193, 81, 47, 0.38);
-  --danger-text: #b8431f; /* 朱砂文字位 5.9:1 */
+  --danger-text: #a83a18; /* 朱砂文字位 6.6:1（压带色卡面 4.9） */
   --info: #2e7a8c;
   --muted-soft: #e9e2cf;
   --accent-purple: #46788a;
@@ -1843,7 +1885,7 @@
   border: 0;
   border-radius: var(--r-sm);
   background: none;
-  color: var(--sun);
+  color: var(--sun-text);
   cursor: pointer;
   font-family: var(--font-wei);
   font-size: 0.8125rem;

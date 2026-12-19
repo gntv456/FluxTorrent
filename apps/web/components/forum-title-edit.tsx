@@ -85,8 +85,9 @@ export function TopicTitleEdit({
           )}
           <div className="flex gap-2">
             <button
-              className="min-h-11 rounded-full bg-[var(--sky)] px-3 text-xs
-                font-bold text-[var(--text-on-accent)] disabled:opacity-50"
+              className="min-h-11 rounded-full bg-[var(--accent-surface-strong)]
+                px-3 text-xs font-bold text-[var(--text-on-accent)]
+                disabled:opacity-50"
               disabled={busy}
               onClick={save}
             >

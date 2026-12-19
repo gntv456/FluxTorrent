@@ -99,10 +99,10 @@
   font-variant-numeric: tabular-nums;
 }
 .trow-card__seed {
-  color: var(--mint);
+  color: var(--success-text);
 }
 .trow-card__leech {
-  color: var(--coral);
+  color: var(--danger-text);
 }
 
 /* 详情页底部操作条（M3；M6.3 对齐样图④：ghost 环 + primary 投影） */

@@ -188,7 +188,7 @@ export function PostRow({
             <span
               className={
                 "rounded-full bg-[var(--coral-soft)] " +
-                "px-2 py-0.5 font-bold text-[var(--coral)]"
+                "px-2 py-0.5 font-bold text-[var(--danger-text)]"
               }
             >
               ✓ {dict.forums.bountyPicked}

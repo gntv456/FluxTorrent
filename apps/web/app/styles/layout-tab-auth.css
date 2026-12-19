@@ -96,7 +96,7 @@
   flex: none;
   padding: 2px 7px;
   border-radius: 999px;
-  background: var(--compat-orange);
+  background: var(--compat-on-fill);
   color: var(--text-on-accent);
   font-size: 0.75rem;
   font-weight: 800;
@@ -154,10 +154,12 @@
   color: var(--compat-orange);
 }
 
-/* 注册按钮（主样式：开放注册态，与登录同为实心，视觉等权） */
+/* 注册按钮（主样式：开放注册态，与登录同为实心，视觉等权）。
+   字色走 --tone-brand（品牌色文字位）：--compat-orange 在淡彩档是为白底调的文字位，
+   压 10% 染色底只有 2.6–4.2；brand 下 --tone-brand = --sky-deep，观感不变 */
 .bz-reg-btn--open {
   border: 1px solid var(--compat-orange);
-  color: var(--compat-orange);
+  color: var(--tone-brand);
   background: color-mix(in srgb, var(--compat-orange) 10%, transparent);
 }
 

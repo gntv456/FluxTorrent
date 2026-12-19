@@ -269,11 +269,11 @@ export default function FruitFocusPage({
             </span>
             <span>
               {tc.statTicket}{" "}
-              <b className="num text-[var(--warning)]">{ticket}</b>
+              <b className="num text-[var(--warning-text)]">{ticket}</b>
             </span>
             <span>
               {tc.statLeft}{" "}
-              <b className="num text-[var(--mint)]">
+              <b className="num text-[var(--success-text)]">
                 {ov?.me?.limit_left != null ? String(ov.me.limit_left) : "—"}
               </b>
             </span>

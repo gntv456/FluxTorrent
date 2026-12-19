@@ -52,7 +52,7 @@
   color: var(--danger-text);
 }
 .cmgmt-act--ok {
-  color: var(--success);
+  color: var(--success-text);
   border-color: var(--success-border);
 }
 .fun-status,
@@ -65,7 +65,7 @@
 }
 .fun-status--normal {
   background: var(--success-soft);
-  color: var(--success);
+  color: var(--success-text);
 }
 .fun-status--dull,
 .fun-status--notfunny {
@@ -90,7 +90,7 @@
 }
 .link-status--active {
   background: var(--success-soft);
-  color: var(--success);
+  color: var(--success-text);
 }
 .link-status--hidden {
   background: var(--muted-soft);
@@ -100,7 +100,7 @@
 /* ============ 趣味盒 + 友链申请 ============ */
 .funbox__msg {
   margin: 8px 14px 0;
-  color: var(--success);
+  color: var(--success-text);
   font-size: 0.8125rem;
   font-weight: 700;
 }
@@ -179,13 +179,13 @@
 }
 .funbox__vote--fun:hover {
   border-color: var(--success);
-  color: var(--success);
+  color: var(--success-text);
 }
 .funbox__vote--dull:hover {
   border-color: var(--text-muted);
 }
 .funbox__voted {
-  color: var(--success);
+  color: var(--success-text);
   font-size: 0.8125rem;
   font-weight: 700;
 }
@@ -245,7 +245,7 @@
 }
 .linkapply__msg {
   margin-top: 10px;
-  color: var(--success);
+  color: var(--success-text);
   font-size: 0.8125rem;
   font-weight: 700;
 }

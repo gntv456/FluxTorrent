@@ -170,11 +170,13 @@
   border-radius: var(--r-lg);
   padding: 13px 14px 12px;
   color: var(--text-on-accent);
+  /* 渐变端点走表面位（2026-12-19 HIG 多主题实测）：文字位的亮蓝 / 亮糖果色
+     在夜间主题下压 --text-on-accent 只有 1.5 ~ 2.3。明色下表面位与原值相同。 */
   background: linear-gradient(
     140deg,
-    var(--sky-deep),
-    var(--sky) 62%,
-    var(--candy)
+    var(--accent-surface),
+    var(--sky-surface) 62%,
+    var(--candy-surface)
   );
   box-shadow: var(--shadow-card);
 }
@@ -313,8 +315,8 @@
       transparent 0 10px,
       color-mix(in srgb, var(--text-on-accent) 16%, transparent) 10px 20px
     ),
-    linear-gradient(90deg, var(--sky-deep), var(--sky));
-}
+    linear-gradient(90deg, var(--accent-surface), var(--sky-surface));
+  }
 .mhome-news-top__head h3 {
   margin: 0;
   font-size: 0.84375rem;
@@ -368,7 +370,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  color: var(--coral);
+  color: var(--danger-text);
   font-weight: 700;
 }
 .mhome-news-top__unread i {
@@ -546,17 +548,17 @@
   background: var(--sun-soft);
 }
 .mhome-quick__item.is-alt2 .mhome-quick__icon {
-  color: var(--mint);
+  color: var(--success-text);
   background: var(--mint-soft);
 }
 /* 聊天室＝活体入口（红点），与普通页面入口一眼分得开 */
 .mhome-quick__item.is-live .mhome-quick__icon {
   position: relative;
   color: var(--text-on-accent);
-  background: var(--coral);
+  background: var(--coral-surface);
 }
 .mhome-quick__item.is-live span {
-  color: var(--coral);
+  color: var(--danger-text);
 }
 .mhome-quick__dot {
   position: absolute;
@@ -686,7 +688,7 @@
   inset: -6px -4px;
 }
 .mhome-strip__btn.is-done {
-  color: var(--mint);
+  color: var(--success-text);
   background: var(--mint-soft);
 }
 /* 利益前置角签（2026-11-15）：「签到 +15」右半段，同胶囊内白纱层 */

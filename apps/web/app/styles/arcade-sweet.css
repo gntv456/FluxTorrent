@@ -652,11 +652,15 @@
 [data-arcade="sweet"] .gs-stage:has(.jgrid) .gs-scrim {
   display: none;
 }
-/* 玩法页标题：衬线冕（GameShell/lb-hero 的 h1） */
+/* 玩法页标题：衬线冕（GameShell/lb-hero 的 h1）。
+   字体给全节；墨色只给榜单冕——页面头（.pghd）与面板标题坐在站点表面上，
+   甜皮墨色只在甜皮自己的底上成立（淡彩夜档下是深墨压深底，实测 1.9）。 */
 [data-arcade="sweet"] h1.font-display {
   font-family: var(--sweet-serif);
-  color: var(--sweet-ink);
   letter-spacing: 0.04em;
+}
+[data-arcade="sweet"] .lb-hero h1.font-display {
+  color: var(--sweet-ink);
 }
 /* 宠物舞台内原本按深底调的文字 → 深海军蓝 */
 [data-arcade="sweet"] .pp-bar-lb {

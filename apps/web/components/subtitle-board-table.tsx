@@ -196,7 +196,7 @@ export function SubtitleListTable({
                     <span
                       className={
                         s.cert_tier === "gold"
-                          ? "ml-1 text-xs font-bold text-amber-500"
+                          ? "ml-1 text-xs font-bold text-[var(--warning-text)]"
                           : "ml-1 text-xs font-bold text-mint"
                       }
                       title={

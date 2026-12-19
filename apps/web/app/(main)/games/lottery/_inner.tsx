@@ -106,7 +106,8 @@ export default function LotteryPage() {
       {err && (
         <div
           className={
-            "rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-500 mb-3"
+            "rounded-lg bg-[var(--coral-soft)] px-3 py-2 text-sm " +
+            "text-[var(--danger-text)] mb-3"
           }
         >
           {err}

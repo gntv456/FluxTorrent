@@ -121,7 +121,8 @@ input.batch-all {
   padding: 0 24px;
   border: none;
   border-radius: 999px;
-  background: var(--coral, #c0392b);
+  /* 底走表面位：夜档 --coral 是提亮的文字位（brand-night 白字压它仅 2.21） */
+  background: var(--coral-surface, var(--coral, #c0392b));
   /* P1-1：山海经下 --coral 是浅朱亮档，白字仅 2.46；改语义字色令牌
      （亮色主题 = #fff，计算值不变；山海经 = 深字） */
   color: var(--text-on-accent);

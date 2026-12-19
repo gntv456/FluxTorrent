@@ -66,7 +66,7 @@ export function ToolbarSwitcher({
           aria-current={box === "inbox" ? "true" : undefined}
           className={`${ROW_H} rounded-[10px] border px-4 text-sm font-bold ${
             box === "inbox"
-              ? "border-[var(--compat-orange)] bg-[linear-gradient(135deg,var(--compat-orange-bright),var(--compat-orange))] text-white shadow-[0_5px_13px_var(--accent-shadow)]"
+              ? "border-[var(--compat-orange)] bg-[linear-gradient(135deg,var(--compat-fill-a),var(--compat-on-fill))] text-[var(--text-on-accent)] shadow-[0_5px_13px_var(--accent-shadow)]"
               : "border-[var(--compat-line)] bg-[var(--row-veil-soft)] text-ink hover:-translate-y-px hover:text-[var(--compat-orange)]"
           }`}
         >
@@ -93,7 +93,7 @@ export function ToolbarSwitcher({
           aria-current={box === "sent" ? "true" : undefined}
           className={`${ROW_H} rounded-[10px] border px-4 text-sm font-bold ${
             box === "sent"
-              ? "border-[var(--compat-orange)] bg-[linear-gradient(135deg,var(--compat-orange-bright),var(--compat-orange))] text-white"
+              ? "border-[var(--compat-orange)] bg-[linear-gradient(135deg,var(--compat-fill-a),var(--compat-on-fill))] text-[var(--text-on-accent)]"
               : "border-[var(--compat-line)] bg-[var(--row-veil-soft)] text-ink"
           }`}
         >
@@ -140,7 +140,7 @@ export function ToolbarSwitcher({
         <button
           type="button"
           onClick={onCompose}
-          className={`${ROW_H} rounded-[10px] border border-[var(--compat-orange-dark)] bg-[linear-gradient(135deg,var(--compat-orange-bright),var(--compat-orange))] px-4 text-sm font-bold text-white shadow-[var(--shadow-hover)] active:scale-[0.97]`}
+          className={`${ROW_H} rounded-[10px] border border-[var(--compat-orange-dark)] bg-[linear-gradient(135deg,var(--compat-fill-a),var(--compat-on-fill))] px-4 text-sm font-bold text-[var(--text-on-accent)] shadow-[var(--shadow-hover)] active:scale-[0.97]`}
         >
           {t.compose}
         </button>

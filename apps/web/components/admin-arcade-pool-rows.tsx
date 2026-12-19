@@ -226,7 +226,7 @@ export function AdminArcadePoolRows({
                   </button>
                   <button
                     type="button"
-                    className={ACT + " text-[var(--coral)]"}
+                    className={ACT + " text-[var(--danger-text)]"}
                     title={t.rowDel}
                     aria-label={t.rowDel}
                     onClick={() => onDel(i)}

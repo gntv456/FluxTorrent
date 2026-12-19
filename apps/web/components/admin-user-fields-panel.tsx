@@ -217,7 +217,9 @@ export function AdminUserFieldsPanel({ userId }: { userId: number }) {
           <span
             role={msg.ok ? "status" : "alert"}
             className={`text-xs ${
-              msg.ok ? "text-[var(--success)]" : "text-[var(--danger-text)]"
+              msg.ok
+                ? "text-[var(--success-text)]"
+                : "text-[var(--danger-text)]"
             }`}
           >
             {msg.text}

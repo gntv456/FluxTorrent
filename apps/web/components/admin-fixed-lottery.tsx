@@ -110,14 +110,14 @@ export function AdminFixedLottery() {
   return (
     <div className="flex flex-col gap-4">
       {err && (
-        <div className="rounded-lg bg-rose-500/10 px-3 py-2
-          text-sm text-rose-500">
+        <div className="rounded-lg bg-[var(--coral-soft)] px-3 py-2
+          text-sm text-[var(--danger-text)]">
           {err}
         </div>
       )}
       {msg && (
         <div className="rounded-lg bg-emerald-500/10 px-3 py-2
-          text-sm text-emerald-600">
+          text-sm text-[var(--success-text)]">
           {msg}
         </div>
       )}

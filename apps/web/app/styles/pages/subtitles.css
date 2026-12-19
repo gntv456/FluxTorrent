@@ -146,8 +146,8 @@
   min-width: 16px;
   padding: 0 4px;
   border-radius: 999px;
-  background: var(--compat-orange);
-  color: #fff;
+  background: var(--compat-on-fill);
+  color: var(--text-on-accent);
   font-size: 0.75rem;
   line-height: 0.9375rem;
   text-align: center;

@@ -131,7 +131,7 @@ export function StaffBox() {
         <h2 className="font-display text-xl">✉️ {t.title}</h2>
         <a
           href="/contactstaff"
-          className="min-h-[44px] rounded-[10px] border border-[var(--compat-orange-dark)] bg-[linear-gradient(135deg,var(--compat-orange-bright),var(--compat-orange))] px-4 text-sm font-bold leading-[2.75rem] text-white shadow-[var(--shadow-hover)] active:scale-[0.97]"
+          className="min-h-[44px] rounded-[10px] border border-[var(--compat-orange-dark)] bg-[linear-gradient(135deg,var(--compat-fill-a),var(--compat-on-fill))] px-4 text-sm font-bold leading-[2.75rem] text-[var(--text-on-accent)] shadow-[var(--shadow-hover)] active:scale-[0.97]"
         >
           {t.composeLink}
         </a>
@@ -154,7 +154,7 @@ export function StaffBox() {
               aria-current={view === k ? "true" : undefined}
               className={`min-h-[44px] rounded-[10px] border px-4 text-sm font-bold ${
                 view === k
-                  ? "border-[var(--compat-orange)] bg-[linear-gradient(135deg,var(--compat-orange-bright),var(--compat-orange))] text-white"
+                  ? "border-[var(--compat-orange)] bg-[linear-gradient(135deg,var(--compat-fill-a),var(--compat-on-fill))] text-[var(--text-on-accent)]"
                   : "border-[var(--compat-line)] bg-[var(--row-veil-soft)] text-ink"
               }`}
             >

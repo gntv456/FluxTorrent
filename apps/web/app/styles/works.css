@@ -127,8 +127,8 @@
   margin-top: 2px;
   padding: 1px 6px;
   border-radius: 4px;
-  background: var(--sun);
-  color: var(--on-dark);
+  background: var(--sun-surface);
+  color: var(--text-on-accent);
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -146,8 +146,8 @@
   margin-left: auto;
   padding: 6px 13px;
   border-radius: 8px;
-  background: var(--sky);
-  color: var(--on-dark);
+  background: var(--sky-surface);
+  color: var(--text-on-accent);
   font-size: 0.78125rem;
   font-weight: 600;
   text-decoration: none;
@@ -268,11 +268,11 @@
 }
 .wk-flag--success {
   background: var(--success-soft);
-  color: var(--success);
+  color: var(--success-text);
 }
 .wk-flag--danger {
   background: var(--coral-soft);
-  color: var(--coral);
+  color: var(--danger-text);
 }
 .wk-flag--warn {
   background: var(--sun-soft);
@@ -350,7 +350,7 @@
 }
 .wk-ch265 {
   background: var(--success-soft);
-  color: var(--success);
+  color: var(--success-text);
 }
 /* 色深（10bit / 8bit）：编码徽标后一档，中性弱化——它是对编码的补充说明，
    不该和 H.265 争视线 */
@@ -360,7 +360,7 @@
 }
 .wk-caud {
   background: var(--sun-soft);
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .wk-chdr {
   background: var(--indigo-soft);
@@ -368,7 +368,7 @@
 }
 .wk-cep {
   background: var(--coral-soft);
-  color: var(--coral);
+  color: var(--danger-text);
 }
 .wk-csub {
   background: var(--sky-soft);
@@ -376,7 +376,7 @@
 }
 .wk-cfree {
   background: var(--mint-soft);
-  color: var(--success);
+  color: var(--success-text);
 }
 .wk-rtitle {
   color: var(--ink);
@@ -1138,7 +1138,7 @@
 }
 .wk-id--douban {
   background: var(--success-soft);
-  color: var(--success);
+  color: var(--success-text);
 }
 .wk-id--tmdb {
   background: var(--sky-soft);
@@ -1146,7 +1146,7 @@
 }
 .wk-id--imdb {
   background: var(--sun-soft);
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .wk-hero .wk-id--douban,
 .wk-hero .wk-id--tmdb,
@@ -1366,7 +1366,7 @@
 }
 .wk-vcmp-chip.wk-ch265 {
   background: var(--success-soft);
-  color: var(--success);
+  color: var(--success-text);
 }
 .wk-vcmp-chip.wk-cbit {
   background: var(--surface-sunken);
@@ -1374,7 +1374,7 @@
 }
 .wk-vcmp-chip.wk-caud {
   background: var(--sun-soft);
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .wk-vcmp-chip.wk-chdr {
   background: var(--indigo-soft);
@@ -1382,7 +1382,7 @@
 }
 .wk-vcmp-chip.wk-cep {
   background: var(--coral-soft);
-  color: var(--coral);
+  color: var(--danger-text);
 }
 /* 角标悬停淡入的 reduced-motion 降级（base.css 全局短路时长之外的双保险，
    design 门禁要求文件级显式块）：transition 直接归零。 */
