@@ -23,6 +23,12 @@ pub(crate) use friend_action as friend_action_op;
 mod artists;
 mod leak_bot;
 mod list_prefs;
+// ⚠ 必须是 glob：`openapi_http/open_api.rs` 的 #[openapi(paths(…))] 里按
+// `crate::community_http::lottery_draw` 引用的是 **handler 函数**（与同列表的
+// bounty_award / forum_feed / poll_close 并列），不是模块。只引模块名能让
+// 编译通过，但那个路径会解析到模块而非函数——语义悄悄变了。
+// 主 bin 里没有别的调用点取这个函数名，编译器因此记一条 unused_imports。
+#[allow(unused_imports)]
 pub(crate) use crate::features::forums::http::lottery_draw::*;
 pub(crate) use crate::features::forums::http::lottery_verify::*;
 // 勋章（2026-12-17 归位 features/medals/http）：旧路径保留 re-export 壳，
@@ -51,7 +57,6 @@ mod setup_chain_tests;
 
 pub use crate::features::forums::http::bounty::*;
 pub use crate::features::forums::http::embed_rules::*;
-pub use crate::features::forums::http::embed_video::*;
 pub use crate::features::forums::http::feed::*;
 pub use crate::features::forums::http::follow::*;
 pub use crate::features::forums::http::forum_perm::*;
@@ -66,7 +71,6 @@ pub use crate::features::friends::http::friend::*;
 pub use leak_bot::*;
 pub use list_prefs::*;
 // 勋章：见上方 mod 声明处的归位说明
-pub use crate::features::forums::http::post_ctx::*;
 pub use crate::features::forums::http::post_edit::*;
 pub use crate::features::forums::http::post_pin::*;
 pub use crate::features::forums::http::post_read::*;
