@@ -3,6 +3,7 @@ import {
   foldCount,
   foldNavTree,
   NAV_MIN_KEEP,
+  NAV_MIN_KEEP_TIGHT,
 } from "@/lib/nav-overflow";
 
 /** 顶栏一级菜单收纳计算（2026-12-13）。
@@ -56,11 +57,29 @@ describe("foldCount：需要从末尾收起几个一级项", () => {
     expect(foldCount(W, 400, 10, 1)).toBe(1);
   });
 
-  it("收到下限就停，不会把一级项收光", () => {
-    const W = [300, 300, 300, 300];
-    // 无论如何都放不下：最多收到只剩 NAV_MIN_KEEP 个
-    expect(foldCount(W, 10, 2)).toBe(W.length - 1 - NAV_MIN_KEEP);
+  it("收到下限还放不下：再收到绝对下限，但不会把一级项收光", () => {
+    const W = [300, 300, 300, 300]; // 3 个一级 + 「更多」
+    // 常态下限 NAV_MIN_KEEP=2 收满（=1）仍放不下 ⇒ 再收一项到 NAV_MIN_KEEP_TIGHT
+    expect(foldCount(W, 10, 2)).toBe(W.length - 1 - NAV_MIN_KEEP_TIGHT);
     expect(NAV_MIN_KEEP).toBe(2);
+    expect(NAV_MIN_KEEP_TIGHT).toBe(1);
+    expect(NAV_MIN_KEEP_TIGHT).toBeLessThan(NAV_MIN_KEEP);
+  });
+
+  it("文字放大到 200%（2026-12-19 实测宽度）：下限从留 2 降到留 1 后放得下", () => {
+    // 简体 @ 根字号 32px：首页 论坛 资源库▾ 保种区▾ 发布 更多▾（量尺实测，gap 2）
+    const Z2 = [88, 88, 148, 148, 88, 118];
+    // 留 5 个 = 688；留 4 个 = 598；留 3 个 = 448；留 2 个 = 298；留 1 个 = 208
+    expect(foldCount(Z2, 688, 2)).toBe(0);
+    expect(foldCount(Z2, 687, 2)).toBe(1);
+    expect(foldCount(Z2, 448, 2)).toBe(2);
+    expect(foldCount(Z2, 298, 2)).toBe(3);
+    // 297：留 2 放不下 ⇒ 降到留 1。修复前这里返回 3，「更多▾」压住搜索钮
+    expect(foldCount(Z2, 297, 2)).toBe(4);
+    expect(foldCount(Z2, 208, 2)).toBe(4);
+    // 207：留 1 也放不下 ⇒ 仍只收到留 1，不收光（foldNavTree 另有一道拒绝收光）
+    expect(foldCount(Z2, 207, 2)).toBe(4);
+    expect(foldCount(Z2, 0, 2)).toBe(3); // 宽度不可信 ⇒ 不降档，维持留 2
   });
 
   it("只有「更多」自己、或没有项：0", () => {
@@ -74,22 +93,29 @@ describe("foldCount：需要从末尾收起几个一级项", () => {
     expect(foldCount([60, 40], 99, 0, 1)).toBe(0); // 收无可收
   });
 
-  it("至少保留 minKeep 个一级项（不含「更多」）——默认 2", () => {
-    // minKeep 数的是「一级项」，「更多」不算：
-    //   两项 = 1 个一级 + 「更多」  ⇒ 收了就不满 2 ⇒ 永远 0
-    //   三项 = 2 个一级 + 「更多」  ⇒ 一个都不能收
-    //   四项 = 3 个一级 + 「更多」  ⇒ 最多收 1
+  it("至少保留 NAV_MIN_KEEP_TIGHT 个一级项（不含「更多」）", () => {
+    // minKeep 数的是「一级项」，「更多」不算。常态下限 2；可信宽度下放不下降到 1：
+    //   两项 = 1 个一级 + 「更多」  ⇒ 已在绝对下限 ⇒ 永远 0
+    //   三项 = 2 个一级 + 「更多」  ⇒ 常态不能收；放不下 ⇒ 降到留 1，收 1
+    //   四项 = 3 个一级 + 「更多」  ⇒ 常态最多收 1；放不下 ⇒ 收 2
     expect(foldCount([300, 300], 10, 2)).toBe(0);
-    expect(foldCount([300, 300, 300], 10, 2)).toBe(0);
-    expect(foldCount([300, 300, 300, 300], 10, 2)).toBe(1);
+    expect(foldCount([300, 300, 300], 10, 2)).toBe(1);
+    expect(foldCount([300, 300, 300, 300], 10, 2)).toBe(2);
   });
 
   it("minKeep 参数真的生效（不是写死的 2）", () => {
     const W = [300, 300, 300, 300]; // 3 个一级 + 「更多」
-    expect(foldCount(W, 10, 2)).toBe(1); // 默认留 2
+    expect(foldCount(W, 10, 2)).toBe(2); // 默认留 2，放不下降到留 1
     expect(foldCount(W, 10, 2, 1)).toBe(2); // 留 1 ⇒ 可以多收一个
     expect(foldCount(W, 10, 2, 0)).toBe(3); // 留 0 ⇒ 一级项可以收光
-    expect(foldCount(W, 10, 2, 3)).toBe(0); // 留 3 ⇒ 一个都不许收
+    expect(foldCount(W, 10, 2, 3)).toBe(2); // 留 3 放不下 ⇒ 也只降到留 1
+  });
+
+  it("minKeep 高于 1 时，放不下也只降到 NAV_MIN_KEEP_TIGHT", () => {
+    const W = [300, 300, 300, 300, 300, 300, 300, 300]; // 7 个一级 + 「更多」
+    expect(foldCount(W, 10, 2, 4)).toBe(6); // 留 4 放不下 ⇒ 降到留 1
+    expect(foldCount(W, 10, 2, 1)).toBe(6); // 调用方本来就要留 1 ⇒ 不变
+    expect(foldCount(W, 10, 2, 0)).toBe(7); // 调用方允许收光 ⇒ 不被 TIGHT 抬高
   });
 
   it("可用宽度为 0 / 负数 / NaN：按「放不下」走到下限，不返回负数或 NaN", () => {

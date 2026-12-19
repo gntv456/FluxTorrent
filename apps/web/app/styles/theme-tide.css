@@ -517,6 +517,21 @@ button.btn2:hover {
   opacity: 0.45;
   pointer-events: none;
 }
+/* 顶栏菜单槽的保底宽度（2026-12-19 HIG 顶栏批）。
+   槽（layout.tsx 的 .mainmenu-slot）是 flex:1 1 0%（basis 0），收缩时永远
+   最先被压到 0；而左侧品牌字与右侧按钮组 basis 都是内容宽，文字放大后
+   只涨不缩。实测 1024 视口：100% 时槽 505px；根字号 200% 时品牌字
+   178→347、右侧组 199→279、内边距与 gap 也跟着涨，槽只剩 148px——连
+   「首页 + 更多」（208px）都放不下，「更多▾」压住搜索钮 25px。
+   给槽 14rem 保底：100% 下 = 224px，远小于现有槽宽，不触发（四个视口下
+   品牌字/槽宽逐值不变）；200% 下 = 448px = 「首页 论坛 更多▾」所需宽度，
+   随字号自动放大。挤出来的压力由站名承担——BrandLink 量到「站名 + 保底
+   放不下」时整词收起、只留站标（components/brand-link.tsx），不截成残样。
+   ⚠ 本规则不进 @layer：无层规则在层叠中赢过 Tailwind utilities，才能盖过
+   JSX 上的 min-w-0。JSX 的 min-w-0 要保留——它管的是收缩行为，这里只给保底。 */
+.mainmenu-slot {
+  min-width: 14rem;
+}
 .tide-header .mainmenu-link {
   border-radius: 0;
   border-color: transparent;

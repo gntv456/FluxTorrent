@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { getDict } from "@/i18n/server";
 import { getSiteProfile, getSiteDims } from "@/lib/site-profile";
+import { BrandLink } from "@/components/brand-link";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ExamCapsule } from "@/components/exam-capsule";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -79,33 +79,16 @@ export async function Header() {
       <header className="tide-header border-b border-line">
         {/* 单行导航条：品牌（logo）居左 + 一级/更多菜单 + 主题/语言/头像弹窗居右 */}
         <div className="mx-auto flex min-h-[56px] w-full max-w-[1760px] items-center gap-3 px-3 py-1 md:min-h-[72px] md:gap-5 md:px-6 md:py-2">
-          {/* M1：品牌长站名在 375px 会把右侧工具区推出视口（brand + 工具 + 头像
-              总宽 >375）。窄屏截断品牌字，min-w-0 允许收缩；完整名留在 logo title。
-              ⚠️ min-w-0 必须挂在 Link 上：truncate 的 span 是 nowrap 文本，
-              flex 自动最小尺寸=min-content（整段站名），Link overflow 可见时
-              min-w:auto 顶住不缩——实测 390px 溢出 13px（M5.1 复核 2026-10-15）。 */}
-          <Link
-            href="/"
-            prefetch={false}
-            title={brand}
-            className="flex min-w-0 max-w-[56%] shrink items-center
-              gap-2 md:max-w-none"
-          >
-            {/* 品牌标记：站点自定义 logo 优先（site_settings.site_logo），
-                空值回落内置站标——与登录页品牌图同一份配置 */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={profile.site_logo?.trim() || "/brand/logo-mark.png"}
-              alt=""
-              width={44}
-              height={44}
-              className="h-10 w-10 shrink-0 object-contain md:h-11 md:w-11"
-            />
-            <span className="truncate font-display text-2xl text-ink">
-              {brand}
-            </span>
-          </Link>
-          <div className="hidden min-w-0 flex-1 lg:block">
+          {/* 品牌标记：站点自定义 logo 优先（site_settings.site_logo），空值回落
+              内置站标——与登录页品牌图同一份配置。窄屏截断与桌面端「放不下就
+              收成站标」都在 BrandLink 里（M1 / 2026-12-19 的理由见该文件）。 */}
+          <BrandLink
+            brand={brand}
+            logo={profile.site_logo?.trim() || "/brand/logo-mark.png"}
+          />
+          {/* mainmenu-slot：顶栏菜单的弹性槽。保底宽度写在 theme-tide.css 的
+              .mainmenu-slot 规则里，理由见那里的注释。 */}
+          <div className="mainmenu-slot hidden min-w-0 flex-1 lg:block">
             {/* Suspense：MainMenu 用 useSearchParams 区分带参条目（官种），
                 预渲染路由要求它包在边界里。2026-10-21：<lg 不再渲染「更多 ▾」
                 ——抽屉已承载全部同源入口，两者并排属于重复导航，也白占顶栏宽度。 */}
