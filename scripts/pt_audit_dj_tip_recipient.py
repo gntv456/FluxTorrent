@@ -33,7 +33,7 @@ from pt_audit_lib import ok, summary  # noqa: E402
 
 ROOTDIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HTTP = os.path.join(ROOTDIR, "apps", "api", "src")
-VOLUNTARY = [os.path.join(HTTP, "community_http", "tip.rs"),
+VOLUNTARY = [os.path.join(HTTP, "features", "forums", "http", "tip.rs"),
              os.path.join(HTTP, "features", "medals", "http",
                           "medal_gift.rs")]
 EARNED = [os.path.join(HTTP, "features", "subtitles", "http",

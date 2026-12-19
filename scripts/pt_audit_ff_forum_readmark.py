@@ -120,7 +120,8 @@ def strip_rs(text):
 
 
 PR = strip_rs(io.open(os.path.join(ROOTDIR, "apps", "api", "src",
-                                  "community_http", "post_read.rs"),
+                                  "features", "forums", "http",
+                                  "post_read.rs"),
                       encoding="utf-8").read())
 i_hide = PR.find("if protected {")
 i_mark = PR.find("posts.iter().map(|p| p.id).max()")
