@@ -32,17 +32,17 @@
 .mb-sm {
   width: 44px;
   height: 44px;
-  font-size: 19px;
+  font-size: 1.1875rem;
 }
 .mb-md {
   width: 56px;
   height: 56px;
-  font-size: 24px;
+  font-size: 1.5rem;
 }
 .mb-lg {
   width: 72px;
   height: 72px;
-  font-size: 31px;
+  font-size: 1.9375rem;
   border-radius: 16px;
 }
 .mb img {
@@ -100,9 +100,9 @@
   background: var(--sun);
   color: #fff;
   font-family: var(--font-body);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
-  line-height: 15px;
+  line-height: 0.9375rem;
   white-space: nowrap;
 }
 
@@ -116,9 +116,9 @@
   background: var(--warning);
   color: #fff;
   font-family: var(--font-body);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
-  line-height: 15px;
+  line-height: 0.9375rem;
 }
 
 /* ---------- 2. 稀有度分布条（荣誉卡内） ---------- */
@@ -165,7 +165,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -237,7 +237,7 @@
   color: #fff;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .honor-who {
   flex: 1;
@@ -247,7 +247,7 @@
   display: block;
   overflow: hidden;
   font-family: "Songti SC", "Source Han Serif SC", SimSun, serif;
-  font-size: 15.5px;
+  font-size: 0.96875rem;
   font-weight: 600;
   color: var(--text-heading);
   text-overflow: ellipsis;
@@ -257,7 +257,7 @@
   text-decoration: underline;
 }
 .honor-rank {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-fainter);
   font-variant-numeric: tabular-nums;
 }
@@ -267,7 +267,7 @@
 }
 .honor-cnt b {
   font-family: var(--font-mono);
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: 500;
   color: var(--text-brand);
   line-height: 1;
@@ -275,7 +275,7 @@
 }
 .honor-cnt span {
   display: block;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-faint);
 }
 .honor-ft {
@@ -286,7 +286,7 @@
   padding: 10px 15px;
   border-top: 1px solid var(--line);
   background: var(--surface-raised);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .honor-ft .lk {
   /* 2026-12-10 第七轮：原 var(--sky-text)——13 套夜间淡彩没定义该令牌，回落到
@@ -300,7 +300,7 @@
 }
 .honor-ft .tail {
   margin-left: auto;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-fainter);
   font-variant-numeric: tabular-nums;
 }
@@ -342,7 +342,7 @@
   border-radius: 6px;
   background: var(--tide-abyss);
   color: #fff;
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.5;
   white-space: nowrap;
   opacity: 0;
@@ -419,7 +419,7 @@
 }
 .mcard-top h3 {
   font-family: "Songti SC", "Source Han Serif SC", SimSun, serif;
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 600;
   line-height: 1.35;
 }
@@ -432,7 +432,7 @@
 .mcard-desc {
   margin: 0;
   min-height: var(--tap-min);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.6;
   color: var(--text-muted);
 }
@@ -451,7 +451,7 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   color: var(--text-faint);
 }
 .spec li b {
@@ -479,7 +479,7 @@
   align-items: center;
   gap: 8px;
   margin: 8px 0 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-faint);
 }
 .mcard-sum b {
@@ -499,7 +499,7 @@
   background: none;
   color: var(--sky-text);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -527,7 +527,7 @@
 }
 .pricetag b {
   font-family: var(--font-mono);
-  font-size: 19px;
+  font-size: 1.1875rem;
   font-weight: 500;
   color: var(--text-brand);
   line-height: 1;
@@ -535,7 +535,7 @@
 }
 .pricetag span {
   /* 2026-10-07 真机联调修：10.5px 货币名（魔力/上传量）在 412px 下不可读 */
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   color: var(--text-faint);
 }
 
@@ -561,7 +561,7 @@
   border-radius: 5px;
   background: var(--surface-sunken);
   color: var(--text-brand);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -684,19 +684,19 @@
   background: linear-gradient(100deg, var(--tide-haze), var(--surface-card));
 }
 .shop-bal .k {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-faint);
 }
 .shop-bal .v {
   font-family: var(--font-mono);
-  font-size: 30px;
+  font-size: 1.875rem;
   font-weight: 500;
   color: var(--text-brand);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 .shop-bal .u {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-faint);
 }
 .shop-bal .sep {
@@ -747,13 +747,13 @@
     width: 36px;
     height: 36px;
     border-radius: 10px;
-    font-size: 18px;
+    font-size: 1.125rem;
   }
   .gcard-ft {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .gcard-ft .unit {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
 }
 
@@ -786,7 +786,7 @@
   border: 1px solid var(--border-soft);
   border-radius: 12px;
   background: var(--surface-sunken);
-  font-size: 22px;
+  font-size: 1.375rem;
 }
 .gicon[data-group="upload"] {
   background: color-mix(in srgb, var(--sky) 11%, var(--surface-card));
@@ -812,7 +812,7 @@
   gap: 3px;
 }
 .gcard h3 {
-  font-size: 14.5px;
+  font-size: 0.90625rem;
   font-weight: 700;
   line-height: 1.4;
   color: var(--text-heading);
@@ -820,12 +820,12 @@
 .gcard .kind {
   font-family: var(--font-mono);
   /* 2026-12-06 手机版审计：11.5→12px（/shop 每张商品卡两个这样的标签） */
-  font-size: 12px;
+  font-size: 0.75rem;
   letter-spacing: 0.02em;
   color: var(--text-fainter);
 }
 .gcard .hint {
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.55;
   color: var(--text-muted);
 }
@@ -849,7 +849,7 @@
 .unit {
   font-family: var(--font-mono);
   /* 2026-10-07 真机联调修：差额/单价角标 10.5px 在 412px 下不可读 */
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   color: var(--text-fainter);
   font-variant-numeric: tabular-nums;
 }
@@ -867,7 +867,7 @@
   border-bottom-left-radius: 8px;
   background: var(--sky-deep);
   color: #fff;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 /* 券包 */
@@ -888,19 +888,19 @@
 }
 .vticket .n {
   font-family: var(--font-mono);
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 500;
   color: var(--text-brand);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 .vticket .l {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 .vticket .l small {
   display: block;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-fainter);
 }
 .vticket .acts {
@@ -920,7 +920,7 @@
   background: color-mix(in srgb, var(--sun) 10%, var(--surface-card));
 }
 .aa-preview-face {
-  font-size: 18px;
+  font-size: 1.125rem;
   line-height: 1;
 }
 /* 霓虹脉冲：洋红描边呼吸 */

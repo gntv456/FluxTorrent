@@ -56,18 +56,18 @@
 .ui-empty__title {
   margin: 0;
   color: var(--text-body-deep);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   line-height: 1.5;
 }
 .ui-empty--compact .ui-empty__title {
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .ui-empty__desc {
   margin: 0;
   max-width: 42ch;
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.6;
 }
 .ui-empty__action {
@@ -134,7 +134,7 @@
   border: 1px solid transparent;
   border-radius: var(--r-sm, 6px);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   line-height: 1.2;
   text-decoration: none;
@@ -203,7 +203,7 @@
 .ui-btn--sm {
   min-height: var(--tap-min);
   padding: 0 var(--sp-3, 12px);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 /* ---------- 卡片基座 ---------- */
@@ -257,19 +257,19 @@
 }
 .ui-stat__label {
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.4;
 }
 .ui-stat__value {
   color: var(--text-strong);
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 500;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
 .ui-stat__hint {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.4;
 }
 
@@ -326,7 +326,7 @@
    但表头不能挤压本就紧张的数据列，故 ≤1024px 只留图标（文字仍在
    title 与 DOM 里，屏幕阅读器可读）。 */
 .tcol-label {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   line-height: 1;
   vertical-align: 1px;
@@ -357,7 +357,7 @@
   border-radius: var(--r-sm, 6px);
   background: var(--surface-raised);
   color: var(--text-body);
-  font-size: 14px;
+  font-size: 0.875rem;
   cursor: pointer;
 }
 .uf-drop:hover {
@@ -421,7 +421,7 @@
 .bsheet__title {
   margin: 0;
   text-align: center;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--sub);
 }
@@ -445,7 +445,7 @@
   border-radius: 999px;
   background: var(--sky-deep, #0a3d6b);
   color: var(--text-on-accent);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   box-shadow: var(--shadow-hover);
 }
@@ -524,7 +524,7 @@
   border-radius: 10px;
   background: var(--surface-raised);
   color: var(--compat-ink);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   white-space: nowrap;
   transition:
@@ -544,7 +544,7 @@
 }
 .gsearch--dlg .gsearch__input {
   min-height: 44px;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .gsearch--dlg .gsearch__drop {
   position: static;
@@ -567,7 +567,7 @@
   border-radius: 999px;
   background: var(--surface-raised);
   color: var(--text-brand);
-  font-size: 12px;
+  font-size: 0.75rem;
   cursor: pointer;
 }
 .gsearch__retry:hover {
@@ -592,7 +592,7 @@
   border-radius: var(--r-sm);
   background: var(--tone-brand);
   color: var(--tone-on-accent);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   text-decoration: none;
   /* 视觉隐藏但保留可聚焦：移出视口而非 display:none */
@@ -621,7 +621,7 @@
   border-radius: 999px;
   background: var(--surface-raised);
   color: var(--text-sub);
-  font-size: 12px;
+  font-size: 0.75rem;
   cursor: pointer;
 }
 .tsb-adv__collapse:hover {
@@ -721,7 +721,7 @@
 .ui-toast__msg {
   margin: 0;
   color: var(--text-body-deep);
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -735,7 +735,7 @@
   border-radius: var(--r-2xs);
   background: var(--tone-danger-soft);
   color: var(--tone-danger);
-  font-size: 12px;
+  font-size: 0.75rem;
   cursor: pointer;
 }
 .ui-toast__rid:hover {
@@ -752,7 +752,7 @@
   border-radius: var(--r-pill);
   background: var(--tone-brand);
   color: var(--tone-on-accent);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -798,13 +798,13 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: var(--fs-base, 13px);
+  font-size: var(--fs-base, 0.8125rem);
   line-height: 1.4;
 }
 /* size 三档（DS-PLAN-01 §3 tone×size 矩阵的 size 轴） */
 .ui-fb--sm {
   gap: 4px;
-  font-size: var(--fs-xs, 12px);
+  font-size: var(--fs-xs, 0.75rem);
 }
 .ui-fb--sm .ui-spinner {
   width: 10px;
@@ -813,7 +813,7 @@
 }
 .ui-fb--lg {
   gap: 6px;
-  font-size: var(--fs-md, 16px);
+  font-size: var(--fs-md, 1rem);
 }
 .ui-fb--lg .ui-spinner {
   width: 14px;
@@ -871,20 +871,20 @@
 .ui-err__title {
   margin: 0;
   color: var(--tone-danger);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 .ui-err__msg {
   margin: 4px 0 0;
   color: var(--text-body-deep);
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
 .ui-err__desc {
   margin: 2px 0 0;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.6;
 }
 .ui-err__meta {
@@ -900,7 +900,7 @@
   border-radius: var(--r-2xs);
   background: var(--surface-card);
   color: var(--tone-danger);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 .ui-err__rid {
@@ -912,7 +912,7 @@
   border-radius: var(--r-2xs);
   background: var(--surface-card);
   color: var(--text-body);
-  font-size: 12px;
+  font-size: 0.75rem;
   cursor: pointer;
 }
 .ui-err__rid:hover {
@@ -931,7 +931,7 @@
   border-radius: var(--r-pill);
   background: var(--tone-danger);
   color: var(--tone-on-accent);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -941,7 +941,7 @@
 .ui-err__stack {
   margin-top: 8px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .ui-err__stack pre {
   max-height: 160px;
@@ -950,7 +950,7 @@
   border-radius: var(--r-2xs);
   background: var(--surface-sunken);
   color: var(--text-body);
-  font-size: 12px;
+  font-size: 0.75rem;
   overflow: auto;
   white-space: pre-wrap;
 }
@@ -965,7 +965,7 @@
 .ui-toast__desc {
   margin: 2px 0 0;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -981,7 +981,7 @@
   align-items: center;
   gap: 4px;
   color: var(--text-body-deep);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 .ui-field__req {
@@ -989,7 +989,7 @@
 }
 .ui-field__opt {
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 400;
 }
 .ui-field__ctl {
@@ -1001,13 +1001,13 @@
   gap: 4px;
   margin: 0;
   color: var(--tone-danger);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.5;
 }
 .ui-field__hint {
   margin: 0;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.5;
 }
 /* 错误态控件描红（经 aria-invalid 选择，不依赖调用方传 className） */
@@ -1031,7 +1031,7 @@
   gap: 5px;
   margin: 0;
   color: var(--tone-danger);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 .ui-ferr__list {
@@ -1043,7 +1043,7 @@
 }
 .ui-ferr__list li {
   color: var(--text-body-deep);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.6;
 }
 .ui-ferr__field {
@@ -1077,7 +1077,7 @@
   border: none;
   border-radius: var(--r-sm);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
   transition:
@@ -1169,13 +1169,13 @@
 .ui-cfm__title {
   margin: 0;
   color: var(--text-heading);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 700;
 }
 .ui-cfm__msg {
   margin: 8px 0 0;
   color: var(--text-body);
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
@@ -1185,7 +1185,7 @@
   gap: 4px;
   margin-top: 10px;
   color: var(--text-body-deep);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .ui-cfm__type input {
   min-height: var(--tap-min);
@@ -1194,7 +1194,7 @@
   border-radius: var(--r-sm);
   background: var(--surface-raised);
   color: var(--text-strong);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .ui-cfm__type input:focus-visible {
   outline: 2px solid var(--focus-ring);
@@ -1212,7 +1212,7 @@
   border: 1px solid transparent;
   border-radius: var(--r-sm);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -1266,7 +1266,7 @@
   border: none;
   background: transparent;
   color: var(--text-body-deep);
-  font-size: 13px;
+  font-size: 0.8125rem;
   outline: none;
 }
 .ui-hsearch__input::placeholder {
@@ -1283,7 +1283,7 @@
   padding: 2px 10px;
   border: 1px solid var(--line);
   border-radius: 9px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.5;
   letter-spacing: 0.5px;
@@ -1291,11 +1291,11 @@
 }
 .ui-badge--sm {
   padding: 1px 7px;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .ui-badge--lg {
   padding: 3px 12px;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 /* soft：浅底深字（默认；状态标签） */
 .ui-badge--soft.ui-badge--neutral {
@@ -1371,7 +1371,7 @@
      对齐基线用的，堆叠后改留一点上间距。 */
   display: block;
   margin-top: 3px;
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   color: var(--text-faint);
 }
 .pghd .aside {
@@ -1386,7 +1386,7 @@
   /* 2026-10-07 模拟器真机联调修：10.5px 在 412px 手机上低于可读下限
      （DAILY BONUS / Top Charts 等眉标变虚影），提到 11.5px；
      2026-12-06 手机版审计再提到 12px（中文眉标可读下限）。 */
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -1403,7 +1403,7 @@
   color: var(--text-brand);
   /* 2026-12-06 手机版审计：11.5→12px，跨过 <12px 小字线（/my-spark 一页
      54 个「做种数 N」这类胶囊） */
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -1482,7 +1482,7 @@
   border-radius: 999px;
   background: var(--sky-soft);
   color: var(--text-brand);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 .up-hero__meta {
@@ -1493,7 +1493,7 @@
   /* 深色卡上必须提亮：本段晚于上面的统一覆盖，写 --text-muted 会把
      注册时间/最近活动压回深灰（同特异性后者胜），实测对比度读不清。 */
   color: var(--on-dark-muted);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
 }
 .up-hero__meta span {
   display: inline-flex;
@@ -1519,7 +1519,7 @@
     height: 64px;
   }
   .up-hero__name h1 {
-    font-size: 20px;
+    font-size: 1.25rem;
   }
   .up-hero__meta {
     gap: 4px 14px;
@@ -1590,13 +1590,13 @@
      视觉上会被误读成当前选中项；样图里它只是灰字分组标签。 */
   padding: 8px 9px 3px;
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 1px;
   background: none;
 }
 .usercp-nav h1 span, .usercp-nav h2 span {
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .usercp-nav a {
   display: flex;
@@ -1606,7 +1606,7 @@
   min-height: 44px;
   padding: 10px 9px;
   color: var(--compat-ink);
-  font-size: 13.5px;
+  font-size: 0.84375rem;
   font-weight: 700;
   border-radius: 7px;
 }
@@ -1637,7 +1637,7 @@
   border-radius: 7px;
   background: none;
   color: var(--coral);
-  font-size: 13.5px;
+  font-size: 0.84375rem;
   font-weight: 700;
   text-align: left;
   cursor: pointer;
@@ -1702,19 +1702,19 @@
   }
   .usercp-nav h1, .usercp-nav h2 {
     padding: 10px;
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .usercp-nav a {
     flex: 0 0 auto;
     min-height: 44px;
     padding: 10px 12px;
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .usercp-nav__logout {
     flex: 0 0 auto;
     width: auto;
     padding: 10px 12px;
-    font-size: 13px;
+    font-size: 0.8125rem;
     white-space: nowrap;
   }
   /* 概览资料卡：头像 + 名称/加入时间 + 「编辑资料」。窄屏里链接被挤到
@@ -1751,7 +1751,7 @@
   gap: 8px;
   margin: 0 0 8px;
   color: var(--text-faint);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   font-weight: 800;
   letter-spacing: 1px;
 }
@@ -1759,7 +1759,7 @@
   margin: 0;
   padding: 4px 0;
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 /* ============ 分段筛选药丸（components/ui/filter-links.tsx） ============
@@ -1774,7 +1774,7 @@
 .seg-item {
   padding: 4px 12px;
   color: var(--sub);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   transition: color var(--motion-fast) var(--motion-ease),
     background var(--motion-fast) var(--motion-ease);
@@ -1794,7 +1794,7 @@
   .seg-item {
     min-height: 36px;
     padding: 6px 12px;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   /* 胶囊页签（反作弊信箱五个页签 / 娱乐屋排行榜四个榜）：同一套
      Tailwind 类串 rounded-full border px-3 py-1 text-xs，本体 26px 高、
@@ -1802,7 +1802,7 @@
   button.rounded-full.border.px-3.py-1 {
     min-height: 36px;
     padding: 6px 12px;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
 }
 
@@ -1879,8 +1879,8 @@
     min-height: 44px;
     padding: 6px 0;
     align-content: center;
-    font-size: 11px;
-    line-height: 16px;
+    font-size: 0.6875rem;
+    line-height: 1rem;
     vertical-align: top;
   }
   .footer-copyright .fc-site,
@@ -1914,7 +1914,7 @@
   li button.num.font-mono {
     padding: 10px 4px;
     margin: -10px -4px;
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
   /* 无 label 的表格复选框（工单管理台每行一个，此前本体 13×13 点不中）：
      TSX 里用 label.pick 包住。可点区铺满整个单元格——label 绝对定位、
@@ -1971,7 +1971,7 @@
      负 margin 那套不适用——只能把贴纸本体做到 32px 的最低线。 */
   button.sticker {
     min-height: 32px;
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   /* 纯文字操作（全站扫描剩余过小目标几乎全是这两种形态）：
      · a.text-link：「去完成」「返回控制面板」「开源仓库」… 16~20px 高
@@ -2116,7 +2116,7 @@
      上下各再收 2px。银行/签到/我的魔力等页的页头实测 95px，压到 ~76px，
      让首屏业务内容上移近 20px（重点内容之上少占一行）。 */
   .pghd h1 {
-    font-size: 20px;
+    font-size: 1.25rem;
     line-height: 1.25;
   }
   /* 2026-12-10 第六轮界面体检：页头右侧的裸返回链接（games/fun、games/odds
@@ -2201,7 +2201,7 @@
     min-height: 36px;
     padding: 2px 6px;
     border-radius: 6px;
-    font-size: 16px;
+    font-size: 1rem;
   }
   /* 版块页标题行（关注 + 排序 + 类型 + 发新主题）：整组不换行时，
      每个药丸会被压成一字一列（320 还会把页面顶到 359px）。允许换行、
@@ -2243,7 +2243,7 @@
     min-width: 32px;
     min-height: 36px;
     padding: 0;
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
   /* 已带横向滚动容器的数据表（会员列表 / 后台用户表 / 举报信箱 /
      风控队列）：手机上恢复表格布局、按内容撑宽，交给外层横滚。
@@ -2320,7 +2320,7 @@
   }
   .tsb-sheet__title {
     margin: 0;
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 700;
     color: var(--text-heading);
   }
@@ -2333,7 +2333,7 @@
     border-radius: 999px;
     background: var(--surface-raised);
     color: var(--text-sub);
-    font-size: 20px;
+    font-size: 1.25rem;
     line-height: 1;
   }
   .tsb-sheet__body {
@@ -2346,6 +2346,20 @@
     z-index: 94;
     background: var(--overlay-scrim, rgba(8, 19, 31, 0.42));
   }
+}
+
+/* 通用：.brand-wide-table-scroll 在所有断点都横滚（2026-12-19）。
+   此前 overflow-x:auto 只在两处生效——pages/requests.css（仅求助区）
+   与 base.css 的 `.td-tabs__panel …`（仅种子详情标签面板）。后台、
+   会员侧等页面同样挂了这个类，却是空壳：表格一旦比容器宽就把整个
+   文档撑宽。px→rem 批次实测：根字号 200% 时 /admin 的种子表 1166px
+   顶破 1062px 的面板，文档宽 1496 > 视口 1440。放得下时滚动条不出现，
+   默认字号下零变化。
+   ⚠ 必须在顶层：上面手机档 @media 块里的同名声明只管 <768，桌面不生效。
+   ⚠ 必须排在 layout.css 的 .brand-panel(overflow:hidden) 之后（ui.css
+   在 @import 链里晚于 layout.css），层叠按顺序取胜。 */
+.brand-wide-table-scroll {
+  overflow-x: auto;
 }
 
 /* ===== 可折叠面板原语（.brand-panel--fold） =====
@@ -2363,7 +2377,7 @@
   margin-left: auto;
   padding-left: 10px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   transition: transform var(--motion-fast) var(--motion-ease);
 }
 .brand-panel--fold[open] > summary::after {
@@ -2413,7 +2427,7 @@
   border-radius: 999px;
   background: var(--surface-hover);
   color: var(--text-body);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -2465,7 +2479,7 @@
   display: block;
   padding: 16px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .rt-zoom__badge {
   position: absolute;
@@ -2498,7 +2512,7 @@
 }
 .ilb__count {
   color: var(--on-dark-muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .ilb__acts {
   display: flex;
@@ -2515,7 +2529,7 @@
   border-radius: var(--r-sm);
   background: var(--on-dark-soft);
   color: var(--on-dark);
-  font-size: 13px;
+  font-size: 0.8125rem;
   text-decoration: none;
   cursor: pointer;
 }
@@ -2557,7 +2571,7 @@
   border-radius: var(--r-sm);
   background: var(--on-dark-soft);
   color: var(--on-dark);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .ilb__err {
   color: var(--on-dark);
@@ -2612,6 +2626,6 @@
       [type="hidden"],
       [type="file"]
     ) {
-    font-size: 16px;
+    font-size: 1rem;
   }
 }

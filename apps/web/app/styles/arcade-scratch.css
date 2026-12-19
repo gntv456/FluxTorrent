@@ -83,7 +83,7 @@
   background: rgba(44, 30, 72, 0.5);
   border-radius: 999px;
   padding: 5px 12px;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   color: #c3b3e0;
 }
 .scratch-promo .gs-back {
@@ -131,13 +131,13 @@
 }
 .sp-deco {
   position: absolute;
-  font-size: 18px;
+  font-size: 1.125rem;
   filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3));
 }
 .sp-deco.d1 { top: 14px; left: 12px; transform: rotate(-14deg); }
-.sp-deco.d2 { top: 10px; left: 52px; font-size: 15px; }
-.sp-deco.d3 { top: 14px; right: 52px; font-size: 16px; }
-.sp-deco.d4 { top: 10px; right: 14px; font-size: 15px; }
+.sp-deco.d2 { top: 10px; left: 52px; font-size: 0.9375rem; }
+.sp-deco.d3 { top: 14px; right: 52px; font-size: 1rem; }
+.sp-deco.d4 { top: 10px; right: 14px; font-size: 0.9375rem; }
 .sp-banner-title {
   position: relative;
   z-index: var(--z-raised);
@@ -145,7 +145,7 @@
 }
 .sp-row2 {
   display: block;
-  font-size: 40px;
+  font-size: 2.5rem;
   font-weight: 900;
   letter-spacing: 0.06em;
   color: var(--sp-yel-1);
@@ -166,7 +166,7 @@
   background: linear-gradient(180deg, var(--sp-ribbon), var(--sp-ribbon-d));
   color: #fff;
   font-weight: 900;
-  font-size: 14px;
+  font-size: 0.875rem;
   letter-spacing: 0.12em;
   border-radius: 6px;
   box-shadow: 0 5px 12px rgba(0, 0, 0, 0.28);
@@ -328,7 +328,7 @@
 
 .sp-error {
   text-align: center;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: #ffb4ab;
 }
 
@@ -345,7 +345,7 @@
   padding: 14px;
 }
 .sp-h2 {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 900;
   letter-spacing: 2px;
   color: var(--sp-yel-1);
@@ -384,7 +384,7 @@
   border-radius: 11px;
   display: grid;
   place-items: center;
-  font-size: 17px;
+  font-size: 1.0625rem;
   color: #fff;
   background: #4a7ab0;
 }
@@ -396,23 +396,23 @@
 }
 .sp-pi-mid { flex: 1; min-width: 0; }
 .sp-pi-nm {
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 800;
   color: #f6f0ff;
 }
 .sp-pi-meta {
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   color: #9080b0;
   margin-top: 2px;
 }
 .sp-pi-prob {
-    font-size: 13px;
+    font-size: 0.8125rem;
   font-weight: 900;
   color: var(--sp-yel-1);
 }
 .sp-pool-note {
   margin-top: 10px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: #9080b0;
   line-height: 1.6;
 }
@@ -420,7 +420,7 @@
   padding: 24px;
   text-align: center;
   color: #9080b0;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 /* ── 中奖弹窗（作用域 .scratch-promo，不复用其它玩法的 win-dialog 皮肤）── */
@@ -453,7 +453,7 @@
   border: 0;
   background: none;
   color: #c3b3e0;
-  font-size: 18px;
+  font-size: 1.125rem;
   cursor: pointer;
 }
 .scratch-promo .sw-win-ic {
@@ -463,7 +463,7 @@
   border-radius: 26px;
   display: grid;
   place-items: center;
-  font-size: 42px;
+  font-size: 2.625rem;
   background: linear-gradient(160deg, #fff3c8, #e8c878);
   box-shadow:
     0 14px 30px -8px rgba(212, 158, 74, 0.7),
@@ -478,7 +478,7 @@
   100% { transform: scale(1); }
 }
 .scratch-promo .sw-win-title {
-  font-size: 19px;
+  font-size: 1.1875rem;
   font-weight: 900;
   letter-spacing: 0.06em;
   color: #f6f0ff;
@@ -488,12 +488,12 @@
   text-shadow: 0 0 16px rgba(255, 215, 0, 0.5);
 }
 .scratch-promo .sw-win-desc {
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   color: #c3b3e0;
   margin-top: 6px;
 }
 .scratch-promo .sw-win-amt {
-    font-size: 26px;
+    font-size: 1.625rem;
   font-weight: 900;
   margin-top: 10px;
   color: #46d3a4;
@@ -505,7 +505,7 @@
   color: #ff7a6b;
 }
 .scratch-promo .sw-win-amt small {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: #9080b0;
   margin-left: 4px;
 }
@@ -520,12 +520,12 @@
 
 /* ── 窄屏收紧 ── */
 @media (max-width: 760px) {
-  .sp-row2 { font-size: 32px; }
+  .sp-row2 { font-size: 2rem; }
   .sp-banner { padding: 16px 14px 20px; }
   .sp-body { padding: 12px 12px 12px; }
   .scratch-promo .sw-cta-row { gap: 8px; }
   .scratch-promo .sw-cta {
-    font-size: 13px;
+    font-size: 0.8125rem;
     min-height: 46px;
   }
   .sp-pool-grid {

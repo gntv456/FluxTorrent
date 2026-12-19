@@ -130,7 +130,7 @@ export function ForumCategoryPanel({
 
   return (
     <aside className="brand-panel w-[248px] shrink-0">
-      <div className="border-b border-line px-3.5 py-2.5 text-[13px]
+      <div className="border-b border-line px-3.5 py-2.5 text-[0.8125rem]
         font-bold text-ink">
         {f.secLabel}
       </div>
@@ -174,7 +174,7 @@ export function ForumCategoryPanel({
                 title={c.name}
               >
                 <span
-                  className={`block truncate text-[12.5px] font-semibold ${
+                  className={`block truncate text-[0.78125rem] font-semibold ${
                     c.visible ? "text-ink" : "text-sub line-through"
                   }`}
                 >
@@ -266,7 +266,7 @@ export function ForumCategoryPanel({
                 className="min-w-0 flex-1 text-left"
                 onClick={() => onSelect(NO_CATEGORY)}
               >
-                <span className="block truncate text-[12.5px] font-semibold
+                <span className="block truncate text-[0.78125rem] font-semibold
                   text-sub">
                   {f.noCategory}
                 </span>

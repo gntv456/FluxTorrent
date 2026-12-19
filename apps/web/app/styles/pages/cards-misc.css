@@ -29,19 +29,19 @@
 }
 .tsplit__name {
   margin: 0 0 6px;
-  font-size: 16px;
+  font-size: 1rem;
   color: var(--ink);
 }
 .tsplit__nums {
   margin: 0 0 8px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--sub);
 }
 .tsplit__descr {
   margin: 0 0 10px;
   max-height: 180px;
   overflow: hidden;
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   color: var(--sub);
 }
 .tsplit__acts {
@@ -60,10 +60,10 @@
   justify-content: center;
   gap: 6px;
   color: var(--sub);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .tsplit__hint {
-  font-size: 12px;
+  font-size: 0.75rem;
   opacity: 0.7;
 }
 /* 三折叠全展（segments:3）：右栏随三屏宽度加宽，列分界对齐折痕 */
@@ -98,7 +98,7 @@
 }
 .ftopic-card__title {
   margin: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--ink);
   line-height: 1.5;
@@ -109,7 +109,7 @@
   justify-content: space-between;
   gap: 8px;
   margin: 0;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   color: var(--sub);
 }
 .ftopic-card__nums {
@@ -128,7 +128,7 @@
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--compat-orange, #f59e0b);
   color: #fff;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 700;
 }
 .up-submitbar:disabled {
@@ -192,7 +192,7 @@
   background: var(--surface-card);
 }
 .hrcard__title {
-  font-size: 13.5px;
+  font-size: 0.84375rem;
   font-weight: 600;
   color: var(--ink);
   line-height: 1.5;
@@ -202,7 +202,7 @@
   flex-wrap: wrap;
   gap: 4px 12px;
   margin: 0;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   color: var(--sub);
 }
 .hrcard__ft {
@@ -218,7 +218,7 @@
   border: 1px solid var(--line);
   border-radius: 999px;
   color: var(--sky-deep);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 .hrcard__btn:disabled {
@@ -243,7 +243,7 @@
   margin: 0;
 }
 .claimcard__name {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--ink);
 }
@@ -252,7 +252,7 @@
   flex-wrap: wrap;
   gap: 4px 12px;
   margin: 0;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   color: var(--sub);
 }
 
@@ -293,7 +293,7 @@
     /* 2026-10-07 真机联调修：10.5px 小标签在 412px 下不可读，与眉标统一
        11.5px。2026-12-06 手机版审计：眉标已提到 12px，本标签同步——
        /my-spark 一页 200 个这样的列标签，是全站 <12px 小字最密集处。 */
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 600;
   }
 }
@@ -358,7 +358,7 @@
 .gsearch__input {
   width: 100%; min-height: var(--tap-min); padding: 2px 14px;
   border: 1px solid var(--compat-line); border-radius: 999px;
-  background: var(--surface-card); color: inherit; font-size: 14px;
+  background: var(--surface-card); color: inherit; font-size: 0.875rem;
 }
 .gsearch__input:focus {
   outline: 2px solid var(--focus-ring); border-color: var(--sky);
@@ -369,7 +369,7 @@
 }
 .gsearch__cap {
   padding: 6px 12px 2px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--text-muted);
 }
@@ -379,7 +379,7 @@
   gap: 10px;
   padding: 8px 12px;
   color: inherit;
-  font-size: 13px;
+  font-size: 0.8125rem;
   border-bottom: 1px solid var(--compat-line-soft);
 }
 .gsearch__item:last-child {
@@ -402,7 +402,7 @@
 }
 .gsearch__meta {
   flex: none;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 
@@ -427,17 +427,17 @@
   border-color: var(--sun);
 }
 .ntf-card__title {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--text-muted);
 }
 .ntf-card__count {
-  font-size: 28px;
+  font-size: 1.75rem;
   font-weight: 800;
   color: var(--text-strong);
 }
 .ntf-card__extra {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--coral);
 }
 /* 2026-12-06 站长拍板「显示重点内容」：通知中心的分类入口卡在手机端
@@ -455,7 +455,7 @@
     padding: 10px 12px;
   }
   .ntf-card__count {
-    font-size: 22px;
+    font-size: 1.375rem;
   }
   .ntf-card__extra {
     overflow: hidden;
@@ -482,7 +482,7 @@
   gap: 8px;
 }
 .client-card__name {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 700;
   color: var(--text-strong);
 }
@@ -492,7 +492,7 @@
   border-radius: 999px;
   background: var(--mint-soft);
   color: var(--mint);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .client-card__ban {
   margin-left: 6px;
@@ -500,16 +500,16 @@
   border-radius: 999px;
   background: var(--coral-soft);
   color: var(--coral);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .client-card__ver {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 .client-card__keys {
   margin: 8px 0 0;
   padding-left: 18px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--text-body);
 }
 .client-rules {

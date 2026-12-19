@@ -49,7 +49,7 @@ export function InviteCards({
             <button
               type="button"
               onClick={() => onCopy(i)}
-              className="num font-mono text-[13px] font-bold text-sky-deep"
+              className="num font-mono text-[0.8125rem] font-bold text-sky-deep"
               title={i.code}
             >
               {copiedId === i.id ? t.copied : `${i.code.slice(0, 10)}••••`}

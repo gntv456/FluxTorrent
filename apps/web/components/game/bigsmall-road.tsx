@@ -81,7 +81,7 @@ export function BigsmallRoadPage() {
       <section className={PANEL_LG}>
         <h2 className="mb-2 font-display text-base">{t.ruleCard}</h2>
         <p className="mb-3 text-sm text-sub">{t.ruleText}</p>
-        <div className="grid grid-cols-1 gap-1 text-[12px] sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-1 text-[0.75rem] sm:grid-cols-2">
           <div className="flex justify-between rounded-[8px]
             bg-[var(--surface-raised)] px-3 py-1.5">
             <span className="font-bold">

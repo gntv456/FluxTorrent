@@ -88,12 +88,12 @@ export async function ProfileStatsCard({
               className="flex flex-col items-center gap-1 shrink-0"
               title={`${BUCKET_LABELS[b.k]} · ${b.n}`}
             >
-              <span className="text-[10px] opacity-70">{b.n || ""}</span>
+              <span className="text-[0.625rem] opacity-70">{b.n || ""}</span>
               <div
                 className="heat-cell heat-cell--l3"
                 style={{ width: "14px", height: `${4 + (b.n / maxBucket) * 36}px` }}
               />
-              <span className="text-[10px] opacity-60">
+              <span className="text-[0.625rem] opacity-60">
                 {BUCKET_LABELS[b.k]}
               </span>
             </div>

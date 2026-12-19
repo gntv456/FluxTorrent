@@ -63,6 +63,8 @@
   border-radius: 50%;
   background: linear-gradient(135deg, var(--sky), var(--indigo));
   color: var(--text-on-accent);
+  /* 首字母占位有意用 px（理由同 .usermenu__avatar）：圆框固定 42px，
+     用户名在同一行完整显示。放大后字母会撑出圆框。 */
   font-size: 16px;
   font-weight: 800;
 }
@@ -78,7 +80,7 @@
   display: block;
   overflow: hidden;
   color: var(--ink);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -86,7 +88,7 @@
 .fh-user__meta {
   margin-top: 2px;
   color: var(--sub);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
 }
 .fh-user__stats {
   display: grid;
@@ -100,11 +102,11 @@
 .fh-user__stat b {
   display: block;
   color: var(--ink);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .fh-user__stat span {
   color: var(--sub);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 /* 左列「我的」三条链接（关注流三标签的入口） */
 .fh-mine {
@@ -128,7 +130,7 @@
 }
 .fh-mine__a {
   color: var(--sky-deep);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 700;
   transition: color var(--motion-fast) var(--motion-ease);
 }
@@ -145,7 +147,7 @@
 }
 .fh-user__anon {
   color: var(--sky-deep);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 700;
 }
 
@@ -159,7 +161,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 4px 0;
-  font-size: 12.5px;
+  font-size: 0.78125rem;
 }
 .fh-kv__row dt {
   color: var(--sub);
@@ -200,7 +202,7 @@
   border-radius: 50%;
   background: var(--sky-soft);
   color: var(--sky-deep);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 /* 前三名用 coral（样图 .f3b-hot .row:nth-child(-n+3) .rk） */
@@ -213,7 +215,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   text-overflow: ellipsis;
   white-space: nowrap;
   transition: color var(--motion-fast) var(--motion-ease);
@@ -224,7 +226,7 @@
 .fh-hot__rc {
   flex-shrink: 0;
   color: var(--sub);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
 .fh-lr__row {
@@ -236,20 +238,20 @@
 }
 .fh-lr__who {
   color: var(--ink);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 .fh-lr__what {
   min-width: 0;
   overflow: hidden;
   color: var(--sub);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .fh-lr__time {
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 /* ---------- 右列第四块：新手必读（静态引导，样图里这段本就不走接口） ---------- */
@@ -268,13 +270,13 @@
 .fh-guide__t {
   margin-bottom: 4px;
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 800;
   color: var(--sky-deep);
 }
 .fh-guide__d {
   margin: 0 0 10px;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   color: var(--text-muted);
 }
 .fh-guide__cta {
@@ -284,7 +286,7 @@
   border-radius: 999px;
   background: var(--compat-paper);
   color: var(--sky-deep);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   transition: transform var(--motion-fast) var(--motion-ease);
 }
@@ -317,7 +319,7 @@
   border-radius: 999px;
   background: var(--compat-paper);
   color: var(--sub);
-  font-size: 12px;
+  font-size: 0.75rem;
   transition: border-color var(--motion-fast) var(--motion-ease),
     background var(--motion-fast) var(--motion-ease),
     color var(--motion-fast) var(--motion-ease);
@@ -350,11 +352,11 @@
   border-bottom: 1px solid var(--line);
   background: var(--cloud);
   color: var(--sub);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .fh-stream__head b {
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
 }
 .fh-stream__sp {
   flex: 1;
@@ -368,7 +370,7 @@
 .fh-stream__empty {
   padding: 32px 14px;
   color: var(--sub);
-  font-size: 13px;
+  font-size: 0.8125rem;
   text-align: center;
 }
 
@@ -420,7 +422,7 @@
   align-items: center;
   padding: 1px 9px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -452,7 +454,7 @@
   justify-content: center;
   border-radius: 50%;
   color: #fff;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 .fh-topic__main {
@@ -466,7 +468,7 @@
   gap: 3px 6px;
   min-width: 0;
   color: var(--ink);
-  font-size: 13.5px;
+  font-size: 0.84375rem;
   font-weight: 600;
 }
 .fh-topic__t {
@@ -520,20 +522,20 @@
   flex-shrink: 0;
   padding: 1px 8px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 .fh-topic__hot {
   flex-shrink: 0;
   color: var(--coral);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 .fh-topic__meta {
   margin-top: 3px;
   overflow: hidden;
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -558,14 +560,14 @@
   display: block;
   overflow: hidden;
   color: var(--ink);
-  font-size: 12px;
+  font-size: 0.75rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .fh-topic__last small {
   display: block;
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 /* 版主勾选框（行首占位，与头像同宽同高，保持行内对齐） */
@@ -592,7 +594,7 @@
   display: block;
   min-width: 92px;
   color: var(--sub);
-  font-size: 12px;
+  font-size: 0.75rem;
   text-align: right;
   white-space: nowrap;
 }
@@ -632,7 +634,7 @@
   gap: 6px;
   padding: 8px 8px 3px;
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.5px;
 }
@@ -647,7 +649,7 @@
 .fh-nav__cnt {
   margin-left: auto;
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 .fh-nav__hidden {
@@ -659,7 +661,7 @@
  * （0,1,1）会压过单类选择器（0,1,0），只写 .fh-nav__sub 缩进不生效。 */
 .pting-sidenav a.fh-nav__sub {
   padding-left: 20px;
-  font-size: 12.5px;
+  font-size: 0.78125rem;
 }
 /* 一级选中态（样图 f3b-nav__item.active：sky-soft 底 + 加深字 + 加粗） */
 .pting-sidenav a.on {
@@ -688,12 +690,12 @@
   display: block;
   margin-bottom: 6px;
   color: var(--ink);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .fh-stream__guest p {
   margin: 0 0 14px;
   color: var(--sub);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
 }
 
 /* ---------- 手机端工具条（≤768px）：四个按钮一排，各自开弹窗 ----------
@@ -717,7 +719,7 @@
   padding: 0 10px;
   border-radius: var(--r-sm);
   color: var(--ink);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 .fh-pick__row:hover,
@@ -751,7 +753,7 @@
   border-radius: 999px;
   background: var(--compat-paper);
   color: var(--sky-deep);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 800;
 }
 /* TopicComposer 的按钮在弹窗里也要占满一格（其根节点是 inline-flex） */
@@ -830,7 +832,7 @@
     border-color: transparent;
     background: transparent;
     white-space: nowrap;
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .fh-mbar__b::before {
     content: "";
@@ -881,7 +883,7 @@
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   background: var(--surface-card);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--ink);
   transition: border-color 0.15s ease, color 0.15s ease;
@@ -910,7 +912,7 @@
   display: block;
   padding: 3px 6px;
   border-radius: var(--r-sm);
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
   line-height: 1.4;
 }
@@ -958,19 +960,19 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--ink);
   line-height: 1.35;
 }
 .tp-sib__meta {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 .tp-sib__more {
   display: block;
   margin-top: 6px;
   padding: 2px 8px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--sky-text);
 }
 /* 手机端两翼由 .pting-forums 断点统一隐藏；右栏操作组降级为
@@ -992,7 +994,7 @@
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   background: var(--surface-card);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--muted);
   letter-spacing: 2px;
@@ -1009,7 +1011,7 @@
   align-items: center;
   gap: 6px;
   padding: 6px 10px;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .tp-headmenu__item:hover {
   background: var(--surface-sunken);
@@ -1027,7 +1029,7 @@
   border-bottom: 1px solid var(--line); }
 .tp-replies__head {
   margin: 0 0 8px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 700;
   color: var(--muted);
 }
@@ -1057,7 +1059,7 @@
   position: absolute;
   top: 10px;
   right: 12px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--muted);
   opacity: 0.75;
@@ -1074,7 +1076,7 @@
 .tp-post__pinbadge {
   margin: 0;
   padding: 6px 12px 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   color: var(--sky);
 }
@@ -1118,7 +1120,7 @@
 }
 /* 列表行：字号固定，不随 13.5px 的标题缩到不可读 */
 .fh-topic__title .fh-pill {
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.5;
   padding: 1.5px 8px;
 }
@@ -1217,7 +1219,7 @@
   min-width: 0;
   margin: 0;
   font-family: var(--font-display);
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: 700;
   line-height: 1.35;
   color: var(--ink);
@@ -1242,7 +1244,7 @@
 }
 @media not all and (min-width: 768px) {
   .tp-head__title {
-    font-size: 20px;
+    font-size: 1.25rem;
     gap: 5px 6px;
   }
 }
@@ -1289,7 +1291,7 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--r-sm);
-  font-size: 16px;
+  font-size: 1rem;
 }
 .tp-ed__emoji-btn:hover {
   background: var(--surface-sunken);
@@ -1327,7 +1329,7 @@
 .tp-edcard__tab {
   padding: 4px 10px;
   border-radius: var(--r-sm);
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 .tp-edcard__tab:hover {
@@ -1345,12 +1347,12 @@
   .tp-edcard__tab {
     padding: 15px 12px;
     margin: -11px -2px;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
 }
 .tp-edcard__count {
   margin-left: auto;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 .tp-edcard__area {
@@ -1358,7 +1360,7 @@
   border: 0;
   background: var(--surface-card);
   padding: 10px 12px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.6;
   outline: none;
   resize: vertical;
@@ -1368,11 +1370,11 @@
   max-height: 420px;
   overflow-y: auto;
   padding: 10px 12px;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .tp-edcard__empty {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .tp-edcard .tp-ed__bar {
   border: 0;

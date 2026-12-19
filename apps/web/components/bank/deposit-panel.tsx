@@ -236,7 +236,7 @@ export function DepositPanel({
           </>
         ) : (
           <>
-            <p className="mt-3 text-[13px]">
+            <p className="mt-3 text-[0.8125rem]">
               <span className="num font-bold text-ink">
                 {fmtNum(ov.demand.balance)}
               </span>{" "}

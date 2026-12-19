@@ -239,7 +239,7 @@ export async function MobileTabBar() {
             key={t.href}
             href={t.href}
             label={t.label}
-            className="-mt-6 flex flex-1 flex-col items-center justify-end gap-1 pb-1 text-[12px] font-bold text-sub"
+            className="-mt-6 flex flex-1 flex-col items-center justify-end gap-1 pb-1 text-[0.75rem] font-bold text-sub"
           >
             <span
               aria-hidden
@@ -256,7 +256,8 @@ export async function MobileTabBar() {
             href={t.href}
             label={t.label}
             className="tablink flex min-h-[44px] flex-1 flex-col items-center
-              justify-center gap-0.5 py-1 text-[12px] text-sub active:text-link"
+              justify-center gap-0.5 py-1 text-[0.75rem] text-sub
+              active:text-link"
           >
             <span
               aria-hidden

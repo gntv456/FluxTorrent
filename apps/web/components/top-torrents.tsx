@@ -5,7 +5,8 @@ import { formatBytes } from "@/lib/format";
 
 /** 长类名抽常量守行宽门禁 */
 const THEAD_ROW =
-  "border-b border-[var(--border-soft)] text-[12px] text-[var(--text-faint)]";
+  "border-b border-[var(--border-soft)] text-[0.75rem] " +
+  "text-[var(--text-faint)]";
 const ROW_BASE =
   "border-b border-dashed border-[var(--border-soft)] last:border-0";
 const ROW_TOP = `${ROW_BASE} bg-[var(--promo-free-bg)]/60`;
@@ -106,7 +107,9 @@ function HotBoard({
                     {t.official ? "🎓 " : ""}
                     {t.name}
                   </Link>
-                  <span className="block text-[12px] text-[var(--text-faint)]">
+                  <span
+                    className="block text-[0.75rem] text-[var(--text-faint)]"
+                  >
                     {formatBytes(t.size)} · 👥 {t.seeders}
                   </span>
                 </td>

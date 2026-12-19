@@ -113,7 +113,7 @@ export function TaskTierPanel({
                 <i
                   className={
                     "ml-1 rounded-[6px] bg-white/25 px-1 py-px " +
-                    "text-[11px] not-italic"
+                    "text-[0.6875rem] not-italic"
                   }
                 >
                   +{Number(task.reward).toFixed(0)}
@@ -153,7 +153,7 @@ export function TaskTierPanel({
                 <i
                   className={
                     "ml-1 rounded-[6px] bg-white/25 px-1 py-px " +
-                    "text-[11px] not-italic"
+                    "text-[0.6875rem] not-italic"
                   }
                 >
                   +{Number(task.reward).toFixed(0)}

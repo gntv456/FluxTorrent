@@ -826,7 +826,7 @@ body {
     var(--compat-bg);
   background-attachment: fixed;
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   /* 长文页（规则/NFO/帖子）阅读更稳；表格数字列由 .num 兜底 */
@@ -888,7 +888,7 @@ h2 {
   /* P1-1：贴纸底是语义色（mint/coral/candy/indigo/sun），实心底上的字色
      必须走令牌——山海经亮档底色需要深字，亮/暗主题仍是白字。 */
   color: var(--text-on-accent);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.5;
   letter-spacing: 0.5px;
@@ -956,7 +956,7 @@ h2 {
   border-radius: 999px;
   background: var(--grad-aurora);
   color: var(--text-on-accent);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
   box-shadow: 0 6px 18px var(--accent-shadow);
@@ -1010,11 +1010,11 @@ h2 {
 }
 @media (max-width: 640px) {
   .nexus-table {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .nexus-table th,
   .nexus-table thead td {
-    font-size: 12px;
+    font-size: 0.75rem;
     padding-left: 6px;
     padding-right: 6px;
   }
@@ -1022,7 +1022,7 @@ h2 {
 .nexus-table th,
 .nexus-table thead td {
   color: var(--text-brand);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 800;
   white-space: nowrap;
   padding: 8px 10px;
@@ -1066,7 +1066,7 @@ h2 {
 .nexus-form tbody td.colhead {
   background: linear-gradient(90deg, var(--head-a), var(--head-b));
   color: var(--text-brand);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -1100,7 +1100,7 @@ h2 {
 }
 .nexus-detail thead td.colhead {
   color: var(--text-strong);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 800;
 }
 .nexus-detail__title {
@@ -1136,7 +1136,7 @@ h2 {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-faint);
 }
 .td-crumbs a {
@@ -1188,7 +1188,7 @@ h2 {
   padding: 2px 10px;
   border-radius: 0 999px 999px 0;
   color: #fff;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
   max-width: 190px;
@@ -1222,7 +1222,7 @@ h2 {
      什么信息都没承载。改成浅底（sunken + 14% 分类色调色，分类色经
      --trow-cat 带入，见 torrent-detail-parts.tsx）+ 中性图标。图标不用
      分类色：同色调的淡底压同色图标，实测几乎看不见。 */
-  font-size: 42px;
+  font-size: 2.625rem;
   color: var(--text-muted);
   background:
     linear-gradient(
@@ -1242,14 +1242,14 @@ h2 {
 .td-head__name {
   /* 2026-12-17 UI 审查 #4：页面主标题 22px 却是 400 字重，比下面 700 的
      按钮文字还轻。资源名是这一页要读的第一件事，给 600。 */
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 600;
   line-height: 1.35;
   word-break: break-all;
 }
 .td-head__sub {
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .td-head__badges {
   display: flex;
@@ -1258,7 +1258,7 @@ h2 {
   gap: 6px;
 }
 .td-head__left {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--danger-text);
 }
@@ -1273,7 +1273,7 @@ h2 {
      三段 meta（发布人/发布时间/最近活动）就会挤成一行 */
   column-gap: 18px;
   row-gap: 4px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 .td-head__meta b {
@@ -1302,11 +1302,11 @@ h2 {
   .td-head__actions .td-dl-btn {
     min-height: 48px;
     padding: 0 28px;
-    font-size: 16px;
+    font-size: 1rem;
   }
   .td-head__actions .td-head__actions-row > :not(.td-dl-btn) {
     min-height: 38px;
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 500;
     border-color: transparent;
     color: var(--text-body);
@@ -1318,13 +1318,13 @@ h2 {
      (0,3,2) 会压过上面 (0,2,0) 的主操作规则，把下载钮一起降到 38px。 */
   .td-head__actions .td-head__actions-row > span > button:not(.td-dl-btn) {
     min-height: 38px;
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 500;
   }
   .td-head__actions .td-head__actions-row > .td-more-btn {
     min-height: 38px;
     padding: 0 16px;
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 500;
     border-color: transparent;
     background: transparent;
@@ -1337,7 +1337,7 @@ h2 {
 }
 @media (max-width: 640px) {
   .td-head__name {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .td-head__main {
     gap: 6px;
@@ -1449,12 +1449,12 @@ h2 {
   margin-bottom: 8px;
 }
 .td-side-card__head h3 {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 800;
   color: var(--text-strong);
 }
 .td-side-card__head .num {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-faint);
 }
 /* td-vitals：2×2 大数字 + 健康度横幅 + 查看行 */
@@ -1471,13 +1471,13 @@ h2 {
 }
 .td-vitals__cell b {
   display: block;
-  font-size: 21px;
+  font-size: 1.3125rem;
   font-weight: 900;
   line-height: 1.2;
   color: var(--text-strong);
 }
 .td-vitals__cell span {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 .td-vitals__cell--seed b {
@@ -1499,7 +1499,7 @@ h2 {
   gap: 8px;
   padding: 9px 12px;
   border-radius: var(--r-sm);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 /* 健康度前置圆点 + 光环（设计稿 §6 .health） */
@@ -1529,7 +1529,7 @@ h2 {
   margin-top: 6px;
   display: flex;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-faint);
 }
 .td-vitals__views b {
@@ -1546,7 +1546,7 @@ h2 {
   gap: 8px;
   padding: 5px 6px;
   border-radius: var(--r-sm);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .td-files-mini__row:nth-child(odd) {
   background: var(--surface-sunken);
@@ -1558,7 +1558,7 @@ h2 {
   border-radius: 4px;
   background: var(--sky-soft);
   color: var(--sky-deep);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 900;
   text-align: center;
 }
@@ -1572,14 +1572,14 @@ h2 {
 }
 .td-files-mini__size {
   flex: none;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-faint);
 }
 .td-files-mini__more {
   display: block;
   margin-top: 8px;
   text-align: center;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--sky-deep);
 }
@@ -1596,7 +1596,7 @@ h2 {
   justify-content: space-between;
   gap: 10px;
   padding: 5px 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   border-bottom: 1px dashed var(--line);
 }
 .td-meta__row:last-child {
@@ -1648,13 +1648,13 @@ h2 {
   background: var(--surface-hover);
 }
 .td-spec b {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--text-strong);
   overflow-wrap: anywhere;
 }
 .td-spec span {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-faint);
 }
 
@@ -1820,7 +1820,7 @@ h2 {
     padding: 6px 8px 8px;
   }
   .td-side-rel .td-rel__name {
-    font-size: 12.5px;
+    font-size: 0.78125rem;
     -webkit-line-clamp: 2;
   }
   /* 移动端锚点条（本地完善版样图：head 与 side 之间的网格行，sticky
@@ -1854,7 +1854,7 @@ h2 {
     border: 1px solid transparent;
     border-radius: 999px;
     background: var(--sky-soft);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 700;
     color: var(--sky-deep);
     cursor: pointer;
@@ -1865,7 +1865,7 @@ h2 {
     color: var(--text-on-accent);
   }
   .td-anchor__num {
-    font-size: 12px;
+    font-size: 0.75rem;
     opacity: 0.72;
   }
   /* 锚点落点避让吸顶条：72 顶栏 + ~42 条高 + 间距 */
@@ -1890,7 +1890,7 @@ h2 {
   padding: 12px 16px;
   border-bottom: 1px solid var(--line);
   background: linear-gradient(100deg, var(--head-a), var(--surface-card) 72%);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 800;
   color: var(--text-strong);
 }
@@ -1920,7 +1920,7 @@ h2 {
   border: 1px solid var(--warning-border);
   border-radius: var(--r-sm);
   background: var(--warning-soft);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.4;
   color: var(--warning);
 }
@@ -1938,7 +1938,7 @@ h2 {
   border-radius: var(--r-sm);
   background: var(--warning-soft);
   color: var(--warning);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.45;
 }
 .td-mi-warn__head {
@@ -1965,7 +1965,7 @@ h2 {
 }
 .td-curate__head {
   margin: 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   color: var(--text-strong);
 }
@@ -1980,7 +1980,7 @@ h2 {
   border-radius: var(--r-sm);
   background: var(--sky-deep, var(--text-brand));
   color: var(--text-on-accent);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -1990,12 +1990,12 @@ h2 {
 }
 .td-curate__msg {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   color: var(--warning);
 }
 .td-curate__hint {
   margin: 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-faint);
 }
 /* 工件清单与更新链（0323 UI 段）：行式清单，kind 走徽标底，
@@ -2012,7 +2012,7 @@ h2 {
   gap: 6px;
   padding: 4px 0;
   border-bottom: 1px dashed var(--line);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
 }
 .td-art__row:last-child {
   border-bottom: 0;
@@ -2022,7 +2022,7 @@ h2 {
   border-radius: var(--r-sm);
   background: var(--surface-sunken);
   color: var(--text-sub);
-  font-size: 12px;
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 .td-art__name {
@@ -2042,13 +2042,13 @@ h2 {
   color: var(--text-brand);
 }
 .td-art__sha {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-faint);
 }
 .td-art__size,
 .td-art__date {
   margin-left: auto;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   color: var(--text-faint);
   white-space: nowrap;
 }
@@ -2057,7 +2057,7 @@ h2 {
 }
 .td-art__chain-head {
   margin: 0 0 2px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--text-strong);
 }
@@ -2083,10 +2083,10 @@ h2 {
     padding: 6px 8px;
   }
   .td-spec b {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .td-crumbs {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   /* 本地完善版：窄屏折叠卡收紧（简介限高在 .rt__body 里另有一套） */
   .td-fold > summary {
@@ -2111,7 +2111,7 @@ h2 {
   }
   .td-fold:not(:is(#td-sec-descr, #td-files, #td-sec-subtitles,
     #td-sec-comments)) > summary h2 {
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 600;
     color: var(--text-muted);
   }
@@ -2132,7 +2132,7 @@ h2 {
 .td-tag {
   padding: 0 6px;
   border-radius: 4px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.7;
   cursor: pointer;
@@ -2181,7 +2181,7 @@ button.td-tag--off {
   background: var(--ink);
   color: var(--cloud);
   padding: 12px;
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.45;
   font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
@@ -2202,7 +2202,7 @@ button.td-tag--off {
   gap: 8px;
 }
 .td-riplogs__disc {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 .td-riplogs__file {
@@ -2210,17 +2210,17 @@ button.td-tag--off {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .td-riplogs__meta,
 .td-riplogs__toggle {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--sub);
 }
 .td-riplogs__issues {
   margin: 4px 0 0;
   padding-left: 16px;
-  font-size: 12px;
+  font-size: 0.75rem;
   list-style: disc;
 }
 
@@ -2231,7 +2231,7 @@ button.td-tag--off {
   max-height: 300px;
   overflow-y: auto;
   display: block;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .td-files td {
   padding: 5px 12px;
@@ -2281,12 +2281,12 @@ button.td-tag--off {
   display: none;
 }
 .td-fold > summary h2 {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 800;
   color: var(--text-strong);
 }
 .td-fold__count {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-brand);
 }
 .td-fold__chev {
@@ -2338,7 +2338,7 @@ button.td-tag--off {
   border: 1px solid transparent;
   border-radius: 999px;
   background: var(--sky-soft);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--sky-deep);
   cursor: pointer;
@@ -2356,7 +2356,7 @@ button.td-tag--off {
   color: var(--text-on-accent);
 }
 .td-tabs__num {
-  font-size: 12px;
+  font-size: 0.75rem;
   opacity: 0.72;
 }
 .td-tabs__panel {
@@ -2380,13 +2380,13 @@ button.td-tag--off {
   margin-bottom: 8px;
 }
 .td-sub-head__title {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 800;
   color: var(--text-strong);
 }
 .td-sub-head__count {
   margin-left: 4px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--text-faint);
 }
@@ -2406,7 +2406,7 @@ button.td-tag--off {
   grid-template-columns: 64px minmax(0, 1fr);
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .td-sub-form__row > span:first-child {
   color: var(--text-muted);
@@ -2422,7 +2422,7 @@ button.td-tag--off {
   font-weight: 400;
 }
 .td-sub-form__msg {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--danger-text);
 }
 
@@ -2437,7 +2437,7 @@ button.td-tag--off {
   border-radius: 999px;
   padding: 0 20px;
   background: var(--surface-card);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--text-body);
   cursor: pointer;
@@ -2491,7 +2491,7 @@ button.td-tag--off {
 .more-sheet__title {
   margin-bottom: 10px;
   padding-right: 40px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 800;
   color: var(--text-strong);
 }
@@ -2505,7 +2505,7 @@ button.td-tag--off {
   border-radius: 999px;
   background: var(--surface-sunken);
   color: var(--text-muted);
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1;
 }
 /* 面板内的管理/抢种行与互动区保持呼吸感 */
@@ -2544,7 +2544,7 @@ button.td-tag--off {
   padding: 4px 12px 4px 4px;
   border-radius: 999px;
   background: var(--surface-sunken);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--text-body-deep);
   transition: background 0.12s ease;
@@ -2561,7 +2561,7 @@ button.td-tag--off {
   border-radius: 50%;
   background: var(--grad-aurora);
   color: var(--text-on-accent);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 
@@ -2570,7 +2570,7 @@ button.td-tag--off {
 .td-infohash {
   border-top: 1px solid var(--line);
   padding-top: 10px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-faint);
   word-break: break-all;
   line-height: 1.7;
@@ -2609,12 +2609,12 @@ button.td-tag--off {
   border-radius: 50%;
   background: var(--grad-aurora);
   color: var(--text-on-accent);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 800;
 }
 .td-comment__body {
   padding: 12px 16px;
-  font-size: 14px;
+  font-size: 0.875rem;
   white-space: pre-wrap;
 }
 /* 加载更多/到底提示（聚合审计 P2-3：聚合口首屏只带 20 条） */
@@ -2627,7 +2627,7 @@ button.td-tag--off {
   border-top: 1px solid var(--line);
   background: var(--surface-sunken);
   color: var(--accent, inherit);
-  font-size: 13px;
+  font-size: 0.8125rem;
   cursor: pointer;
 }
 .td-comments__more:disabled {
@@ -2638,7 +2638,7 @@ button.td-tag--off {
   padding: 10px;
   border-top: 1px solid var(--line);
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   text-align: center;
 }
 @media (max-width: 640px) {

@@ -15,7 +15,7 @@
 .task-quota-note {
   margin: 0 0 10px;
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
 }
 .task-hero {
   display: flex;
@@ -35,19 +35,19 @@
   color: var(--text-on-accent);
 }
 .task-eyebrow {
-  font-size: 12px;
+  font-size: 0.75rem;
   letter-spacing: 2.5px;
   opacity: 0.85;
   font-weight: 700;
 }
 .task-hero h1, .task-hero h2 {
   margin: 2px 0;
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: 900;
 }
 .task-hero p {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   opacity: 0.92;
 }
 .task-hero-meta {
@@ -65,11 +65,11 @@
 }
 .task-hero-meta span {
   display: block;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   opacity: 0.85;
 }
 .task-hero-meta strong {
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 900;
 }
 .task-panel {
@@ -94,26 +94,26 @@
 }
 .task-section-heading span {
   color: var(--compat-orange);
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 900;
   opacity: 0.55;
 }
 .task-section-heading h2 {
   margin: 0;
   color: var(--text-strong);
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 900;
 }
 .task-section-heading > p {
   margin: 0;
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .task-rules ol {
   margin: 0;
   padding-left: 20px;
   color: var(--text-body);
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 2;
 }
 .task-card-grid {
@@ -158,13 +158,13 @@
 .task-shop-card h3 {
   margin: 0;
   color: var(--text-strong);
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 900;
 }
 .task-tier-card header span,
 .task-shop-card header span {
   color: var(--text-faint);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
 }
 .task-tier-card dl,
 .task-shop-card dl {
@@ -183,14 +183,14 @@
 .task-tier-card dt,
 .task-shop-card dt {
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 .task-tier-card dd,
 .task-shop-card dd {
   margin: 0;
   color: var(--text-strong);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 800;
 }
 /* 商店卡与任务卡此前共用同一套外壳，两种性质完全不同的卡（可领 vs 兑换）
@@ -257,7 +257,7 @@
   padding: 6px 0;
   border-bottom: 1px dashed var(--border-soft);
   color: var(--text-body);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
 }
 .task-feed > div:last-child {
   border-bottom: 0;
@@ -267,7 +267,7 @@
 }
 .task-feed time {
   color: var(--text-fainter);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   white-space: nowrap;
 }
 .task-stats-summary {
@@ -286,12 +286,12 @@
 .task-stats-summary strong {
   display: block;
   color: var(--text-strong);
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 900;
 }
 .task-stats-summary span {
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .task-stats-bars {
   display: flex;
@@ -304,7 +304,7 @@
   align-items: center;
   gap: 8px;
   color: var(--text-body);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
 }
 .task-stats-bars progress {
   width: 100%;
@@ -336,7 +336,7 @@
 }
 .task-msg {
   color: var(--success);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 
@@ -373,9 +373,9 @@
   border-radius: 999px;
   background: var(--danger);
   color: var(--text-on-accent);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
-  line-height: 15px;
+  line-height: 0.9375rem;
   text-align: center;
   box-shadow: 0 0 0 2px var(--surface-raised);
 }
@@ -405,7 +405,7 @@
   background: var(--accent);
 }
 .userbar-tool > span:first-child {
-  font-size: 15px;
+  font-size: 0.9375rem;
   color: var(--sky, var(--accent));
 }
 .userbar-tool:hover > span:first-child {
@@ -420,7 +420,7 @@
   border-radius: 999px;
   background: var(--compat-soft);
   color: var(--compat-orange-dark);
-  font-size: 12px;
+  font-size: 0.75rem;
   text-align: center;
 }
 .usertools__msg {
@@ -432,7 +432,7 @@
   border-radius: 8px;
   background: var(--surface-raised);
   color: var(--success);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;
   box-shadow: var(--shadow-card);
@@ -453,7 +453,7 @@
 .usertools-popover h3 {
   margin: 0 0 10px;
   color: var(--text-brand);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 800;
 }
 .usertools-form {
@@ -466,7 +466,7 @@
   flex-direction: column;
   gap: 4px;
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 700;
 }
 .usertools-form select,
@@ -477,7 +477,7 @@
   border: 1px solid var(--compat-line);
   border-radius: 8px;
   background: var(--surface-raised);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .usertools-form textarea {
   min-height: 80px;
@@ -495,7 +495,7 @@
 .usertools-rss__note {
   margin: 0;
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.7;
 }
 .usertools-rss label {
@@ -503,7 +503,7 @@
   flex-direction: column;
   gap: 3px;
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 700;
 }
 .usertools-rss input {
@@ -513,7 +513,7 @@
   border-radius: 8px;
   background: var(--surface-raised);
   color: var(--text-body);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   font-family: monospace;
 }
 

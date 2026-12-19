@@ -19,13 +19,13 @@
   color: var(--text-on-accent);
 }
 .request-center__header small {
-  font-size: 12px;
+  font-size: 0.75rem;
   letter-spacing: 3px;
   opacity: 0.85;
   font-weight: 700;
 }
 .request-center__header strong {
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 900;
   letter-spacing: 1px;
 }
@@ -43,7 +43,7 @@
   border-radius: 999px;
   background: var(--row-veil);
   color: var(--compat-ink);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -91,12 +91,12 @@
 .request-center__descr {
   margin: 3px 0 0;
   color: var(--text-faint);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   line-height: 1.5;
 }
 .request-center__reward strong {
   color: var(--compat-orange-dark);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .request-status {
   font-weight: 800;
@@ -152,7 +152,7 @@
     min-height: 44px;
     margin: -12px -8px;
     padding: 12px 8px;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
 }
 /* P2：窄屏宽表默认看不出还能横滑。用 16px 右侧渐隐提示被裁掉的是内容，
@@ -198,6 +198,22 @@ table.brand-wide-table-scroll {
     overflow-x: auto;
   }
 }
+/* ≥1280 的裸表兜底（2026-12-19 px→rem 批次）：上面那条故意不在宽屏块化
+   （会让窄表收缩成内容宽、w-full 失效），但用户把文字放大到 200% 时，
+   桌面宽度的种子表也会顶破内容区——实测 /admin?tool=torrents 表 1166px
+   压 1062px 的面板，文档宽 1496 > 视口 1440。
+   这里不动表格，只把「表格的直接父级」变成横滚容器。放得下时
+   scrollWidth === clientWidth，表格宽度与 display 逐像素不变。
+   ⚠ 别把 overflow-x 加在 .admin-panel-content 本身上：它一成为滚动容器
+   就不再与子元素折叠外边距，/admin/settings 全部内容整体下移 84px
+   （面板高不变）。表格的父级都是 flex 容器，本来就不折叠，没有这个副作用。
+   ⚠ 别用 em 媒体查询表达「文字被放大」：媒体查询的 em 按浏览器初始字号
+   算，实测注入根字号 32px 后 max-width:89.9em 仍按 16px 求值、不命中。 */
+@media all and (min-width: 1280px) {
+  .admin-panel-content :has(> table.nexus-table) {
+    overflow-x: auto;
+  }
+}
 
 /* ============ 字幕区（subtitles.php 复刻） ============ */
 .subtitles-wrap {
@@ -223,7 +239,7 @@ table.brand-wide-table-scroll {
   justify-content: center;
   border-radius: 8px;
   color: var(--text-on-accent);
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 900;
   background: linear-gradient(
     145deg,
@@ -233,11 +249,11 @@ table.brand-wide-table-scroll {
 }
 .subtitles-head strong {
   color: var(--text-strong);
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 .subtitles-head small {
   color: var(--text-faint);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
 }
 .subtitles-rules {
   border: 1px solid var(--compat-line-soft);
@@ -251,19 +267,19 @@ table.brand-wide-table-scroll {
 .subtitles-rules h2 {
   margin: 0 0 8px;
   color: var(--text-brand);
-  font-size: 14.5px;
+  font-size: 0.90625rem;
 }
 .subtitles-rules ul {
   margin: 0;
   padding-left: 18px;
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   line-height: 1.9;
 }
 .subtitles-required-note {
   margin: 8px 0 0;
   color: var(--danger-text);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 700;
 }
 /* M1：字幕上传表 table 自挂滚动（文件在行数门禁边缘，不便包裹 div） */
@@ -306,7 +322,7 @@ table.subtitles-upload-table {
 .subtitles-msg {
   margin: 8px 2px 0;
   color: var(--success);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 .subtitles-search-form {
@@ -317,7 +333,7 @@ table.subtitles-upload-table {
 }
 .subtitles-search-form label {
   color: var(--text-brand);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 800;
 }
 .subtitles-search-form input,
@@ -327,7 +343,7 @@ table.subtitles-upload-table {
   border: 1px solid var(--compat-line);
   border-radius: 8px;
   background: var(--surface-raised);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .subtitles-letters {
   display: flex;
@@ -341,7 +357,7 @@ table.subtitles-upload-table {
   border-radius: 6px;
   background: var(--surface-card);
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -362,13 +378,13 @@ table.subtitles-upload-table {
   min-width: 320px;
 }
 .subtitles-flag {
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .subtitles-report {
   border: 0;
   background: transparent;
   color: var(--danger-text);
-  font-size: 14px;
+  font-size: 0.875rem;
   cursor: pointer;
 }
 /* 2026-12-06 手机版审计：字幕行内「举报/编辑/删除」是纯图标钮，本体只有
@@ -386,7 +402,7 @@ table.subtitles-upload-table {
     justify-content: center;
     margin-block: -5px;
     padding: 0;
-    font-size: 16px;
+    font-size: 1rem;
   }
   .subtitles-report + .subtitles-report {
     margin-left: 4px;

@@ -82,10 +82,10 @@ export function SeedStatsCard() {
         <span className="flex flex-wrap gap-x-4 gap-y-1 font-normal">
           {cells.map(([label, v]) => (
             <span key={label}>
-              <b className="num text-[15px] text-[var(--text-strong)]">
+              <b className="num text-[0.9375rem] text-[var(--text-strong)]">
                 {v}
               </b>
-              <small className="ml-1 text-[11.5px] text-faint">
+              <small className="ml-1 text-[0.71875rem] text-faint">
                 {label}
               </small>
             </span>

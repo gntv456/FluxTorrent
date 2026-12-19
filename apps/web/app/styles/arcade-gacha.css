@@ -60,14 +60,14 @@
 }
 
 .sw-stat-lb {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--sweet-ink-soft);
 }
 
 .sw-stat-vl {
   font-family: var(--sweet-serif);
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 900;
   color: var(--sweet-ink);
 }
@@ -90,7 +90,7 @@
 }
 
 .sw-cardbook-cap {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.15em;
   color: var(--sweet-ink-soft);
@@ -131,7 +131,7 @@
 }
 
 .sw-synth-cap {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--sweet-ink-soft);
   margin-bottom: 8px;
   font-weight: 700;
@@ -162,25 +162,25 @@
 }
 
 .sw-synth-row b {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--sweet-sky-deep);
   white-space: nowrap;
 }
 
 .sw-synth-note {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--sweet-ink-soft);
   margin: 0;
 }
 
 .sw-card-stars {
-  font-size: 12px;
+  font-size: 0.75rem;
   letter-spacing: 2px;
   color: #fff;
 }
 
 .sw-card-face {
-  font-size: 30px;
+  font-size: 1.875rem;
   color: #fff;
   filter: drop-shadow(0 3px 6px rgba(44, 62, 92, 0.3));
 }
@@ -191,12 +191,12 @@
 }
 
 .sw-card-name {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 
 .sw-card-rank {
-  font-size: 12px;
+  font-size: 0.75rem;
   opacity: 0.85;
 }
 
@@ -225,7 +225,7 @@
 
 [data-arcade="sweet"] .sw-album-head h2 {
   font-family: var(--sweet-serif);
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 900;
   color: var(--sweet-ink);
   margin: 0;
@@ -263,19 +263,19 @@
 
 [data-arcade="sweet"] .sw-album-face-name {
   font-family: var(--sweet-serif);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 800;
   line-height: 1.25;
 }
 
 [data-arcade="sweet"] .sw-album-face-r {
-  font-size: 12px;
+  font-size: 0.75rem;
   letter-spacing: 0.2em;
   opacity: 0.85;
 }
 
 [data-arcade="sweet"] .sw-album-meta {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--sweet-ink-soft);
   display: flex;
   flex-wrap: wrap;
@@ -299,7 +299,7 @@
   background: #fff;
   color: var(--sweet-ink);
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   padding: 4px 10px;
   cursor: pointer;
@@ -326,7 +326,7 @@
   border: 1.5px dashed var(--sweet-line);
   border-radius: 14px;
   color: var(--sweet-ink-soft);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 [data-arcade="sweet"] .sw-album-empty-face {
@@ -353,7 +353,7 @@
   background: linear-gradient(180deg, #f3d9a4, var(--sweet-gold));
   color: #5b3d12;
   font-family: var(--sweet-serif);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 900;
   letter-spacing: 0.14em;
   box-shadow:

@@ -106,14 +106,14 @@
 }
 .gx .rb-brand b {
   font-family: var(--serif);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 900;
   color: #16233a;
   letter-spacing: 0.02em;
 }
 .gx .rb-brand em {
   font-style: normal;
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   color: #8298b0;
@@ -144,7 +144,7 @@
   align-items: center;
   flex-wrap: wrap;
   padding: 8px 22px 10px;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   color: #8298b0;
   background: #eef3f9;
   border-bottom: 1px solid #dfe8f2;
@@ -218,7 +218,7 @@
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(150, 180, 230, 0.1);
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: #7d92b0;
   letter-spacing: 0.01em;
   overflow: hidden;
@@ -233,7 +233,7 @@
   display: flex;
   gap: 8px;
   color: #3d5273;
-  font-size: 11px;
+  font-size: 0.6875rem;
   letter-spacing: 0.06em;
 }
 
@@ -317,7 +317,7 @@
 }
 .gx .btxt b {
   font-family: var(--serif);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 900;
   letter-spacing: 0.08em;
   color: var(--t1);
@@ -325,7 +325,7 @@
 }
 .gx .btxt em {
   font-style: normal;
-  font-size: 9px;
+  font-size: 0.5625rem;
   letter-spacing: 0.24em;
   color: var(--t4);
   text-transform: uppercase;
@@ -343,7 +343,7 @@
   position: relative;
   padding: 9px 15px;
   border-radius: 9px;
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 600;
   color: var(--t3);
   white-space: nowrap;
@@ -413,13 +413,13 @@
   );
 }
 .gx .res b {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.01em;
 }
 .gx .res s {
   text-decoration: none;
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   color: var(--t4);
   font-weight: 500;
 }
@@ -431,7 +431,7 @@
 .gx .res-buy::after {
   content: "+";
   margin-left: 2px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   line-height: 1;
   color: var(--gold-l);
@@ -449,7 +449,7 @@
   border-radius: 999px;
   background: linear-gradient(180deg, var(--gold-l), var(--gold));
   color: var(--gold-ink);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 700;
   white-space: nowrap;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 16%, transparent);
@@ -517,7 +517,7 @@
   padding: 0 4px;
 }
 .gx .rail-h b {
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   font-weight: 700;
   letter-spacing: 0.18em;
   color: var(--t3);
@@ -525,7 +525,7 @@
 }
 .gx .rail-h i {
   font-style: normal;
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   color: var(--t4);
 }
 .gx .pool-list {
@@ -598,7 +598,7 @@
 }
 .gx .pi-name {
   font-family: var(--serif);
-  font-size: 13.5px;
+  font-size: 0.84375rem;
   font-weight: 900;
   color: var(--t1);
   line-height: 1.2;
@@ -607,7 +607,7 @@
   white-space: nowrap;
 }
 .gx .pi-meta {
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   color: var(--t4);
   display: flex;
   align-items: center;
@@ -615,7 +615,7 @@
   white-space: nowrap;
 }
 .gx .pi-tag {
-  font-size: 9.5px;
+  font-size: 0.59375rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   padding: 2px 6px;
@@ -645,7 +645,7 @@
   padding: 9px 10px;
   border-radius: 9px;
   border: 1px solid var(--hair);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   color: var(--t2);
   transition: all var(--motion-fast) var(--ease);
 }
@@ -725,7 +725,7 @@
   user-select: none;
   font-family: var(--serif);
   font-weight: 900;
-  font-size: 236px;
+  font-size: 14.75rem;
   line-height: 0.82;
   color: #7fb6ff;
   opacity: 0.055;
@@ -739,7 +739,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 9px;
+  font-size: 0.5625rem;
   letter-spacing: 0.26em;
   color: var(--t4);
 }
@@ -828,12 +828,12 @@
   white-space: nowrap;
 }
 .gx .astro-cap span {
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   color: var(--t3);
   letter-spacing: 0.06em;
 }
 .gx .astro-cap b {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--gold-l);
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -879,7 +879,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 700;
   letter-spacing: 0.26em;
   color: var(--gold);
@@ -903,7 +903,7 @@
   text-shadow: 0 2px 24px rgba(143, 192, 255, 0.22);
 }
 .gx .arena-sub {
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   line-height: 1.75;
   color: var(--t2);
   max-width: 400px;
@@ -919,7 +919,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--t3);
 }
 .gx .meta-cell b {
@@ -936,7 +936,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--star);
   border-bottom: 1px solid rgba(143, 192, 255, 0.32);
   padding-bottom: 1px;
@@ -969,13 +969,13 @@
   margin-top: 30px;
 }
 .gx .feat-cap b {
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 700;
   letter-spacing: 0.2em;
   color: var(--t3);
 }
 .gx .feat-cap span {
-  font-size: 9.5px;
+  font-size: 0.59375rem;
   letter-spacing: 0.1em;
   color: var(--t4);
 }
@@ -986,7 +986,7 @@
   box-shadow: 0 14px 26px -14px rgba(0, 0, 0, 0.9);
 }
 .gx .feat-lb {
-  font-size: 9.5px;
+  font-size: 0.59375rem;
   text-align: center;
   color: var(--t3);
   letter-spacing: 0.08em;
@@ -1010,7 +1010,7 @@
   height: 26px;
   padding: 0 10px;
   border-radius: 6px;
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   border: 1px solid rgba(224, 189, 134, 0.34);
@@ -1051,7 +1051,7 @@
   min-width: 0;
 }
 .gx .dock-note {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--t3);
   display: flex;
   align-items: center;
@@ -1066,7 +1066,7 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--t3);
   white-space: nowrap;
   flex: none;
@@ -1113,7 +1113,7 @@
   height: 52px;
   padding: 0 22px;
   border-radius: 11px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -1151,7 +1151,7 @@
     inset 0 -2px 0 rgba(140, 100, 45, 0.28);
   font-family: var(--serif);
   font-weight: 900;
-  font-size: 16px;
+  font-size: 1rem;
   letter-spacing: 0.1em;
 }
 .gx .btn-gold:hover {
@@ -1170,7 +1170,7 @@
   background: rgba(80, 55, 15, 0.16);
   border: 1px solid rgba(120, 85, 30, 0.3);
   font-family: var(--sans);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.02em;
 }
@@ -1184,7 +1184,7 @@
   background: rgba(143, 192, 255, 0.1);
   border: 1px solid rgba(143, 192, 255, 0.24);
   color: var(--star);
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   font-weight: 600;
 }
 .gx .btn .ic {
@@ -1269,7 +1269,7 @@
 .gx .card-name {
   font-family: var(--serif);
   font-weight: 900;
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   line-height: 1.15;
   letter-spacing: 0.02em;
   overflow: hidden;
@@ -1295,13 +1295,13 @@
   border-top-color: rgba(90, 100, 120, 0.42);
 }
 .gx .card-stars {
-  font-size: 9px;
+  font-size: 0.5625rem;
   letter-spacing: 0.06em;
   color: #a97c3f;
   line-height: 1;
 }
 .gx .card-lv {
-  font-size: 8.5px;
+  font-size: 0.53125rem;
   font-weight: 700;
   color: #8a7a5e;
   letter-spacing: 0.04em;
@@ -1329,7 +1329,7 @@
   height: 15px;
   padding: 0 5px;
   border-radius: 3px;
-  font-size: 8.5px;
+  font-size: 0.53125rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   display: inline-flex;
@@ -1463,14 +1463,14 @@
   margin-bottom: 10px;
 }
 .gx .panel-h b {
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   color: var(--t3);
   text-transform: uppercase;
 }
 .gx .panel-h a {
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   color: var(--star);
   opacity: 0.85;
 }
@@ -1482,18 +1482,18 @@
 }
 .gx .pity-big b {
   font-family: var(--serif);
-  font-size: 32px;
+  font-size: 2rem;
   font-weight: 900;
   color: var(--gold-l);
   line-height: 1;
   letter-spacing: 0.01em;
 }
 .gx .pity-big span {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--t3);
 }
 .gx .pity-hint {
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   color: var(--t3);
   margin: 4px 0 10px;
 }
@@ -1516,7 +1516,7 @@
 .gx .bar-lb {
   display: flex;
   justify-content: space-between;
-  font-size: 10px;
+  font-size: 0.625rem;
   color: var(--t4);
   margin-top: 5px;
 }
@@ -1532,7 +1532,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--t3);
 }
 .gx .mine-row b {
@@ -1589,14 +1589,14 @@
 }
 .gx .promo-tx b {
   display: block;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   color: var(--gold-l);
   font-weight: 700;
   letter-spacing: 0.02em;
 }
 .gx .promo-tx span {
   display: block;
-  font-size: 10px;
+  font-size: 0.625rem;
   color: var(--t3);
   margin-top: 2px;
   line-height: 1.4;
@@ -1622,14 +1622,24 @@
 .gx .drop-nm {
   flex: 1;
   min-width: 0;
-  font-size: 11.5px;
+  /* 掉落名是主信息：空间紧张时至少保住行宽的一半。此前 flex:1 的 basis 是 0，
+     收缩时名字先被压没（px→rem 批次实测：根字号 200% 时面板仍 287px，时间戳
+     89→179px 不收缩，名字 149→59px 而内容要 263px）。100% 下名字 149px 远大于
+     保底，零影响。 */
+  flex-basis: 50%;
+  font-size: 0.71875rem;
   color: var(--t1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .gx .drop-tm {
-  font-size: 10px;
+  /* 时间戳是次信息：允许被挤、超出省略，把宽度让给掉落名。 */
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.625rem;
   color: var(--t4);
   white-space: nowrap;
 }
@@ -1638,7 +1648,7 @@
   align-items: center;
   gap: 8px;
   padding: 7px 0;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   color: var(--t2);
   border-bottom: 1px solid rgba(150, 180, 230, 0.08);
 }
@@ -1686,19 +1696,19 @@
 }
 .gx .rev-cap b {
   font-family: var(--serif);
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 900;
   letter-spacing: 0.06em;
 }
 .gx .rev-cap span {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--t3);
 }
 .gx .rev-bal {
   display: flex;
   align-items: center;
   gap: 14px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--t3);
 }
 .gx .rev-bal b {
@@ -1709,7 +1719,7 @@
   padding: 7px 14px;
   border-radius: 8px;
   border: 1px solid var(--hair-2);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   color: var(--t2);
 }
 .gx .skip-btn:hover {
@@ -1849,7 +1859,7 @@
   top: 7px;
   transform: translateX(-50%);
   z-index: var(--z-raised);
-  font-size: 9px;
+  font-size: 0.5625rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   padding: 2px 7px;
@@ -1882,7 +1892,7 @@
   flex-wrap: wrap;
 }
 .gx .sum-line b {
-  font-size: 11px;
+  font-size: 0.6875rem;
   letter-spacing: 0.14em;
   color: var(--t3);
   text-transform: uppercase;
@@ -1892,7 +1902,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--t2);
 }
 .gx .rarity-pill i {
@@ -1930,20 +1940,20 @@
 }
 .gx .alb-t em {
   font-style: normal;
-  font-size: 10px;
+  font-size: 0.625rem;
   letter-spacing: 0.24em;
   color: var(--gold);
   text-transform: uppercase;
 }
 .gx .alb-t h2 {
   font-family: var(--serif);
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 900;
   letter-spacing: 0.04em;
   margin-top: 4px;
 }
 .gx .alb-t p {
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   color: var(--t3);
   margin-top: 3px;
 }
@@ -1957,13 +1967,13 @@
 .gx .alb-stat b {
   display: block;
   font-family: var(--serif);
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 900;
   color: var(--t1);
   line-height: 1.1;
 }
 .gx .alb-stat span {
-  font-size: 10px;
+  font-size: 0.625rem;
   color: var(--t4);
   letter-spacing: 0.08em;
 }
@@ -1979,7 +1989,7 @@
   padding: 0 12px;
   border-radius: 7px;
   border: 1px solid var(--hair-2);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   color: var(--t3);
   display: inline-flex;
   align-items: center;
@@ -1998,7 +2008,7 @@
 }
 .gx .chip i {
   font-style: normal;
-  font-size: 10px;
+  font-size: 0.625rem;
   opacity: 0.7;
 }
 .gx .search {
@@ -2011,7 +2021,7 @@
   border-radius: 7px;
   border: 1px solid var(--hair-2);
   color: var(--t3);
-  font-size: 11px;
+  font-size: 0.6875rem;
   min-width: 180px;
 }
 .gx .search svg {
@@ -2046,7 +2056,7 @@
 .gx .acard[data-max="1"] .acard-meta b::after {
   content: "MAX";
   margin-left: 4px;
-  font-size: 9px;
+  font-size: 0.5625rem;
   color: var(--gold-l);
   letter-spacing: 0.08em;
 }
@@ -2063,13 +2073,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   color: var(--t3);
 }
 .gx .acard-meta b {
   color: var(--t1);
   font-weight: 600;
-  font-size: 11px;
+  font-size: 0.6875rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2091,7 +2101,7 @@
   padding: 0 9px;
   border-radius: 6px;
   border: 1px solid var(--hair-2);
-  font-size: 10px;
+  font-size: 0.625rem;
   color: var(--t2);
   background: rgba(255, 255, 255, 0.03);
   transition: all var(--motion-fast) var(--ease);
@@ -2115,7 +2125,7 @@
 }
 .gx .acard-hint {
   grid-column: 1/-1;
-  font-size: 9.5px;
+  font-size: 0.59375rem;
   letter-spacing: 0.06em;
   color: var(--t4);
   height: 26px;
@@ -2156,7 +2166,7 @@
 }
 .gx .synth-tx b {
   display: block;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   color: var(--gold-l);
   letter-spacing: 0.04em;
 }
@@ -2190,14 +2200,14 @@
   flex-wrap: wrap;
 }
 .gx .rl-head b {
-  font-size: 11px;
+  font-size: 0.6875rem;
   letter-spacing: 0.14em;
   color: var(--t3);
   text-transform: uppercase;
   font-weight: 700;
 }
 .gx .rl-head span {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--t2);
 }
 .gx .rl-head em {
@@ -2236,7 +2246,7 @@
   position: absolute;
   top: -13px;
   transform: translateX(-50%);
-  font-size: 9.5px;
+  font-size: 0.59375rem;
   font-weight: 700;
   color: var(--gold-ink);
   padding: 1px 7px;
@@ -2247,7 +2257,7 @@
   position: relative;
   height: 14px;
   margin-top: 12px;
-  font-size: 10px;
+  font-size: 0.625rem;
   color: var(--t4);
   letter-spacing: 0.06em;
 }
@@ -2293,12 +2303,12 @@
 }
 .gx .rate-head h3 {
   font-family: var(--serif);
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 900;
   letter-spacing: 0.04em;
 }
 .gx .rate-head span {
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   color: var(--t4);
 }
 .gx table.rate-table {
@@ -2312,12 +2322,12 @@
 .gx .rate-table td {
   padding: 11px 12px;
   text-align: left;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   border-bottom: 1px solid rgba(150, 180, 230, 0.08);
   vertical-align: middle;
 }
 .gx .rate-table th {
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   color: var(--t4);
@@ -2363,7 +2373,7 @@
   );
 }
 .gx .rule-card h4 {
-  font-size: 11px;
+  font-size: 0.6875rem;
   letter-spacing: 0.14em;
   color: var(--t3);
   text-transform: uppercase;
@@ -2382,18 +2392,18 @@
 }
 .gx .rule-step .no {
   font-family: var(--serif);
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--gold);
   letter-spacing: 0.06em;
 }
 .gx .rule-step b {
   display: block;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   color: var(--t1);
 }
 .gx .rule-step span {
   display: block;
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   color: var(--t3);
   line-height: 1.6;
   margin-top: 2px;
@@ -2413,7 +2423,7 @@
   margin-bottom: 6px;
 }
 .gx .spec-hd h4 {
-  font-size: 11px;
+  font-size: 0.6875rem;
   letter-spacing: 0.14em;
   color: var(--t3);
   text-transform: uppercase;
@@ -2423,7 +2433,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 10px;
+  font-size: 0.625rem;
   color: var(--t4);
 }
 .gx .spec-hd i {
@@ -2439,7 +2449,7 @@
   gap: 12px;
   padding: 8px 0;
   border-bottom: 1px dashed rgba(150, 180, 230, 0.1);
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 .gx .spec-row:last-child {
   border-bottom: 0;
@@ -2455,11 +2465,11 @@
 }
 .gx .spec-row code {
   font-family: var(--mono, "SFMono-Regular", Consolas, monospace);
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   color: var(--sky-l, #a8d4ff);
 }
 .gx .note-line {
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   color: var(--t4);
   line-height: 1.7;
 }
@@ -2488,7 +2498,7 @@
 }
 .gx .tile span {
   display: block;
-  font-size: 10px;
+  font-size: 0.625rem;
   letter-spacing: 0.12em;
   color: var(--t4);
   text-transform: uppercase;
@@ -2496,7 +2506,7 @@
 .gx .tile b {
   display: block;
   font-family: var(--serif);
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: 900;
   line-height: 1.2;
   margin-top: 5px;
@@ -2504,7 +2514,7 @@
 .gx .tile i {
   display: block;
   font-style: normal;
-  font-size: 10px;
+  font-size: 0.625rem;
   color: var(--t3);
   margin-top: 3px;
 }
@@ -2565,13 +2575,13 @@
   flex-wrap: wrap;
 }
 .gx .strip-cap b {
-  font-size: 10px;
+  font-size: 0.625rem;
   letter-spacing: 0.16em;
   color: var(--t3);
   text-transform: uppercase;
 }
 .gx .strip-cap span {
-  font-size: 10px;
+  font-size: 0.625rem;
   color: var(--t4);
   letter-spacing: 0.04em;
 }
@@ -2583,12 +2593,12 @@
 .gx .rec-table th,
 .gx .rec-table td {
   padding: 10px 12px;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   text-align: left;
   border-bottom: 1px solid rgba(150, 180, 230, 0.07);
 }
 .gx .rec-table th {
-  font-size: 10px;
+  font-size: 0.625rem;
   letter-spacing: 0.12em;
   color: var(--t4);
   text-transform: uppercase;
@@ -2607,7 +2617,7 @@
   z-index: var(--z-modal);
   padding: 10px 18px;
   border-radius: 10px;
-  font-size: 12px;
+  font-size: 0.75rem;
   background: rgba(10, 18, 31, 0.96);
   color: var(--t1);
   border: 1px solid var(--hair-2);

@@ -161,7 +161,7 @@ export function SubtitleBoard({
       <details className="subtitles-rules">
         <summary
           className={
-            "cursor-pointer select-none text-[14.5px] font-bold " +
+            "cursor-pointer select-none text-[0.90625rem] font-bold " +
             "text-[var(--text-brand)]"
           }
         >

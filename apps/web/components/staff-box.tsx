@@ -131,7 +131,7 @@ export function StaffBox() {
         <h2 className="font-display text-xl">✉️ {t.title}</h2>
         <a
           href="/contactstaff"
-          className="min-h-[44px] rounded-[10px] border border-[var(--compat-orange-dark)] bg-[linear-gradient(135deg,var(--compat-orange-bright),var(--compat-orange))] px-4 text-sm font-bold leading-[44px] text-white shadow-[var(--shadow-hover)] active:scale-[0.97]"
+          className="min-h-[44px] rounded-[10px] border border-[var(--compat-orange-dark)] bg-[linear-gradient(135deg,var(--compat-orange-bright),var(--compat-orange))] px-4 text-sm font-bold leading-[2.75rem] text-white shadow-[var(--shadow-hover)] active:scale-[0.97]"
         >
           {t.composeLink}
         </a>

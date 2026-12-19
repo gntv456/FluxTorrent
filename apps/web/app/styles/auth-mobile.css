@@ -97,7 +97,7 @@
 
   .bz-login-intro-mascot {
     grid-row: span 3;
-    font-size: 46px;
+    font-size: 2.875rem;
   }
 
   img.bz-login-intro-mascot.bz-login-intro-logo {
@@ -108,13 +108,13 @@
   }
 
   .bz-login-intro-brand {
-    font-size: 21px;
+    font-size: 1.3125rem;
     line-height: 1.25;
     letter-spacing: -0.2px;
   }
 
   .bz-login-intro-tagline {
-    font-size: 13px;
+    font-size: 0.8125rem;
     line-height: 1.4;
     letter-spacing: 0;
   }
@@ -125,7 +125,7 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     max-width: none;
-    font-size: 12px;
+    font-size: 0.75rem;
     line-height: 1.5;
   }
 
@@ -237,7 +237,7 @@
     gap: 10px;
     margin-top: 12px;
     color: var(--text-muted);
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
 
   .bz-m-help-link {
@@ -278,7 +278,7 @@
   .bz-login-notice {
     margin-top: 12px;
     padding: 8px 10px;
-    font-size: 12px;
+    font-size: 0.75rem;
     line-height: 1.6;
     text-align: left;
   }
@@ -292,7 +292,7 @@
   gap: 10px;
   padding: 0 4px;
   color: var(--text-body);
-  font-size: 14px;
+  font-size: 0.875rem;
   border-bottom: 1px solid var(--line);
   text-decoration: none;
 }
@@ -305,7 +305,7 @@
   margin-left: auto;
   color: var(--text-brand);
   font-style: normal;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 
@@ -373,7 +373,7 @@
 
   .bz-login-intro-mascot {
     grid-row: auto;
-    font-size: 96px;
+    font-size: 6rem;
   }
 
   img.bz-login-intro-mascot.bz-login-intro-logo {
@@ -384,19 +384,19 @@
   }
 
   .bz-login-intro-brand {
-    font-size: 34px;
+    font-size: 2.125rem;
     letter-spacing: 1px;
   }
 
   .bz-login-intro-tagline {
-    font-size: 20px;
+    font-size: 1.25rem;
     letter-spacing: 1px;
   }
 
   .bz-login-intro-desc {
     display: block;
     max-width: 34ch;
-    font-size: 13px;
+    font-size: 0.8125rem;
     line-height: 1.7;
   }
 
@@ -501,7 +501,7 @@
   .bz-login-notice {
     margin-top: 10px;
     padding: 8px 12px;
-    font-size: 12px;
+    font-size: 0.75rem;
     line-height: 1.7;
     text-align: center;
   }

@@ -10,7 +10,7 @@
   border-radius: 50%;
   background: linear-gradient(135deg, var(--warning-soft), var(--warning-soft));
   border: 1px solid var(--compat-orange-dark);
-  font-size: 22px;
+  font-size: 1.375rem;
   flex: none;
 }
 
@@ -25,7 +25,7 @@
  * （.medal-rarity 的 padding/字号是 unlayered 自定义 CSS，utility ! 前缀能压但语义脆） */
 .medalwall-rarity.medal-rarity {
   padding: 1px 6px;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .contest-live {
@@ -35,7 +35,7 @@
   border-radius: 999px;
   background: var(--success-bright);
   color: var(--text-on-accent);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   vertical-align: middle;
 }
@@ -49,7 +49,7 @@
   border-radius: 50%;
   border: 3px solid #d7dee8;
   background: var(--compat-paper);
-  font-size: 30px;
+  font-size: 1.875rem;
 }
 
 .avatar-frame-demo.frame-on {
@@ -110,7 +110,7 @@
   background: var(--compat-paper);
   border: 1px dashed var(--compat-line);
   list-style: none;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   color: var(--text-muted);
 }
 .medal-meta li {
@@ -130,16 +130,16 @@
   background: var(--surface-raised);
 }
 .donate-plan__title {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 800;
   color: var(--text-body);
 }
 .donate-plan__reward {
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   color: var(--success-bright);
 }
 .donate-plan__price {
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 800;
   color: var(--compat-orange-dark);
 }
@@ -153,7 +153,7 @@
     var(--compat-orange)
   );
   color: var(--text-on-accent);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -162,7 +162,7 @@
   cursor: not-allowed;
 }
 .donate-plan__lack {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--danger-text);
 }
 .donate-vip-badge {
@@ -172,7 +172,7 @@
   border-radius: 999px;
   background: linear-gradient(135deg, var(--warning-soft), var(--warning));
   color: var(--text-brand);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 
@@ -216,7 +216,7 @@
 }
 
 .rss-card__title {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 700;
 }
 
@@ -230,7 +230,7 @@
 }
 
 .rss-fieldset legend {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--text-sub, #6b7280);
 }
@@ -246,7 +246,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   min-height: var(--tap-min);
   cursor: pointer;
 }
@@ -267,7 +267,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   flex-wrap: wrap;
 }
 
@@ -286,17 +286,17 @@
   border-radius: 8px;
   background: var(--surface-card);
   color: inherit;
-  font-size: 13px;
+  font-size: 0.8125rem;
   flex: 1;
   min-width: 0;
 }
 .rss-url-row input,
 .rss-preset input {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .rss-hint {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-sub, #6b7280);
 }
 
@@ -313,7 +313,7 @@
   border-radius: 999px;
   background: var(--sky-deep, #0369a1);
   color: #fff;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -361,7 +361,7 @@
     border: 1px solid var(--border-soft);
     border-radius: var(--r-sm);
     background: var(--surface-card);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 700;
   }
 }
@@ -395,10 +395,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 16px;
+  font-size: 1rem;
 }
 .up-stat__value {
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 800;
   line-height: 1.2;
   color: var(--text-strong);
@@ -408,7 +408,7 @@
 .up-stat__label {
   margin-top: 2px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 /* 磁贴列数按内容宽显式给：auto-fit minmax(160px) 在 360px 屏只剩单列
@@ -430,10 +430,10 @@
     flex-basis: 32px;
     width: 32px;
     height: 32px;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .up-stat__value {
-    font-size: 16px;
+    font-size: 1rem;
   }
   /* 5 块奇数时最后一块占满整行，避免右下留半格空洞 */
   .up-stat:last-child:nth-child(odd) {
@@ -496,13 +496,13 @@
   border-bottom: 1px solid var(--border-soft);
   background: linear-gradient(90deg, var(--head-a), var(--head-b));
   color: var(--text-strong);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 800;
 }
 .up-card__title i {
   color: var(--text-brand);
   font-style: normal;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .up-card__body {
   padding: 4px 16px 10px;
@@ -524,7 +524,7 @@
   align-items: center;
   gap: 7px;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   padding-top: 1px;
 }
@@ -533,13 +533,13 @@
   text-align: center;
   color: var(--text-fainter);
   font-style: normal;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .up-row__value {
   flex: 1 1 auto;
   min-width: 0;
   color: var(--text-body-deep);
-  font-size: 13.5px;
+  font-size: 0.84375rem;
   line-height: 1.6;
   word-break: break-word;
 }
@@ -562,7 +562,7 @@
   border-radius: var(--r-md);
   background: var(--surface-raised);
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 @media (max-width: 768px) {
   .up-grid {
@@ -654,7 +654,7 @@
   padding: 1px 9px;
   border: 1px solid var(--border-soft);
   border-radius: 9px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.6;
   white-space: nowrap;

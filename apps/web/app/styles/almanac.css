@@ -12,7 +12,7 @@
   margin-bottom: 8px;
 }
 .alm-cal__title {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--text-strong);
 }
@@ -29,7 +29,7 @@
   background: var(--surface-card);
   color: var(--text-muted);
   font-family: inherit;
-  font-size: 15px;
+  font-size: 0.9375rem;
   cursor: pointer;
 }
 /* 2026-12-06 手机版审计：翻月钮 30×30 偏小（全站扫描）。带边框的方框钮，
@@ -38,7 +38,7 @@
   .alm-cal__mv {
     width: 36px;
     height: 36px;
-    font-size: 16px;
+    font-size: 1rem;
   }
 }
 .alm-cal__wd {
@@ -49,7 +49,7 @@
 }
 .alm-cal__wd span {
   text-align: center;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-faint);
 }
 .alm-cal__wd span.is-we {
@@ -93,7 +93,7 @@
   color: var(--coral);
 }
 .alm-cal__cell b {
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 600;
   line-height: 1.3;
   color: var(--text-strong);
@@ -157,7 +157,7 @@
   display: flex;
   gap: 12px;
   padding: 8px 2px 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-faint);
 }
 .alm-cal__legend span {
@@ -189,18 +189,18 @@
 }
 .alm-detail__solar {
   margin: 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 .alm-detail__lunar {
   margin: 2px 0 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--text-strong);
 }
 .alm-detail__gz {
   margin: 3px 0 8px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-faint);
 }
 .alm-detail__tri {
@@ -216,13 +216,13 @@
   background: var(--surface-raised);
 }
 .alm-detail__tri dt {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-faint);
 }
 .alm-detail__tri dd {
   margin: 1px 0 0;
   /* 2026-12-09：11.5 → 12px（第四轮实测：手机上 11.5px 以下读着吃力） */
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.3;
   color: var(--mint);
@@ -230,7 +230,7 @@
 .alm-detail__tri dd s {
   font-weight: 500;
   /* 2026-12-09：9.5 → 10.5px，与 .alm-cal__cell em/s 同一下限 */
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   text-decoration: none;
   color: var(--text-faint);
 }
@@ -246,7 +246,7 @@
   border-radius: var(--r-sm);
   background: var(--surface-sunken);
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
   list-style: none;
@@ -257,7 +257,7 @@
 .alm-detail__more > summary::after {
   content: "▾";
   margin-left: auto;
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 .alm-detail__more[open] > summary {
   margin-bottom: 10px;
@@ -278,7 +278,7 @@
   border-radius: var(--r-sm);
   display: grid;
   place-items: center;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-on-accent);
   background: var(--mint);
 }
@@ -293,7 +293,7 @@
 .alm-detail__yj s {
   padding: 1.5px 6px;
   border-radius: var(--r-sm);
-  font-size: 12px;
+  font-size: 0.75rem;
   text-decoration: none;
   color: var(--mint);
   background: var(--mint-soft);
@@ -312,7 +312,7 @@
   padding: 2px 5px;
   border-radius: var(--r-sm);
   /* 2026-12-09：9.5 → 10.5px（同上） */
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   text-decoration: none;
   color: var(--text-faint);
   background: var(--surface-sunken);
@@ -324,14 +324,14 @@
 }
 .alm-detail__pz {
   margin: 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.6;
   color: var(--text-muted);
 }
 .alm-detail__empty {
   margin: 0;
   padding: 14px 13px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-faint);
 }
 
@@ -354,7 +354,7 @@
   margin: 0 0 10px;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--border-soft, var(--line));
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--text-strong);
 }

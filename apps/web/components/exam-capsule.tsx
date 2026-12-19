@@ -123,7 +123,7 @@ export function ExamCapsule() {
       href="/me/exams"
       title={`${exam.name} · ${dict.exams.capsuleTip}`}
       className="exam-capsule inline-flex items-center gap-1.5 rounded-full
-        border border-[var(--sun)] px-2.5 py-1 text-[11.5px] font-semibold
+        border border-[var(--sun)] px-2.5 py-1 text-[0.71875rem] font-semibold
         text-[var(--gold-deep)] hover:bg-[var(--sun)]/10"
     >
       <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">

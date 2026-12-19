@@ -21,20 +21,20 @@
 }
 .ux-cockpit__hi {
   margin: 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-muted);
 }
 .ux-cockpit__title {
   margin: 2px 0 0;
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 800;
   line-height: 1.25;
   color: var(--text-strong);
 }
 .ux-cockpit__sub {
   margin: 3px 0 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 .ux-cockpit__rulelink {
@@ -70,7 +70,7 @@
   background: var(--tone-brand-soft);
   color: var(--tone-brand);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -91,7 +91,7 @@
   background: var(--surface-sunken);
 }
 .ux-cockpit__stat dt {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -99,7 +99,7 @@
 }
 .ux-cockpit__stat dd {
   margin: 0;
-  font-size: 19px;
+  font-size: 1.1875rem;
   font-weight: 800;
   line-height: 1.15;
   color: var(--text-strong);
@@ -109,7 +109,7 @@
 }
 .ux-cockpit__stat dd small {
   margin-left: 3px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -121,7 +121,7 @@
   padding: 1px 8px;
   border: 1px solid transparent;
   border-radius: 99px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
 }
 .ux-chip.is-safe {
@@ -137,7 +137,7 @@
 .ux-cockpit__att,
 .ux-cockpit__msg {
   margin: 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 .ux-cockpit__msg {
@@ -161,7 +161,7 @@
   background: var(--surface-card);
   color: var(--tone-brand);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
@@ -186,7 +186,7 @@
   border-radius: 8px;
   background: var(--chip-veil);
   font-style: normal;
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 .ux-cockpit :focus-visible,
 .ux-onboard :focus-visible,
@@ -211,14 +211,14 @@
 }
 .ux-onboard__title {
   margin: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 800;
   color: var(--tone-brand);
 }
 .ux-onboard__skip,
 .ux-onboard__note {
   margin: 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 .ux-onboard__skip {
@@ -275,7 +275,7 @@
   border: 1px solid var(--tone-brand-border);
   border-radius: var(--r-sm);
   color: var(--tone-success);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 .ux-onboard__step.is-done .ux-onboard__box {
@@ -289,12 +289,12 @@
   min-width: 0;
 }
 .ux-onboard__text b {
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   color: var(--text-strong);
 }
 .ux-onboard__text i {
   font-style: normal;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   color: var(--text-muted);
 }
 
@@ -312,7 +312,7 @@
   background: var(--tone-brand-soft);
   color: var(--tone-brand);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -340,7 +340,7 @@
 }
 .ux-catguide__title {
   margin: 0 0 10px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 800;
   color: var(--text-strong);
 }
@@ -360,13 +360,13 @@
   border: 1px solid var(--border-soft);
   background: var(--surface-sunken);
   color: var(--text-strong);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   text-decoration: none;
 }
 .ux-catguide__arrow {
   color: var(--tone-brand);
-  font-size: 16px;
+  font-size: 1rem;
 }
 .ux-latest-empty {
   display: flex;
@@ -380,11 +380,11 @@
 .ux-latest-empty__head,
 .ux-latest-empty__note {
   margin: 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--text-muted);
 }
 .ux-latest-empty__head {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 800;
   color: var(--text-strong);
 }

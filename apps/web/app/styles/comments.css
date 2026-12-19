@@ -12,32 +12,32 @@
   background: var(--surface-raised);
 }
 .td-comment__replyto {
-  display: block; margin-bottom: 2px; font-size: 12px; font-weight: 600;
+  display: block; margin-bottom: 2px; font-size: 0.75rem; font-weight: 600;
   color: var(--sky, #0075de);
 }
 .td-comment__ops { position: absolute; display: flex;
   right: 4px; bottom: 6px; gap: 6px; }
 .td-comment__replybtn, .td-comment__like {
   min-height: var(--tap-min); padding: 0 10px;
-  font-size: 12px; border: 1px solid var(--line, rgba(0,0,0,.14));
+  font-size: 0.75rem; border: 1px solid var(--line, rgba(0,0,0,.14));
   border-radius: 999px; background: transparent;
   color: var(--muted, #6b7280); cursor: pointer; }
 .td-comment__like { position: static; }
 .td-reply-banner {
   display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
-  padding: 0 12px; min-height: 44px; border-radius: 999px; font-size: 12px;
+  padding: 0 12px; min-height: 44px; border-radius: 999px; font-size: 0.75rem;
   background: var(--accent-soft, rgba(0, 117, 222, 0.1));
   color: var(--sky, #0075de);
 }
 .td-reply-banner__x { border: none; background: transparent; color: inherit;
-  font-size: 16px; cursor: pointer; line-height: 1; }
+  font-size: 1rem; cursor: pointer; line-height: 1; }
 
 /* 所属合集徽标行（0157；挂在评论样式文件同层页面域） */
 .td-collections__list { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* 相关种子（本地完善版样图 .td-rel__*：右栏卡片内竖排，46×62 缩略位
    渐变兜底 + 分类文字，名称两行截断 + 做种数；全断点同构） */
-.td-rel__title { font-size: 13px; font-weight: 800;
+.td-rel__title { font-size: 0.8125rem; font-weight: 800;
   color: var(--text-strong); margin-bottom: 10px; }
 .td-rel__item { display: flex; gap: 10px; padding: 9px 0;
   border-bottom: 1px dashed var(--line); text-decoration: none;
@@ -48,13 +48,15 @@
   border-radius: 6px; overflow: hidden;
   background: linear-gradient(160deg, var(--sky-soft), var(--indigo-soft));
   display: grid; place-items: center; color: var(--sky-deep);
+  /* 分类名占位有意用 px（理由同 .usermenu__avatar）：海报位固定 46×62，
+     标题在卡片下方完整显示。放大后占位字会撑出方框。 */
   font-size: 12px; font-weight: 900; }
 .td-rel__thumb img { width: 100%; height: 100%; object-fit: cover; }
 .td-rel__body { flex: 1; min-width: 0; }
-.td-rel__name { display: -webkit-box; font-size: 12.5px; font-weight: 700;
+.td-rel__name { display: -webkit-box; font-size: 0.78125rem; font-weight: 700;
   color: var(--text-strong); line-height: 1.5; -webkit-line-clamp: 2;
   -webkit-box-orient: vertical; overflow: hidden; }
-.td-rel__meta { display: block; font-size: 12px;
+.td-rel__meta { display: block; font-size: 0.75rem;
   color: var(--text-faint); margin-top: 3px; }
 .td-rel__seed { color: var(--success); font-weight: 700; }
 

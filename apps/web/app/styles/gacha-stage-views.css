@@ -35,7 +35,7 @@
     padding: 6px 0;
   }
   .gx .rail-r .pity-big b {
-    font-size: 28px;
+    font-size: 1.75rem;
   }
   /* 2026-12-11：此处曾有 `.src-h, .src-body { display:none }`，把「获取抽卡券」面板（含
    * 「魔力商店 → 购买」入口）在 ≤1280 整块藏掉，替代件 .src-line 从未实现——购买入口
@@ -47,7 +47,7 @@
     max-width: 300px;
   }
   .gx .arena-mark {
-    font-size: 190px;
+    font-size: 11.875rem;
     right: 10px;
   }
   .gx .hero {
@@ -68,7 +68,7 @@
     padding: 9px 11px;
   }
   .gx .eyebrow {
-    font-size: 9px;
+    font-size: 0.5625rem;
     letter-spacing: 0.18em;
   }
   .gx .arena-meta {
@@ -194,7 +194,7 @@
   }
   .gx .tab {
     padding: 8px 9px;
-    font-size: 11px;
+    font-size: 0.6875rem;
     letter-spacing: 0.06em;
   }
   .gx .hud-r .icon-btn.opt {
@@ -220,7 +220,7 @@
     display: none;
   }
   .gx .btxt b {
-    font-size: 13.5px;
+    font-size: 0.84375rem;
     letter-spacing: 0.06em;
   }
   .gx .bmark {
@@ -239,7 +239,7 @@
   }
   .gx .tab {
     padding: 6px 0;
-    font-size: 11.5px;
+    font-size: 0.71875rem;
   }
   .gx .hud {
     height: auto;
@@ -273,7 +273,7 @@
     height: 18px;
   }
   .gx .res b {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .gx .icon-btn {
     width: 28px;
@@ -287,7 +287,7 @@
     height: 28px;
     padding: 0 9px 0 10px;
     gap: 4px;
-    font-size: 12px;
+    font-size: 0.75rem;
     box-shadow: none;
   }
 
@@ -308,10 +308,10 @@
     height: 52px;
   }
   .gx .pi-name {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .gx .pi-meta {
-    font-size: 9.5px;
+    font-size: 0.59375rem;
   }
 
   .gx .arena {
@@ -336,7 +336,7 @@
   }
   .gx .badge {
     height: 22px;
-    font-size: 9.5px;
+    font-size: 0.59375rem;
     padding: 0 7px;
   }
   .gx .astro-wrap {
@@ -348,16 +348,16 @@
     margin-top: auto;
   }
   .gx .eyebrow {
-    font-size: 9px;
+    font-size: 0.5625rem;
     letter-spacing: 0.2em;
   }
   .gx .arena-title {
-    font-size: 30px;
+    font-size: 1.875rem;
     margin: 8px 0 8px;
     letter-spacing: 0.06em;
   }
   .gx .arena-sub {
-    font-size: 11px;
+    font-size: 0.6875rem;
     line-height: 1.6;
     max-width: none;
     display: -webkit-box;
@@ -370,7 +370,7 @@
     gap: 8px;
   }
   .gx .meta-cell {
-    font-size: 10px;
+    font-size: 0.625rem;
   }
   .gx .featured {
     position: static;
@@ -393,14 +393,14 @@
     flex: none;
   }
   .gx .feat-card .card-name {
-    font-size: 10.5px;
+    font-size: 0.65625rem;
     letter-spacing: 0;
   }
   .gx .feat-card .card-sub {
-    font-size: 9px;
+    font-size: 0.5625rem;
   }
   .gx .feat-lb {
-    font-size: 9px;
+    font-size: 0.5625rem;
   }
 
   .gx .rail-r {
@@ -416,7 +416,7 @@
     max-width: none;
   }
   .gx .pity-big b {
-    font-size: 26px;
+    font-size: 1.625rem;
   }
   .gx .promo {
     padding: 9px;
@@ -445,14 +445,14 @@
   .gx .btn-gold {
     flex: 1;
     height: 48px;
-    font-size: 14px;
+    font-size: 0.875rem;
     letter-spacing: 0.06em;
     padding: 0 12px;
     gap: 8px;
   }
   .gx .btn-gold .cost {
     height: 19px;
-    font-size: 10px;
+    font-size: 0.625rem;
   }
   .gx .rev-note {
     display: none;
@@ -465,7 +465,7 @@
     gap: 8px;
   }
   .gx .rev-cap b {
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
   .gx .rev-cap span {
     display: none;
@@ -504,13 +504,13 @@
     padding: 16px 12px 30px;
   }
   .gx .alb-t h2 {
-    font-size: 21px;
+    font-size: 1.3125rem;
   }
   .gx .alb-stats {
     gap: 14px;
   }
   .gx .alb-stat b {
-    font-size: 17px;
+    font-size: 1.0625rem;
   }
   .gx .alb-bar {
     gap: 6px;
@@ -518,7 +518,7 @@
   .gx .chip {
     height: 26px;
     padding: 0 9px;
-    font-size: 10.5px;
+    font-size: 0.65625rem;
   }
   .gx .search {
     display: none;
@@ -533,7 +533,7 @@
   }
   .gx .mini-btn {
     height: 22px;
-    font-size: 9.5px;
+    font-size: 0.59375rem;
   }
   .gx .alb-synth {
     padding: 11px 12px;
@@ -549,19 +549,19 @@
   .gx .rate-table th,
   .gx .rate-table td {
     padding: 9px 8px;
-    font-size: 10.5px;
+    font-size: 0.65625rem;
   }
   .gx .rec-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
   .gx .tile b {
-    font-size: 19px;
+    font-size: 1.1875rem;
   }
   .gx .rec-table th,
   .gx .rec-table td {
     padding: 8px 8px;
-    font-size: 10.5px;
+    font-size: 0.65625rem;
   }
 }
 
@@ -627,7 +627,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 10px;
+  font-size: 0.625rem;
   letter-spacing: 0.08em;
   color: var(--t4);
   pointer-events: none;
@@ -737,7 +737,7 @@
   border-bottom: 1px solid var(--hair);
 }
 .gx .modal-hd .m-k {
-  font-size: 9.5px;
+  font-size: 0.59375rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--t4);
@@ -746,7 +746,7 @@
 }
 .gx .modal-hd b {
   font-family: var(--serif);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 900;
   letter-spacing: 0.04em;
   color: var(--t1);
@@ -786,7 +786,7 @@
   margin: 0;
 }
 .gx .modal-note {
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   color: var(--t4);
   line-height: 1.6;
 }
@@ -801,18 +801,18 @@
 }
 .gx .m-prog b {
   font-family: var(--serif);
-  font-size: 34px;
+  font-size: 2.125rem;
   font-weight: 900;
   color: var(--gold-l);
   line-height: 1;
 }
 .gx .m-prog span {
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   color: var(--t2);
 }
 .gx .m-prog i {
   font-style: normal;
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   color: var(--t4);
   width: 100%;
 }
@@ -824,7 +824,7 @@
   margin-top: 4px;
 }
 .gx .m-split > b {
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   color: var(--t3);
   display: flex;
   align-items: center;
@@ -878,7 +878,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 12px 2px 0;
-  font-size: 10px;
+  font-size: 0.625rem;
   letter-spacing: 0.06em;
   color: var(--t4);
   border-top: 1px solid var(--hair);
@@ -894,7 +894,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 12px 2px 0;
-  font-size: 10px;
+  font-size: 0.625rem;
   letter-spacing: 0.06em;
   color: var(--t4);
   flex-wrap: wrap;
@@ -921,14 +921,14 @@
   margin-bottom: 9px;
 }
 .gx .extra-h b {
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   color: var(--t3);
   text-transform: uppercase;
 }
 .gx .extra-h a {
-  font-size: 10px;
+  font-size: 0.625rem;
   color: var(--t4);
   display: inline-flex;
   align-items: center;
@@ -950,13 +950,13 @@
 }
 .gx .extra-prog b {
   font-family: var(--serif);
-  font-size: 26px;
+  font-size: 1.625rem;
   font-weight: 900;
   color: var(--gold-l);
   line-height: 1;
 }
 .gx .extra-prog span {
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   color: var(--t3);
 }
 .gx .extra-row {
@@ -965,7 +965,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 5px 0;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--t2);
 }
 .gx .extra-row b {
@@ -975,7 +975,7 @@
 }
 .gx .extra-row em {
   font-style: normal;
-  font-size: 9.5px;
+  font-size: 0.59375rem;
   color: var(--t4);
   white-space: nowrap;
 }
@@ -1144,7 +1144,7 @@
   opacity: 0.9;
 }
 .gx .pull-miss .card-name {
-  font-size: 12px;
+  font-size: 0.75rem;
   letter-spacing: 0.02em;
 }
 
@@ -1211,7 +1211,7 @@
   border: 1px solid rgba(143, 192, 255, 0.28);
   box-shadow: 0 14px 34px rgba(2, 6, 14, 0.6);
   color: #dbe7f7;
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.5;
 }
 .gx .gx-note-retry {
@@ -1222,7 +1222,7 @@
   border-radius: 7px;
   height: 24px;
   padding: 0 10px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   cursor: pointer;
 }
 .gx .gx-note-x {
@@ -1230,7 +1230,7 @@
   border: 0;
   background: none;
   color: var(--t3);
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1;
   cursor: pointer;
   padding: 0 2px;
@@ -1238,7 +1238,7 @@
 @media (max-width: 640px) {
   .gx .gx-note {
     bottom: 104px;
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
 }
 
@@ -1307,14 +1307,14 @@ body:has(.gacha-page) #main-content {
   flex: 0 0 auto;
 }
 .gx .v-rates .rate-main .rl-axis {
-  font-size: 9px;
+  font-size: 0.5625rem;
   margin-top: 5px;
 }
 .gx .v-rates .rate-main .rl-head b {
-  font-size: 10.5px;
+  font-size: 0.65625rem;
 }
 .gx .v-rates .rate-main .rl-head span {
-  font-size: 9.5px;
+  font-size: 0.59375rem;
 }
 .gx .rate-foot {
   display: none;
@@ -1339,11 +1339,11 @@ body:has(.gacha-page) #main-content {
 }
 .gx .v-rates .rate-ladder .rl-axis {
   margin-top: 4px;
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 .gx .v-rates .rate-main .rate-ladder,
 .gx .v-rates .rate-main .rl-axis {
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 /* 生产补丁 v3：概率页纵向压缩，保证 1440x900 一屏 */
@@ -1401,7 +1401,7 @@ body:has(.gacha-page) #main-content {
     width: calc((100% - 20px) / 3);
   }
   .gx .feat-card .card-name {
-    font-size: 9.5px;
+    font-size: 0.59375rem;
   }
 }
 
@@ -1472,7 +1472,7 @@ body:has(.gacha-page) #main-content {
      「呼保义宋江 · …」。宽度固定放不下，就让它换行：字号回到 10.5px、
      最多两行；副标题 9px → 10px。 */
   .gx .feat-card .card-name {
-    font-size: 10.5px;
+    font-size: 0.65625rem;
     line-height: 1.25;
     white-space: normal;
     overflow-wrap: anywhere;
@@ -1481,7 +1481,7 @@ body:has(.gacha-page) #main-content {
     -webkit-line-clamp: 2;
   }
   .gx .feat-card .card-sub {
-    font-size: 10px;
+    font-size: 0.625rem;
   }
 }
 
@@ -1500,7 +1500,7 @@ body:has(.gacha-page) #main-content {
     overflow-y: auto;
   }
   .gx .arena-title {
-    font-size: 34px;
+    font-size: 2.125rem;
     line-height: 1.22;
     white-space: normal;
     margin: 6px 0;
@@ -1512,7 +1512,7 @@ body:has(.gacha-page) #main-content {
   }
   .gx .feat-lb,
   .gx .feat-card .card-sub {
-    font-size: 9px;
+    font-size: 0.5625rem;
   }
   .gx .featured {
     margin-top: 12px;
@@ -1523,7 +1523,7 @@ body:has(.gacha-page) #main-content {
   }
   .gx .arena-sub {
     display: block;
-    font-size: 11px;
+    font-size: 0.6875rem;
     line-height: 1.55;
     max-width: 560px;
   }

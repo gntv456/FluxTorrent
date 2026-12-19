@@ -46,7 +46,7 @@ const BADGE_CLS =
 
 const WATER_CHIP_CLS =
   "absolute bottom-1 left-1 grid h-6 w-6 place-items-center rounded-full " +
-  "bg-sky-soft text-[12px] shadow-[0_1px_4px_rgba(44,62,92,0.3)] " +
+  "bg-sky-soft text-[0.75rem] shadow-[0_1px_4px_rgba(44,62,92,0.3)] " +
   "active:scale-95 disabled:opacity-50";
 
 /** 单块田：紧凑方格（样图⑤）。空地=虚线+号；种植中=作物色底+倒计时角牌

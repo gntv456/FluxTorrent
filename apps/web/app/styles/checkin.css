@@ -30,17 +30,17 @@
 }
 .ck-hero__gain-label {
   color: var(--text-faint);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
 }
 .ck-hero__gain-num {
   color: var(--text-strong);
-  font-size: 34px;
+  font-size: 2.125rem;
   font-weight: 800;
   line-height: 1.05;
   font-variant-numeric: tabular-nums;
 }
 .ck-hero__gain-num small {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -67,7 +67,7 @@
   border: 0;
   border-radius: 999px;
   color: var(--text-on-accent);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 800;
   font-family: inherit;
   background: linear-gradient(
@@ -92,14 +92,14 @@
   padding: 0 26px;
   border-radius: 999px;
   color: var(--success);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 800;
   background: var(--mint-soft);
 }
 .ck-hero__meta {
   margin: 0;
   color: var(--text-faint);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
 }
 /* 周期刻度：里程碑档位钉在进度条上的刻度点 */
 .ck-hero__cycle {
@@ -140,7 +140,7 @@
 .ck-hero__cycle-note {
   margin: 0;
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 /* ===== 规则卡（checkin-rules.tsx）：里程碑链条 ===== */
 .ck-rules {
@@ -155,12 +155,12 @@
   justify-content: space-between;
   gap: 8px;
   color: var(--text-strong);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 800;
 }
 .ck-rules__pos {
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 .ck-rules__chain {
@@ -180,7 +180,7 @@
   border-radius: 999px;
   background: var(--surface-raised, transparent);
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
 }
 .ck-rules__dot {
   width: 8px;
@@ -211,7 +211,7 @@
 }
 .ck-rules__chain li b {
   color: var(--text-strong);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .ck-rules__chain li.is-next b {
   color: var(--mint);
@@ -223,7 +223,7 @@
 .ck-rules__note {
   margin: 3px 0 0;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.55;
 }
 /* 热力足迹并入日历卡尾。原为「标题左、条带右」一行带：12 格宽约 282px，
@@ -246,11 +246,11 @@
 .checkin-page__heat-t {
   flex: none;
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 .checkin-page__heat-t small {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 500;
   opacity: 0.75;
 }
@@ -320,18 +320,18 @@
   }
   /* 已签态：✓ 从 34px 收到 22px、与「今日已签到」标签同行，不再独占一列 */
   .ck-hero__gain-num.is-done {
-    font-size: 22px;
+    font-size: 1.375rem;
     line-height: 1.2;
   }
   .ck-hero__gain {
     min-width: 0;
   }
   .ck-hero__gain-num {
-    font-size: 28px;
+    font-size: 1.75rem;
   }
   .ck-hero__done {
     min-height: 40px;
     padding: 0 18px;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
 }

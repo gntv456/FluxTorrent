@@ -27,7 +27,7 @@
   border-radius: 6px;
   border: 1px solid var(--compat-line-soft);
   color: #fff;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 700;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
@@ -58,7 +58,7 @@
    图标：真海报才是亮点，没海报不抢戏。分类色由 --trow-cat 带入
    （CoverFallback 内联注入），只用来给底色调 14% 的色。 */
 .torrents-cover--fallback {
-  font-size: 20px;
+  font-size: 1.25rem;
   /* 图标取中性色：同色调的淡底压同色图标，实测几乎看不见 */
   color: var(--text-muted);
   background:
@@ -96,7 +96,7 @@
   gap: 6px;
 }
 .torrents-pin {
-  font-size: 12px;
+  font-size: 0.75rem;
   filter: saturate(1.2);
 }
 .torrents-name {
@@ -104,7 +104,7 @@
   min-width: 0;
   /* 2026-12-17 UI 审查 #1：标题是这一行唯一要读的东西，给 15px ——
      比数字列（14px/500）和元信息（11.5px）都高一头。 */
-  font-size: 15px;
+  font-size: 0.9375rem;
   /* 长标题截断为两行内（同类站整行展示，这里防超长标题撑爆表格） */
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -116,7 +116,7 @@
 }
 .torrents-new {
   color: var(--danger-text);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 /* 0170 审核状态徽标：待审=琥珀、被拒=红（站点开关放行后出现在列表） */
@@ -125,7 +125,7 @@
   border-radius: 4px;
   background: var(--sun);
   color: var(--on-sun);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   line-height: 1.7;
 }
@@ -142,7 +142,7 @@
   border-radius: 4px;
   background: var(--sun);
   color: var(--on-sun); /* P1-6：原 #6b4e00 压 --sun 底 2.09，审计后 token 化漏改处 */
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   line-height: 1.7;
 }
@@ -158,7 +158,7 @@
   border-radius: 0;
   background: transparent;
   color: #a16207;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   line-height: inherit;
 }
@@ -168,14 +168,14 @@
 }
 /* 0424 促销角标内嵌剩余时长（Free22H 口径）：小号加粗，与角标同色系反白 */
 .torrents-promo-left {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   margin-left: 3px;
   opacity: 0.85;
 }
 .torrents-left {
   color: var(--sky-deep);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
 }
 [data-theme="brand-night"] .torrents-left {
   color: var(--text-brand);
@@ -193,7 +193,7 @@
   border-radius: 999px;
   background: var(--surface-card);
   color: var(--text-sub);
-  font-size: 12px;
+  font-size: 0.75rem;
   cursor: pointer;
 }
 .torrents-colset__btn:hover { color: var(--ink); }
@@ -212,7 +212,7 @@
     align-items: center;
     justify-content: center;
     padding: 0;
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
   .torrents-colset__label {
     position: absolute;
@@ -301,7 +301,7 @@
 .torrents-colset__hint {
   margin-bottom: 8px;
   color: var(--text-sub);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.4;
 }
 .torrents-colset__list { display: flex; flex-direction: column; gap: 4px; }
@@ -309,7 +309,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 0.75rem;
   cursor: pointer;
 }
 .torrents-colset__item input { accent-color: var(--sky-deep); }
@@ -329,7 +329,7 @@
 .torrents-colset__cancel {
   padding: 3px 12px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   cursor: pointer;
 }
 .torrents-colset__save {
@@ -348,7 +348,7 @@
   border-radius: 4px;
   background: var(--indigo);
   color: #fff;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.7;
 }
@@ -359,7 +359,7 @@
   border-radius: 4px;
   background: var(--fill-2, #eef1f4);
   color: var(--text-sub, #5a6b7b);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.7;
 }
@@ -372,7 +372,7 @@
   border-radius: 4px;
   background: var(--sky);
   color: #fff;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.7;
 }
@@ -381,7 +381,7 @@
   border-radius: 4px;
   background: var(--mint);
   color: #fff;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.7;
 }
@@ -390,7 +390,7 @@
   border-radius: 4px;
   background: var(--sun);
   color: var(--on-sun);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.7;
 }
@@ -399,7 +399,7 @@
   border-radius: 4px;
   background: var(--candy);
   color: #fff;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.7;
 }
@@ -429,7 +429,7 @@
   border-radius: 4px;
   background: var(--candy);
   color: #fff;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.7;
 }
@@ -485,7 +485,7 @@
   margin-top: 3px;
   max-width: 640px;
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -496,7 +496,7 @@
   align-items: baseline;
   gap: 10px;
   margin-top: 3px;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
 }
 .torrents-uploader {
   color: var(--compat-orange-dark);
@@ -506,7 +506,7 @@
   color: var(--text-faint);
 }
 .torrents-td-alive {
-  font-size: 12px;
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 .torrents-td-actions {
@@ -522,7 +522,7 @@
   min-height: var(--tap-min);
   border-radius: 8px;
   color: var(--text-body);
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .torrents-action:hover {
   color: var(--text-brand);
@@ -579,7 +579,7 @@
   border-radius: 6px;
   background: transparent;
   color: var(--text-body);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -617,7 +617,7 @@
   border-radius: 6px;
   background: var(--mint-soft);
   color: var(--text-body);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   white-space: nowrap;
   pointer-events: none;
 }

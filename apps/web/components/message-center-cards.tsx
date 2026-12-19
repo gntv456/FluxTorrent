@@ -76,7 +76,7 @@ export function MessageCards({
                 type="button"
                 onClick={() => onOpen(m)}
                 className={
-                  "min-w-0 flex-1 text-left text-[13px] leading-snug " +
+                  "min-w-0 flex-1 text-left text-[0.8125rem] leading-snug " +
                   (unread
                     ? "font-bold text-[var(--compat-orange-dark)]"
                     : "text-ink")

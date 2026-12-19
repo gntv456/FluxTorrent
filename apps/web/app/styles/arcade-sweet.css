@@ -129,7 +129,7 @@
 }
 [data-arcade="sweet"] .gc-hero-sub {
   color: #24406b;
-  font-size: 14px;
+  font-size: 0.875rem;
   margin-top: 6px;
 }
 /* 数字宝石：撤掉旧深色玻璃块，衬线大数字直接浮在云雾上 */
@@ -140,7 +140,7 @@
 }
 [data-arcade="sweet"] .gc-hero-stat b.num {
   font-family: var(--sweet-serif);
-  font-size: 46px;
+  font-size: 2.875rem;
   line-height: 1;
   color: var(--sweet-sky-deep);
   text-shadow: 0 2px 10px rgba(255, 255, 255, 0.6);
@@ -163,7 +163,7 @@
   border-radius: 999px;
   background: var(--surface-card);
   color: var(--sweet-sky-deep);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   box-shadow: 0 3px 8px rgba(74, 122, 176, 0.3);
   cursor: pointer;
@@ -178,7 +178,7 @@
 }
 [data-arcade="sweet"] .gc-group-hd h2 {
   font-family: var(--sweet-serif);
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 800;
   color: var(--sweet-sky-deep);
   letter-spacing: 0.1em;
@@ -219,7 +219,7 @@
   border-radius: 999px;
   padding: 3px 12px;
   font-family: var(--sweet-serif);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   box-shadow: var(--sweet-shadow-gold);
 }
@@ -264,7 +264,7 @@
 [data-arcade="sweet"] .gc-glyph {
   width: 42px;
   height: 42px;
-  font-size: 22px;
+  font-size: 1.375rem;
   color: #fff; /* 样图①彩块上是白色线条图标（ArcadeGlyph stroke=currentColor） */
   display: grid;
   place-items: center;
@@ -320,7 +320,7 @@
   background: linear-gradient(90deg, var(--sweet-gold), #f0d9a8);
   color: #6b4a1a;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   padding: 2px 6px;
   box-shadow: 0 2px 6px rgba(176, 138, 74, 0.35);
@@ -338,7 +338,7 @@
   background: linear-gradient(90deg, var(--sweet-gold), #f0d9a8);
   color: #6b4a1a;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   padding: 2px 6px;
   letter-spacing: 0.1em;
@@ -360,7 +360,7 @@
   margin: 0;
   border-radius: 999px;
   padding: 2px 6px;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 /* 文案区：名称 + 副标两行，去「去玩→」；右缘给行尾角标留白防叠。
    基础皮肤 .gc-body 是竖排大卡（padding:12px 14px），横排小卡里左侧
@@ -385,14 +385,14 @@
 }
 [data-arcade="sweet"] .gc-title {
   font-family: var(--sweet-serif);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 800;
   color: var(--sweet-ink);
   line-height: 1.2;
 }
 [data-arcade="sweet"] .gc-sub {
   color: var(--sweet-ink-soft);
-  font-size: 12px;
+  font-size: 0.75rem;
   margin: 0;
   /* 长副标省略号别钻到行尾金胶囊底下（胶囊宽 ~48 + right 10） */
   padding-right: 18px;
@@ -423,14 +423,14 @@
   }
   [data-arcade="sweet"] .gc-hero h1 {
     margin: 0;
-    font-size: 20px;
+    font-size: 1.25rem;
     line-height: 1.25;
     white-space: nowrap;
   }
   [data-arcade="sweet"] .gc-hero-sub {
     flex-basis: 100%;
     margin-top: 2px;
-    font-size: 12px;
+    font-size: 0.75rem;
     line-height: 1.45;
   }
   [data-arcade="sweet"] .gc-hero-cta {
@@ -442,7 +442,7 @@
     padding: 6px 8px;
   }
   [data-arcade="sweet"] .gc-hero-stat b.num {
-    font-size: 30px;
+    font-size: 1.875rem;
   }
 }
 [data-arcade="sweet"] .gc-go {
@@ -513,7 +513,7 @@
   padding: 4px 14px;
   border-radius: 999px;
   font-family: var(--sweet-serif);
-  font-size: 12px;
+  font-size: 0.75rem;
   letter-spacing: 0.1em;
   box-shadow: var(--sweet-shadow-gold);
 }
@@ -539,7 +539,7 @@
 [data-arcade="sweet"] .arc-btn {
   border-radius: 999px;
   padding: 6px 16px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.05em;
 }
@@ -832,7 +832,7 @@
   left: 50%;
   top: 34%;
   transform: translate(-50%, -50%);
-  font-size: 20px;
+  font-size: 1.25rem;
   color: #2c4a74;
 }
 [data-arcade="sweet"] .jgrid .lamp.high .bstar,
@@ -849,13 +849,13 @@
   left: 50%;
   top: 34%;
   transform: translate(-50%, -50%);
-  font-size: 22px;
+  font-size: 1.375rem;
   line-height: 1;
   white-space: nowrap;
 }
 [data-arcade="sweet"] .jgrid .lamp .bico i {
   font-style: normal;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   color: #2c4a74;
   vertical-align: 2px;
@@ -867,7 +867,7 @@
   bottom: 15%;
   transform: translateX(-50%);
   max-width: 84%;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   line-height: 1.15;
   color: #2c4a74;
@@ -998,7 +998,7 @@
   border-radius: 10px;
   background: none;
   color: var(--sweet-ink-soft);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   white-space: nowrap;
@@ -1009,7 +1009,7 @@
     box-shadow 0.15s ease;
 }
 .gtab .gtab-ic {
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1;
 }
 .gtab.on {
@@ -1331,7 +1331,7 @@
 }
 [data-arcade="sweet"] .fp-label {
   color: #fff;
-  font-size: 12px;
+  font-size: 0.75rem;
   text-shadow: 0 1px 4px rgba(9, 18, 32, 0.55);
 }
 
@@ -1482,13 +1482,13 @@
   box-shadow: inset 0 0 0 1px var(--sweet-line);
 }
 .sw-stat-lb {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--sweet-ink-soft);
 }
 .sw-stat-vl {
   font-family: var(--sweet-serif);
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 900;
   color: var(--sweet-ink);
 }
@@ -1509,7 +1509,7 @@
   grid-template-columns: 44px 1fr auto;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: 0.75rem;
   padding: 6px 10px;
   border-radius: 10px;
   border: 1px solid var(--sweet-line);
@@ -1534,7 +1534,7 @@
 .sw-hist-empty {
   padding: 8px 0;
   text-align: center;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--sweet-ink-soft);
 }
 
@@ -1550,7 +1550,7 @@
   border-radius: 999px;
   color: #fff;
   font-weight: 900;
-  font-size: 15px;
+  font-size: 0.9375rem;
   letter-spacing: 0.04em;
   transition:
     transform 0.14s ease,
@@ -1624,7 +1624,7 @@
 }
 .sw-ten-hd h4 {
   font-family: var(--sweet-serif);
-  font-size: 15px;
+  font-size: 0.9375rem;
   color: var(--sweet-sky-deep);
 }
 .sw-ten-x {
@@ -1636,7 +1636,7 @@
 .sw-ten-row {
   display: flex;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: 0.75rem;
   padding: 6px 10px;
   margin-bottom: 4px;
   border-radius: 8px;
@@ -1678,7 +1678,7 @@
   box-shadow: inset 0 0 0 1.5px var(--sweet-gold);
 }
 .sw-tier-b {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   color: var(--sweet-ink-soft);
 }
@@ -1691,7 +1691,7 @@
 }
 .sw-tier-s {
   margin-top: 2px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: #8a9ab0;
 }
 .sw-tier:disabled {
@@ -1718,7 +1718,7 @@
   display: flex;
   justify-content: space-between;
   margin-bottom: 10px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--sweet-ink-soft);
 }
@@ -1727,7 +1727,7 @@
   align-items: center;
   justify-content: space-between;
   margin-top: 10px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--sweet-ink-soft);
 }
@@ -1735,7 +1735,7 @@
   background: none;
   border: none;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   color: var(--sweet-sky-deep);
   text-decoration: underline;
@@ -1770,14 +1770,14 @@
   font-weight: 800;
 }
 .sw-coat-face .ic {
-  font-size: 26px;
+  font-size: 1.625rem;
 }
 .sw-coat-face .mx {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--sweet-gold-deep);
 }
 .sw-coat-face.decoy {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: #8a9ab0;
 }
 .sw-coat-lid {
@@ -1785,7 +1785,7 @@
   inset: 0;
   display: grid;
   place-items: center;
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 900;
   color: #98a2b3;
   background:
@@ -1815,7 +1815,7 @@
   display: inline-block;
   padding: 4px 14px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.1em;
   color: #fff;
@@ -1837,7 +1837,7 @@
 /* 中心毂：白玉底金环在 lucky-wheel 内联样式（样图③），此处只管 GO 字形 */
 [data-arcade="sweet"] .lw-hub .lw-go {
   font-family: var(--sweet-serif);
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 900;
   letter-spacing: 0.06em;
   line-height: 1.1;
@@ -1845,7 +1845,7 @@
 }
 [data-arcade="sweet"] .lw-hub small {
   display: block;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: #5a729a;
   margin-top: 2px;
 }
@@ -1862,7 +1862,7 @@
   grid-template-columns: 40px 1fr 44px;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 .sw-cap-r {
@@ -1895,7 +1895,7 @@
     var(--sweet-shadow);
 }
 .sw-cardbook-cap {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.15em;
   color: var(--sweet-ink-soft);
@@ -1932,7 +1932,7 @@
   margin-top: 12px;
 }
 .sw-synth-cap {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--sweet-ink-soft);
   margin-bottom: 8px;
   font-weight: 700;
@@ -1959,22 +1959,22 @@
   border-radius: 999px;
 }
 .sw-synth-row b {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--sweet-sky-deep);
   white-space: nowrap;
 }
 .sw-synth-note {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--sweet-ink-soft);
   margin: 0;
 }
 .sw-card-stars {
-  font-size: 12px;
+  font-size: 0.75rem;
   letter-spacing: 2px;
   color: #fff;
 }
 .sw-card-face {
-  font-size: 30px;
+  font-size: 1.875rem;
   color: #fff; /* 线条图标（ArcadeGlyph）替代 🃏 emoji 后随墨色提白 */
   filter: drop-shadow(0 3px 6px rgba(44, 62, 92, 0.3));
 }
@@ -1983,11 +1983,11 @@
   height: 30px;
 }
 .sw-card-name {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 .sw-card-rank {
-  font-size: 12px;
+  font-size: 0.75rem;
   opacity: 0.85;
 }
 
@@ -2003,7 +2003,7 @@
   cursor: pointer;
   border-radius: 999px;
   background: var(--surface-card);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   box-shadow:
     0 2px 6px rgba(74, 122, 176, 0.2),
@@ -2032,7 +2032,7 @@
   .pp-act {
     min-height: 40px;
     padding: 8px 16px;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
 }
 
@@ -2051,25 +2051,25 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 40px;
+  font-size: 2.5rem;
   background: radial-gradient(circle at 35% 30%, #fff, var(--sweet-lilac));
   box-shadow: 0 8px 16px -6px rgba(106, 122, 184, 0.4);
 }
 .pp-hero-name {
   font-family: var(--sweet-serif);
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 900;
   color: var(--sweet-lilac-deep);
 }
 .pp-hero-sub {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--sweet-ink-soft);
   margin-top: 4px;
 }
 
 /* 我的宠舍网格（样图⑨）：3×2，占位格虚线 */
 .pp-pen-cap {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--sweet-ink-soft);
   letter-spacing: 0.15em;
   margin-bottom: 10px;
@@ -2085,7 +2085,7 @@
   border-radius: 14px;
   display: grid;
   place-items: center;
-  font-size: 28px;
+  font-size: 1.75rem;
   background: linear-gradient(160deg, #fff, var(--sky-soft));
   box-shadow: inset 0 0 0 1.5px var(--sweet-mist);
 }
@@ -2097,7 +2097,7 @@
   background: #f8fafc;
   box-shadow: inset 0 0 0 1.5px dashed var(--sweet-line);
   color: var(--sweet-ink-soft);
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 700;
 }
 
@@ -2109,7 +2109,7 @@
   margin-bottom: 10px;
   padding: 8px 14px;
   border-radius: 10px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--sweet-ink-soft);
   background: linear-gradient(90deg, #dcf0dc, #f6efd8);
@@ -2158,7 +2158,7 @@
 }
 .bs-pick-t {
   font-family: var(--sweet-serif);
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 900;
   color: var(--sweet-sky-deep);
   line-height: 1.2;
@@ -2167,7 +2167,7 @@
   color: var(--sweet-gold-deep);
 }
 .bs-pick-s {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--sweet-ink-soft);
   margin-top: 2px;
 }
@@ -2198,7 +2198,7 @@
   bottom: -7px;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   color: #6b4a1a;
   background: linear-gradient(90deg, var(--sweet-gold), #f0d9a8);
@@ -2207,14 +2207,14 @@
   border: 1.5px solid #fff;
 }
 .bs-dice-cap {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--sweet-ink-soft);
   letter-spacing: 0.2em;
   margin-bottom: 12px;
   text-align: center;
 }
 .bs-recent {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--sweet-ink-soft);
   text-align: center;
   margin-top: 10px;
@@ -2236,7 +2236,7 @@
   box-shadow: inset 0 0 0 1px var(--sweet-gold);
 }
 .sw-prize-lb {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.15em;
   color: var(--sweet-gold-deep);
@@ -2258,13 +2258,13 @@
   border-radius: 10px;
   display: grid;
   place-items: center;
-  font-size: 16px;
+  font-size: 1rem;
   color: #fff;
   background: var(--tone, var(--sweet-sky-deep));
   box-shadow: 0 3px 8px -3px rgba(44, 62, 92, 0.35);
 }
 .sw-prize-nm {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--sweet-ink-soft);
   font-weight: 700;
   overflow: hidden;
@@ -2272,7 +2272,7 @@
   white-space: nowrap;
 }
 .sw-prize-odds {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--sweet-ink-soft);
   opacity: 0.75;
 }
@@ -2288,7 +2288,7 @@
   padding: 10px 14px;
   border-radius: var(--r-md);
   background: var(--sweet-cream);
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--sweet-ink-soft);
 }
 .sw-rules b {
@@ -2308,7 +2308,7 @@
   margin-bottom: 10px;
   padding: 8px 12px;
   border-radius: 10px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--sweet-ink-soft);
   background: linear-gradient(90deg, #e8f4e8, #f8f4e8);
@@ -2353,7 +2353,7 @@
 }
 [data-arcade="sweet"] .sw-album-head h2 {
   font-family: var(--sweet-serif);
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 900;
   color: var(--sweet-ink);
   margin: 0;
@@ -2387,17 +2387,17 @@
 }
 [data-arcade="sweet"] .sw-album-face-name {
   font-family: var(--sweet-serif);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 800;
   line-height: 1.25;
 }
 [data-arcade="sweet"] .sw-album-face-r {
-  font-size: 12px;
+  font-size: 0.75rem;
   letter-spacing: 0.2em;
   opacity: 0.85;
 }
 [data-arcade="sweet"] .sw-album-meta {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--sweet-ink-soft);
   display: flex;
   flex-wrap: wrap;
@@ -2418,7 +2418,7 @@
   background: var(--surface-card);
   color: var(--sweet-ink);
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   padding: 4px 10px;
   cursor: pointer;
@@ -2442,7 +2442,7 @@
   border: 1.5px dashed var(--sweet-line);
   border-radius: 14px;
   color: var(--sweet-ink-soft);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 [data-arcade="sweet"] .sw-album-empty-face {
   display: grid;
@@ -2466,7 +2466,7 @@
   background: linear-gradient(180deg, #f3d9a4, var(--sweet-gold));
   color: #5b3d12;
   font-family: var(--sweet-serif);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 900;
   letter-spacing: 0.14em;
   box-shadow:
@@ -2496,7 +2496,7 @@
   border-radius: 16px;
   display: grid;
   place-items: center;
-  font-size: 22px;
+  font-size: 1.375rem;
   background: var(--surface-card);
   box-shadow: 0 4px 10px -4px rgba(74, 122, 176, 0.3);
   border: 1.5px solid #fff;
@@ -2516,11 +2516,11 @@
   background: linear-gradient(90deg, var(--sweet-gold), #f0d9a8);
   border: 1.5px solid #fff;
   color: #6b4a1a;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 .gc-qi-lb {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--sweet-ink-soft);
 }
@@ -2583,7 +2583,7 @@
   min-height: var(--tap-min);
   padding: 3px 12px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   color: #6b4a1a;
   background: linear-gradient(90deg, #f0d9a8, var(--sweet-gold));
@@ -2634,13 +2634,13 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--sweet-ink);
 }
 .sw-cap-ctier {
   min-width: 34px;
   text-align: center;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 900;
   color: #fff;
   border-radius: 6px;

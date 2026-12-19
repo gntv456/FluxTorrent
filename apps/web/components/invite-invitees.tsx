@@ -70,7 +70,7 @@ export function InviteeList({
               <div className="flex items-center gap-2">
                 <a
                   href={`/users/${u.id}`}
-                  className="text-[13px] font-bold text-sky-deep"
+                  className="text-[0.8125rem] font-bold text-sky-deep"
                 >
                   {u.username}
                 </a>

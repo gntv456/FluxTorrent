@@ -240,7 +240,7 @@
   background: none;
   border: 0;
   border-radius: var(--nvc-row-r);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   text-align: left;
   text-decoration: none;
@@ -271,7 +271,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.nd-caret { color: var(--nvc-faint); font-size: 14px; }
+.nd-caret { color: var(--nvc-faint); font-size: 0.875rem; }
 
 /* 降低动态：淡入/位移与标尺过渡全部关闭 */
 @media (prefers-reduced-motion: reduce) {
@@ -336,7 +336,7 @@
 }
 /* 键位提示：小胶囊 */
 .cp-trigger__hint {
-  font-size: 11px;
+  font-size: 0.6875rem;
   line-height: 1;
   padding: 3px 5px;
   border-radius: 5px;
@@ -401,7 +401,7 @@
   border: 0;
   background: transparent;
   color: var(--text-strong);
-  font-size: 15px;
+  font-size: 0.9375rem;
   outline: none;
 }
 .cp-input::placeholder { color: var(--text-faint); }
@@ -427,7 +427,7 @@
 }
 .cp-section {
   padding: 8px 10px 4px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--text-faint);
@@ -454,7 +454,7 @@
   white-space: nowrap;
 }
 .cp-opt__hint {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-faint);
   flex-shrink: 0;
 }
@@ -464,7 +464,7 @@
   padding: 32px 16px;
   text-align: center;
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 /* 底部键位提示 */
@@ -474,7 +474,7 @@
   padding: 9px 14px;
   border-top: 1px solid var(--border-soft);
   background: var(--surface-page);
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--text-faint);
 }
 .cp-footer kbd {

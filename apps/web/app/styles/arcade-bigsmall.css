@@ -82,7 +82,7 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 22px;
   padding: 7px 12px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: #f3eefc;
 }
@@ -102,7 +102,7 @@
 }
 
 .bs-room-page .bs-last-row1 {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: #cfc4ea;
   margin-bottom: 6px;
 }
@@ -111,7 +111,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   color: #fff;
 }
@@ -137,12 +137,12 @@
 }
 
 .bs-room-page .bs-count-label {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: #d8cff5;
 }
 
 .bs-room-page .bs-count-num {
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 900;
   margin-top: 2px;
   color: #fff;
@@ -150,7 +150,7 @@
 
 .bs-room-page .bs-count-num em {
   font-style: normal;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 500;
   margin-left: 2px;
 }
@@ -199,12 +199,12 @@
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 18px;
+  font-size: 1.125rem;
   color: #fff;
 }
 
 .bs-room-page .bs-rail-name {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: #cfc4ea;
   max-width: 64px;
   white-space: nowrap;
@@ -255,7 +255,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .bs-room-page .bs-chip--red { background: #d84343; }
@@ -276,10 +276,10 @@
     padding: 11px 6px;
   }
   .bs-room-page .bs-pick-t {
-    font-size: 17px;
+    font-size: 1.0625rem;
   }
   .bs-room-page .bs-pick-s {
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
   .bs-room-page .bs-die {
     width: 58px !important;
@@ -315,10 +315,10 @@
     border-radius: var(--r-md);
   }
   .bs-room-page .bs-pick-t {
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
   .bs-room-page .bs-pick-s {
-    font-size: 10px;
+    font-size: 0.625rem;
   }
   .bs-room-page .bs-dice {
     gap: 10px;
@@ -341,10 +341,10 @@
     padding: 8px 3px;
   }
   .bs-room-page .bs-pick-t {
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .bs-room-page .bs-pick-s {
-    font-size: 9.5px;
+    font-size: 0.59375rem;
   }
   .bs-room-page .bs-die {
     width: 44px !important;

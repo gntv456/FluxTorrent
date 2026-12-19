@@ -15,7 +15,7 @@
   border: 1px solid var(--border-soft);
   border-radius: var(--r-md);
   background: var(--surface-card);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--text-strong);
   cursor: pointer;
@@ -26,7 +26,7 @@
 }
 .ux-facets-summary::before {
   content: "▾";
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--text-muted);
 }
 .ux-facets-wrap[open] > .ux-facets-summary::before {
@@ -61,9 +61,9 @@
   border-radius: 99px;
   background: var(--accent-soft, var(--surface-sunken));
   color: var(--accent, var(--text-strong));
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
-  line-height: 20px;
+  line-height: 1.25rem;
   text-align: center;
 }
 
@@ -85,7 +85,7 @@
 .ux-facets__label {
   flex: none;
   min-width: 44px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--text-muted);
 }
@@ -107,7 +107,7 @@
   background: var(--surface-sunken);
   color: var(--text-strong);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
@@ -158,7 +158,7 @@
   background: var(--tone-brand-soft);
   color: var(--tone-brand);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
   transition:
@@ -171,7 +171,7 @@
   color: var(--accent-on);
 }
 .ux-facets__msg {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--tone-brand);
 }
@@ -179,7 +179,7 @@
    时渲染（torrents/page.tsx 以 chips.length 门控）——没筛选时它不说明任何
    状态，只是在手机端独占一行。 */
 .ux-total__sync {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--text-muted);
 }
 
@@ -187,7 +187,7 @@
 .ux-empty__desc {
   max-width: 34rem;
   margin: 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.5;
   color: var(--text-muted);
 }
@@ -201,7 +201,7 @@
   border-radius: 99px;
   background: var(--accent-surface);
   color: var(--accent-on);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 800;
   text-decoration: none;
   cursor: pointer;

@@ -167,7 +167,7 @@ export const PANEL_WARN_ORANGE =
  *  超基线，改令牌派生：bg 用 --sky-soft、字用 --sky-deep，
  *  夜场皮肤下自动换血不炸眼。 */
 export const CHIP_POND_BADGE =
-  "rounded-full bg-[var(--sky-soft)] px-2 py-0.5 text-[10px] "
+  "rounded-full bg-[var(--sky-soft)] px-2 py-0.5 text-[0.625rem] "
   + "text-[var(--sky-deep)]";
 
 /** 游戏舞台下方「统计细条」：今日局数 / 票价 / 剩余次数等横排一行小字。

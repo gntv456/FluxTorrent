@@ -373,21 +373,21 @@ body:has(.mole-page):where(
 }
 .mo-clock {
   color: var(--mo-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 .mo-clock b {
   color: var(--mo-ink);
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .mo-score-lb {
   color: var(--mo-faint);
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   letter-spacing: 0.06em;
 }
 .mo-score {
   color: var(--mo-sun);
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1;
   text-shadow: 0 0 12px rgba(255, 206, 108, 0.42);
 }
@@ -395,7 +395,7 @@ body:has(.mole-page):where(
   background: rgba(70, 211, 164, 0.12);
   border-color: rgba(70, 211, 164, 0.28);
   color: var(--mo-mint);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 800;
 }
 
@@ -515,7 +515,7 @@ body:has(.mole-page):where(
 }
 .mo-face {
   position: relative;
-  font-size: 40px;
+  font-size: 2.5rem;
   line-height: 1;
   filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.45));
 }
@@ -526,7 +526,7 @@ body:has(.mole-page):where(
   background: var(--mo-panel);
   border: 1px solid var(--mo-line-strong);
   color: var(--mo-gold-1);
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -552,7 +552,7 @@ body:has(.mole-page):where(
   display: block;
   margin: 6px auto 0;
   color: var(--mo-ink);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-align: center;
@@ -590,23 +590,23 @@ body:has(.mole-page):where(
 }
 .mo-res-top {
   color: var(--mo-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.14em;
 }
 .mo-res-score {
   color: var(--mo-gold-1);
-  font-size: 34px;
+  font-size: 2.125rem;
   line-height: 1;
   text-shadow: 0 0 18px rgba(255, 206, 108, 0.42);
 }
 .mo-res-unit {
   margin-left: 4px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--mo-faint);
 }
 .mo-res-net {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 800;
   color: var(--mo-sub);
 }
@@ -619,7 +619,7 @@ body:has(.mole-page):where(
   gap: 10px;
   margin-top: 2px;
   color: var(--mo-sub);
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 .mo-res-row b { color: var(--mo-gold-2); }
 .mo-res-cta {
@@ -651,7 +651,7 @@ body:has(.mole-page):where(
   border-radius: 999px;
   padding: 0 12px;
   font-weight: 800;
-  font-size: 13px;
+  font-size: 0.8125rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -710,7 +710,7 @@ body:has(.mole-page):where(
 }
 .mo-live {
   color: var(--mo-sub);
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 
 .wp-stats {
@@ -829,8 +829,8 @@ body:has(.mole-page):where(
     min-height: 0;
     border-radius: 12px;
   }
-  .mo-face { font-size: 30px; }
-  .mo-tag { font-size: 9px; }
+  .mo-face { font-size: 1.875rem; }
+  .mo-tag { font-size: 0.5625rem; }
   .mo-hud { gap: 8px 10px; }
   .mo-track {
     flex-basis: 100%;
@@ -846,7 +846,7 @@ body:has(.mole-page):where(
     flex: 1 1 100%;
   }
   .mo-result { padding: 12px; }
-  .mo-res-score { font-size: 26px; }
+  .mo-res-score { font-size: 1.625rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

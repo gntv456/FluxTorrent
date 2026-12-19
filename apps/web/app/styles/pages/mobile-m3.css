@@ -30,7 +30,7 @@
   border-radius: var(--r-sm);
   background: color-mix(in srgb, var(--trow-cat, #93a1bc) 26%, transparent);
   color: var(--trow-cat, #93a1bc);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 /* 2026-12-17 UI 审查 #11：无海报时 56×76 的半透明分类色空块占了行高
@@ -43,7 +43,7 @@
   height: 44px;
   align-self: center;
   background: color-mix(in srgb, var(--trow-cat, var(--line)) 14%, transparent);
-  font-size: 16px;
+  font-size: 1rem;
 }
 .trow-card__cover--icon > svg {
   color: var(--text-muted);
@@ -61,7 +61,7 @@
   bottom: 0;
   left: 0;
   padding: 1px 5px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 .trow-card__body {
@@ -75,7 +75,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  font-size: 13.5px;
+  font-size: 0.84375rem;
   font-weight: 600;
   color: var(--ink);
 }
@@ -85,7 +85,7 @@
 }
 .trow-card__meta {
   overflow: hidden;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--sub);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -94,7 +94,7 @@
   display: flex;
   gap: 8px;
   margin-top: auto;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--sub);
   font-variant-numeric: tabular-nums;
 }
@@ -125,7 +125,7 @@
   border-radius: var(--r-md);
   background: var(--surface-card);
   color: var(--text-brand);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 700;
 }
 .td-actionbar__btn.is-primary {
@@ -166,7 +166,7 @@
 }
 .mhome-head__hello {
   margin: 0;
-  font-size: 15px;
+  font-size: 0.9375rem;
   color: var(--sub);
 }
 .mhome-head__hello b {
@@ -181,9 +181,9 @@
 .mhome-head__stats > div { flex: 1; padding: 7px 4px 8px;
   border-radius: var(--r-md); background: var(--surface-card);
   text-align: center; }
-.mhome-head__stats dt { color: var(--text-faint); font-size: 12px;
+.mhome-head__stats dt { color: var(--text-faint); font-size: 0.75rem;
   line-height: 1.3; }
-.mhome-head__stats dd { margin: 1px 0 0; font-size: 13px;
+.mhome-head__stats dd { margin: 1px 0 0; font-size: 0.8125rem;
   font-variant-numeric: tabular-nums; }
 .mhome-head__stats i {
   font-style: normal;
@@ -202,7 +202,7 @@
   top: 6px;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 20px;
+  font-size: 1.25rem;
   color: var(--sky, #3b82f6);
   opacity: 0.6;
 }
@@ -249,7 +249,7 @@
   background: var(--sky-deep, #0a3d6b);
   /* P1-1：山海经 --sky-deep 是亮档，白字 2.01；走语义字色令牌 */
   color: var(--text-on-accent);
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 .trow-swipe__act.is-fav {
   background: var(--coral, #e11d48);
@@ -270,7 +270,7 @@
   right: 2px;
   transform: translateY(-50%);
   color: var(--text-faint);
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1;
   pointer-events: none;
 }

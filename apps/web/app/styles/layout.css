@@ -54,7 +54,7 @@
   padding: 0 13px;
   color: var(--compat-ink);
   font-family: inherit;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   white-space: nowrap;
   border: 1px solid transparent;
@@ -137,7 +137,7 @@
 .mainmenu-drop__title {
   margin: 2px 0 6px;
   color: var(--text-brand);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 1px;
 }
@@ -183,7 +183,7 @@
   min-height: var(--tap-min);
   padding: 2px 10px;
   color: var(--text-body);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   border-radius: 8px;
 }
@@ -221,11 +221,11 @@
   color: var(--ink);
 }
 .langmenu__current {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 .langmenu__caret {
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .langmenu__drop {
   position: absolute;
@@ -258,7 +258,7 @@
   border-radius: 8px;
   background: transparent;
   color: var(--text-body);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   text-align: left;
   cursor: pointer;
@@ -305,7 +305,7 @@
   align-items: center;
   justify-content: center;
   color: var(--text-on-accent);
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 800;
   border-radius: 50%;
   background:linear-gradient(145deg,
@@ -330,7 +330,7 @@
   border: 1px solid var(--compat-line);
   background: var(--compat-paper);
   color: var(--compat-orange-dark);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   vertical-align: middle;
   white-space: nowrap;
@@ -341,13 +341,13 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 700;
   line-height: 1.35;
 }
 .userbar__welcome a.userbar__name {
   color: var(--compat-orange-dark);
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .userbar__welcome a.userbar__name:hover {
   color: var(--ink);
@@ -359,13 +359,13 @@
   align-items: center;
   gap: 6px;
   margin-top: 3px;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .userbar__shortcuts {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 10px;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .userbar__shortcuts a {
   display: inline-flex;
@@ -384,7 +384,7 @@
   gap: 3px;
   padding: 2px 9px;
   color: var(--text-body);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   border: 1px solid var(--border-deep);
   border-radius: 999px;
@@ -392,13 +392,13 @@
 }
 .bonus-pill b {
   color: var(--compat-orange-dark);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
 }
 .bonus-pill .bonus-hint {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 /* 票券统计（userstat：奶油底票券格子） */
@@ -435,7 +435,7 @@
 .userstat span {
   display: block;
   color: var(--text-body-deep);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.15;
 }
@@ -443,7 +443,7 @@
   display: block;
   overflow: hidden;
   color: var(--text-heading);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
@@ -563,7 +563,7 @@
 }
 
 .bz-login-intro-mascot {
-  font-size: 96px;
+  font-size: 6rem;
   line-height: 1;
   filter: drop-shadow(0 10px 18px rgba(26, 95, 208, 0.18));
 }
@@ -584,7 +584,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 .bz-login-intro-brand {
   font-family: var(--font-display);
   color: var(--text-heading);
-  font-size: 34px;
+  font-size: 2.125rem;
   font-weight: 900;
   letter-spacing: 1px;
   line-height: 1.2;
@@ -594,7 +594,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 .bz-login-intro-tagline {
   font-family: var(--font-display);
   color: var(--text-brand);
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 800;
   letter-spacing: 1px;
 }
@@ -602,7 +602,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 .bz-login-intro-desc {
   max-width: 34ch;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.7;
 }
 
@@ -622,7 +622,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   min-height: var(--tap-min);
   padding: 5px 10px;
   color: var(--text-body-deep);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   border: 1px solid var(--border-deep);
   border-radius: 7px;
@@ -663,7 +663,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   margin: 0;
   color: var(--text-heading);
   font-family: var(--font-display);
-  font-size: 37px;
+  font-size: 2.3125rem;
   font-weight: 900;
   line-height: 1.25;
   letter-spacing: 2px;
@@ -710,7 +710,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   margin: 0 0 10px;
   padding: 7px 11px;
   color: var(--danger-text);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 700;
   line-height: 1.4;
   border: 1px solid var(--danger-border);
@@ -744,7 +744,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   margin: 0;
   padding: 12px 54px 12px 58px;
   color: var(--text-body-deep);
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.4;
   border: 1px solid var(--border-deep);
   border-radius: 9px;
@@ -833,7 +833,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   gap: 14px;
   margin-top: 15px;
   color: var(--text-body-deep);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .bz-remember {
@@ -893,7 +893,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   justify-self: end;
   padding: 4px 10px;
   color: var(--compat-orange-dark);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   line-height: 1.35;
   border: 1px solid var(--warning-border);
@@ -934,7 +934,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   min-height: 52px;
   padding: 11px 16px;
   color: var(--text-on-accent);
-  font-size: 19px;
+  font-size: 1.1875rem;
   font-weight: 800;
   line-height: 1.35;
   letter-spacing: 4px;
@@ -982,7 +982,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   margin: 0;
   padding: 4px 2px 4px 15px;
   color: var(--text-body);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   line-height: 1.42;
   overflow-wrap: anywhere;
 }
@@ -1033,7 +1033,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   gap: 6px;
   padding: 3px 10px;
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   border: 1px dashed var(--border-deep);
   border-radius: 999px;
@@ -1053,7 +1053,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   color: var(--text-brand);
   /* 2026-10-03 修：此前 9px 是全站最小字号 + 低对比浅蓝，
      登录安全告知几乎不可读。提到 12px 并给足行高。 */
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.7;
   border: 1px solid var(--warning-border);
   border-radius: 7px;
@@ -1088,7 +1088,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   }
 
   .bz-login-intro-mascot {
-    font-size: 64px;
+    font-size: 4rem;
   }
   img.bz-login-intro-mascot.bz-login-intro-logo {
     width: 76px;
@@ -1110,7 +1110,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   }
 
   .bz-login-header h2 {
-    font-size: 34px;
+    font-size: 2.125rem;
   }
 }
 
@@ -1188,24 +1188,24 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 }
 .usercp-error {
   color: var(--compat-coral, var(--danger-text));
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 .usercp-loading {
   color: var(--compat-sub, var(--text-muted));
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .usercp-saved {
   margin-left: 10px;
   color: var(--success);
   font-weight: 700;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .uc-note {
   display: block;
   margin-top: 4px;
   color: var(--compat-sub, var(--text-muted));
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .uc-note b {
   color: var(--compat-orange-dark);
@@ -1263,7 +1263,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   align-items: center;
   gap: 5px;
   margin-right: 12px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   vertical-align: middle;
 }
 .usercp-form input[type="submit"] {
@@ -1341,7 +1341,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   border: 2px solid var(--text-on-accent);
   background: var(--compat-orange);
   color: var(--text-on-accent);
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 800;
   box-shadow: 0 2px 8px rgba(70, 110, 165, 0.25);
 }
@@ -1352,18 +1352,18 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 }
 .uc-profile-card h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: 1.125rem;
   color: var(--text-strong);
 }
 .uc-profile-card p {
   margin: 2px 0 0;
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
 }
 .uc-profile-card > a {
   margin-left: auto;
   color: var(--compat-orange-dark);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 .uc-ratio-card {
@@ -1381,19 +1381,19 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   justify-content: space-between;
 }
 .uc-ratio-card__label {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 800;
   color: var(--text-brand);
 }
 .uc-ratio-card__status {
   font-style: normal;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 .uc-ratio-card__value {
   display: block;
   margin: 2px 0;
-  font-size: 34px;
+  font-size: 2.125rem;
   font-weight: 900;
   color: var(--text-strong);
   font-variant-numeric: tabular-nums;
@@ -1401,7 +1401,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 .uc-ratio-card__hint {
   margin: 0 0 10px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .uc-ratio-card__metrics {
   display: grid;
@@ -1417,12 +1417,12 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 }
 .uc-metric dt {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 .uc-metric dd {
   margin: 2px 0 0;
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 800;
   color: var(--text-strong);
 }
@@ -1435,7 +1435,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 .uc-metric small {
   display: block;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .uc-trend-card {
   border: 1px solid var(--compat-line);
@@ -1451,7 +1451,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 }
 .uc-trend-card h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--text-strong);
 }
 .uc-trend-card h3 small {
@@ -1460,7 +1460,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 }
 .uc-trend-card header > span {
   color: var(--compat-orange-dark);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 700;
 }
 .uc-trend-chart {
@@ -1487,21 +1487,21 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   padding-bottom: 6px;
   border-bottom: 1px solid var(--line-soft);
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 700;
 }
 .uc-summary-card strong {
   display: block;
-  font-size: 18px;
+  font-size: 1.125rem;
   color: var(--text-strong);
 }
 .uc-summary-card p {
   margin: 4px 0 6px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .uc-summary-card > a {
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 700;
 }
 /* 2026-12-10 第六轮界面体检：控制面板各入口卡的「我的种子 ›」「账户安全 ›」
@@ -1542,7 +1542,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   padding: 10px 14px;
   color: var(--text-brand);
   font-weight: 800;
-  font-size: 13.5px;
+  font-size: 0.84375rem;
   cursor: pointer;
   background: linear-gradient(90deg, var(--head-a), var(--head-b));
 }
@@ -1571,7 +1571,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 }
 .uc-recent-topics h2 {
   margin: 0 0 10px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   color: var(--text-strong);
 }
 
@@ -1596,7 +1596,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   padding: 8px 12px;
   background: linear-gradient(90deg, var(--head-a), var(--head-b));
   color: var(--text-brand);
-  font-size: 13.5px;
+  font-size: 0.84375rem;
 }
 .uc-cat-card td.bottom {
   padding: 8px 12px;
@@ -1613,7 +1613,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 .uc-browse-warning {
   margin: 0 0 10px;
   color: var(--danger-text);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
 }
 .uc-browse-grid {
   display: grid;
@@ -1628,7 +1628,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 }
 .uc-browse-grid h3 {
   margin: 0 0 8px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--text-brand);
 }
 .uc-browse-grid label {
@@ -1758,12 +1758,12 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   gap: 8px;
   margin: 0;
   color: var(--text-brand);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 800;
 }
 .brand-panel__head small {
   color: var(--text-faint);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   font-weight: 600;
 }
 /* 2026-12-10 第六轮界面体检：面板内「单字段 + 单提交钮」的查状态表单
@@ -1817,7 +1817,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 .brand-button {
   padding: 5px 16px;
   color: var(--text-on-accent);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 800;
   border: 0;
   border-radius: 999px;
@@ -1857,7 +1857,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   min-height: 150px;
   border-radius: 10px;
   color: var(--text-on-accent);
-  font-size: 26px;
+  font-size: 1.625rem;
   font-weight: 900;
   letter-spacing: 2px;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
@@ -1876,12 +1876,12 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 .home-news__summary strong {
   display: block;
   color: var(--text-strong);
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .home-news__summary p {
   margin: 6px 0 0;
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   line-height: 1.7;
 }
 .home-news__summary-footer {
@@ -1901,7 +1901,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   border: 1px solid var(--border-soft);
   border-radius: 8px;
   background: var(--surface-card);
-  font-size: 13px;
+  font-size: 0.8125rem;
   text-align: left;
   cursor: pointer;
 }
@@ -1914,7 +1914,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   padding: 1px 8px;
   border-radius: 999px;
   color: var(--text-on-accent);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   font-weight: 700;
   background: var(--compat-orange);
 }
@@ -1928,13 +1928,13 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 }
 .home-news__item time {
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 /* ---- 签到日历 ---- */
 .attendance-done {
   color: var(--success);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 800;
 }
 /* 利益前置角签（2026-11-15）：「签到 +N」内嵌白纱层 */
@@ -1944,12 +1944,12 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.28);
   font-style: normal;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
 }
 .attendance-msg {
   margin: 8px 14px 0;
   color: var(--success);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 700;
 }
 .attendance-card__nav {
@@ -1961,7 +1961,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 }
 .attendance-card__nav strong {
   color: var(--text-strong);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 .attendance-card__mv {
@@ -1971,7 +1971,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   border: 1px solid var(--line);
   background: transparent;
   color: var(--text-strong);
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1;
   cursor: pointer;
 }
@@ -1988,11 +1988,11 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 .attendance-card__summary strong {
   display: block;
   color: var(--text-strong);
-  font-size: 16px;
+  font-size: 1rem;
 }
 .attendance-card__summary span {
   color: var(--text-faint);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
 }
 .attendance-calendar {
   display: grid;
@@ -2003,7 +2003,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 .attendance-calendar__weekday {
   padding: 2px 0;
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   text-align: center;
 }
@@ -2019,11 +2019,11 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 }
 .attendance-calendar__day strong {
   color: var(--text-brand);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
 }
 .attendance-calendar__day small {
   color: var(--text-fainter);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .attendance-calendar__day.is-done {
   border-color: var(--warning-border);
@@ -2052,7 +2052,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   padding: 8px 14px;
   border-top: 1px solid var(--border-soft);
   color: var(--text-faint);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
 }
 .attendance-card__legend i {
   display: inline-block;
@@ -2086,19 +2086,19 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 }
 .home-resource-stats__metric span {
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 .home-resource-stats__metric strong {
   display: block;
   margin: 2px 0;
   color: var(--text-strong);
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 900;
 }
 .home-resource-stats__metric small {
   color: var(--text-fainter);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .home-resource-stats__legend {
   display: flex;
@@ -2110,7 +2110,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   border-radius: 10px;
   background: var(--surface-card);
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   align-self: end;
 }
 .legend-swatch {
@@ -2187,13 +2187,13 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 }
 .home-site-data__item dt {
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 700;
 }
 .home-site-data__item dd {
   margin: 0;
   color: var(--text-strong);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 800;
 }
 .home-site-data__item.is-primary {
@@ -2214,7 +2214,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   margin-left: 4px;
   border-radius: 50%;
   color: var(--text-on-accent);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-style: normal;
 }
 .home-site-data__item.is-warning dt i {
@@ -2235,7 +2235,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   list-style: none;
   overflow-y: auto;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.9;
 }
 .home-lucky-draw__list .rainbow {
@@ -2261,12 +2261,12 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 .home-native-modules h2 {
   margin: 0 0 8px;
   color: var(--text-brand);
-  font-size: 14.5px;
+  font-size: 0.90625rem;
   font-weight: 800;
 }
 .home-native-modules h2 small {
   color: var(--text-faint);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   font-weight: 600;
 }
 .home-native-modules h2 + h2 {
@@ -2275,7 +2275,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 .home-native-modules__text {
   margin: 0;
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   line-height: 1.8;
 }
 .home-native-modules__text a {
@@ -2344,13 +2344,13 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 }
 .home-news-modal__head span {
   color: var(--compat-orange-dark);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   font-weight: 800;
 }
 .home-news-modal__head h2 {
   margin: 2px 0 0;
   color: var(--text-strong);
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .home-news-modal__head button {
   width: 30px;
@@ -2359,14 +2359,14 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   border-radius: 8px;
   background: var(--surface-card);
   color: var(--text-muted);
-  font-size: 16px;
+  font-size: 1rem;
   cursor: pointer;
 }
 .home-news-modal__body {
   padding: 16px 18px;
   overflow-y: auto;
   color: var(--text-body);
-  font-size: 13.5px;
+  font-size: 0.84375rem;
   line-height: 1.9;
 }
 
@@ -2376,7 +2376,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
  * 站长后台富文本无论灌什么进来都不会撑破 390px 视口。 */
 .longform {
   max-width: 38em;
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.8;
 }
 .longform img {
@@ -2412,7 +2412,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 }
 .faq-item summary {
   color: var(--text-strong);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.6;
   cursor: pointer;
@@ -2421,7 +2421,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   margin-bottom: 6px;
 }
 .faq-item .longform {
-  font-size: 13.5px;
+  font-size: 0.84375rem;
 }
 
 /* ============ 页面通用件（页头 / 统计条 / 工具行 / 药丸） ============
@@ -2446,13 +2446,13 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   border-right: 0;
 }
 .pgstats .k {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-faint);
   letter-spacing: 0.04em;
 }
 .pgstats .v {
   font-family: var(--font-mono);
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 500;
   color: var(--text-brand);
   line-height: 1.35;
@@ -2461,7 +2461,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 .pgstats .v small {
   margin-left: 3px;
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   font-weight: 400;
   color: var(--text-faint);
 }
@@ -2486,7 +2486,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   background: var(--surface-card);
   color: var(--text-muted);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -2525,7 +2525,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   background: var(--surface-card);
   color: var(--text-body-deep);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 0.78125rem;
 }
 /* 页头信息药丸与 .pghd 三层结构已于 2026-10-16 迁入 ui.css
    （见 ui.css「页面模板：PageHeader」段），随 components/ui/page-header.tsx
@@ -2600,7 +2600,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 }
 .navdrawer__stat {
   margin: 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--sub);
 }
 .navdrawer__close {
@@ -2628,7 +2628,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 }
 .navdrawer__gtitle {
   margin: 10px 4px 4px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--sub);
 }
@@ -2643,7 +2643,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   align-items: center;
   padding: 0 10px;
   border-radius: var(--r-sm, 8px);
-  font-size: 13.5px;
+  font-size: 0.84375rem;
   color: var(--ink);
 }
 .navdrawer__link:active {
@@ -2698,7 +2698,7 @@ button.navdrawer__link {
 .navdrawer__caret {
   margin-inline-start: auto;
   color: var(--sub);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .navdrawer__link[aria-current="page"],
 .navdrawer__link[data-active="true"] {
@@ -2738,7 +2738,7 @@ button.navdrawer__link {
   gap: 2px;
   border-radius: var(--r-md);
   color: var(--sub);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .tsidebar__item.is-active {
   background: var(--sky-soft, #e6f2ff);
@@ -2754,7 +2754,7 @@ button.navdrawer__link {
 
 /* 桌面打磨 #4（M4）：hero 占位公告填充 */
 .home-news__poster-brand {
-  font-size: 26px;
+  font-size: 1.625rem;
   font-weight: 900;
   letter-spacing: 2px;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
@@ -2763,7 +2763,7 @@ button.navdrawer__link {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.7;
   opacity: 0.92;
 }
@@ -2782,21 +2782,21 @@ button.navdrawer__link {
 .auth-card__brand b {
   font-family: var(--font-display);
   color: var(--text-heading);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 900;
 }
 .auth-card__title {
   margin: 0;
   color: var(--text-heading);
   font-family: var(--font-display);
-  font-size: 26px;
+  font-size: 1.625rem;
   font-weight: 900;
   line-height: 1.3;
 }
 .auth-card__desc {
   margin-top: 2px;
   color: var(--text-faint);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
 }
 /* 状态徽章（邀请制注册 / 待验证 / 一次性机会 / 人工审核） */
 .auth-card__badge {
@@ -2809,7 +2809,7 @@ button.navdrawer__link {
   border-radius: 999px;
   background: var(--sky-soft);
   color: var(--sky-deep);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   font-weight: 700;
 }
 /* 提示条（安全说明 / 时效告知） */
@@ -2819,13 +2819,13 @@ button.navdrawer__link {
   border-radius: var(--r-sm);
   background: var(--surface-sunken);
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.65;
 }
 .auth-card__foot {
   margin-top: 14px;
   color: var(--text-faint);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   text-align: center;
 }
 /* 卡内辅助链接（返回登录 / 申请邀请码 等） */
@@ -2835,7 +2835,7 @@ button.navdrawer__link {
   align-items: center;
   gap: 4px;
   margin-top: 12px;
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   color: var(--text-muted);
 }
 .auth-card__links a {
@@ -2863,7 +2863,7 @@ button.navdrawer__link {
   gap: 10px;
   margin: 14px 0 10px;
   color: var(--text-faint);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
 }
 .auth-card__or::before,
 .auth-card__or::after {
@@ -2900,7 +2900,7 @@ button.navdrawer__link {
     letter-spacing: 0;
   }
   .pgstats .v {
-    font-size: 18px;
+    font-size: 1.125rem;
     line-height: 1.25;
   }
   /* 2026-12-10 第六轮界面体检：恰好 4 格的统计条（/medal-wall）三列会排成
@@ -2918,11 +2918,11 @@ button.navdrawer__link {
     border-right: 0;
   }
   .pgstats:has(> div:nth-child(4):last-child) .k {
-    font-size: 11px;
+    font-size: 0.6875rem;
     white-space: nowrap;
   }
   .pgstats:has(> div:nth-child(4):last-child) .v {
-    font-size: 16px;
+    font-size: 1rem;
   }
   /* 同轮：工具行里的筛选 chip 与排序下拉 44 → 36（可点下限 32 之上），
    * 荣誉墙工具行 148 → 132、首张荣誉卡上移 79px（含统计条）。 */

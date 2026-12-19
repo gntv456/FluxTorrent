@@ -128,20 +128,20 @@
 
 .dz-h2 {
   margin: 0 0 8px;
-  font-size: 18px;
+  font-size: 1.125rem;
   color: var(--dz-gold);
 }
 
 .dz-rule-line {
   margin: 0 0 12px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--dz-sub);
 }
 
 .dz-error {
   margin: 0 0 8px;
   color: var(--dz-red);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 /* ── 大厅容器：纵向排布，限宽居中 ─────────────────────────── */
@@ -179,7 +179,7 @@
   align-items: center;
   gap: 8px;
   color: var(--dz-sub);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .dz-loading-text::before {
   content: "";
@@ -264,12 +264,12 @@
   transform: none;
 }
 .dz-tier strong {
-  font-size: 18px;
+  font-size: 1.125rem;
   color: var(--dz-gold);
   letter-spacing: 0.01em;
 }
 .dz-tier span {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--dz-sub);
 }
 
@@ -301,11 +301,11 @@
   min-width: 0;
 }
 .dz-room-row-title {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--dz-gold);
 }
 .dz-room-row-meta {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--dz-sub);
 }
 .dz-top-status.is-watch {
@@ -435,7 +435,7 @@
   place-items: center;
   width: 46px;
   height: 46px;
-  font-size: 20px;
+  font-size: 1.25rem;
   line-height: 1.2;
   border-radius: 50%;
   border: 2px solid var(--dz-line);
@@ -494,7 +494,7 @@
   display: grid;
   place-items: center;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 800;
   color: #fff;
   background: linear-gradient(160deg, #5a4a2a, #3a3020);
@@ -516,7 +516,7 @@
   border-radius: 999px;
   background: var(--dz-card-bg);
   color: var(--dz-card-ink);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;
   animation: dz-bubble-pop 2.4s ease both;
@@ -538,7 +538,7 @@
   }
 }
 .dz-seat-name {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--dz-ink);
 }
 .dz-seat-role {
@@ -546,7 +546,7 @@
 }
 .dz-seat-count,
 .dz-me-count {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--dz-sub);
 }
 .dz-me-count.is-low {
@@ -554,7 +554,7 @@
   font-weight: 700;
 }
 .dz-seat-bid {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--dz-mint);
 }
 .dz-seat-bid.is-wait {
@@ -562,7 +562,7 @@
   opacity: 0.8;
 }
 .dz-seat-title {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--dz-gold);
   opacity: 0.9;
 }
@@ -579,7 +579,7 @@
   background: var(--dz-panel);
 }
 .dz-chat-title {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--dz-gold);
   font-weight: 600;
 }
@@ -592,7 +592,7 @@
   padding-right: 4px;
 }
 .dz-chat-empty {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--dz-sub);
   text-align: center;
   padding: 12px 0;
@@ -600,7 +600,7 @@
 .dz-chat-msg {
   display: flex;
   gap: 8px;
-  font-size: 12px;
+  font-size: 0.75rem;
   align-items: baseline;
 }
 .dz-chat-name {
@@ -627,13 +627,13 @@
   border-radius: 10px;
   background: var(--dz-felt-2);
   color: var(--dz-ink);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .dz-chat-input .dz-btn {
   flex: 0 0 auto;
 }
 .dz-chat-err {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--dz-red);
 }
 
@@ -684,7 +684,7 @@
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.62);
   color: var(--dz-gold);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 800;
 }
 .dz-fan.is-low .dz-fan-count {
@@ -717,7 +717,7 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--dz-gold);
 }
 .dz-status-bomb {
@@ -777,7 +777,7 @@
   align-items: center;
 }
 .dz-table-empty {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--dz-sub);
 }
 .dz-played {
@@ -867,7 +867,7 @@
   border-radius: 999px;
   background: rgba(232, 200, 130, 0.14);
   color: var(--dz-gold);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   white-space: nowrap;
   animation: dz-badge-in 0.42s cubic-bezier(0.18, 1.3, 0.3, 1) both;
@@ -895,7 +895,7 @@
   gap: 4px;
   padding: 2px 9px;
   border-radius: 6px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 800;
   color: #ffd6d6;
   background: rgba(224, 82, 82, 0.22);
@@ -907,7 +907,7 @@
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--dz-sub);
 }
 .dz-center-broadcast span {
@@ -957,7 +957,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--dz-sub);
 }
 .dz-kitty-label {
@@ -988,7 +988,7 @@
 }
 .dz-kitty-suit {
   font-style: normal;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--dz-card-ink);
 }
 .dz-kitty-suit.is-red {
@@ -1016,7 +1016,7 @@
     inset 0 -1px 2px rgba(0, 0, 0, 0.06),
     0 2px 6px rgba(0, 0, 0, 0.3);
   color: var(--dz-card-ink);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
   transition:
@@ -1041,7 +1041,7 @@
   top: 2px;
   right: 3px;
   color: #f5c542;
-  font-size: 10px;
+  font-size: 0.625rem;
 }
 .dz-card.is-pick:hover {
   transform: translateY(-4px);
@@ -1064,10 +1064,10 @@
 .dz-card.is-small {
   width: var(--dz-small-w);
   height: var(--dz-small-h);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .dz-card-suit {
-  font-size: 11px;
+  font-size: 0.6875rem;
   line-height: 1;
 }
 /* 左上/右下角标（标准扑克排布） */
@@ -1088,11 +1088,11 @@
   transform: rotate(180deg);
 }
 .dz-card-rank {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 800;
 }
 .dz-card.is-small .dz-card-rank {
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .dz-card.is-small .dz-card-corner {
   top: 2px;
@@ -1103,12 +1103,12 @@
   bottom: 2px;
 }
 .dz-card.is-small .dz-card-pip {
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 /* 中央大花色 */
 .dz-card-pip {
   position: relative;
-  font-size: 22px;
+  font-size: 1.375rem;
   line-height: 1;
   opacity: 0.85;
 }
@@ -1145,7 +1145,7 @@
 }
 .dz-card.is-joker .dz-card-pip {
   color: var(--dz-joker);
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 /* 数字牌花色阵列（3..9，3×3 网格） */
 .dz-card-pips {
@@ -1158,7 +1158,7 @@
 }
 .dz-card-pips i {
   font-style: normal;
-  font-size: 11px;
+  font-size: 0.6875rem;
   line-height: 1;
   opacity: 0.9;
 }
@@ -1218,7 +1218,7 @@
 }
 .dz-controls.is-wait {
   color: var(--dz-sub);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 /* 明牌勾选（AI 房开局前） */
@@ -1229,7 +1229,7 @@
   gap: 8px;
   margin: 2px 0 10px;
   color: var(--dz-sub);
-  font-size: 14px;
+  font-size: 0.875rem;
   cursor: pointer;
   user-select: none;
 }
@@ -1260,7 +1260,7 @@
 }
 .dz-extras-title {
   margin: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--dz-ink, inherit);
   text-align: center;
@@ -1289,15 +1289,15 @@
   border-color: var(--dz-accent, #7c5cff);
 }
 .dz-extras-icon {
-  font-size: 22px;
+  font-size: 1.375rem;
   line-height: 1;
 }
 .dz-extras-label {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 500;
 }
 .dz-extras-tip {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--dz-sub, rgba(255, 255, 255, 0.55));
 }
 .dz-extras-item.is-blocked {
@@ -1334,7 +1334,7 @@
   border-radius: 999px;
   background: rgba(232, 200, 130, 0.2);
   color: var(--dz-gold);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 800;
 }
 .dz-counter-panel {
@@ -1367,17 +1367,17 @@
   background: var(--dz-panel);
 }
 .dz-counter-cell b {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--dz-ink);
   line-height: 1.1;
 }
 .dz-counter-cell span {
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 800;
   color: var(--dz-gold);
 }
 .dz-counter-cell.is-joker b {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--dz-joker);
 }
 .dz-counter-cell.is-full {
@@ -1401,7 +1401,7 @@
     rgba(16, 46, 34, 0.92)
   );
   color: var(--dz-ink);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -1475,7 +1475,7 @@
   border-radius: 999px;
   background: rgba(232, 200, 130, 0.12);
   color: var(--dz-gold);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -1485,7 +1485,7 @@
   color: var(--dz-red);
 }
 .dz-combo-count {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--dz-sub);
   white-space: nowrap;
 }
@@ -1510,7 +1510,7 @@
 }
 .dz-settle .is-win {
   color: var(--dz-mint);
-  font-size: 28px;
+  font-size: 1.75rem;
   font-weight: 900;
   letter-spacing: 0.01em;
   text-shadow: 0 2px 10px rgba(70, 211, 164, 0.35);
@@ -1518,7 +1518,7 @@
 }
 .dz-settle .is-lose {
   color: var(--dz-red);
-  font-size: 28px;
+  font-size: 1.75rem;
   font-weight: 900;
   letter-spacing: 0.01em;
   text-shadow: 0 2px 10px rgba(224, 82, 82, 0.3);
@@ -1540,7 +1540,7 @@
 }
 .dz-settle p:not(.is-win):not(.is-lose) {
   color: var(--dz-sub);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .dz-settle .dz-spring {
   display: inline-flex;
@@ -1565,7 +1565,7 @@
 .dz-settle-detail-title {
   width: 100%;
   text-align: center;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--dz-sub);
 }
 .dz-detail-chip {
@@ -1574,7 +1574,7 @@
   gap: 5px;
   padding: 3px 10px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--dz-gold);
   border: 1px solid var(--dz-line);
   background: rgba(232, 200, 130, 0.08);
@@ -1792,7 +1792,7 @@ body:has(.doudizhu-page):where(
   display: flex;
   align-items: center;
   padding-left: 10px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--dz-ink);
   z-index: 1;
@@ -1809,7 +1809,7 @@ body:has(.doudizhu-page):where(
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--dz-ink);
 }
 .dz-countdown.is-low .dz-countdown-fill {
@@ -1850,7 +1850,7 @@ body:has(.doudizhu-page):where(
   border: 1px solid var(--dz-line);
   border-radius: var(--r-md);
   background: var(--dz-panel);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .dz-replay summary {
   color: var(--dz-gold);
@@ -1930,7 +1930,7 @@ body:has(.doudizhu-page):where(
   border: 1px dashed var(--dz-line-strong);
   border-radius: var(--r-sm);
   color: var(--dz-mint);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 /* 提示不可用的行内说明：非错误色，中性小字（随控制条排布）。 */
 .dz-hint-note {
@@ -1938,7 +1938,7 @@ body:has(.doudizhu-page):where(
   padding: 4px 10px;
   border-radius: var(--r-sm);
   color: var(--dz-sub);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 /* ── 降级 ────────────────────────────────────────────────── */
@@ -1972,7 +1972,7 @@ body:has(.doudizhu-page):where(
     inset: 11px 7px;
   }
   .dz-card-pips i {
-    font-size: 10px;
+    font-size: 0.625rem;
   }
   .dz-seat {
     min-width: 104px;
@@ -2003,22 +2003,22 @@ body:has(.doudizhu-page):where(
   }
   .dz-btn {
     padding: 7px 14px;
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .dz-tier strong {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .dz-card-rank {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .dz-card-pip {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .dz-card-pips {
     inset: 9px 5px;
   }
   .dz-card-pips i {
-    font-size: 8.5px;
+    font-size: 0.53125rem;
   }
   .dz-card.is-sel {
     transform: translateY(-7px);
@@ -2041,10 +2041,10 @@ body:has(.doudizhu-page):where(
   }
   .dz-exit {
     padding: 5px 10px;
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .dz-fullbalance {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
 }
 
@@ -2106,7 +2106,7 @@ body:has(.doudizhu-page):where(
   min-width: 0;
 }
 .dz-top-room {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--dz-gold);
   white-space: nowrap;
@@ -2117,7 +2117,7 @@ body:has(.doudizhu-page):where(
   gap: 5px;
   padding: 3px 10px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 0.75rem;
   border: 1px solid rgba(255, 255, 255, 0.14);
   white-space: nowrap;
 }
@@ -2143,13 +2143,13 @@ body:has(.doudizhu-page):where(
 .dz-top-kitty .dz-card {
   width: 26px;
   height: 38px;
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 .dz-top-kitty .dz-card .dz-card-rank {
-  font-size: 10px;
+  font-size: 0.625rem;
 }
 .dz-top-kitty .dz-card .dz-card-suit {
-  font-size: 8px;
+  font-size: 0.5rem;
 }
 .dz-top-kitty .dz-card .dz-card-corner {
   top: 2px;
@@ -2161,11 +2161,11 @@ body:has(.doudizhu-page):where(
 }
 .dz-top-btn {
   padding: 5px 12px;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .dz-exit {
   padding: 5px 14px;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .dz-exit.is-danger {
   border-color: var(--dz-red);
@@ -2179,7 +2179,7 @@ body:has(.doudizhu-page):where(
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--dz-gold);
   font-weight: 700;
 }
@@ -2201,7 +2201,7 @@ body:has(.doudizhu-page):where(
 }
 .is-fullgame .dz-fullcount {
   text-align: center;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--dz-sub);
   letter-spacing: 0.02em;
 }
@@ -2223,7 +2223,7 @@ body:has(.doudizhu-page):where(
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--dz-sub);
 }
 .dz-online-dot {
@@ -2257,13 +2257,13 @@ body:has(.doudizhu-page):where(
 }
 .dz-rank-stars {
   color: var(--dz-gold);
-  font-size: 13px;
+  font-size: 0.8125rem;
   letter-spacing: 1px;
 }
 .dz-rank-stars-off {
   color: rgba(232, 200, 130, 0.25);
 }
 .dz-rank-meta {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--dz-sub);
 }

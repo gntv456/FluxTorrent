@@ -134,7 +134,7 @@
   padding: 1px 6px;
   border-radius: 9999px;
   background: var(--sun, #e8c878);
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 900;
   color: var(--ink, #333);
 }
@@ -149,7 +149,7 @@
   border-radius: 9999px;
   border: 1px solid var(--border-deep, #ccc);
   background: var(--surface-card);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
 }
 .sw-recent-item.gold {
@@ -160,7 +160,7 @@
   margin: 0;
   padding: 10px 0;
   text-align: center;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-sub, #888);
 }
 .sw-harvest-log h2 {
@@ -260,11 +260,11 @@
   padding: 10px 12px 12px;
 }
 [data-arcade="sweet"] .gc-title {
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 [data-arcade="sweet"] .gc-sub {
   /* 手机版审计 2026-12-06：11px 低于中文可读下限，与 arcade-sweet 的 12px 统一。 */
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 /* 快捷入口：小方块 → 微缩机台（画布 44px + scene 缩略） */
@@ -300,7 +300,7 @@
 }
 .gc-qi-lb {
   /* 手机版审计 2026-12-06：快捷入口标签 11px → 12px。 */
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 

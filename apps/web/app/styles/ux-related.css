@@ -15,7 +15,7 @@
 .ux-rel__key {
   display: block;
   margin-bottom: var(--sp-1);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--text-brand);
 }

@@ -115,7 +115,7 @@ export function BoardHead({
         <div className="flex items-center justify-between gap-2">
           <Link
             href="/forums"
-            className="fh-bhead__back min-w-0 truncate text-[17px]"
+            className="fh-bhead__back min-w-0 truncate text-[1.0625rem]"
           >
             {name}
           </Link>

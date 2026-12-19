@@ -32,7 +32,7 @@ export default async function TextbooksPage() {
       />
       {books.length === 0 ? (
         <div className="flex flex-col items-center gap-2 py-10 text-center">
-          <span aria-hidden className="text-[80px] leading-none">
+          <span aria-hidden className="text-[5rem] leading-none">
             📚
           </span>
           <p className="font-display text-lg">{dict.textbooks.empty}</p>

@@ -168,11 +168,13 @@ export async function Footer() {
           className="mt-2 text-center md:mt-4 md:border-t md:border-dashed
                      md:border-[var(--compat-line-soft)] md:pt-3"
         >
-          <p className="hidden text-[12px] leading-relaxed text-sub md:block">
+          <p
+            className="hidden text-[0.75rem] leading-relaxed text-sub md:block"
+          >
             {dict.footer.disclaimer}
           </p>
           <p
-            className="text-[12px] leading-snug text-sub md:mt-1
+            className="text-[0.75rem] leading-snug text-sub md:mt-1
                        md:leading-normal"
           >
             {/* 可点高度保持 44（项目 --tap-min）：曾试过手机端收到 36，低于

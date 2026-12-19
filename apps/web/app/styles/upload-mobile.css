@@ -32,7 +32,7 @@
   body:has(.up-submitbar) main button:not(.up-submitbar),
   body:has(.up-submitbar) main summary:not(.td-fold > summary) {
     min-height: 36px;
-    font-size: 15px;
+    font-size: 0.9375rem;
     font-weight: 700;
   }
   /* BBCode 工具条一排：纯图标钮收成 36×36 方框，间距 8px */
@@ -61,7 +61,7 @@
   body:has(.up-submitbar) main select {
     min-height: 36px;
     padding: 0 6px;
-    font-size: 16px;
+    font-size: 1rem;
   }
   /* 来源 / 字幕组（section-kind-control 的 span.max-h-40）与 标签
      （upload-form-quality 的 div.gap-y-2）这两类**成组多选**：胶囊形态，
@@ -72,7 +72,7 @@
     padding: 0 12px;
     border: 1px solid var(--border-soft);
     border-radius: 99px;
-    font-size: 15px;
+    font-size: 0.9375rem;
     gap: 6px;
     white-space: nowrap;
   }
@@ -85,7 +85,7 @@
     min-height: 44px;
     padding: 0;
     border: 0;
-    font-size: 15px;
+    font-size: 0.9375rem;
     white-space: normal;
   }
   body:has(.up-submitbar) main td > label:has(> input[type="checkbox"])
@@ -98,6 +98,6 @@
   body:has(.up-submitbar) main input:not([type="checkbox"]):not([type="radio"]),
   body:has(.up-submitbar) main textarea {
     min-height: 44px;
-    font-size: 16px;
+    font-size: 1rem;
   }
 }

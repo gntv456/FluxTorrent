@@ -11,7 +11,7 @@
   flex-direction: column;
   gap: 4px;
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 700;
 }
 .cmgmt-form input,
@@ -21,7 +21,7 @@
   border: 1px solid var(--compat-line);
   border-radius: 8px;
   background: var(--surface-raised);
-  font-size: 13.5px;
+  font-size: 0.84375rem;
 }
 .cmgmt-form textarea {
   min-height: 120px;
@@ -35,7 +35,7 @@
   border-radius: 999px;
   background: var(--surface-raised);
   color: var(--text-body);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -60,7 +60,7 @@
   display: inline-block;
   padding: 1px 10px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   font-weight: 700;
 }
 .fun-status--normal {
@@ -101,7 +101,7 @@
 .funbox__msg {
   margin: 8px 14px 0;
   color: var(--success);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 .funbox__publish {
@@ -110,12 +110,12 @@
 .funbox__note {
   margin: 0;
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .funbox__empty {
   padding: 24px 14px;
   color: var(--text-faint);
-  font-size: 13px;
+  font-size: 0.8125rem;
   text-align: center;
 }
 .funbox__current {
@@ -124,13 +124,13 @@
 .funbox__current h3 {
   margin: 0 0 6px;
   color: var(--text-strong);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 900;
 }
 .funbox__current > p {
   margin: 0 0 10px;
   color: var(--text-body);
-  font-size: 13.5px;
+  font-size: 0.84375rem;
   line-height: 1.8;
 }
 /* 配图（0543）：当前条目整宽预览 + 历史列表标题旁小缩略 */
@@ -161,7 +161,7 @@
 }
 .funbox__author {
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .funbox__votes {
   display: flex;
@@ -173,7 +173,7 @@
   border: 1px solid var(--compat-line);
   border-radius: 999px;
   background: var(--surface-card);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -186,7 +186,7 @@
 }
 .funbox__voted {
   color: var(--success);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 .funbox__acts {
@@ -200,7 +200,7 @@
   border-top: 1px solid var(--border-soft);
   background: var(--surface-card);
   color: var(--compat-orange-dark);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 800;
   cursor: pointer;
 }
@@ -232,21 +232,21 @@
 .funbox__history-main strong {
   display: block;
   color: var(--text-strong);
-  font-size: 13.5px;
+  font-size: 0.84375rem;
 }
 .funbox__history-meta {
   color: var(--text-faint);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
 }
 .linkapply__note {
   color: var(--danger-text);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 700;
 }
 .linkapply__msg {
   margin-top: 10px;
   color: var(--success);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 /* 2026-12-09 第五轮界面体检：友链申请表在手机上「标签行 + 输入行」并回
@@ -297,7 +297,7 @@
   gap: 8px;
   padding: 4px 0;
   border-bottom: 1px dashed var(--border-soft);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .shoutbox__list li:last-child {
   border-bottom: 0;
@@ -315,7 +315,7 @@
 .shoutbox__list time {
   flex: 0 0 auto;
   color: var(--text-fainter);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .shoutbox__empty {
   justify-content: center;
@@ -333,7 +333,7 @@
 .shoutbox__msg {
   margin: 0 14px 6px;
   color: var(--danger-text);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 700;
 }
 .shoutbox__form {
@@ -349,7 +349,7 @@
   border: 1px solid var(--compat-line);
   border-radius: 8px;
   background: var(--surface-raised);
-  font-size: 13.5px;
+  font-size: 0.84375rem;
 }
 
 /* ============ 论坛（pting.club 布局：左侧节点栏 + 版块卡片流） ============ */
@@ -376,7 +376,7 @@
   margin: 0 0 4px;
   padding: 0 8px;
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 1px;
 }
@@ -392,7 +392,7 @@
   padding: 7px 8px;
   border-radius: 8px;
   color: var(--text-body);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 .pting-sidenav a:hover {
@@ -407,7 +407,7 @@
   justify-content: center;
   border-radius: 7px;
   color: var(--text-on-accent);
-  font-size: 12px;
+  font-size: 0.75rem;
   background: linear-gradient(
     145deg,
     var(--compat-fill-a),
@@ -421,7 +421,7 @@
   border: 1px solid rgba(255, 255, 255, 0.7);
   border-radius: 9999px;
   padding: 6px 16px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   transition:
     background 0.15s ease,
@@ -450,12 +450,12 @@
 }
 .pting-board__head h1, .pting-board__title {
   margin: 0;
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 900;
 }
 .pting-board__head p {
   margin: 2px 0 0;
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   opacity: 0.92;
 }
 .pting-cards {
@@ -489,7 +489,7 @@
 }
 .pting-card__title {
   color: var(--text-strong);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 900;
 }
 .pting-card__title:hover {
@@ -497,12 +497,12 @@
 }
 .pting-card__count {
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .pting-card__descr {
   margin: 0;
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   line-height: 1.7;
 }
 .pting-card__latest {
@@ -515,7 +515,7 @@
 .pting-card__latest-label {
   flex: 0 0 auto;
   color: var(--compat-orange-dark);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 .pting-card__latest-title {
@@ -524,7 +524,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 .pting-card__empty {

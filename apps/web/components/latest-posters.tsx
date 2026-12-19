@@ -69,13 +69,13 @@ function PosterCard({
           "opacity-0 transition-opacity duration-200 group-hover:opacity-100"
         }
       >
-        <p className="line-clamp-2 text-[12px] font-bold leading-snug">
+        <p className="line-clamp-2 text-[0.75rem] font-bold leading-snug">
           <span className="text-white">{item.name}</span>
         </p>
         {/* 豆瓣评级星标：内容品牌色（豆瓣绿字黄星口径），W-36 内容令牌 */}
         <p
           className={
-            "mt-1 text-[12px] font-bold " +
+            "mt-1 text-[0.75rem] font-bold " +
             "text-[var(--content-rating-star)]"
           }
         >

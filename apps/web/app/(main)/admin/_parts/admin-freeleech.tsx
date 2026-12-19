@@ -223,7 +223,7 @@ export function FreeleechPanel() {
             onChange={(e) => setStartsAt(e.target.value)}
             className={`${inputCls} w-56`}
           />
-          <span className="text-[10px] opacity-60">{t.fldStartsHint}</span>
+          <span className="text-[0.625rem] opacity-60">{t.fldStartsHint}</span>
         </label>
         <button
           disabled={busy}

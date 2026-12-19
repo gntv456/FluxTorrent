@@ -84,12 +84,12 @@
   gap: 6px;
 }
 .gs-head-sub {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-sub);
 }
 .sfx-state {
   margin-left: 4px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 800;
 }
 .wheel-page .gs-title {
@@ -119,7 +119,7 @@
 .wheel-page .gs-head-center > button {
   min-height: 36px;
   padding: 0 11px;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
 }
 .wp-badge {
   display: inline-flex;
@@ -130,7 +130,7 @@
   border: 1px solid rgba(212, 175, 122, 0.4);
   background: rgba(212, 175, 122, 0.12);
   color: var(--mood-wheel-text-gold);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -246,7 +246,7 @@
   flex: none;
   border-radius: 9px;
   background: rgba(212, 175, 122, 0.14);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .wp-bal-mid {
   display: flex;
@@ -254,7 +254,7 @@
   min-width: 0;
 }
 .wp-bal-lb {
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   color: var(--text-sub);
   line-height: 1.2;
   white-space: nowrap;
@@ -423,7 +423,7 @@
   width: 104px;
   height: 104px;
   border-width: 3px;
-  font-size: 17px;
+  font-size: 1.0625rem;
   line-height: 1.1;
   color: #2c4a74;
   background: radial-gradient(
@@ -455,11 +455,11 @@
   to { transform: translate(-50%, -50%) rotate(360deg); }
 }
 .wheel-page .lw-hub .lw-go {
-  font-size: 19px;
+  font-size: 1.1875rem;
   letter-spacing: 0.04em;
 }
 .wheel-page .lw-hub small {
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 700;
   opacity: 0.78;
   margin-top: 1px;
@@ -509,7 +509,7 @@
   min-width: 0;
   min-height: 48px;
   border-radius: 999px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   box-shadow:
     0 6px 14px -6px rgba(176, 138, 74, 0.6),
     inset 0 1px 0 rgba(255, 255, 255, 0.7);
@@ -524,7 +524,7 @@
   background: rgba(106, 182, 240, 0.1);
   color: var(--wp-sky);
   font-weight: 800;
-  font-size: 13px;
+  font-size: 0.8125rem;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -554,7 +554,7 @@
   filter: saturate(0.6);
 }
 .wp-auto-ic {
-  font-size: 10px;
+  font-size: 0.625rem;
   line-height: 1;
 }
 
@@ -574,13 +574,13 @@
   text-align: center;
 }
 .wp-stat-lb {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: rgba(255, 255, 255, 0.62);
   white-space: nowrap;
 }
 .wp-stat-vl {
   margin-top: 2px;
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 900;
   color: #fff;
 }
@@ -596,13 +596,13 @@
   border: 1px solid rgba(255, 196, 92, 0.24);
   background: rgba(255, 196, 92, 0.08);
   color: #f4d8a8;
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.5;
 }
 .wp-error {
   width: 100%;
   color: #ff9a9a;
-  font-size: 12px;
+  font-size: 0.75rem;
   text-align: center;
 }
 .wp-retry {
@@ -611,7 +611,7 @@
   border: 1px solid rgba(255, 255, 255, 0.3);
   background: rgba(255, 255, 255, 0.08);
   color: #fff;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -639,7 +639,7 @@
 }
 .wp-h2 {
   font-family: var(--font-display, inherit);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 800;
   color: var(--text-strong);
 }
@@ -686,7 +686,7 @@
   height: 30px;
   flex: none;
   border-radius: 9px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   background: rgba(120, 150, 190, 0.12);
 }
 .wp-pi-ic.gold { background: rgba(212, 175, 122, 0.18); }
@@ -694,7 +694,7 @@
 .wp-pi-ic.mist { background: rgba(255, 255, 255, 0.08); }
 .wp-pi-mid { flex: 1; min-width: 0; }
 .wp-pi-nm {
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 800;
   color: var(--text-strong);
   overflow: hidden;
@@ -702,19 +702,19 @@
   white-space: nowrap;
 }
 .wp-pi-meta {
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   color: var(--text-sub);
   line-height: 1.4;
 }
 .wp-pi-prob {
   flex: none;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   color: var(--text-strong);
 }
 .wp-pool-note {
   margin-top: 12px;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   line-height: 1.6;
   color: var(--text-sub);
 }
@@ -736,7 +736,7 @@
   border: 1px dashed var(--line);
   background: var(--surface-card);
   color: var(--text-sub);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   line-height: 1.5;
 }
 .wp-odds-bar button {
@@ -745,7 +745,7 @@
   border: 0;
   background: none;
   color: var(--text-strong);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   cursor: pointer;
 }
@@ -756,7 +756,7 @@
 /* 连抽浮层说明（只展示前 20 笔时的合计口径） */
 .sw-ten-note {
   margin-top: 8px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   line-height: 1.5;
   color: var(--text-sub);
 }
@@ -776,22 +776,23 @@
   .gs-head-center { gap: 6px; }
   .gs-head-center .gs-back {
     padding: 0 8px;
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
-  .wheel-page .gs-title { font-size: 21px; white-space: nowrap; }
+  .wheel-page .gs-title { font-size: 1.3125rem; white-space: nowrap; }
   [data-arcade="sweet"] .wheel-page .gs-stage-box {
     padding: 26px 12px 16px;
     gap: 14px;
   }
   .wheel-page .lw-rig { max-width: 340px; }
   .wheel-page .lw-disc-wrap { width: min(330px, 84vw); }
-  .wheel-page .lw-hub { width: 88px; height: 88px; font-size: 15px; }
+  .wheel-page .lw-hub { width: 88px; height: 88px; font-size: 0.9375rem; }
   .wp-cta-row { gap: 6px; }
-  .wp-cta-row .sw-cta { font-size: 13px; min-height: 46px; }
-  .wp-chip { font-size: 11.5px; min-height: 46px; padding: 0 4px; gap: 3px; }
+  .wp-cta-row .sw-cta { font-size: 0.8125rem; min-height: 46px; }
+  .wp-chip { font-size: 0.71875rem; min-height: 46px; padding: 0 4px;
+    gap: 3px; }
   .wp-stats { gap: 8px; }
   .wp-stat { padding: 9px 6px; }
-  .wp-stat-vl { font-size: 15px; }
+  .wp-stat-vl { font-size: 0.9375rem; }
   .wp-pool-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .wp-pool-panel { padding: 14px; }
   .wheel-page .sw-stat-row {
@@ -806,13 +807,13 @@
   .wheel-page .lw-rig { max-width: 320px; }
   .wheel-page .lw-disc-wrap { width: min(300px, 90vw); }
   .wp-mid { gap: 6px; }
-  .wp-mid > :first-child { font-size: 13px; min-height: 30px; }
-  .wp-mid .streak-pill { font-size: 10.5px; padding: 4px 8px; }
+  .wp-mid > :first-child { font-size: 0.8125rem; min-height: 30px; }
+  .wp-mid .streak-pill { font-size: 0.65625rem; padding: 4px 8px; }
   .wp-cta-row { gap: 4px; }
-  .wp-cta-row .sw-cta { font-size: 12.5px; padding-inline: 4px; }
+  .wp-cta-row .sw-cta { font-size: 0.78125rem; padding-inline: 4px; }
   .wp-cta-row .wp-chip { padding-inline: 3px; gap: 2px; }
   .wp-pool-grid { grid-template-columns: minmax(0, 1fr); }
-  .wp-chip { font-size: 10.5px; }
+  .wp-chip { font-size: 0.65625rem; }
   .wp-bal-chip { padding: 7px 8px; gap: 6px; }
   .wp-bal-ic { width: 22px; height: 22px; }
 }
@@ -843,27 +844,27 @@
     justify-self: start;
     min-height: 32px;
     padding: 0 4px;
-    font-size: 10px;
+    font-size: 0.625rem;
     white-space: nowrap;
   }
   .gs-head-center > button {
     grid-area: sfx;
     justify-self: end;
     padding: 0 6px;
-    font-size: 10px;
+    font-size: 0.625rem;
     white-space: nowrap;
   }
   .wheel-page .sfx-state { display: none; }
   .gs-head-center .gs-head-mid { grid-area: mid; }
-  .wheel-page .gs-title { font-size: 18px; }
-  .gs-head-sub { font-size: 11px; }
+  .wheel-page .gs-title { font-size: 1.125rem; }
+  .gs-head-sub { font-size: 0.6875rem; }
   [data-arcade="sweet"] .wheel-page .gs-stage-box {
     padding: 18px 6px 12px;
     gap: 10px;
   }
   .wheel-page .lw-rig { max-width: 190px; }
   .wheel-page .lw-disc-wrap { width: min(170px, 88vw); }
-  .wheel-page .lw-hub { width: 64px; height: 64px; font-size: 13px; }
+  .wheel-page .lw-hub { width: 64px; height: 64px; font-size: 0.8125rem; }
   .wheel-page .wp-mid {
     flex-direction: column;
     gap: 4px;
@@ -880,10 +881,10 @@
     flex: none;
     min-height: 40px;
     padding: 0;
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
-  .wp-bal-vl { font-size: 13px; }
-  .wp-bal-lb { font-size: 9.5px; }
+  .wp-bal-vl { font-size: 0.8125rem; }
+  .wp-bal-lb { font-size: 0.59375rem; }
   .wp-bal-row { grid-template-columns: minmax(0, 1fr); }
   .wp-bal-row > :last-child { grid-column: auto; }
   .wp-pool-grid { grid-template-columns: minmax(0, 1fr); }
@@ -892,7 +893,7 @@
     flex: 1 1 0;
     min-width: 0;
     padding: 6px 2px;
-    font-size: 10px;
+    font-size: 0.625rem;
     white-space: nowrap;
   }
 }

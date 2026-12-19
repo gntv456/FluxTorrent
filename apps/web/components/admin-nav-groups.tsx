@@ -167,7 +167,7 @@ export function AdminNavGroups({
         title={tipOf(e)}
         aria-current={active ? "page" : undefined}
         className={`ux-nav-item flex min-h-11 items-center justify-between
-          gap-2 rounded-[var(--r-md)] text-left text-[13px] transition ${
+          gap-2 rounded-[var(--r-md)] text-left text-[0.8125rem] transition ${
             deep ? "pl-7 pr-2" : "px-2"
           } ${
             active

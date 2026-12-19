@@ -73,7 +73,7 @@
      字号字重降一级、常态七成不透明度，悬停/聚焦恢复——海报本体是主角。 */
   background: rgba(0, 0, 0, 0.22);
   color: var(--on-dark);
-  font-size: 9px;
+  font-size: 0.5625rem;
   font-weight: 600;
   letter-spacing: 0.5px;
   opacity: 0.72;
@@ -85,7 +85,7 @@
 }
 .wk-cover-note {
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.5;
   text-align: center;
 }
@@ -96,7 +96,7 @@
   border-radius: 5px;
   background: var(--ink);
   color: var(--on-dark);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -112,7 +112,7 @@
   gap: 7px 9px;
 }
 .wk-title {
-  font-size: 16.5px;
+  font-size: 1.03125rem;
   font-weight: 800;
   line-height: 1.35;
 }
@@ -129,18 +129,18 @@
   border-radius: 4px;
   background: var(--sun);
   color: var(--on-dark);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 .wk-cat {
   margin-top: 2px;
   color: var(--sub);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .wk-stat {
   margin-top: 2px;
   color: var(--sub);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .wk-add {
   margin-left: auto;
@@ -148,7 +148,7 @@
   border-radius: 8px;
   background: var(--sky);
   color: var(--on-dark);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 600;
   text-decoration: none;
 }
@@ -167,7 +167,7 @@
   border-radius: 5px;
   background: var(--surface-raised);
   color: var(--ink);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 .wk-syn {
@@ -175,7 +175,7 @@
   overflow: hidden;
   margin-bottom: 9px;
   color: var(--text-body);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   line-height: 1.75;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -186,7 +186,7 @@
   gap: 12px;
   margin-bottom: 10px;
   color: var(--sub);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .wk-stats b {
   color: var(--ink);
@@ -227,12 +227,12 @@
 }
 .wk-versions-t {
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 700;
 }
 .wk-versions-n {
   color: var(--sub);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
 }
 /* ---------- 作品层信息（卡片 / 列表 / 海报墙共用） ---------- */
 .wk-flags,
@@ -254,7 +254,7 @@
   border-radius: 4px;
   background: var(--surface-raised);
   color: var(--sub);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.5;
   white-space: nowrap;
@@ -290,7 +290,7 @@
 .wk-media-meta {
   margin-top: 7px;
   color: var(--sub);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 /* ---------- 作品内种子行 ---------- */
@@ -307,12 +307,12 @@
   border-top: 1px dashed var(--line);
   background: var(--surface-raised);
   color: var(--text-faint);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   font-weight: 600;
 }
 .wk-row {
   border-top: 1px solid var(--line);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .wk-row:hover {
   background: var(--surface-hover);
@@ -329,7 +329,7 @@
 .wk-chip {
   padding: 1px 6px;
   border-radius: 4px;
-  font-size: 9.5px;
+  font-size: 0.59375rem;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -380,7 +380,7 @@
 }
 .wk-rtitle {
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   line-height: 1.5;
   word-break: break-all;
 }
@@ -416,7 +416,7 @@
 }
 .wk-more a {
   color: var(--sky-deep);
-  font-size: 12px;
+  font-size: 0.75rem;
   text-decoration: none;
 }
 .wk-more a:hover {
@@ -431,7 +431,7 @@
   border: 0;
   background: transparent;
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.4;
   cursor: pointer;
 }
@@ -446,7 +446,7 @@
 .wk-sm-descr {
   margin: 0 0 6px;
   color: var(--text-body);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   line-height: 1.7;
 }
 .wk-sm-meta {
@@ -455,7 +455,7 @@
   gap: 4px 14px;
   margin: 0;
   color: var(--sub);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
 }
 .wk-sm-meta b {
   margin-right: 4px;
@@ -488,7 +488,7 @@
 }
 .wk-sm-link a {
   color: var(--sky-deep);
-  font-size: 12px;
+  font-size: 0.75rem;
   text-decoration: none;
 }
 .wk-sm-link a:hover {
@@ -506,7 +506,7 @@
   border-radius: 8px;
   background: var(--surface-card);
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   text-decoration: none;
 }
 .wk-back a:hover {
@@ -563,7 +563,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 8px;
-  font-size: 21px;
+  font-size: 1.3125rem;
   font-weight: 800;
   letter-spacing: 0.5px;
 }
@@ -573,7 +573,7 @@
 }
 .wk-hero-meta {
   margin-top: 6px;
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   opacity: 0.92;
 }
 .wk-hero-tags {
@@ -587,14 +587,14 @@
   border: 1px solid var(--on-dark-line);
   border-radius: 5px;
   background: var(--on-dark-soft);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 .wk-hero-syn {
   display: -webkit-box;
   overflow: hidden;
   margin-top: 11px;
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   line-height: 1.8;
   opacity: 0.95;
   -webkit-box-orient: vertical;
@@ -614,7 +614,7 @@
   justify-content: space-between;
   gap: 14px;
   padding: 3px 0;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .wk-meta-box .row b {
   font-weight: 700;
@@ -629,12 +629,12 @@
 .wk-panel-t {
   padding: 2px 16px 8px;
   color: var(--ink);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 800;
 }
 .wk-panel-t .wk-count {
   color: var(--sub);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 .wk-related {
@@ -674,7 +674,7 @@
   background:
     linear-gradient(150deg, var(--wk-grad-a), var(--wk-grad-c));
   color: var(--on-dark);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.35;
 }
@@ -696,7 +696,7 @@
   display: -webkit-box;
   overflow: hidden;
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 700;
   line-height: 1.5;
   word-break: break-word;
@@ -705,7 +705,7 @@
 }
 .wk-rel-y {
   color: var(--sub);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
 }
 
 /* ---------- 窄屏 ---------- */
@@ -761,7 +761,7 @@
 /* 作品聚合视图顶部计数 + 分页按钮 */
 .wk-lead {
   color: var(--sub);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
 }
 .wk-pg {
   display: inline-flex;
@@ -772,7 +772,7 @@
   border-radius: 8px;
   background: var(--surface-card);
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   text-decoration: none;
 }
 .wk-pg:hover {
@@ -827,7 +827,7 @@
 .wk-gtitle {
   display: -webkit-box;
   overflow: hidden;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   line-height: 1.4;
   -webkit-box-orient: vertical;
@@ -848,7 +848,7 @@
 }
 .wk-grate {
   color: var(--sub);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 .wk-gtags {
@@ -857,7 +857,7 @@
   align-items: center;
   gap: 4px 6px;
   color: var(--sub);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .wk-gcount {
   margin-left: auto;
@@ -871,7 +871,7 @@
 }
 .wk-gmore {
   color: var(--sky-deep);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   text-decoration: none;
 }
 .wk-gmore:hover {
@@ -902,7 +902,7 @@
   gap: 3px;
 }
 .wk-mrow .wk-rtitle {
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .wk-mrow .wk-act {
   flex: 0 0 auto;
@@ -912,7 +912,7 @@
   flex-wrap: wrap;
   gap: 2px 8px;
   color: var(--sub);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 /* ---------- 作品聚合：瀑布墙（Colapt 瀑布口径） ---------- */
@@ -962,7 +962,7 @@
      （Free/62D 仍可读但不压过封面）；倒计时等宽口径保留。 */
   background: rgba(0, 0, 0, 0.26);
   color: var(--on-dark);
-  font-size: 9px;
+  font-size: 0.5625rem;
   font-weight: 600;
   opacity: 0.78;
   transition: opacity var(--motion-fast) var(--tide-ease, ease);
@@ -979,7 +979,7 @@
   display: -webkit-box;
   overflow: hidden;
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 700;
   line-height: 1.45;
   word-break: break-word;
@@ -991,7 +991,7 @@
   overflow: hidden;
   margin-top: 3px;
   color: var(--sub);
-  font-size: 12px;
+  font-size: 0.75rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1000,7 +1000,7 @@
   overflow: hidden;
   margin-top: 1px;
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1043,7 +1043,7 @@
 }
 .wk-wp-title {
   color: var(--ink);
-  font-size: 14.5px;
+  font-size: 0.90625rem;
   font-weight: 800;
   text-decoration: none;
 }
@@ -1054,11 +1054,11 @@
   display: block;
   margin-top: 3px;
   color: var(--sub);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
 }
 .wk-wp-open {
   color: var(--sky-deep);
-  font-size: 12px;
+  font-size: 0.75rem;
   text-decoration: none;
 }
 .wk-wp-open:hover {
@@ -1074,7 +1074,7 @@
   border-radius: 8px;
   background: var(--surface-raised);
   color: var(--sub);
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1;
   cursor: pointer;
 }
@@ -1088,7 +1088,7 @@
 .wk-wp-group {
   padding: 2px 0 4px;
   color: var(--ink);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 .wk-wp-group .num {
@@ -1118,7 +1118,7 @@
 .wk-full {
   padding: 0 16px 6px;
   color: var(--text-body);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   line-height: 1.85;
 }
 
@@ -1131,7 +1131,7 @@
 .wk-id {
   padding: 1px 6px;
   border-radius: 4px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
@@ -1158,7 +1158,7 @@
 /* Hero 内的导演/主演（work_meta 缓存，缺行不渲染） */
 .wk-crew {
   margin-top: 10px;
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.7;
   opacity: 0.95;
 }
@@ -1240,7 +1240,7 @@
   margin: -2px -6px;
   border-radius: var(--r-2xs);
   color: var(--sky-deep);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1297,7 +1297,7 @@
   border: 1px solid var(--line);
   border-radius: var(--r-xs);
   color: var(--sky-deep);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   transition: background-color var(--motion-fast);
 }
@@ -1319,13 +1319,13 @@
   padding: 8px 12px;
   border-bottom: 1px solid var(--line);
   color: var(--ink);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 .wk-vcompare-t {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .wk-vcompare-t th,
 .wk-vcompare-t td {

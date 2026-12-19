@@ -202,7 +202,7 @@
   background: var(--surface-card);
   color: var(--text-body-deep);
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 0.84375rem;
   font-weight: 600;
   line-height: 1.2;
   cursor: pointer;
@@ -297,7 +297,7 @@ button.btn2 {
   background: var(--surface-raised);
   color: var(--text-body-deep);
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 0.84375rem;
   font-weight: 600;
   cursor: pointer;
   transition:
@@ -333,7 +333,7 @@ button.btn2:hover {
   background: linear-gradient(180deg, #f4f8fd, var(--surface-raised));
   border-bottom: 1px solid var(--border-deep);
   color: var(--text-brand);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   white-space: nowrap;
@@ -358,7 +358,7 @@ button.btn2:hover {
   background: var(--surface-card);
   color: var(--text-body);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
@@ -402,7 +402,7 @@ button.btn2:hover {
   background: transparent;
   color: var(--text-muted);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
   transition:
@@ -431,7 +431,7 @@ button.btn2:hover {
   border-radius: 8px;
   background: var(--surface-card);
   color: var(--text-body-deep);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   box-shadow: var(--shadow-hover);
 }

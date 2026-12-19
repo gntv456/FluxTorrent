@@ -42,7 +42,7 @@
 .home-site-data__more > summary {
   padding: 9px 14px;
   color: var(--sky-text);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -101,16 +101,16 @@
     padding: 7px 9px;
   }
   .home-site-data__grid--m .home-site-data__item dt {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .home-site-data__grid--m .home-site-data__item dd {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .home-site-data__more {
     display: block;
   }
   .home-site-data__more > summary {
-    font-size: 11.5px;
+    font-size: 0.71875rem;
   }
   /* 2026-12-06：数据网格装进 FoldMobile（手机默认收起）。手机端板块
      自带的 header 藏掉、折叠壳的标题行显示——标题只出一个。 */
@@ -124,7 +124,7 @@
     background: none;
   }
   .home-site-data > .td-fold > summary h2 {
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 800;
     color: var(--text-strong);
   }
@@ -190,7 +190,7 @@
   border-radius: var(--r-sm);
   display: grid;
   place-items: center;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: -0.5px;
   background: color-mix(in srgb, var(--text-on-accent) 18%, transparent);
@@ -202,14 +202,14 @@
 }
 .mhome-hero__hi b {
   display: block;
-  font-size: 14.5px;
+  font-size: 0.90625rem;
   font-weight: 700;
   line-height: 1.25;
 }
 .mhome-hero__hi i {
   display: block;
   font-style: normal;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: color-mix(in srgb, var(--text-on-accent) 74%, transparent);
 }
 .mhome-hero__spark {
@@ -218,12 +218,12 @@
   text-align: right;
 }
 .mhome-hero__spark dt {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: color-mix(in srgb, var(--text-on-accent) 74%, transparent);
 }
 .mhome-hero__spark dd {
   margin: 0;
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 800;
   letter-spacing: -0.4px;
   font-variant-numeric: tabular-nums;
@@ -242,12 +242,12 @@
   border: 1px solid color-mix(in srgb, var(--text-on-accent) 16%, transparent);
 }
 .mhome-hero__stats dt {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: color-mix(in srgb, var(--text-on-accent) 74%, transparent);
 }
 .mhome-hero__stats dd {
   margin: 1px 0 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
@@ -285,7 +285,7 @@
 }
 .mhome-gauge__note {
   margin: 6px 0 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: color-mix(in srgb, var(--text-on-accent) 82%, transparent);
 }
 .mhome-gauge__note.is-low {
@@ -317,11 +317,11 @@
 }
 .mhome-news-top__head h3 {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 0.84375rem;
   font-weight: 800;
 }
 .mhome-news-top__head span {
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   font-weight: 700;
 }
 .mhome-news-top__body {
@@ -331,7 +331,7 @@
   display: inline-block;
   padding: 2px 7px;
   border-radius: var(--r-sm);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--sun);
   background: var(--sun-soft);
@@ -339,14 +339,14 @@
 .mhome-news-top__title {
   display: block;
   margin: 6px 0 0;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 700;
   line-height: 1.3;
   color: var(--text-strong);
 }
 .mhome-news-top__sum {
   margin: 4px 0 0;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   line-height: 1.5;
   color: var(--text-muted);
   display: -webkit-box;
@@ -361,7 +361,7 @@
   gap: 8px;
   padding: 8px 13px;
   border-top: 1px solid var(--border-soft);
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-faint);
 }
 .mhome-news-top__unread {
@@ -427,19 +427,19 @@
 .mhome-news-top__body::before {
   content: "📣";
   flex: none;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .mhome-news-top__badge {
   flex: none;
   padding: 1px 6px;
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 .mhome-news-top__title {
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  font-size: 13px;
+  font-size: 0.8125rem;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -537,7 +537,7 @@
   height: 17px;
 }
 .mhome-quick__item span {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -619,14 +619,14 @@
 /* 直接子选择器：里程碑里的 <b> 是 <em> 的后代，不能被这条块级规则吃掉 */
 .mhome-strip__txt > b {
   display: block;
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 700;
   color: var(--text-strong);
 }
 .mhome-strip__txt > i {
   display: block;
   font-style: normal;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-muted);
   margin-top: 1px;
   white-space: nowrap;
@@ -665,7 +665,7 @@
   border: 0;
   border-radius: 99px;
   font-family: inherit;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--text-on-accent);
   background: linear-gradient(
@@ -696,7 +696,7 @@
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.28);
   font-style: normal;
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 
 /* ============ 30 天新增：迷你 sparkline ============ */
@@ -710,12 +710,12 @@
   flex: none;
 }
 .mhome-spark__num dt {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-faint);
 }
 .mhome-spark__num dd {
   margin: 0;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 700;
   line-height: 1.2;
   color: var(--text-strong);
@@ -749,7 +749,7 @@
   display: flex;
   gap: 12px;
   padding: 0 13px 11px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-faint);
 }
 .mhome-spark__legend span {
@@ -815,7 +815,7 @@
 }
 .mhome-strip__ms em {
   font-style: normal;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-faint);
   white-space: nowrap;
 }
@@ -826,7 +826,7 @@
 .mhome-sheet__note {
   margin: 0;
   padding: 0 13px 9px;
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.55;
   color: var(--text-muted);
 }
@@ -855,7 +855,7 @@
     display: none;
   }
   .home-resource-stats__metric strong {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .home-resource-stats__legend {
     grid-column: 1 / -1;

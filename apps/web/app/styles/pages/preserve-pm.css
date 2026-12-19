@@ -27,7 +27,7 @@
   justify-content: center;
   border-radius: 12px;
   background: var(--on-accent-glass);
-  font-size: 26px;
+  font-size: 1.625rem;
 }
 .preserve-hero__copy {
   display: flex;
@@ -35,13 +35,13 @@
   color: var(--text-on-accent);
 }
 .preserve-hero__copy small {
-  font-size: 12px;
+  font-size: 0.75rem;
   letter-spacing: 2.5px;
   opacity: 0.85;
   font-weight: 700;
 }
 .preserve-hero__copy strong {
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 900;
 }
 /* 2026-11-27 新口径规则行：小字次级文本，覆盖 small 的字距样式 */
@@ -67,13 +67,13 @@
 }
 .preserve-hero__stat strong {
   color: var(--text-strong);
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 900;
 }
 .preserve-hero__stat small {
   color: var(--text-faint);
   /* 手机版审计 2026-12-06：11.5px 提到 12px（中文可读下限） */
-  font-size: 12px;
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 /* 手机端 hero 重排（2026-12-09 第五轮界面体检）。保种区 / 复活区共用本类。
@@ -104,11 +104,11 @@
   }
   .preserve-hero__copy strong {
     order: 1;
-    font-size: 18px;
+    font-size: 1.125rem;
   }
   .preserve-hero__copy > span:not(.preserve-hero__rule) {
     order: 2;
-    font-size: 12px;
+    font-size: 0.75rem;
     line-height: 1.5;
     color: var(--text-on-accent);
   }
@@ -128,12 +128,12 @@
     gap: 5px;
   }
   .preserve-hero__stat strong {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .preserve-hero__rule {
     order: 4;
     max-width: none;
-    font-size: 12px;
+    font-size: 0.75rem;
   }
 }
 .preserve-tools summary {
@@ -144,7 +144,7 @@
   padding: 10px 16px;
   margin: 0;
   color: var(--text-brand);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 800;
   user-select: none;
 }
@@ -163,7 +163,7 @@
   flex-direction: column;
   gap: 4px;
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 700;
 }
 .preserve-filter select,
@@ -173,7 +173,7 @@
   border: 1px solid var(--compat-line);
   border-radius: 8px;
   background: var(--surface-raised);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .preserve-filter__keyword input {
   width: 220px;
@@ -188,13 +188,13 @@
 }
 .preserve-filter__reset {
   color: var(--text-faint);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 .preserve-tools__rss {
   margin: 12px 0 8px;
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   line-height: 1.7;
 }
 .preserve-tools__rss strong {
@@ -211,7 +211,7 @@
 }
 .preserve-list-card__heading > span {
   color: var(--text-faint);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
 }
 /* M6.3：保种列表窄屏兜底（2026-11-15 并入圆角清零块） */
 table.preserve-list-table {
@@ -232,13 +232,13 @@ table.preserve-list-table {
 .contactstaff-head h1, .contactstaff-head h2 {
   margin: 0;
   color: var(--text-strong);
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 900;
 }
 .contactstaff-head p {
   margin: 2px 0 0;
   color: var(--text-faint);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .contactstaff-subject {
   width: 99%;
@@ -247,7 +247,7 @@ table.preserve-list-table {
   border: 1px solid var(--compat-line);
   border-radius: 8px;
   background: var(--surface-raised);
-  font-size: 13.5px;
+  font-size: 0.84375rem;
 }
 .bbcode-toolbar {
   display: flex;
@@ -264,7 +264,7 @@ table.preserve-list-table {
   border-radius: 6px;
   background: var(--surface-card);
   color: var(--text-body);
-  font-size: 12px;
+  font-size: 0.75rem;
   cursor: pointer;
 }
 textarea.bbcode {
@@ -274,7 +274,7 @@ textarea.bbcode {
   border: 1px solid var(--compat-line);
   border-radius: 8px;
   background: var(--surface-raised);
-  font: 13.5px/1.7 inherit;
+  font: 0.84375rem/1.7 inherit;
   resize: vertical;
 }
 .contactstaff-preview {
@@ -324,12 +324,12 @@ textarea.bbcode {
 }
 .contactstaff-hint {
   color: var(--text-fainter);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
 }
 .contactstaff-msg {
   margin-top: 8px;
   color: var(--success);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 
@@ -350,7 +350,7 @@ section.contactstaff-wrap > .td-fold > summary {
   background: none;
 }
 section.contactstaff-wrap > .td-fold > summary h2 {
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 900;
 }
 section.contactstaff-wrap > .td-fold__body {
@@ -364,16 +364,16 @@ section.contactstaff-wrap > .td-fold__body {
   textarea.bbcode {
     height: 180px;
     min-height: 180px;
-    font-size: 16px;
+    font-size: 1rem;
   }
   /* 主题框 / BBCode 下拉：16px 防 iOS 聚焦放大 */
   .contactstaff-subject,
   .bbcode-toolbar select {
-    font-size: 16px;
+    font-size: 1rem;
   }
   /* 工单行的时间提示：11.5 → 12px（中文可读下限） */
   .contactstaff-hint {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
 }
 

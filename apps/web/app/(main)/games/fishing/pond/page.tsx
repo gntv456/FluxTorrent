@@ -62,7 +62,10 @@ export default async function FishingPondPage() {
 
       <FishingArcade ns={me?.username ?? "guest"} />
 
-      <p className="mt-2 hidden text-[11px] leading-relaxed text-sub md:block">
+      <p
+        className="mt-2 hidden text-[0.6875rem] leading-relaxed text-sub
+          md:block"
+      >
         {tf.pondFootNote}
         <Link href="/games/fishing" className="mx-1 underline">
           {tf.pondFootAfter}

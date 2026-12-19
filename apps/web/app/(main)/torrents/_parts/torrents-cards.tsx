@@ -30,10 +30,10 @@ const CARD_CLS =
   "flex h-full gap-3 rounded-xl border border-line " +
   "bg-[var(--surface-card)] p-3 transition-colors hover:border-sky";
 const CARD_TITLE_CLS =
-  "text-[13.5px] font-semibold leading-snug text-ink hover:text-sky-deep";
+  "text-[0.84375rem] font-semibold leading-snug text-ink hover:text-sky-deep";
 const STATS_CLS =
   "num flex flex-wrap items-center gap-x-3 gap-y-0.5 " +
-  "text-[11.5px] text-sub";
+  "text-[0.71875rem] text-sub";
 // 海报墙（0427 流式列 → 2026-11-11 改自适应网格）：旧版硬编码 1/6 宽
 // （宽屏每格 220px+，显著大于聚合瀑布墙的 auto-fill 132px——「不聚合时
 // 卡片太大」）。110px 首版被反馈「太密」——对齐聚合瀑布墙 .wk-wall 的
@@ -227,7 +227,7 @@ export function TorrentCards({
                 {t.name}
               </Link>
               {t.small_descr && (
-                <span className="truncate text-[11.5px] text-sub">
+                <span className="truncate text-[0.71875rem] text-sub">
                   {t.small_descr}
                 </span>
               )}
