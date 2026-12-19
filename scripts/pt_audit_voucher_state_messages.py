@@ -46,7 +46,7 @@ VS_NOW = "apps/api/src/features/vouchers/http/vouchers.rs"
 VU_NOW = "apps/api/src/features/vouchers/http/voucher_use.rs"
 AV_NOW = "apps/api/src/features/vouchers/http/user_vouchers.rs"
 PN = "apps/web/components/voucher-panel.tsx"
-FIX = "9c999257"
+FIX = "79b9b1c6"
 LIE = "券不存在、已使用或已过期"
 
 

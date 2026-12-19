@@ -52,7 +52,7 @@ from pt_audit_lib import (BASE, call, dig, login, ok, psql_stdin,
                           FAILURES)  # noqa: E402
 
 API = "apps/api/src"
-CTRL_REV = "c4f03d8a"  # 本批修复的前一个提交（绝对钉，别用 HEAD~1）
+CTRL_REV = "14a5bb62"  # 本批修复的前一个提交（绝对钉，别用 HEAD~1）
 PATH_CFG = API + "/path_cfg.rs"
 ADAPTER = API + "/adapter_http.rs"
 PACK_IMPORT = API + "/settings_http/pack_import.rs"

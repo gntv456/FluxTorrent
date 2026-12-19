@@ -27,7 +27,9 @@
         interest_earned=0 → 库里 interest=0 → **读口回显 interest=0**（渲染层
         证据）→ 流水恰一行且金额=paid → 重放第二次被挡且流水仍一行 →
         余额净损只有罚金（不多发不少发）。
-正控：LS1/LS2 跑在 CTRL_REV（修复前提交）的 bank_withdraw.rs 上必须报洞。
+正控：LS3 把合成的旧销单形状（UPDATE 不动 interest）喂给同一个 sql_of，
+必须被判为报洞。刻意不钉旧提交对象（真实修复提交是 94bfd0db）：钉历史
+取文的判据会在文件搬家/拆件后静默空转，合成形状不会。
 """
 import os
 import re
@@ -40,8 +42,7 @@ from pt_audit_lib import (call, dig, login, ok, psql_stdin, FAILURES)  # noqa: E
 API = "apps/api/src"
 WORKER = "apps/worker/src"
 WEB = "apps/web/components"
-CTRL_REV = "a3affae2"  # 本批修复的前一个提交（绝对钉，别用 HEAD~1）
-WITHDRAW = API + "/economy_http/bank_withdraw.rs"
+WITHDRAW = API + "/features/bank/http/bank_withdraw.rs"
 AMOUNT = 2000          # >= bank_min_deposit(100)，且净损只有罚金 10
 TERM = 365
 
@@ -88,7 +89,7 @@ ok("LS2 回执与列同源（interest_earned 复用同一个变量，不许两�
    and "interest_earned\": if mode" not in src_w,
    "还在用第二份表达式")
 
-# 历史对象 a3affae2 已随历史重写消失；用合成的旧销单形状喂同一个 sql_of，
+# 用合成的旧销单形状喂同一个 sql_of，
 # 证明 LS1 的「interest =」判据能抓到缺陷（与 LT6 同法）。
 CTRL_SRC = ('sqlx::query("UPDATE bank_deposits SET status = 1, '
             'withdrawn_at = now() WHERE id = $1")')

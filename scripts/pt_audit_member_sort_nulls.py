@@ -7,7 +7,7 @@
 （现网实测 20/20，56 个可见会员里 50 个从没上线），真正最近活跃的人被推到
 第三页之后——这一档排出来的是它承诺的反面。
 
-修法（1d2dac68）：两支 ord 一律 `NULLS LAST`（未知值沉底）。同仓已有这个写法
+修法（62e06e21）：两支 ord 一律 `NULLS LAST`（未知值沉底）。同仓已有这个写法
 （`openapi_http/me_torrents.rs`、`staff_http/site_db.rs`），不是新机制。
 
 判据分层：
@@ -38,7 +38,7 @@ from pt_audit_lib import call, login, ok, psql_stdin, summary  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UD = "apps/api/src/repo/community/user_directory.rs"
 PAGE = "apps/web/app/(main)/users/page.tsx"
-FIX = "1d2dac68"
+FIX = "62e06e21"
 VISIBLE = ("u.status < 2 AND NOT u.parked AND NOT u.archived "
            "AND u.username NOT LIKE 'deleted-%'")
 OLD_ORD = "DESC"          # PG 缺省 = DESC NULLS FIRST

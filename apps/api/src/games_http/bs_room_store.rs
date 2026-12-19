@@ -107,7 +107,11 @@ async fn settle_round(
             // 继续收尾即可。此前报 LedgerConflict 会让懒结算**永久卡死**在
             // 这一期（每次进房间都重试、每次都失败）。
             let win_idem = games::win_idem(&bet_idem);
-            earn_spark_tx(tx, uid, payout, "game", &win_idem).await?;
+            // 显式丢弃返回值：撞 Replayed 就是上面那句注释说的情形
+            // （钱已在账上），不判、不报错，接着收尾。写成 `let _ =`
+            // 而不是裸调用，是为了让 LT 闸门的普查看得见这是**有意**的。
+            let _ = earn_spark_tx(tx, uid, payout, "game", &win_idem)
+                .await?;
         }
         sqlx::query(&format!(
             "UPDATE {BET_TABLE} SET payout=$1, net=$2 WHERE id=$3"

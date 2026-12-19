@@ -47,7 +47,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ME = "apps/api/src/openapi_http/me.rs"
 MT = "apps/api/src/openapi_http/me_torrents.rs"
 PG = "apps/api/src/openapi_http/paging.rs"
-FIX = "26a9acf3"           # 本批修复的提交（O0 从它的父提交取旧形状）
+FIX = "5cc9d54b"           # 本批修复的提交（O0 从它的父提交取旧形状）
 LIVE = "--live" in sys.argv
 PSQL = ["docker", "exec", "-i", "flux-postgres",
         "psql", "-U", "flux", "-q", "-d", "fluxtorrent", "-tA", "-v",

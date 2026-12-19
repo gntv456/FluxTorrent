@@ -29,7 +29,7 @@ C) 极端页码打成 500（OFFSET 绕负）
    乘积 saturating），19 处手写点全部改走它。
 
 判据：静态普查（A/B/C 各自的形状）+ 活体（旧镜像红 = 负控，侧进程绿 = 修复）。
-静态正控钉在 76f8adc5（本批修复的前一个提交），必须报出全部三类形状。
+静态正控钉在 ff108862（本批修复的前一个提交），必须报出全部三类形状。
 """
 import glob
 import os
@@ -41,7 +41,7 @@ sys.path.insert(0, "scripts")
 from pt_audit_lib import call, login, ok, dig, FAILURES  # noqa: E402
 
 API = "apps/api/src"
-CTRL_REV = "76f8adc5"
+CTRL_REV = "ff108862"
 # C 类：手写 offset 的形状（`(… - 1) * 变量`），dto.rs 的助手本体除外
 HANDOFF_RE = re.compile(
     r"\(\s*[\w.]+(?:\.unwrap_or\(1\))?(?:\.max\(1\)|"

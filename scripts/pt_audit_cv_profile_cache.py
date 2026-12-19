@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """CV 闸门：site-profile 整包缓存（flux:site_profile:v1）的写失效覆盖面。
 
-缺陷本体（批一百五十六 P-330，2026-10-19 实测）：552da295 把 site-profile
+缺陷本体（批一百五十六 P-330，2026-10-19 实测）：9f8229b7 把 site-profile
 的 20+ 条串行 SQL 整包塞进 Redis（300s TTL），写失效只挂在 4 处，而后台
 「系统设置」页的主保存口 PUT /admin/settings/groups 不在其中。实测：库里已
 落新值（default_language chs→cht），前台档案仍回旧值；同一时刻单项口
@@ -16,7 +16,7 @@ PUT /admin/settings 立刻生效；手工 DEL 缓存键后分组口的值即刻�
     invalidate_cache 助手），否则必须在 ALLOW 台账里写明「为什么不影响档案」。
   活体 A/B——分组保存口、视图布局口保存后立刻读档案，必须反映新值。
 
-正控（钉死在 552da295，不随 HEAD 前进而失效）：把普查跑在那个提交的
+正控（钉死在 9f8229b7，不随 HEAD 前进而失效）：把普查跑在那个提交的
 groups.rs 上，必须抓出这条洞；抓不出来即判据是假的。
 
 已知残留（本闸门只打到 API 档案出口，没打到渲染层）：apps/web 对 site-profile
@@ -36,7 +36,7 @@ sys.path.insert(0, "scripts")
 from pt_audit_lib import call, login, ok, FAILURES, dig  # noqa: E402
 
 API = "apps/api/src"
-CTRL_REV = "552da295"  # 引入整包缓存、当时只挂 4 处失效的那个提交
+CTRL_REV = "9f8229b7"  # 引入整包缓存、当时只挂 4 处失效的那个提交
 WRITE_RE = (r"(INSERT INTO site_settings|UPDATE site_settings|"
             r"INSERT INTO categories|UPDATE categories|"
             r"DELETE FROM categories|UPDATE site_type_packs)")

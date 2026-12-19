@@ -39,7 +39,6 @@ from pt_audit_lib import (  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MIG = "apps/api/migrations/0411_webhook_settings_meta.sql"
 SEND = "apps/api/src/ops_webhook.rs"
-FIX = "c222bd71"
 # 0411 补登记的四把（迁移还没被站方应用时，台账先把它们算成"将登记"）
 WEBHOOK = ["webhook_timeout_secs", "webhook_retry_times",
            "webhook_failure_threshold", "webhook_sign_secret"]

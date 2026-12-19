@@ -36,8 +36,11 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 from pt_audit_lib import BASE, ok, summary  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PUSH = "apps/api/src/push_http.rs"
-FIX = "9f16f020"  # 本批修复的提交（R0 从它的父提交取旧形状）
+# 现网位置：2026-12-18 模块化重组后实现搬到这里（旧 push_http.rs 只剩再导出壳）。
+PUSH = "apps/api/src/features/push/http.rs"
+# 旧路径只给 `FIX^` 取修前形状用——那一版还没归位，现网路径取不到文。
+PUSH_OLD = "apps/api/src/push_http.rs"
+FIX = "544272b2"  # 本批修复的提交（R0 从它的父提交取旧形状）
 SRC = os.path.join(ROOT, "apps", "api", "src")
 MACRO = re.compile(r'#\[(post|put|delete|patch)\(\s*"([^"]+)"')
 LIMITERS = ("rate_window(", "throttle_limited(", "check_rate(",
@@ -67,7 +70,7 @@ def call(method, path, body=None, token=None):
 
 RUN = int(time.time())
 print("== R0 正控（修前形状）==")
-old = subprocess.run(["git", "show", "%s^:%s" % (FIX, PUSH)],
+old = subprocess.run(["git", "show", "%s^:%s" % (FIX, PUSH_OLD)],
                      capture_output=True, text=True, encoding="utf-8",
                      errors="replace", cwd=ROOT)
 if old.returncode != 0:

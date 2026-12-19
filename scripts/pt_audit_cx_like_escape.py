@@ -16,7 +16,7 @@ LIKE 里是通配符 ⇒
 
 活体判据只读：拿 `/users?q=%` 这类口比对「搜 %」「搜一个不存在的串」「搜真名」
 三个结果数——不转义时前两者差一个数量级，转义后必须相等。
-正控钉在 00ea5f7b（本批修复的前一个提交）的文件原文，必须报洞。
+正控钉在 f7ff75e5（本批修复的前一个提交）的文件原文，必须报洞。
 """
 import glob
 import os
@@ -27,7 +27,7 @@ import sys
 sys.path.insert(0, "scripts")
 from pt_audit_lib import psql_stdin, call, login, ok, dig, FAILURES  # noqa: E402
 
-CTRL_REV = "00ea5f7b"  # 本批转义修复的前一个提交（绝对钉）
+CTRL_REV = "f7ff75e5"  # 本批转义修复的前一个提交（绝对钉）
 ROOT = "."
 SCAN_DIRS = ["apps/api/src", "apps/worker/src"]
 PAT_RE = re.compile(r"(?:ILIKE|LIKE)\s*'[%]'\s*\|\|\s*(.+?)\s*\|\|\s*'[%]'")

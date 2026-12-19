@@ -340,7 +340,7 @@ def read_rev(rel, rev):
     return t.stdout if t.returncode == 0 else ""
 
 
-CTRL_REV = "e9c560bd"
+CTRL_REV = "e8d46bf3"
 still = []
 for path, name, rel, _w, _m, _k in COVERED[-4:]:
     src = read_rev(rel, CTRL_REV)

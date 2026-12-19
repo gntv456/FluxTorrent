@@ -41,7 +41,7 @@ from pt_audit_lib import ok, summary, FAILURES  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join("apps", "worker", "src", "jobs", "hr_resolve.rs")
 SRC_POSIX = "apps/worker/src/jobs/hr_resolve.rs"   # git show 认斜杠不认反斜杠
-FIX = "4ab4ff2a"        # 本批修复的提交（H0 从它的父提交取旧形状）
+FIX = "8b539cf6"        # 本批修复的提交（H0 从它的父提交取旧形状）
 PROBE_USER = 4348         # e2e_probe_retired：status=4、无 HR 历史 ⇒ 计数精确
 PROBE_TORRENT = 40
 SUBJ = u"H&R 违规已消除"

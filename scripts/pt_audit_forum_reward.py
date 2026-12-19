@@ -29,13 +29,23 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 from pt_audit_lib import ok, summary  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# 现网工作树的路径（2026-12-19 批五把 forums 归位到 features/forums/http）。
 FR = "apps/api/src/repo/community/forum_reward.rs"
 TD = "apps/api/src/repo/community/topic_delete.rs"
 TC = "apps/api/src/features/forums/http/topic_create.rs"
 PW = "apps/api/src/features/forums/http/post_write.rs"
 PE = "apps/api/src/features/forums/http/post_edit.rs"
 PTD = "apps/api/src/features/forums/http/post_topic_delete.rs"
-FIX = "a85d5fe1"
+# 旧路径只用于 `FIX^` 取修前形状——历史提交里只有旧路径，不随搬家改。
+# 两套不能混用：拿现网路径去 FIX^ 取文恒为空，正控就成了空转。
+TC_OLD = "apps/api/src/community_http/topic_create.rs"
+PW_OLD = "apps/api/src/community_http/post_write.rs"
+PE_OLD = "apps/api/src/community_http/post_edit.rs"
+PTD_OLD = "apps/api/src/community_http/post_topic_delete.rs"
+FR_OLD = "apps/api/src/repo/community/forum_reward.rs"
+# P-456 的修复提交。原先写的是 a85d5fe1——那个 SHA 在本仓历史里不存在
+# （git cat-file 报 not a valid object name），R0 取文一直拿空串。
+FIX = "4a4b28a3"
 PSQL = ["docker", "exec", "-i", "flux-postgres",
         "psql", "-U", "flux", "-q", "-d", "fluxtorrent", "-tA", "-v",
          "ON_ERROR_STOP=1", "-F", "|",
@@ -98,13 +108,12 @@ def main():
     # ---------- R0 正控 ----------
     n_old = len(re.findall(
         r'earn_spark\(&state\.repo\.db, auth\.id, [12], "forum"',
-        read(TC, FIX + "^") + read(PW, FIX + "^")))
-    lit_claw = len(re.findall(r"^\s{12}[12],$",
-                              read(PE, FIX + "^") + read(PTD, FIX + "^"),
-                              re.M))
+        read(TC_OLD, FIX + "^") + read(PW_OLD, FIX + "^")))
+    claw_src = read(PE_OLD, FIX + "^") + read(PTD_OLD, FIX + "^")
+    lit_claw = len(re.findall(r"^\s{12}[12],$", claw_src, re.M))
     ok("R0 正控：FIX^ 发放点 %d 处常数额、收回点 %d 处常数实参，且 forum_"
        "reward.rs 当时不存在" % (n_old, lit_claw),
-       n_old == 2 and lit_claw == 2 and not read(FR, FIX + "^").strip(),
+       n_old == 2 and lit_claw == 2 and not read(FR_OLD, FIX + "^").strip(),
        "旧形状数不对＝这条尺看的已经不是这批修复")
     # ---------- R1 接线在册 ----------
     ok("R1 模块在册：mod 声明 + 四个调用点各接到对的函数",

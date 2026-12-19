@@ -42,7 +42,7 @@ from pt_audit_lib import BASE, dig, ok, summary  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SEND = os.path.join("apps", "api", "src", "community_http", "message_send.rs")
 SEND_POSIX = "apps/api/src/community_http/message_send.rs"
-FIX = "be7b00c5"            # 本批修复的提交（V0 从它的父提交取旧形状）
+FIX = "b76d99a4"            # 本批修复的提交（V0 从它的父提交取旧形状）
 SENDER = 6924               # hrprobe493220（闸门探针号，status=0）
 RECV = 72                   # e2ecap3565（闸门探针号，status=0）
 PSQL = ["docker", "exec", "-i", "flux-postgres",

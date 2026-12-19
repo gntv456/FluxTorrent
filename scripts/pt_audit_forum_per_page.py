@@ -60,10 +60,12 @@ from pt_audit_lib import BASE, ok, summary  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOPIC = "apps/api/src/features/forums/http/topic.rs"
+# 旧路径只给 `FIX^` 取修前形状用——那一版还没归位，现网路径取不到文。
+TOPIC_OLD = "apps/api/src/community_http/topic.rs"
 PREFS = "apps/api/src/repo/user_prefs.rs"
 WEBPAGE = os.path.join("apps", "web", "app", "(main)", "forums", "(shell)",
                        "[id]", "page.tsx")
-FIX = "0c87e1ce"           # 本批修复的提交（G0 从它的父提交取旧形状）
+FIX = "fe5b50b7"           # 本批修复的提交（G0 从它的父提交取旧形状）
 UID = int(os.environ.get("PROBE_UID", "6273"))
 LIVE = "--live" in sys.argv
 FORM = re.compile(r"(usercp[\w.-]*\.tsx?|me_settings"
@@ -123,11 +125,11 @@ def call(method, path, token, body=None):
 
 
 print("== G0/G1 接线形状 ==")
-old = subprocess.run(["git", "show", "%s:%s" % (FIX + "^", TOPIC)],
+old = subprocess.run(["git", "show", "%s:%s" % (FIX + "^", TOPIC_OLD)],
                      capture_output=True, text=True, encoding="utf-8",
                      errors="replace", cwd=ROOT)
 if old.returncode != 0:
-    raise SystemExit("取文失败 %s^:%s / %s" % (FIX, TOPIC,
+    raise SystemExit("取文失败 %s^:%s / %s" % (FIX, TOPIC_OLD,
                                                (old.stderr or "")[:150]))
 old_t, new_t, prefs_t = old.stdout or "", read(TOPIC), read(PREFS)
 ok("G0 正控：修前 per 取硬常量且函数体不出现那一列（尺抓得到旧形状）",

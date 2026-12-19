@@ -31,7 +31,8 @@ new_pending = 0;              // ← 重放也清账
         领(A 键)付 → 再攒 → 领(A 键)必须 **400 且不出账** → 领(B 键)必须照付。
         旧代码在这里是 200 + 那 2 火花蒸发 ⇒ 现网打这条必红，就是缺陷本体。
 正控：LT6 把合成的「重放也清账」旧形状喂给同一个 classify，必须判为
-matches!（历史重写后 43c0de9b 已不可读，不再依赖旧提交对象）。
+matches!。刻意用合成形状而不钉旧提交对象（真实修复提交是 5611a95d）：
+钉历史取文的判据会在文件搬家/拆件后静默空转，合成形状不会。
 """
 import os
 import re
@@ -47,7 +48,6 @@ API = "apps/api/src"
 PETS = API + "/games_http/pets.rs"
 FCOUP = API + "/games_http/food_coupon.rs"
 SPEND = API + "/economy_http/spend.rs"
-CTRL_REV = "43c0de9b"  # 历史对象已随历史重写消失，仅留作注释
 UID = 1               # root：宠物行的整行备份/复原见 finally
 
 
@@ -152,7 +152,7 @@ if !matches!(out, SpendOutcome::Replayed) {
 new_pending = 0;"""
 ctrl_verdict = classify(CTRL_SRC, 1)
 ok("LT6 正控：合成的旧形状（重放清账）必须被判为 matches! 而不是 "
-   "expect_fresh（判据承重；不再依赖历史重写后消失的 43c0de9b）",
+   "expect_fresh（判据承重；不依赖旧提交对象）",
    ctrl_verdict == "matches!", "classify=%s" % ctrl_verdict)
 
 # ---- 全站 earn 调用点普查：每个点必须有处置，丢弃型必须逐条论证 ----
@@ -160,18 +160,26 @@ DISCARD_LEDGER = {
     "features/forums/http/tip.rs":
         "idem 每次带新 uuid（tip.rs:93），且 spend 腿已先闸成 Spent ⇒ "
         "锚定它的 {idem}:to 不可能撞上重放；代码注释写明该论证",
-    "economy_http/checkin.rs":
+    "features/attendance/http/checkin.rs":
         "idem=attendance:{uid}:{日期}，同事务内先由 ON CONFLICT DO NOTHING "
         "保证首签唯一 ⇒ 走到 earn 时必然是新签，重放不可达",
-    "economy_http/loans_apply.rs":
+    "features/bank/http/loans_apply.rs":
         "idem=loan:{uid}:{新建贷款 id}，id 本次事务才生成 ⇒ 重放不可达",
-    "economy_http/loans.rs":
+    "features/bank/http/loans.rs":
         "扣减之前先在同事务里 EXISTS 预检该 idem，命中即 400「该笔支取已受理」"
         "⇒ 到 earn 时不可能重放；残留撕裂情形跳过入账正是期望行为",
     "games_http/farm_actions.rs":
         "收获的地块在本事务里已锁定且紧接着 DELETE，idem 绑 plot_id ⇒ "
         "同一地块不可能被第二次收获，重放不可达（注释写明显式丢弃）",
-    "economy_http/bank_withdraw.rs":
+    "games_http/bs_room_store.rs":
+        "idem=game-bs-win:{下注幂等键}，撞 Replayed 只可能是上一笔已入账"
+        "却没来得及标 settled（进程中断）⇒ 钱在账上，继续收尾才是对的；"
+        "报冲突会让懒结算永久卡死在那一期。代码注释写明了这条论证",
+    "games/mole_db_harness.rs":
+        "DB 级测试夹具（mod mole_db_tests 私有件），复刻 handler 的收尾 SQL"
+        "直调生产入口；idem=game-mole-win:{测试自造的随机键} ⇒ 夹具每次新键，"
+        "重放不可达，且它不在任何生产路由上",
+    "features/bank/http/bank_withdraw.rs":
         "idem=withdraw:{存单 id}，与 worker 到期兑付共用同一把键；销单 CAS "
         "与入账同事务 ⇒ 撞 Replayed 说明本息已由兑付腿发过，此处只补销单，"
         "跳过入账才是正确处置（注释写明「有意容忍的重放」）",

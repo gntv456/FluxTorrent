@@ -33,7 +33,7 @@ sys.path.insert(0, "scripts")
 from pt_audit_lib import call, login, ok, dig, FAILURES  # noqa: E402
 
 API = "apps/api/src"
-CTRL_REV = "4297893a"  # 本批「按字判」修复的前一个提交（绝对钉，别用 HEAD~1）
+CTRL_REV = "b98129c8"  # 本批「按字判」修复的前一个提交（绝对钉，别用 HEAD~1）
 # 数字支持 200_000 这种写法，否则会把它读成 200
 CHECK_RE = re.compile(
     r"([A-Za-z_][\w.()]*)\.len\(\)\s*(<=|>=|<|>)\s*(\d[\d_]*)"
@@ -53,9 +53,9 @@ LEDGER = {
         "Idempotency-Key 是 ASCII 随机串，字节数即字符数",
     "admin_p3_http/increment_bulk.rs::k < 8":
         "Idempotency-Key 是 ASCII 随机串，字节数即字符数",
-    "gacha_http/craft.rs::t < 8":
+    "features/gacha/http/idem.rs::t < 8":
         "Idempotency-Key 是 ASCII 随机串，字节数即字符数",
-    "gacha_http/staff.rs::k < 8":
+    "features/gacha/http/staff.rs::k < 8":
         "Idempotency-Key 是 ASCII 随机串，字节数即字符数",
     "staff_http/ipcheck.rs::k < 8":
         "Idempotency-Key 是 ASCII 随机串，字节数即字符数",

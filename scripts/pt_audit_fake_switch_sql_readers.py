@@ -43,7 +43,7 @@ from pt_audit_lib import ok, psql_stdin, summary  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GUARD = "scripts/fake_switch_guard.mjs"
 BASE = "scripts/fake_switch_baseline.json"
-FIX = "5ad48a37"
+FIX = "1c682a04"
 KEYS = ["seeding_base_hourly", "seeding_cap_hourly", "seeding_bonus_scale",
         "seeding_donor_mult", "seeding_curve_k", "seeding_rarity_k",
         "seeding_rarity_exp", "seeding_vol_log_base_gb"]
