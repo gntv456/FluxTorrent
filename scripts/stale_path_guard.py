@@ -90,6 +90,12 @@ SLASH_EXT = {".rs", ".ts", ".tsx", ".js", ".mjs", ".cjs"}
 DOC_PREFIX = ("design/", "docs/", "_doc/", "UI参考/")
 
 
+# 数据清单文件：内容本身就是「旧路径 → 新路径」的台账，不是活引用。
+#   scripts/features_map.json  经 git grep 证实零程序读者（_doc 已自述）
+#   scripts/stale_path_map.json 本门禁自己的映射表
+LEDGER_FILES = {"scripts/features_map.json", "scripts/stale_path_map.json"}
+
+
 def is_text(p):
     ext = os.path.splitext(p)[1].lower()
     return ext in TEXT_EXT or os.path.basename(p).startswith(".")
@@ -248,6 +254,8 @@ for p in tracked:
     # 只用完整路径会把分段写法（"apps/api/src","invite_http","email.rs"）
     # 整个跳过——那正是最容易漏的一类。
     short = [d.rsplit("/", 1)[-1] for d in DIRS]
+    if p in LEDGER_FILES:
+        continue
     if not (any(d in t for d in DIRS) or any(s in t for s in short)):
         continue
     n_text += 1
@@ -288,7 +296,7 @@ for p in tracked:
                                          m.end() + 40]).strip()[:110])
         if hv.get(norm):
             narrative.append(rec)          # 只用于历史版本取文
-        elif is_doc or p.startswith("scripts/features_map.json"):
+        elif is_doc or p in LEDGER_FILES:
             narrative.append(rec)
         else:
             breaking.append(rec)
