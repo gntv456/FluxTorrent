@@ -36,7 +36,7 @@ FN_RE = re.compile(r"\bfn (\w+)")
 ALLOW = {
     "apps/api/src/auth_http/register.rs":
         "邮箱域黑白名单本身用 * / % 通配，转义会让管理员配的失效",
-    "apps/api/src/invite_http/email.rs":
+    "apps/api/src/features/invites/http/email.rs":
         "同上：邀请邮箱域校验读的是同一张 pattern 表",
 }
 ESCAPERS = ("esc_like", "like_pattern")

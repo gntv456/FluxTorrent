@@ -31,7 +31,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pt_audit_lib import ok, summary  # noqa: E402
 
 ROOTDIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GACHA = os.path.join(ROOTDIR, "apps", "api", "src", "gacha_http")
+GACHA = os.path.join(ROOTDIR, "apps", "api", "src", "features", "gacha", "http")
 SHARDS = os.path.join(GACHA, "shards.rs")
 
 

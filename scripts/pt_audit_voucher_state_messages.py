@@ -36,9 +36,15 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 from pt_audit_lib import ok, psql_stdin, summary  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# 2026-12-18 模块化重组（批四）把 vouchers 归位到 features/vouchers/http/。
+# 旧路径只在 FIX^ 取旧形状时用（历史提交里只有旧路径，不随搬家改）；
+# 现网工作树的读文一律走 *_NOW。
 VS = "apps/api/src/economy_http/vouchers.rs"
 VU = "apps/api/src/economy_http/voucher_use.rs"
 AV = "apps/api/src/admin_http/user_vouchers.rs"
+VS_NOW = "apps/api/src/features/vouchers/http/vouchers.rs"
+VU_NOW = "apps/api/src/features/vouchers/http/voucher_use.rs"
+AV_NOW = "apps/api/src/features/vouchers/http/user_vouchers.rs"
 PN = "apps/web/components/voucher-panel.tsx"
 FIX = "9c999257"
 LIE = "券不存在、已使用或已过期"
@@ -59,7 +65,7 @@ def strip(text):
 
 
 def state_sql():
-    src = read(VS)
+    src = read(VS_NOW)
     i = src.index("SELECT used_torrent_id, used_at, expires_at")
     lit = src[src.rindex('"', 0, i) + 1: src.index('",', i)]
     return re.sub(r"\\\s*\n\s*", "", lit)
@@ -67,7 +73,7 @@ def state_sql():
 
 def main():
     old_use = strip(read(VU, FIX + "^"))
-    new_use = strip(read(VU))
+    new_use = strip(read(VU_NOW))
     # ---------- T0 正控 ----------
     # 必须剥注释再数：FIX^ 里除了三处代码文案，还有一句 P-407 的注释在**引用**
     # 这句谎话——按原文数会得到 4，判据就成了自己造出来的假红（10-21 实踩）。
@@ -86,12 +92,12 @@ def main():
        "没有这种行了＝T0 的正控前提失效，需自造夹具再验")
     # ---------- T1 接线 ----------
     calls = new_use.count("vouchers::why_unusable(")
-    lies = new_use.count(LIE) + strip(read(VS)).count(LIE)
+    lies = new_use.count(LIE) + strip(read(VS_NOW)).count(LIE)
     ok("T1 三处拒绝口都改走 why_unusable（实=%d），谎话字面量全仓只剩兜底"
        "一处（实=%d）" % (calls, lies), calls == 3 and lies == 1,
        "接线被搬回字面量＝又开始假指控")
     ok("T1b 状态机在册：VoucherState / unusable_reason / state_of 都在 "
-       "vouchers.rs", all(k in read(VS) for k in (
+       "vouchers.rs", all(k in read(VS_NOW) for k in (
            "enum VoucherState", "fn unusable_reason", "async fn state_of")),
        "被拆走时这条要红，提醒同步改调用点")
     # ---------- T2 纯函数 ----------
@@ -112,7 +118,7 @@ def main():
        0 <= i_bound < i_kind and "dict.vouchers.used.replace" in panel,
        "顺序反了或分支没了＝会员仍会看到能点、点了被假指控的券")
     # ---------- T4 撤券口 ----------
-    admin = strip(read(AV))
+    admin = strip(read(AV_NOW))
     ok("T4 撤券口空结果不再回 NotFound，改为说明本口范围的校验错",
        "return Err(DomainError::NotFound(body.user_id));" not in admin
        and "本口只撤" in admin,
@@ -129,7 +135,7 @@ def main():
 
 def selftest():
     """把一处 why_unusable 翻回谎话字面量 ⇒ T1 必须红；按字节还原。"""
-    p = os.path.join(ROOT, VU)
+    p = os.path.join(ROOT, VU_NOW)
     snap = io.open(p, "rb").read()
     txt = snap.decode("utf-8")
     a = ("        return Err(DomainError::Validation(\n"
@@ -147,7 +153,7 @@ def selftest():
         return
     try:
         io.open(p, "wb").write(txt.replace(a, b, 1).encode("utf-8"))
-        now = strip(read(VU))
+        now = strip(read(VU_NOW))
         ok("S1 负控：翻回一处字面量后 T1 抓到（调用数=%d 字面量数=%d）"
            % (now.count("vouchers::why_unusable("), now.count(LIE)),
            now.count("vouchers::why_unusable(") == 2,
@@ -155,7 +161,7 @@ def selftest():
     finally:
         io.open(p, "wb").write(snap)
     back = io.open(p, "rb").read() == snap
-    now = strip(read(VU))
+    now = strip(read(VU_NOW))
     ok("S2 负控还原：按字节回到翻转前（%s）且正向复跑三处接线齐全"
        % back, back and now.count("vouchers::why_unusable(") == 3,
        "还原不干净＝把翻转态留在了工作树")

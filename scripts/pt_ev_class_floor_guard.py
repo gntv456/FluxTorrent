@@ -81,8 +81,8 @@ print("== EV3 地板语义与站内别处一致（谁在把 1 当地板） ==")
 ok("EV3a achv_dormant 的 dormant 降级仍写 class_id = 1",
    "SET class_id = 1" in cur_or("apps/worker/src/jobs/achv_dormant.rs"))
 ok("EV3b subtitles_govern 判的是 class_id >= 1（降到 0 就掉出权限门）",
-   "class_id >= 1" in cur_or("apps/api/src/content_http/"
-                             "subtitles_govern.rs"))
+   "class_id >= 1" in cur_or("apps/api/src/features/subtitles/"
+                             "http/subtitles_govern.rs"))
 ok("EV3c onboarding 的 demotable 开关挂在 class 1",
    "class_id = 1" in cur_or("apps/api/src/ops_http/onboarding.rs"))
 

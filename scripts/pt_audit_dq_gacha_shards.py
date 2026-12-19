@@ -39,7 +39,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pt_audit_lib import ok, summary  # noqa: E402
 
 ROOTDIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GH = os.path.join(ROOTDIR, "apps", "api", "src", "gacha_http")
+GH = os.path.join(ROOTDIR, "apps", "api", "src", "features", "gacha", "http")
 CRAFT = os.path.join(GH, "craft.rs")
 DRAW = os.path.join(GH, "draw.rs")
 STAFF = os.path.join(GH, "staff.rs")

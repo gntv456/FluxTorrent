@@ -26,7 +26,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pt_audit_lib import ok, summary  # noqa: E402
 
-REL = "apps/api/src/content_http/subtitles_govern.rs"
+# 2026-12-18 模块化重组（批四）把 subtitles 归位到 features/subtitles/http/。
+REL = "apps/api/src/features/subtitles/http/subtitles_govern.rs"
 FN = "async fn subtitle_vote("
 WRITE1 = "INSERT INTO subtitle_votes"
 WRITE2 = "UPDATE subtitles s SET rating_sum"

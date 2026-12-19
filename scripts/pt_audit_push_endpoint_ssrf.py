@@ -53,7 +53,7 @@ from pt_audit_lib import BASE, ok, summary  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # 修前的路径：只在 `FIX^` 里取旧形状时用（历史提交里只有旧路径，不随搬家改）
-EP = "apps/api/src/push_http/endpoint.rs"
+EP = "apps/api/src/features/push/http/endpoint.rs"  # 未被引用，跟随归位
 PUSH = "apps/api/src/push_http.rs"
 CRY = "apps/api/src/push_http/crypto.rs"
 # 现网工作树的路径：2026-12-18 模块化重组（批二）平移到 features/push/
