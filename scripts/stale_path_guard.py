@@ -176,8 +176,10 @@ def hist_vars(src, paths):
     except SyntaxError:
         return {}
     seg = lambda n: (ast.get_source_segment(src, n) or "")
+    REVWORD = r"(?<![A-Za-z0-9])"
+    REVWORD += r"(FIX|REV|REVIS|PRE_FIX|CTRL|BASE|OLD)(?![A-Za-z0-9])"
     ishist = lambda x: ("^" in seg(x)
-                        or re.search(r"(?<![A-Za-z0-9])(FIX|REV|REVIS|PRE_FIX|CTRL|BASE|OLD)(?![A-Za-z0-9])", seg(x)))
+                        or re.search(REVWORD, seg(x)))
     var2p = {}
     for node in ast.walk(tree):
         if (isinstance(node, ast.Assign)
@@ -320,9 +322,9 @@ for p in tracked:
                 # 该组必须在一个 join( 调用内：从行首到第一个字面量之间
                 # 有 join(，且它之后的括号还没闭合
                 head = seg[:lits[i][0]]
-                if not re.search(r"(os\.path\.join|path\.join|join)\s*\($"
-                                 r"|(os\.path\.join|path\.join|join)\s*\([^()]*$",
-                                 head):
+                JOINCALL = r"(os\.path\.join|path\.join|join)\s*\("
+                if not re.search(JOINCALL + r"$"
+                                 r"|" + JOINCALL + r"[^()]*$", head):
                     break
                 joined = joined + ("" if joined.endswith("/") else "/") \
                     + lits[j][2]
@@ -431,7 +433,9 @@ def dedup(rs):
     return sorted(out2)
 
 
-breaking, narrative, modbreak = dedup(breaking), dedup(narrative), dedup(modbreak)
+breaking = dedup(breaking)
+narrative = dedup(narrative)
+modbreak = dedup(modbreak)
 
 print("tracked files: %d   text files naming an old dir: %d   moved files: %d"
       % (len(tracked), n_text, len(RAW)))
