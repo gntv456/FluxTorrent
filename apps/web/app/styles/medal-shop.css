@@ -461,7 +461,7 @@
   font-variant-numeric: tabular-nums;
 }
 .spec li b.is-bonus {
-  color: var(--sun);
+  color: var(--sun-text);
 }
 /* 价格行迁入 spec 后保留原 pricetag 的品牌色强调 */
 .spec li b.is-price {
@@ -490,7 +490,7 @@
   color: var(--text-brand);
 }
 .mcard-sum b.is-bonus {
-  color: var(--sun);
+  color: var(--sun-text);
 }
 .mcard-sum__more {
   margin-left: auto;
@@ -865,7 +865,7 @@
   right: 6px;
   padding: 2px 8px;
   border-bottom-left-radius: 8px;
-  background: var(--sky-deep);
+  background: var(--accent-surface);
   color: #fff;
   font-size: 0.75rem;
   font-weight: 700;

@@ -941,6 +941,11 @@
 ) {
   .wheel-page {
     --wp-badge-ink: #8a6428;
+    /* 下注钮三种字色（天蓝 / 紫 / 珊瑚）都是深底上的亮色，压浅底只有
+       1.4~1.8；浅色档换成深色位，压各自的浅色钮底 5.0 以上 */
+    --wp-sky: #17527f;
+    --wp-violet: #5b3fa8;
+    --wp-coral: #a83424;
 
     & .gtab:not(.on) {
       color: var(--text-muted);

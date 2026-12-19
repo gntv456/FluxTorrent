@@ -1329,6 +1329,9 @@
      ⚠ check_dark_contrast.mjs 只量 brand/brand-night 两档，量不到这里，
      淡彩夜间档的对比度仍无门禁覆盖。 */
   --sky-text: #9fd0ff;
+  /* 琥珀文本位：夜间 --sun 压暗底已 9.9 以上，与装饰色同值。不写的话会落回
+     :root 的深琥珀（为浅底准备的），暗底上反而读不出。 */
+  --sun-text: var(--sun);
 
   /* 表面派生：暗底混色相（与日间混白同构反转） */
   --surface-page: color-mix(in srgb, var(--theme-hue) 14%, #0d1117);

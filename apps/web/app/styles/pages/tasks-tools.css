@@ -29,7 +29,7 @@
   background: linear-gradient(
     100deg,
     var(--compat-fill-glow),
-    var(--compat-orange-dark)
+    var(--accent-surface)
   );
   box-shadow: var(--shadow-card);
   color: var(--text-on-accent);

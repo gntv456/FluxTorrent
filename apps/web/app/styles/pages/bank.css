@@ -231,7 +231,7 @@
   padding: 0 20px;
   border: 0;
   border-radius: 999px;
-  background: var(--sky-deep);
+  background: var(--accent-surface);
   color: var(--text-on-accent);
   font-size: 0.875rem;
   font-weight: 700;
@@ -617,8 +617,8 @@
   font-size: 0.75rem;
 }
 .bank-filter[aria-pressed="true"] {
-  border-color: var(--sky-deep);
-  background: var(--sky-deep);
+  border-color: var(--accent-surface);
+  background: var(--accent-surface);
   color: var(--text-on-accent);
   font-weight: 700;
 }
@@ -783,7 +783,7 @@
   padding: 0 24px;
   border: 0;
   border-radius: 999px;
-  background: var(--sky-deep);
+  background: var(--accent-surface);
   color: var(--text-on-accent);
   font-size: 0.875rem;
 }

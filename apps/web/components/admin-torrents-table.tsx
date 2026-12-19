@@ -154,7 +154,9 @@ export function TorrentTable(props: {
               {t.pick_type === 1 ? (
                 <span className="text-[var(--danger-text)]">{at.optPickRec}</span>
               ) : t.pick_type === 2 ? (
-                <span className="text-sun">{at.optPickClassic}</span>
+                <span className="text-[var(--sun-text)]">
+                  {at.optPickClassic}
+                </span>
               ) : (
                 "—"
               )}

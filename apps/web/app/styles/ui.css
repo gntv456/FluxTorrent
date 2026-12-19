@@ -153,14 +153,18 @@
   opacity: 0.55;
   cursor: not-allowed;
 }
+/* 实心主操作走 --accent-surface* 而不是 --sky / --sky-deep（2026-12-18
+   HIG 暗色对比度审查）：夜间这两个是亮蓝「文字位」，作实心底压白字只有
+   2.29 / 1.98；--accent-surface-strong / --accent-surface 明色解析为同值
+   （零变化），夜间分别是 4.95 / 5.89 的深蓝。 */
 .ui-btn--primary {
-  color: var(--text-on-accent);
-  background: var(--sky);
-  border-color: var(--sky);
+  color: var(--accent-on, var(--text-on-accent));
+  background: var(--accent-surface-strong);
+  border-color: var(--accent-surface-strong);
 }
 .ui-btn--primary:hover:not(:disabled) {
-  background: var(--sky-deep);
-  border-color: var(--sky-deep);
+  background: var(--accent-surface);
+  border-color: var(--accent-surface);
 }
 .ui-btn--secondary {
   color: var(--text-body-deep);
@@ -1620,7 +1624,7 @@
 .usercp-nav a[data-active="true"] {
   /* 蓝底白字（样图 § ucp-side a.on）：原先是灰底 + 橙色左边条，与全站
      主交互蓝不同源。 */
-  background: var(--sky);
+  background: var(--accent-surface-strong);
   color: var(--on-dark);
   box-shadow: none;
 }

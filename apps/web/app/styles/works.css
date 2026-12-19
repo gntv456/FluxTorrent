@@ -276,11 +276,11 @@
 }
 .wk-flag--warn {
   background: var(--sun-soft);
-  color: var(--sun);
+  color: var(--sun-text);
 }
 .wk-flag--official {
   background: var(--sun-soft);
-  color: var(--sun);
+  color: var(--sun-text);
 }
 .wk-flag--rating {
   border: 1px solid var(--line);

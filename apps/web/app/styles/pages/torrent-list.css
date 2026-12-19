@@ -334,7 +334,7 @@
 }
 .torrents-colset__save {
   border: none;
-  background: var(--sky-deep);
+  background: var(--accent-surface);
   color: #fff;
 }
 .torrents-colset__save:disabled { opacity: 0.5; cursor: default; }

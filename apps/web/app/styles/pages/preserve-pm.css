@@ -15,7 +15,7 @@
   background: linear-gradient(
     100deg,
     var(--compat-fill-glow),
-    var(--compat-orange-dark)
+    var(--accent-surface)
   );
   box-shadow: var(--shadow-card);
 }
@@ -48,7 +48,9 @@
 .preserve-hero__copy .preserve-hero__rule {
   letter-spacing: normal;
   font-weight: 400;
-  opacity: 0.8;
+  /* 0.8 → 0.9（2026-12-18 HIG 对比度审查）：80% 白压渐变亮端只有 4.37，
+     12px 小字要 4.5；90% 白为 5.29，仍比 100% 的标题/副标题淡一档。 */
+  opacity: 0.9;
   max-width: 46ch;
   line-height: 1.5;
 }
@@ -65,13 +67,19 @@
   flex-direction: column;
   align-items: center;
 }
+/* 统计项压在 hero 的深蓝渐变（--sky → --sky-deep）上：数字和标签原先分别用
+   --text-strong / --text-faint——那两个是为白底设计的暗色字，在这里只有
+   2.95/1.57 与 1.10/2.08（2026-12-18 HIG 对比度审查），六项统计全部读不出来。
+   改用「深色表面前景色」--on-dark（白，两端 5.89 / 11.10）。标签不用
+   --on-dark-muted：75% 白在渐变亮端合成后只有 4.04；数字与标签的层级改由
+   字号（17 / 12）和字重（900 / 400）承担。 */
 .preserve-hero__stat strong {
-  color: var(--text-strong);
+  color: var(--on-dark);
   font-size: 1.0625rem;
   font-weight: 900;
 }
 .preserve-hero__stat small {
-  color: var(--text-faint);
+  color: var(--on-dark);
   /* 手机版审计 2026-12-06：11.5px 提到 12px（中文可读下限） */
   font-size: 0.75rem;
   white-space: nowrap;

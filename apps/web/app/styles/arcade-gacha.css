@@ -20,6 +20,7 @@
   --sweet-lilac-deep: #6a7ab8;
   --sweet-gold: #d4af7a;
   --sweet-gold-deep: #b08a4a;
+  --sweet-gold-ink: #8a6428;
   --sweet-ink: #2c3e5c;
   --sweet-ink-soft: #5a6b8c;
   --sweet-line: #d8e4f2;
@@ -73,7 +74,7 @@
 }
 
 .sw-stat-vl.gold {
-  color: var(--sweet-gold-deep);
+  color: var(--sweet-gold-ink);
 }
 
 .sw-stat-vl.green {
@@ -283,7 +284,7 @@
 }
 
 [data-arcade="sweet"] .sw-album-exch {
-  color: var(--sweet-gold-deep);
+  color: var(--sweet-gold-ink);
   font-weight: 800;
 }
 
@@ -372,6 +373,7 @@
   --sweet-lilac-deep: #9aa8e0;
   --sweet-gold: #d4af7a;
   --sweet-gold-deep: #e8c894;
+  --sweet-gold-ink: var(--sweet-gold-deep);
   --sweet-ink: #e6eefc;
   --sweet-ink-soft: #9fb0cc;
   --sweet-line: #26314e;

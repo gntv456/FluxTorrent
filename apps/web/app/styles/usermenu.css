@@ -352,7 +352,7 @@
 }
 .usermenu__links a:hover {
   color: var(--text-on-accent);
-  background: var(--sky);
+  background: var(--accent-surface-strong);
 }
 /* 管理组「管理后台」：橙底描边 pill（样图集 staff 口径） */
 .usermenu__links a.usermenu__staff {

@@ -292,7 +292,7 @@
 }
 /* 卡内的 CTA 落在浅底上：改实底主色才看得见（卡外的游客引导区沿用纸色钮） */
 .fh-guide .fh-guide__cta {
-  background: var(--sky-deep);
+  background: var(--accent-surface);
   color: var(--text-on-accent);
 }
 .fh-guide__cta:hover {

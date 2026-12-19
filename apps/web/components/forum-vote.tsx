@@ -9,6 +9,9 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useConfirm, AskDialog } from "@/components/ui/use-confirm";
 
 /** 帖子点赞条（0116）：乐观更新，失败回滚。颜色取主题 token，明暗自适应。 */
+/** 点赞钮文字色用 text-sub 而非 text-sub/70（2026-12-18 HIG 对比度审查）：
+ *  七成透明压 94% 白卡只有 2.9:1，低于 4.5 的可读下限；本组件的点赞未激活态
+ *  与打赏钮（PostTipButton）同此口径。 */
 export function PostVoteBar({
   postId,
   likes,
@@ -63,7 +66,7 @@ export function PostVoteBar({
         px-2 text-xs font-bold transition disabled:opacity-50 ${
         on
           ? "border-transparent bg-[var(--coral-soft)] text-[var(--coral)]"
-          : "border-transparent text-sub/70 hover:bg-[var(--surface-sunken)]" +
+          : "border-transparent text-sub hover:bg-[var(--surface-sunken)]" +
             " hover:text-[var(--coral)]"
       }`}
     >
@@ -198,7 +201,7 @@ export function PostTipButton({
         disabled={busy}
         title={dict.forums.tipTitle}
         className="inline-flex min-h-9 items-center gap-1 rounded-full border
-                   border-transparent px-2 text-xs text-sub/70 transition
+                   border-transparent px-2 text-xs text-sub transition
                    disabled:opacity-50 hover:bg-[var(--surface-sunken)]
                    hover:text-[var(--compat-orange)]"
       >

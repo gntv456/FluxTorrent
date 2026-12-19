@@ -32,6 +32,9 @@
   --on-dark-line: rgba(255, 255, 255, 0.16);
   --sun: #ffc93c;
   --sun-soft: #fff4d6;
+  /* 琥珀当字色用时的文本位（同 --sky-text 的分法）：--sun 本身偏亮，
+     压白底只有 1.5，直接拿来做小字不达标。 */
+  --sun-text: #8a5f00;
   /* 金石底上的字色（P1-6）：--sun 在潮汐是深琥珀 #b4790a，
      原先写死的 #6b4e00 只有 2.09；改统一深墨（5.2:1）。 */
   --on-sun: #1a1408;
@@ -311,18 +314,24 @@
   --fhue-indigo: #5b6bf5;
   --fhue-candy: #ff8fc7;
   --fhue-coral: #ff7a59;
+  /* 2026-12-19 HIG 对比度：徽章字色压各自浅底，六位里五位不足 4.5（candy 2.68、
+     sun 2.97、sky 3.21、coral 3.22、indigo 3.66）。按「等比加深到各自底色上 4.6+」
+     整组调整，色相不变。brand-night 不单独覆盖这组（暗色下徽章也是浅底亮片），
+     所以加深对明暗两个主题同时生效；山海经主题自成一套，不受影响。 */
   --fbadge-sky-bg: #e8f4ff;
-  --fbadge-sky-fg: #1e8ae8;
+  --fbadge-sky-fg: #186fbb;
   --fbadge-mint-bg: #dff7f0;
-  --fbadge-mint-fg: #1f9c7d;
+  /* 2026-12-19 HIG 对比度：薄荷位原值压本底只有 3.06（论坛「站务公告」类
+     徽章 16 处）；加深到 4.68。色相不变，仍在色轮的「薄荷」位上。 */
+  --fbadge-mint-fg: #187a62;
   --fbadge-sun-bg: #fff4d6;
-  --fbadge-sun-fg: #b8860b;
+  --fbadge-sun-fg: #8e6809;
   --fbadge-indigo-bg: #eaebff;
-  --fbadge-indigo-fg: #5b6bf5;
+  --fbadge-indigo-fg: #4f5dd4;
   --fbadge-candy-bg: #ffe9f4;
-  --fbadge-candy-fg: #e06aa8;
+  --fbadge-candy-fg: #a44d7b;
   --fbadge-coral-bg: #ffe9e2;
-  --fbadge-coral-fg: #e2553a;
+  --fbadge-coral-fg: #b6452f;
   --on-accent-glass: rgba(255, 255, 255, 0.2);
   --compat-glow-veil: rgba(91, 107, 245, 0.1);
   --accent-shadow: rgba(91, 107, 245, 0.28);
@@ -396,6 +405,8 @@
   --sky-text: #47b3ff;
   --sun: #ffd35f;
   --sun-soft: #33290f;
+  /* 夜间 --sun 压深底 9.9 以上，文本位与装饰色同值即可 */
+  --sun-text: #ffd35f;
   --coral: #ff9072;
   --coral-soft: #38160f;
   --mint: #43cda8;
@@ -545,6 +556,30 @@
   --radius-sm: var(--r-sm);
   --font-display: var(--font-display);
   --font-body: var(--font-body);
+}
+
+/* ===== 背景用途的 sky 工具类接「表面位」令牌（2026-12-18 HIG 对比度审查）=====
+   Tailwind 的 bg-* / text-* 从同一个 --color-* 派生，而暗色主题的 --sky /
+   --sky-deep 是「文字位」亮蓝。TSX 里拿 bg-sky / bg-sky-deep 当按钮面的共
+   27 处（搜帖 / 发送答复 / 快速回复 / 生成新邀请 …），暗色下白字压亮蓝实测
+   只有 1.98 ~ 2.29:1，全部不达标；明色主题（--sky 本就够深）实测 5.89 /
+   11.10 达标。
+   修法：只把这两个「背景类」的取值改接上面 P1-1 的表面位令牌——
+   bg-sky → --accent-surface-strong，bg-sky-deep → --accent-surface（与
+   .ui-btn--primary 同源）。text-sky / text-sky-deep（文字类）与
+   bg-sky\/70、bg-sky\/10、bg-sky-soft（染色/浅底变体）不动。
+   明色主题两个表面位令牌分别等于 --sky / --sky-deep，渲染逐像素不变；
+   暗色主题取 --accent-surface-strong / --accent-surface 在夜间块的定值
+   （白字 4.95 / 5.89）。
+   ⚠ 写在 @theme inline 之后、同在 utilities 层——Tailwind 产出的同名规则在先，
+   这里在后，层叠按源码顺序取胜。挪到 @import "tailwindcss" 之前会失效。 */
+@layer utilities {
+  .bg-sky {
+    background-color: var(--accent-surface-strong);
+  }
+  .bg-sky-deep {
+    background-color: var(--accent-surface);
+  }
 }
 
 /* ============ 断点体系（移动端方案 M1 归一） ============
@@ -1860,8 +1895,8 @@ h2 {
     cursor: pointer;
   }
   .td-anchor__tab.is-on {
-    background: var(--sky-deep);
-    border-color: var(--sky-deep);
+    background: var(--accent-surface);
+    border-color: var(--accent-surface);
     color: var(--text-on-accent);
   }
   .td-anchor__num {
@@ -2142,7 +2177,7 @@ h2 {
   filter: brightness(1.06);
 }
 .td-tag--on {
-  background: var(--sky);
+  background: var(--accent-surface-strong);
   color: var(--text-on-accent);
 }
 .td-tag--on-official {
@@ -2351,8 +2386,8 @@ button.td-tag--off {
   border-color: var(--sky-deep);
 }
 .td-tabs__tab.is-on {
-  background: var(--sky-deep);
-  border-color: var(--sky-deep);
+  background: var(--accent-surface);
+  border-color: var(--accent-surface);
   color: var(--text-on-accent);
 }
 .td-tabs__num {

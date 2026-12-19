@@ -184,10 +184,12 @@ export function PostActions({
   if (!canMod && !isSelf) return null;
 
   // 降噪改版（2026-12-03）：小号静音钮（文本保留，去胶囊描边与加粗），
-  // 悬停才显色——与 post-row QUIET 口径一致，不再抢正文视线
+  // 悬停才显色——与 post-row QUIET 口径一致，不再抢正文视线。
+  // 文字色 text-sub 而非 text-sub/70（2026-12-18 HIG 对比度审查）：七成透明
+  // 压 94% 白卡只有 2.9:1，低于 4.5；与楼层底条的时间/等级同为次级色。
   const btn =
     "inline-flex min-h-9 items-center justify-center rounded-full " +
-    "border border-transparent px-1.5 text-xs text-sub/70 transition " +
+    "border border-transparent px-1.5 text-xs text-sub transition " +
     "hover:border-line hover:bg-[var(--surface-sunken)] " +
     "hover:text-[var(--tone-brand)] active:scale-[0.97] disabled:opacity-50";
 
@@ -225,7 +227,7 @@ export function PostActions({
       </button>
       {canMod && !isSelf && (
         <button
-          className="inline-flex min-h-9 items-center justify-center rounded-full border border-transparent px-1.5 text-xs text-sub/70 transition hover:border-line hover:bg-[var(--surface-sunken)] hover:text-[var(--danger-text)] disabled:opacity-50"
+          className="inline-flex min-h-9 items-center justify-center rounded-full border border-transparent px-1.5 text-xs text-sub transition hover:border-line hover:bg-[var(--surface-sunken)] hover:text-[var(--danger-text)] disabled:opacity-50"
           disabled={busy}
           onClick={() => setAskDel(true)}
         >

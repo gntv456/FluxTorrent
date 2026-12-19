@@ -2466,7 +2466,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   color: var(--text-faint);
 }
 .pgstats .hl .v {
-  color: var(--sun);
+  color: var(--sun-text);
 }
 
 .pgtools {
@@ -2495,7 +2495,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   color: var(--text-brand);
 }
 .chip-sel[aria-pressed="true"] {
-  background: var(--sky-deep);
+  background: var(--accent-surface);
   border-color: transparent;
   /* 字色走令牌（原 #fff 字面量）：山海经的 --text-on-accent 是深墨，
      写死白色会压成 2:1。圆点 .dot 取 currentColor，随之一并修正。 */

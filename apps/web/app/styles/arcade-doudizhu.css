@@ -54,6 +54,14 @@
   /* 卡面令牌：extras 入口卡等用 fallback 白6% 的面在深毡上读不出浓墨字
      （2026-11-27 实测「更多服务」整排看不清）——浅色档给实浅底。 */
   --dz-card: var(--surface-card);
+  /* 底分选档卡的浅色卡面（见下方 .dz-tier 浅色档规则） */
+  --dz-tier-card-bg: linear-gradient(180deg, #ffffff, #f7f4ec);
+  --dz-tier-card-hover-bg: linear-gradient(180deg, #fffdf5, #fdf8ea);
+  --dz-tier-card-line: #9aa892;
+  --dz-tier-card-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 12px rgba(31, 42, 31, 0.18);
+  --dz-tier-card-hover-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 10px 22px rgba(31, 42, 31, 0.22);
   background:
     radial-gradient(ellipse at 50% -8%, var(--surface-raised, #f3efe6) 0%, var(--surface-page, #ece6d8) 72%);
   /* 页面底写死的暗色夜景（1989 行 ddz-bg-night+深罩）在浅色档同样把
@@ -124,6 +132,31 @@
   background: linear-gradient(180deg, #fff7e0, #f3e6bd);
   border-color: #8a6428;
   color: #1f2a1f;
+}
+/* 底分选档卡是 .dz-btn 的同类项（底写死墨绿渐变），2026-11-26 那批漏了它：
+   浅色档字色已换成深金/次要字，压墨绿只有 1.0（2026-12-19 实测）。
+   同样换浅卡底，深金字压上去 5.2。 */
+:where(
+  html:not(
+      [data-theme$="-night"],
+      [data-theme="shanhaijing"],
+      [data-theme="brand-night"]
+    )
+) .doudizhu-page .dz-tier {
+  background: var(--dz-tier-card-bg);
+  border-color: var(--dz-tier-card-line);
+  box-shadow: var(--dz-tier-card-shadow);
+}
+:where(
+  html:not(
+      [data-theme$="-night"],
+      [data-theme="shanhaijing"],
+      [data-theme="brand-night"]
+    )
+) .doudizhu-page .dz-tier:hover {
+  background: var(--dz-tier-card-hover-bg);
+  border-color: var(--dz-gold);
+  box-shadow: var(--dz-tier-card-hover-shadow);
 }
 
 .dz-h2 {

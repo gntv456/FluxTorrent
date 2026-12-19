@@ -51,10 +51,26 @@
   --mo-line-strong: var(--border-deep);
   --mo-shade: rgba(0, 0, 0, 0.08);
   /* 金 / 薄荷是深底上的亮色，浅底上读不出：整体下压一档（仍取自本
-     色板），标题渐变、倍率、连胜等所有引用处一并生效。 */
-  --mo-gold-1: #a87f3c;
+     色板），标题渐变、倍率、连胜等所有引用处一并生效。
+     2026-12-19 HIG 对比度：金再压深到压浅底 5.05（上一档只有 3.6）；
+     票券黄压白只有 1.4、「自动」钮珊瑚压浅底只有 2.0，同病，在这里
+     一并给出浅色档的深色位（暗色档的亮色值不动）。 */
+  --mo-gold-1: #8a5f22;
   --mo-gold-2: #8a6428;
   --mo-mint: #0f8f66;
+  --mo-sun: #8f6600;
+  --mo-coral: #b53d2a;
+  --mo-coral-on: #b53d2a;
+  --mo-coral-on-glow: rgba(181, 61, 42, 0.55);
+
+  /* 「自动」开启态：深底做法是亮珊瑚渐变 + 白字（压亮端只有 2.3）；
+     浅底上换成深红实底，白字 5.7。 */
+  & .mo-cta .arc-chip.auto.on,
+  & .mo-res-cta .arc-chip.auto.on {
+    background: var(--mo-coral-on);
+    border-color: var(--mo-coral-on);
+    box-shadow: 0 6px 18px -6px var(--mo-coral-on-glow);
+  }
 
   /* 统计格的底在基础规则里写死为白色半透明（深底提亮），浅底上格子会散：
      这里换成卡片底（嵌套写法，条件复用外层）。 */

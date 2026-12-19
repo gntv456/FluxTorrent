@@ -35,9 +35,17 @@
   --sky-soft: #e3edf9; /* 浅蓝底：chip / 选中态 */
   --sun: #b4790a; /* 琥珀：促销、2x */
   --sun-soft: #fbf0da;
+  /* 2026-12-19 HIG 对比度：--sun 是双向令牌（既当底色也当字色），整体压深会
+     伤到「深字压琥珀底」。当字色用的位置（勋章加成、水果机标题、手机首页
+     徽标、页脚统计等）改走 --sun-text：压 --sun-soft 3.27 → 5.00；刮刮乐
+     金钮的浅金底是最紧的一处（4.62），与 :root 同值。 */
+  --sun-text: #8a5f00;
   --coral: #c0392b; /* 砖红：危险 */
   --coral-soft: #fbeae7;
-  --mint: #147d5f; /* 深松绿：成功、保种达标 */
+  /* 2026-12-19 HIG 对比度：--mint 原值压 --mint-soft 只有 4.34，胶囊里的
+     12px 绿字（后台版块表、签到、ux-chip--safe 等 32 处）不达标；加深到 4.63。
+     纯 bg-mint 面上都是白字（8 处），底加深后白字 5.09 → 5.43。 */
+  --mint: #13785c; /* 深松绿：成功、保种达标 */
   --mint-soft: #dff1eb;
   --candy: #0091a8; /* 信号青：在线/做种中 */
   --candy-soft: #ddf2f5;
@@ -48,7 +56,7 @@
   --cloud: #f6f8fc;
   --cream: #fbfcfe;
   --ink: #0e1b2a;
-  --sub: #5a6b85;
+  --sub: #55647f;
   --line: #e1e8f2;
 
   /* ===== 渐变（去彩虹，改单色蓝渐层） ===== */
@@ -82,9 +90,12 @@
   --text-body: #33445c;
   --text-body-deep: #26364c;
   --text-brand: #0a3d6b;
-  --text-muted: #5a6b85;
-  --text-faint: #5f6b86;
-  --text-fainter: #63708c;
+  /* 2026-12-19 HIG 对比度：三档次要字各压深一小档。原值压玻璃卡合成底
+     （表面混 94% 白）只有 4.2~4.5，次级说明文字在 /networks /subtitle-groups
+     等约 30 处贴线不达标；新值在最紧的底上 4.76 / 4.74 / 4.54。 */
+  --text-muted: #55647f;
+  --text-faint: #57637e;
+  --text-fainter: #5a6680;
   --text-on-accent: #ffffff;
 
   /* ===== 边框 ===== */
@@ -106,7 +117,7 @@
   --warning: #8d5f08;
   --warning-soft: #fbf0da;
   --warning-border: #ebd9a8;
-  --danger: #c0392b;
+  --danger: #b33125;
   --danger-soft: #fbeae7;
   --danger-border: #f1c7c1;
   --danger-text: var(--danger);
@@ -146,7 +157,7 @@
   --accent-rule: rgba(15, 98, 196, 0.45);
 
   /* ===== 补齐：原主题未定义，导致 15 处落到旧 fallback 硬编码 ===== */
-  --text-sub: #5a6b85; /* pages.css 11 处 var(--text-sub,#8a7d6b) */
+  --text-sub: #55647f; /* pages.css 11 处 var(--text-sub,#8a7d6b) */
   --compat-coral: var(--danger-text); /* layout.css:1019 未定义 */
   --compat-sub: var(--text-muted); /* layout.css:1024,1036 未定义 */
 

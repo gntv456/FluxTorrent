@@ -22,6 +22,13 @@
     color-mix(in srgb, var(--theme-hue, #6a7ab8) 70%, #4a5a8c);
   --sweet-gold: #d4af7a;
   --sweet-gold-deep: #b08a4a;
+  --sweet-gold-ink: #8a6428;
+  --sweet-gold-solid: #8f6a2a;
+  /* 主按钮渐变两端（见 .sw-cta.cta-primary）：顶色的回退必须用品牌蓝本
+     身，不能用浅蓝——浅蓝混出来的顶端白字只有 3.3。 */
+  --sweet-cta-top: color-mix(in srgb, var(--theme-hue, #4a7ab0) 60%, #1a3a5c);
+  --sweet-cta-bottom:
+    color-mix(in srgb, var(--theme-hue, #4a7ab0) 52%, #122a45);
   --sweet-ink: color-mix(in srgb, var(--theme-hue, #2c3e5c) 55%, #14243c);
   --sweet-ink-soft: color-mix(in srgb, var(--theme-hue, #5a6b8c) 60%, #6a7a94);
   --sweet-line: color-mix(in srgb, var(--theme-hue, #d8e4f2) 22%, #ffffff);
@@ -1493,7 +1500,7 @@
   color: var(--sweet-ink);
 }
 .sw-stat-vl.gold {
-  color: var(--sweet-gold-deep);
+  color: var(--sweet-gold-ink);
 }
 .sw-stat-vl.green {
   color: #3f8a6b;
@@ -1565,10 +1572,13 @@
   cursor: not-allowed;
 }
 .sw-cta.cta-primary {
+  /* 2026-12-19 HIG 对比度：顶色原为「色相混白 55%」，白字压上去只有 1.8~2.2；
+     且 13 款淡彩里有 4 款底色本身不足 4.5。两端都改为向深海蓝混，
+     14 个色相逐一验算：顶最差 5.27、底最差 6.54。 */
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--theme-hue, #a9c9ec) 55%, #ffffff),
-    var(--sweet-sky-deep)
+    var(--sweet-cta-top),
+    var(--sweet-cta-bottom)
   );
   box-shadow:
     0 6px 14px -6px rgba(74, 122, 176, 0.6),
@@ -1687,7 +1697,7 @@
   font-weight: 900;
 }
 .sw-tier.on-gold .sw-tier-b {
-  color: var(--sweet-gold-deep);
+  color: var(--sweet-gold-ink);
 }
 .sw-tier-s {
   margin-top: 2px;
@@ -1774,7 +1784,7 @@
 }
 .sw-coat-face .mx {
   font-size: 0.75rem;
-  color: var(--sweet-gold-deep);
+  color: var(--sweet-gold-ink);
 }
 .sw-coat-face.decoy {
   font-size: 0.75rem;
@@ -1866,7 +1876,7 @@
   font-weight: 800;
 }
 .sw-cap-r {
-  color: var(--sweet-gold-deep);
+  color: var(--sweet-gold-ink);
 }
 .sw-cap-track {
   height: 8px;
@@ -2019,7 +2029,7 @@
   color: var(--sweet-sky-deep);
 }
 .pp-act.gold {
-  color: var(--sweet-gold-deep);
+  color: var(--sweet-gold-ink);
 }
 .pp-act:disabled {
   opacity: 0.55;
@@ -2116,7 +2126,7 @@
   box-shadow: inset 0 0 0 1px rgba(150, 200, 160, 0.4);
 }
 .sw-farm-dot {
-  color: var(--sweet-gold-deep);
+  color: var(--sweet-gold-ink);
 }
 
 /* 行情三格（样图⑤ farm-stats）：满宽不限 460 */
@@ -2164,7 +2174,7 @@
   line-height: 1.2;
 }
 .bs-pick.gold .bs-pick-t {
-  color: var(--sweet-gold-deep);
+  color: var(--sweet-gold-ink);
 }
 .bs-pick-s {
   font-size: 0.75rem;
@@ -2239,7 +2249,7 @@
   font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.15em;
-  color: var(--sweet-gold-deep);
+  color: var(--sweet-gold-ink);
   margin-bottom: 8px;
 }
 .sw-prize-row {
@@ -2314,7 +2324,7 @@
   background: linear-gradient(90deg, #e8f4e8, #f8f4e8);
 }
 .sw-farm-weather b {
-  color: var(--sweet-gold-deep);
+  color: var(--sweet-gold-ink);
 }
 .sw-farm-weather .wx-right {
   margin-left: auto;
@@ -2404,7 +2414,7 @@
   gap: 4px;
 }
 [data-arcade="sweet"] .sw-album-exch {
-  color: var(--sweet-gold-deep);
+  color: var(--sweet-gold-ink);
   font-weight: 800;
 }
 [data-arcade="sweet"] .sw-album-acts {
@@ -2648,11 +2658,11 @@
   background: var(--sweet-sky-deep);
 }
 .sw-cap-crow:first-child .sw-cap-ctier {
-  background: var(--sweet-gold-deep);
+  background: var(--sweet-gold-solid);
 }
 .sw-cap-chits {
   margin-left: auto;
-  color: var(--sweet-gold-deep);
+  color: var(--sweet-gold-ink);
 }
 
 /* 宠物进化演出（趣味性批）：跨档升级时新形态弹入 + 光环 */
@@ -2695,6 +2705,7 @@
   --sweet-lilac: #56659b;
   --sweet-lilac-deep: #9aa8e0;
   --sweet-gold-deep: #e8c894;
+  --sweet-gold-ink: var(--sweet-gold-deep);
   --sweet-ink: #e6eefc;
   --sweet-ink-soft: #9fb0cc;
   --sweet-line: #26314e;
@@ -2783,6 +2794,7 @@
   --sweet-lilac-deep: #5cb3c7;
   --sweet-gold: #d3a13f;
   --sweet-gold-deep: #f0d795;
+  --sweet-gold-ink: var(--sweet-gold-deep);
   --sweet-ink: #ece4cf;
   --sweet-ink-soft: #b7c0ad;
   --sweet-line: rgba(211, 161, 63, 0.26);

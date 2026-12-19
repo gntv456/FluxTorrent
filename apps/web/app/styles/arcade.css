@@ -1041,7 +1041,7 @@
 .gc-group-n {
   font-size: 0.75rem;
   font-weight: 800;
-  color: var(--sun);
+  color: var(--sun-text);
   padding: 1px 9px;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--sun) 40%, transparent);
@@ -1430,7 +1430,7 @@
   font-family: var(--font-display, serif);
   font-weight: 800;
   letter-spacing: 3px;
-  color: var(--sun);
+  color: var(--sun-text);
 }
 .fruit-window {
   width: 92px;

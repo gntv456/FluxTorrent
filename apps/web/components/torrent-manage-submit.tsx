@@ -30,7 +30,7 @@ export function ReseedButton({
       type="button"
       disabled={busy}
       onClick={onClick}
-      className={`${PILL} border border-line text-sun`}
+      className={`${PILL} border border-line text-[var(--sun-text)]`}
       title={note}
     >
     🔄 {label}
