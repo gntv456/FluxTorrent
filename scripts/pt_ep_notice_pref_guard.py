@@ -205,7 +205,7 @@ ok("EP5 内联复刻偏好判定的处数 <= 基线 %d（该走 u_notice_enabled
    "实读 %d：%s" % (len(INLINED), sorted(INLINED)))
 
 print("== EP6 收礼物的通知（gift 档）==")
-gp = os.path.join(ROOT, "apps", "api", "src", "community_http",
+gp = os.path.join(ROOT, "apps", "api", "src", "features", "medals", "http",
                   "medal_gift.rs")
 gtxt = " ".join(open(gp, encoding="utf-8", errors="replace")
                 .read().replace("\\\n", " ").split())
@@ -260,8 +260,9 @@ ok("EP8a 认到愿望单命中的写入点（>0）", len(wl) > 0,
 ok("EP8b 愿望单写入点过 wishlist 偏好", all(on for _, on in wl),
    "未执法：%s" % sorted(set(p for p, on in wl if not on)))
 print("== EP9 论坛域通知（comment_reply）与管理群发（system）接偏好 ==")
-fu = open(os.path.join(ROOT, "apps", "api", "src", "community_http",
-          "forum_util.rs"), encoding="utf-8", errors="replace").read()
+fu = open(os.path.join(ROOT, "apps", "api", "src", "features", "forums",
+                       "http", "forum_util.rs"),
+          encoding="utf-8", errors="replace").read()
 flat_fu = " ".join(fu.split())
 ok("EP9a notify_user 的 INSERT 带 kind 列",
    re.search(r"INSERT INTO messages\s*\([^)]*kind", flat_fu) is not None)

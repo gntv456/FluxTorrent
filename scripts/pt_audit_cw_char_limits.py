@@ -190,7 +190,7 @@ ok("CW6 工作树已按字符计数",
    "kw.chars().count() > 100" in (read(ctrl_rel) or ""),
    "wishlist.rs 里找不到 chars().count()")
 # 本批收口的口必须已经是 chars（少一个就是「以为修了其实没修」）
-FIXED = ["community_http/shoutbox.rs", "publish_http/collections.rs",
+FIXED = ["features/shoutbox/http/shoutbox.rs", "publish_http/collections.rs",
          "publish_http/group.rs", "gaps_http/cheat_appeals.rs",
          "http/cheat_case/mod.rs", "admin_p3_http/user_rename.rs",
          "content_http/subtitles_util.rs", "http/cheat_case/sanction.rs",

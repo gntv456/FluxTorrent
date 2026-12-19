@@ -181,7 +181,7 @@ def main():
         ok("JD9b 探针已墓碑（status=3）", tomb == "3", "status=%s" % tomb)
 
     for rel in ("auth_http/profile.rs", "auth_http/me_settings.rs",
-                "community_http/medal.rs"):
+                "features/medals/http/medal.rs"):
         hits = count_sql(rel)
         bad = [h for h in hits if "expires_at" not in h]
         ok("JD4a %s 的 user_medals 计数带过期过滤（抓到 %d 条）"

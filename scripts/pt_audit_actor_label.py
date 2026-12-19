@@ -106,7 +106,7 @@ def main():
 
 
 def selftest():
-    victim = os.path.join(API, "community_http", "forum_util.rs")
+    victim = os.path.join(API, "features", "forums", "http", "forum_util.rs")
     src = open(victim, encoding="utf-8").read()
     anchor = "pub(crate) async fn notify_user("
     if src.count(anchor) != 1:

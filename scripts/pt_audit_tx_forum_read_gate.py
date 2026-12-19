@@ -55,7 +55,7 @@ ts = jwt(1, cls=SCLS)
 
 # 静态先钉：版块读档的执法点在哪几处（被摘掉就红，不等活体）
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-src = os.path.join(ROOT, "apps", "api", "src", "community_http")
+src = os.path.join(ROOT, "apps", "api", "src", "features", "forums", "http")
 
 
 def body(rel):

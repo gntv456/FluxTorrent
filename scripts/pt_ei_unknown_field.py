@@ -75,7 +75,7 @@ def denies(body, struct):
 
 
 print("== S1 代码层：三只已收口的请求结构体 ==")
-md = src("community_http/medal.rs")
+md = src("features/medals/http/medal.rs")
 sh = src("economy_http/shop.rs")
 mb = src("community_http/message_box.rs")
 ok("EI1 /medals/wear 的 WearReq 拒未知字段（P-311）",

@@ -1,6 +1,10 @@
 {
   "_doc": [
-    "模块归属表（features/ 重组的单一真源，2026-12-17 UI/模块化批）。",
+    "模块归属表（features/ 重组批一–批四的搬运目标清单，2026-12-17 UI/模块化批）。",
+    "",
+    "⚠ 本表没有任何脚本或门禁读取，是作业时给人和会话看的计划件。",
+    "   表内 files 是**搬运前**的旧位置（搬运后旧路径只剩 re-export 壳）。",
+    "   「文件现在在哪」以 git log --follow 与 apps/api/src/features/mod.rs 为准。",
     "",
     "键 = apps/api/src/modules.rs 的模块键（key::ALL）；值 = 该模块拥有的源文件",
     "（相对 apps/api/src），按『后缀 = 目标子目录』约定搬运：",
@@ -12,8 +16,8 @@
     "",
     "纪律：",
     "  · 只登记『纯归属』文件——被 ≥2 个模块引用的共享件留在 core/，不硬塞进某个 feature；",
-    "  · 搬运脚本 scripts/features_move.mjs 读本表执行；新文件必须先登记才能搬；",
-    "  · 本表只覆盖 api crate；worker jobs 与 web components 另表（见 features_worker.json / features_web.json）。",
+    "  · 搬运一律手工 git mv + 旧位留壳（曾计划的执行器 features_move.mjs 未入库）；",
+    "  · 本表只覆盖 api crate；worker jobs 与 web components 尚未建表（批一–批四未做）。",
     "",
     "批次：第一批 = 用户拍板的 6 个示范模块（attendance/bank/medals/shop/gacha/jixiao）。",
     "       第二批 = 目录型整体平移的三个纯归属模块（invites/push/social）：根文件落",
