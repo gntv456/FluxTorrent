@@ -2,11 +2,14 @@
 
 import { useEffect, useRef } from "react";
 
+import { useFocusTrap } from "@/lib/use-focus-trap";
+
 /**
  * 刮刮乐独立中奖浮层（样图落地）：单张结算后弹出，展示图标 / 标题 /
  * 描述 / 净收金额，提供「再刮一张」与「十连」入口。纯呈现哑件，文案与
  * 金额由页面按后端结果拼好传入；自动连刮进行中页面不会打开本浮层。
- * 焦点回收 / Esc 关闭 / 遮罩点击关闭的范式与 SwTenModal 一致。
+ * Esc 关闭 / 遮罩点击关闭的范式与 SwTenModal 一致；初始聚焦面板、Tab
+ * 圈定、关闭后焦点归还走 useFocusTrap（focusPanel）。
  */
 
 export type ScratchWinKind = "win" | "lose" | "tie" | "jackpot";
@@ -46,18 +49,14 @@ export function ScratchWinModal({
   onClose: () => void;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(open, panelRef, { focusPanel: true });
   useEffect(() => {
     if (!open) return;
-    const prev = document.activeElement as HTMLElement | null;
-    panelRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      prev?.focus?.();
-    };
+    return () => document.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
   if (!open) return null;

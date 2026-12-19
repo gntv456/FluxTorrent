@@ -4,8 +4,12 @@
  * /gacha 弹窗骨架（2026-11-27 从 gacha-stage.tsx 拆出守行数门禁）：
  * scrim + 卡片壳 + 关闭钮 + 底部按钮条；Escape 关闭由本件挂监听。
  * 纯展示件——数据与开合状态全部由调用方（gacha-stage）下发。
+ * Tab 圈定走 useFocusTrap（focusPanel）：此前开着的弹窗里 Tab 到底部
+ * 按钮后会穿到遮罩背后的页面。关闭态整棵树 aria-hidden，但里面的按钮
+ * 仍在 Tab 序里——一并 inert，键盘与读屏都进不去。
  */
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { useFocusTrap } from "@/lib/use-focus-trap";
 import type { ModalKind } from "./stage-types";
 
 export function Modal({
@@ -27,6 +31,8 @@ export function Modal({
   children: React.ReactNode;
   footer?: React.ReactNode;
 }) {
+  const cardRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(open, cardRef, { focusPanel: true });
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -36,13 +42,19 @@ export function Modal({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
   return (
-    <div className={`modal${open ? " on" : ""} mk-${kind}`} aria-hidden={!open}>
+    <div
+      className={`modal${open ? " on" : ""} mk-${kind}`}
+      aria-hidden={!open}
+      inert={!open}
+    >
       <div className="modal-scrim" onClick={onClose} />
       <div
+        ref={cardRef}
         className="modal-card"
         role="dialog"
         aria-modal="true"
         aria-label={title}
+        tabIndex={-1}
       >
         <div className="modal-hd">
           <div>

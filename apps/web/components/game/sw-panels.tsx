@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react";
 
+import { useFocusTrap } from "@/lib/use-focus-trap";
+
 /**
  * 甜梦奇境·样图组件三件：stat-row（三格数据宝石）/ 历史行列表 /
  * cta-row（单抽 + 十连）。供九宫格 / 刮刮乐 / 大转盘等专注页复用，
@@ -139,18 +141,15 @@ export function SwTenModal({
   totalNet?: number;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
+  // 初始聚焦面板 / Tab 圈定 / 关闭后焦点归还
+  useFocusTrap(open, panelRef, { focusPanel: true });
   useEffect(() => {
     if (!open) return;
-    const prev = document.activeElement as HTMLElement | null;
-    panelRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      prev?.focus?.();
-    };
+    return () => document.removeEventListener("keydown", onKey);
   }, [open, onClose]);
   if (!open) return null;
   const total = totalNet ?? rows.reduce((s, r) => s + r.net, 0);

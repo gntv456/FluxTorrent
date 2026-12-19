@@ -10,6 +10,14 @@ import { useEffect, type RefObject } from "react";
  * （违反 WCAG 2.4.3 焦点顺序 / 2.1.2 无键盘陷阱）。
  *
  * 用法：给弹层根元素挂 ref，然后 `useFocusTrap(open, ref)`。
+ *
+ * opts.focusPanel（2026-12-18 HIG 模态审查）：初始聚焦落在**面板本身**
+ * （根元素需 tabIndex={-1}）而不是第一个可聚焦控件——读屏先播报
+ * dialog 的 aria-label/labelledby 标题，再由用户 Tab 进去。刮刮乐中奖层 /
+ * 十连结果层 / 抽卡弹窗 / 宠物起名层此前各自手写了「聚焦面板 + Esc +
+ * 焦点归还」，唯独没有 Tab 圈定：Tab 到最后一个按钮后会穿到遮罩背后的
+ * 页面（WCAG 2.1.2 无键盘陷阱）。这四个改为挂本 hook 并开 focusPanel，
+ * 行为与原先一致、只多出循环。
  */
 const FOCUSABLE = [
   "a[href]",
@@ -23,6 +31,7 @@ const FOCUSABLE = [
 export function useFocusTrap(
   open: boolean,
   ref: RefObject<HTMLElement | null>,
+  opts?: { focusPanel?: boolean },
 ) {
   useEffect(() => {
     if (!open) return;
@@ -34,9 +43,12 @@ export function useFocusTrap(
       Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
         (el) => el.offsetParent !== null,
       );
-    // 初始聚焦：优先 data-autofocus（如输入框），否则第一个可聚焦元素
-    const first =
-      root.querySelector<HTMLElement>("[data-autofocus]") ?? items()[0];
+    // 初始聚焦：focusPanel 模式落面板本身；否则优先 data-autofocus
+    // （如输入框），否则第一个可聚焦元素
+    const first = opts?.focusPanel
+      ? root
+      : (root.querySelector<HTMLElement>("[data-autofocus]") ??
+        items()[0]);
     first?.focus();
 
     const onKey = (e: KeyboardEvent) => {
@@ -64,5 +76,5 @@ export function useFocusTrap(
       document.removeEventListener("keydown", onKey, true);
       prev?.focus?.();
     };
-  }, [open, ref]);
+  }, [open, ref, opts?.focusPanel]);
 }

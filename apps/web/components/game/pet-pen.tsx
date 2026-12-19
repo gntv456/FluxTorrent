@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
 import { apiErrorMessage, useI18n } from "@/i18n/client";
+import { useFocusTrap } from "@/lib/use-focus-trap";
 import { petLineOf, PET_SPECIES, PET_SPECIES_KEY } from "@/lib/pet-lines";
 import type { PetSpecies } from "@/lib/pet-lines";
 
@@ -141,6 +142,17 @@ export function PetCustom({
   const [species, setSpecies] = useState(status.species);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // 模态语义（2026-12-18 HIG 模态审查补）：挂载即打开。初始聚焦落名字输入框
+  // （data-autofocus），Tab 圈定 + 关闭后焦点归还；Esc 关闭。
+  const dlgRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(true, dlgRef);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
 
   async function save() {
     if (busy) return;
@@ -166,7 +178,13 @@ export function PetCustom({
 
   return (
     <div className="pp-custom-wrap" role="presentation">
-    <div className="pp-custom" role="dialog" aria-label={tp.customTitle}>
+    <div
+      ref={dlgRef}
+      className="pp-custom"
+      role="dialog"
+      aria-modal="true"
+      aria-label={tp.customTitle}
+    >
       <div className="pp-custom-hd">
         <h4>{tp.customTitle}</h4>
         <button type="button" className="pp-custom-x" onClick={onClose}>
@@ -182,6 +200,7 @@ export function PetCustom({
         value={name}
         placeholder={tp.namePh}
         maxLength={12}
+        data-autofocus
         onChange={(e) => setName(e.target.value)}
       />
       <div className="pp-custom-lb">{tp.speciesLabel}</div>
