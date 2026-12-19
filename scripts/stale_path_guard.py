@@ -47,10 +47,11 @@ import subprocess
 import sys
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-ROOT = sys.argv[1]
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = (sys.argv[1] if len(sys.argv) > 1
+        else os.path.dirname(HERE))          # 按自身位置定位仓库根
 MAP_P = (sys.argv[2] if len(sys.argv) > 2
-         else os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                           "stale_path_map.json"))
+         else os.path.join(HERE, "stale_path_map.json"))
 
 RAW = json.load(io.open(MAP_P, encoding="utf-8"))
 MOVED, DEST = {}, {}

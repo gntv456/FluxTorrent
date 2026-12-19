@@ -58,6 +58,9 @@ node scripts/design_guard.mjs
 node scripts/design_cov_guard.mjs
 node scripts/ui_design_guard.mjs
 node scripts/layer_guard.mjs
+# 归位残留：审计脚本/前端工具按路径读旧目录会读空，cargo 查不出来。
+# 映射表 scripts/stale_path_map.json 随归位批次更新（git log --diff-filter=R）。
+python3 scripts/stale_path_guard.py
 node scripts/route_manifest.mjs --check
 node scripts/repo_hygiene_guard.mjs
 node scripts/rsc_boundary_guard.mjs
