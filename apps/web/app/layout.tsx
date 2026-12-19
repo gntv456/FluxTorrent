@@ -202,8 +202,10 @@ export default async function RootLayout({
   // 板块磨砂玻璃（0448）：作用域挂在 <html> 上——顶栏搜索框与部分弹层是
   // portal 到 body 的，挂在 .site-shell 上会漏掉它们（见 glass.css 注释）。
   const glass = glassStyle(profile?.glass);
-  // 当前语言的字典 chunk URL（postbuild 清单；缺失时 undefined → 不注入）
-  const dictChunkHref = readDictChunk(locale);
+  // 当前语言的字典 chunk URL 列表（postbuild 清单；缺失时 null → 不注入）。
+  // 主体 + 可能被拆出去的 audit 共享块，**逐个**渲染：href 只能装一个 URL
+  // （此前把空格拼的整串塞进单个 href ⇒ 全站每页一个 404）。
+  const dictChunkHrefs = readDictChunk(locale);
   return (
     <html
       lang={locale}
@@ -218,9 +220,9 @@ export default async function RootLayout({
             串行多一跳 RTT。postbuild 的 gen-dict-chunks.mjs 落清单，SSR 在
             head 注入 preload 让字典与 eager JS 并行下载。清单缺失（本地
             dev/旧构建）静默跳过，行为退化为现状。 */}
-        {dictChunkHref && (
-          <link rel="preload" href={dictChunkHref} as="script" />
-        )}
+        {dictChunkHrefs?.map((href) => (
+          <link key={href} rel="preload" href={href} as="script" />
+        ))}
         {/* TIDE 字体（P5）：已改为**自托管**（见 app/styles/fonts-tide.css + public/fonts/），
             不再请求 Google Fonts —— 保留 unicode-range 分片，浏览器按需加载，
             首访体积不变但彻底摆脱外网依赖；回退链（Songti SC / SimSun）仍是衬线。 */}

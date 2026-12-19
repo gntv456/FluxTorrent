@@ -18,6 +18,8 @@
  *
  * 注意：public/i18n/dict-chunks.json 是构建产物，gitignore 不入库；
  * 服务端 layout 读不到（文件缺失）时静默跳过 preload，行为退化为现状。
+ * 清单形状：{ 语言: [url, …] }——每种语言 1..n 个 chunk（主体 + 可能的
+ * audit 共享块），layout 逐个渲染 <link rel="preload">。
  */
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
@@ -70,6 +72,13 @@ for (const f of readdirSync(chunksDir)) {
 }
 // audit 段的树摇落位不定（zh-CN 常被内联进主体，zh-TW 拆共享块）：
 // 只给「主体不含 audit 独有词」的语言补共享块，避免重复 preload。
+// ⚠ 清单值是**数组**：一个 <link rel="preload" href> 只能装一个 URL。此处
+// 曾写成 `found[lang] += " " + auditShared`（空格拼两个 URL），layout 把
+// 整串塞进单个 href ⇒ 浏览器当成一个地址请求，404——主字典与 audit 块
+// 都没被 preload，线上每个页面白挂一个 404 + 一条控制台报错，从
+// 2026-11-11（11f80679）起存在了一个多月，才被 UI 审计（逐页抓 4xx 请求）
+// 抓到。本地构建常常不拆 audit 块（清单是单 URL）所以从未复现，只有线上
+// 镜像会。
 if (auditShared) {
   const needAudit = (url) => {
     const f2 = join(webRoot, ".next", "static", "chunks", url.split("/").pop());
@@ -85,8 +94,11 @@ if (missing.length) {
   console.error("[gen-dict-chunks] 未找全字典 chunk:", missing);
   process.exit(1);
 }
+const manifest = Object.fromEntries(
+  Object.entries(found).map(([k, v]) => [k, v.split(" ").filter(Boolean)]),
+);
 mkdirSync(dirname(outFile), { recursive: true });
-writeFileSync(outFile, JSON.stringify(found, null, 2));
+writeFileSync(outFile, JSON.stringify(manifest, null, 2));
 console.log("[gen-dict-chunks] public/i18n/dict-chunks.json 写入:");
-for (const [k, v] of Object.entries(found))
-  console.log(`  ${k}: ${v.split("/").pop()}`);
+for (const [k, v] of Object.entries(manifest))
+  console.log(`  ${k}: ${v.map((u) => u.split("/").pop()).join(" + ")}`);
