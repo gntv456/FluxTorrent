@@ -136,9 +136,9 @@ export function AdminShell({
     min_class: STAFF_CLASS_MIN,
   };
   // 首页排版（0089）/视图布局（E6）：保存端点要 layout.manage（0471 起 98 档），
-  // 兜底补注只给达到 min_class 的档位看（0421「外露必须打得开」轴）
+  // 兜底只给达 min_class 的档位看（0421）；归 ops「站点配置」（0575 IA 收口）
   const homeLayoutEntry: PanelEntry = {
-    section: "system",
+    section: "ops",
     name: dict.homeLayout.title,
     url: "/admin?tool=homelayout",
     info: dict.homeLayout.hint,
@@ -146,7 +146,7 @@ export function AdminShell({
     min_class: 98,
   };
   const viewLayoutEntry: PanelEntry = {
-    section: "system",
+    section: "ops",
     name: dict.viewLayout.title,
     url: "/admin?tool=viewlayout",
     info: dict.viewLayout.hint,

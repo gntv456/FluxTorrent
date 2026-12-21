@@ -143,16 +143,13 @@ export const jaPart5 = {
       usersReward: "報酬と付与",
       usersConfig: "設定と記録",
       opsSettings: "サイト設定",
-      opsMessage: "メッセージとメール",
-      opsRun: "運用設定",
-      opsExam: "考課と報酬",
-      opsBiz: "収益化",
-      sysStatus: "システム状態",
-      sysClean: "クリーンアップと保守",
+      opsOutreach: "メッセージとリーチ",
+      opsPromo: "プロモと運用",
+      opsFun: "インセンティブとゲーム",
+      sysMaint: "状態と保守",
       sysNet: "ネットワークとクライアント",
       sysAccess: "セキュリティとアクセス",
       sysPerm: "権限とプラグイン",
-      sysCustom: "サイトカスタマイズ",
     } as Record<string, string>,
     backToAdmin: "管理画面に戻る",
     groupOverview: "概要",
@@ -602,6 +599,35 @@ export const jaPart5 = {
     classes: {
       label: "クラス規則",
       tip: "昇格・降格のしきい値と昇格報酬（付与・役職クラスは閲覧のみ）",
+    },
+    // IA 整理（2026-12-21）：i18n 未カバーの 8 項目を補完
+    economy: {
+      label: "経済ダッシュボード",
+      tip: "火花の産出/消費週次曲線、プール、上位 SKU、インフレ防止弁",
+    },
+    onboarding: {
+      label: "新規運用テンプレート",
+      tip: "考課淘汰制/猶予制パラメータ群のワンクリック切替",
+    },
+    opsbroadcast: {
+      label: "運用ブロードキャスト",
+      tip: "PM/チャット放送 + 登録コホートのライフサイクルファネル",
+    },
+    homelayout: {
+      label: "ホームレイアウト",
+      tip: "ホームセクションの順序・幅・表示切替のビジュアル編集",
+    },
+    viewlayout: {
+      label: "ビューレイアウト",
+      tip: "リスト列と詳細セクションのサイトレベル表示切替",
+    },
+    ops: {
+      label: "運用",
+      tip: "バージョン情報、バックアップ、ジョブの手動トリガー",
+    },
+    trumps: {
+      label: "トレント通報裁定",
+      tip: "ユーザー通報の低品質/重複トレントの裁定（trumping）",
     },
   } as Record<string, { label: string; tip: string }>,
   adminDonate: {

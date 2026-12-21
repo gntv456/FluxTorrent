@@ -75,9 +75,29 @@ const groups: NavGroup[] = [{ group: "福利", items: tree }];
 describe("buildPaletteSections（导航树 → 面板分组）", () => {
   const sections = buildPaletteSections(tree, groups, "导航", navKeywords);
 
-  it("一级项进首组，分组名取传入值", () => {
+  it("一级项进首组；sub.href 等于一级 href 时不重复加入", () => {
     expect(sections[0].group).toBe("导航");
-    expect(sections[0].items.map((i) => i.href)).toEqual(["/", "/torrents"]);
+    // 「全部」的 href 与「资源库」相同 → 首段只有一级项本身 + 「电影」
+    expect(sections[0].items.map((i) => i.href)).toEqual(
+      ["/", "/torrents", "/torrents?cat=1"],
+    );
+    // 展开出的子项带父级 hint
+    expect(sections[0].items[2]?.hint).toBe("资源库");
+  });
+  it("一级 sub 在首段可达（保种区▾的拯救区），同 href 同 section 只保留一次", () => {
+    // IA 收口（2026-12-21）：此前首段只收一级项本身，拯救区在 ⌘K 不可达
+    const p: NavItem[] = [{
+      href: "/preserve", label: "保种区",
+      sub: [
+        { label: "保种区", href: "/preserve", items: [] },
+        { label: "拯救区", href: "/resurrections", items: [] },
+        { label: "拯救区(重)", href: "/resurrections", items: [] },
+      ],
+    }];
+    const s = buildPaletteSections(p, [], "导航", navKeywords);
+    expect(s[0].items.map((i) => i.href)).toEqual(
+      ["/preserve", "/resurrections"],
+    );
   });
   it("二级 sub 展开，hint 为父级名，并带别名", () => {
     const sub = sections[1].items.filter((i) => i.hint === "资源库");

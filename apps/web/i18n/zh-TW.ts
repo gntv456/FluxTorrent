@@ -221,7 +221,17 @@ const zhTwBase: Omit<
       "/wiki=wiki 文件 百科 教學 規則;" +
       "/myhr=hr hit and run 我的H&R 違規 做種契約;" +
       "/contracts=contract 做種契約 契約;" +
-      "/magicpool=pool 站免池 魔力池 種子池;" +
+      "/magic-pool=pool 站免池 魔力池 種子池 free;" +
+      "/my-spark=spark bonus 火花 我的魔力 我的火花 積分 魔力;" +
+      "/me/sparks=spark ledger 明細 流水 魔力明細 火花明細 帳單;" +
+      "/me/subscriptions=subscription follow 追更 追劇 追番 訂閱 更新日曆 書籤;" +
+      "/me/achievements=achievement 成就 成就牆 徽章;" +
+      "/medal-wall=medal wall 勳章牆 榮譽牆;" +
+      "/resurrections=resurrection rescue 拯救區 復活 死種;" +
+      "/endangered=endangered 瀕危 瀕危預警 危種;" +
+      "/teams=team crew 保種協作 協作組 團隊;" +
+      "/classes=class level 等級 等級要求 升級 晉升;" +
+      "/jixiao=kpi payroll 績效 考核 薪資;" +
       "/textbooks=textbook 課本 教材;" +
       "/preserve=preserve 保種區 保種;" +
       "/user=user profile 我的 個人 用戶 資料;" +
@@ -323,7 +333,12 @@ const zhTwBase: Omit<
     discoverRes: "資源發現",
     discoverSubs: "字幕與保種",
     spark: "{magic}經濟",
-    growth: "成長榮譽",
+    // IA 收口（2026-12-21）：組名與 /my-spark 條目名分開
+    sparkGroup: "我的{magic}",
+    mySpark: "{magic}總覽",
+    growth: "我的成長",
+    myStuff: "我的事務",
+    help: "協助與支援",
     fun: "娛樂",
     tabbarMessages: "訊息",
     gachaDisclosure: "抽卡公示",
@@ -4822,17 +4837,14 @@ const zhTwBase: Omit<
       usersSecurity: "安全風控",
       usersReward: "激勵與發放",
       usersConfig: "配置與記錄",
-      opsSettings: "站點設定",
-      opsMessage: "訊息與郵件",
-      opsRun: "營運配置",
-      opsExam: "考核與激勵",
-      opsBiz: "商業化",
-      sysStatus: "系統狀態",
-      sysClean: "清理維護",
+      opsSettings: "站點配置",
+      opsOutreach: "訊息與觸達",
+      opsPromo: "促銷與營運",
+      opsFun: "激勵與玩法",
+      sysMaint: "狀態與維護",
       sysNet: "網路與客戶端",
       sysAccess: "安全與存取",
       sysPerm: "權限與外掛",
-      sysCustom: "站點定製",
     } as Record<string, string>,
     backToAdmin: "返回後台",
     groupOverview: "概覽",
@@ -5353,6 +5365,35 @@ const zhTwBase: Omit<
     classes: {
       label: "等級規則",
       tip: "成長檔升降級門檻與晉升獎勵（貴賓/職務檔唯讀）",
+    },
+    // IA 收口（2026-12-21）：補齊 8 條缺失的 i18n 覆蓋
+    economy: {
+      label: "經濟儀表",
+      tip: "火花產出/消耗週曲線、池子、Top SKU、反通膨閥門",
+    },
+    onboarding: {
+      label: "新手營運模板",
+      tip: "一鍵切換考核淘汰制/緩衝寬進制參數簇",
+    },
+    opsbroadcast: {
+      label: "營運廣播",
+      tip: "站內信/聊天室廣播 + 註冊 cohort 生命週期漏斗",
+    },
+    homelayout: {
+      label: "首頁排版",
+      tip: "首頁板塊順序、寬度與顯隱視覺化編輯",
+    },
+    viewlayout: {
+      label: "視圖佈局",
+      tip: "種子列表欄與詳情頁段落的站點級顯隱",
+    },
+    ops: {
+      label: "維運",
+      tip: "版本資訊、備份面板與任務手動觸發",
+    },
+    trumps: {
+      label: "種子舉報裁決",
+      tip: "處理用戶舉報的劣質/重複種子（trumping 裁決）",
     },
   } as Record<string, { label: string; tip: string }>,
   adminDonate: {

@@ -13,49 +13,64 @@ import type { PanelEntry } from "./admin-shell";
  *  新工具进 DB 后不会因为没登记而消失。 */
 
 /** [子类 id, [tab_key…]]；id 同时是 i18n `admin.navSubs` 的键。
- *  长数组按行拆写（行宽 ≤80 门禁），tab_key 顺序即导航展示顺序。 */
+ *  ⚠️ 子类**内**的展示顺序由 DB `staff_panel_entries.sort` 决定
+ *  （splitSubGroups 用 items.filter 保留后端排序），不是这里的登记顺序；
+ *  这里的顺序只决定子类标题的先后。登记顺序仍按展示顺序写，便于对照
+ *  迁移 0575 的 sort。长数组按行拆写（行宽 ≤80 门禁）。 */
 export const NAV_SUBGROUPS: Record<string, [string, string[]][]> = {
   content: [
     [
       "contentSite",
       [
-        "torrents", "cats", "faq", "rules", "tagdict", "sections",
-        "content", "menu", "ads", "userfields",
+        "torrents", "cats", "tagdict", "sections", "content", "ads",
+        "userfields",
       ],
     ],
-    ["contentForum", ["forums", "polls", "embedrules", "trumps"]],
+    ["contentForum", ["forums", "polls", "embedrules"]],
     ["contentHonor", ["medals", "subawards"]],
-    ["contentDoc", ["wiki", "pages", "terms"]],
+    ["contentDoc", ["wiki", "pages", "faq", "rules", "terms"]],
   ],
   users: [
     [
       "usersAccount",
       [
-        "users", "adduser", "resetpass", "deldisabled", "warned",
-        "uploaders", "notconnect", "applications",
+        "users", "adduser", "resetpass", "warned", "deldisabled",
+        "notconnect", "uploaders", "applications",
       ],
     ],
-    ["usersSecurity", ["ipcheck", "hrpardon"]],
     [
       "usersReward",
       ["incrementbulk", "invites", "attendance", "roles", "gacha"],
     ],
+    ["usersSecurity", ["ipcheck", "hrpardon"]],
     ["usersConfig", ["classes", "userlogs"]],
   ],
   ops: [
-    ["opsSettings", ["settings"]],
-    ["opsMessage", ["staffmess", "mail", "emailbans"]],
-    ["opsRun", ["freeleech", "p2tools", "onboarding", "economy", "contractstats", "promoops", "arcade", "flxlottery"]],
-    ["opsExam", ["exams", "tasks", "jixiao"]],
-    ["opsBiz", ["donateorders", "fundings", "props"]],
+    ["opsSettings", ["settings", "menu", "homelayout", "viewlayout"]],
+    [
+      "opsOutreach",
+      ["staffmess", "mail", "emailbans", "opsbroadcast", "onboarding"],
+    ],
+    [
+      "opsPromo",
+      [
+        "freeleech", "p2tools", "promoops", "economy", "contractstats",
+        "donateorders", "fundings",
+      ],
+    ],
+    ["opsFun", ["exams", "tasks", "jixiao", "props", "arcade", "flxlottery"]],
   ],
   system: [
-    ["sysStatus", ["stats", "dbstats", "syslog", "audit", "seedstats"]],
-    ["sysClean", ["cleanup", "clearcache", "ops"]],
+    [
+      "sysMaint",
+      [
+        "stats", "seedstats", "dbstats", "syslog", "audit", "clearcache",
+        "cleanup", "ops",
+      ],
+    ],
     ["sysNet", ["trackers", "agentrules", "agents", "locations"]],
-    ["sysAccess", ["bans", "testip", "maxlogin", "emaildomains", "regquiz"]],
+    ["sysAccess", ["testip", "maxlogin", "emaildomains", "regquiz", "bans"]],
     ["sysPerm", ["perm", "plugins", "panelentries"]],
-    ["sysCustom", ["homelayout", "viewlayout"]],
   ],
 };
 
@@ -82,16 +97,13 @@ const SUB_ICON: Record<string, string> = {
   usersReward: "gift",
   usersConfig: "settings",
   opsSettings: "settings",
-  opsMessage: "mail",
-  opsRun: "spark",
-  opsExam: "exam",
-  opsBiz: "bank",
-  sysStatus: "chartBar",
-  sysClean: "trash",
+  opsOutreach: "mail",
+  opsPromo: "spark",
+  opsFun: "exam",
+  sysMaint: "chartBar",
   sysNet: "globe",
   sysAccess: "lock",
   sysPerm: "shield",
-  sysCustom: "palette",
 };
 
 export interface NavGroup {

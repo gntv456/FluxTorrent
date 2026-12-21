@@ -1,6 +1,7 @@
 import type { getMenuItems } from "@/lib/data";
 import { eduAllowedForSite, eduPrimary, hasEduCat } from "./nav-edu";
 import { preservePrimary } from "./nav-preserve";
+import { defaultGroups } from "./nav-groups";
 
 /** 导航配置单源（M2）：桌面 MainMenu / 移动抽屉 / 底 Tab 共用同一份构建
  *  逻辑，杜绝命名漂移。自定义菜单（topbar）生效时一级/分组同样以这里为准。 */
@@ -123,8 +124,9 @@ export function customNav(items: MenuItem[]): {
 }
 
 /** 默认导航（customNav 不生效时的全站口径）。分组：资源发现/字幕与保种/
- *  魔力经济/成长荣誉/娱乐屋/更多；条目按 module 开关过滤（forums 关则入口消失）。
- *  IA-1（W-30）：发现组拆两组降一层；2026-11-16 定稿一级六项。 */
+ *  我的魔力/我的成长/娱乐屋/我的事务/帮助与支持；条目按 module 开关过滤。
+ *  IA-1（W-30）发现组拆两组；2026-11-16 定稿一级；2026-12-21 IA 收口：
+ *  签到升一级，原「更多」按任务拆成我的事务 + 帮助与支持（7 组 36 条）。 */
 export function defaultNav({
   nav,
   tabbar,
@@ -138,13 +140,7 @@ export function defaultNav({
   primary: NavItem[];
   groups: NavGroup[];
 } {
-  const t = (tpl: string) => tpl.replace("{magic}", currency);
-  // C1：标题取 dict.uxOpt.funHub，原入口/URL 全留
-  const funHub = uxOpt?.funHub || nav.fun;
-  const socialOn = modules("social");
-  // 维度开关缺省全闭：调用方漏传 dims 时条目消失（宁可少一条，不可空页）
-  const dimOn = (k: string) => dims?.(k) ?? false;
-  // 模块开关开时返回单条导航项，否则空数组（收口三行三元，控行数）
+  // 模块开关开时返回单条导航项，否则空数组
   const g = (on: boolean, item: NavItem) => (on ? [item] : []);
   const primary: NavItem[] = [
     { href: "/", label: nav.home },
@@ -165,127 +161,13 @@ export function defaultNav({
     ...(modules("preserve")
       ? [preservePrimary(nav, modules("resurrections"))]
       : []),
+    // IA 收口（2026-12-21）：签到升一级——唯一日活动作，此前埋在「更多」
+    ...g(modules("attendance"), { href: "/checkin", label: nav.checkin }),
     { href: "/upload", label: nav.upload },
   ];
-  const groups: NavGroup[] = [
-    {
-      group: nav.discoverRes,
-      items: [
-        { href: "/top", label: nav.top },
-        { href: "/torrents?official=1", label: nav.official },
-        ...(modules("requests")
-          ? [{ href: "/requests", label: nav.requests }]
-          : []),
-        ...(modules("offers") ? [{ href: "/offers", label: nav.offers }] : []),
-        // 出品方聚合页（0330）：仅当站型挂了 network 维度（纪录片站）才出现
-        ...(dimOn("network")
-          ? [{ href: "/networks", label: nav.networks }]
-          : []),
-        // 艺人聚合页（0327）：同理，仅音乐站挂 artist 维度时出现
-        ...(dimOn("artist")
-          ? [{ href: "/artists", label: nav.artists }]
-          : []),
-        // 当季新番（0334 anime）：仅挂 air_season 维度的站型出现
-        ...(dimOn("air_season")
-          ? [{ href: "/seasonal", label: nav.seasonal }]
-          : []),
-      ],
-    },
-    {
-      group: nav.discoverSubs,
-      items: [
-        ...(modules("subtitles")
-          ? [{ href: "/subtitles", label: nav.subtitles }]
-          : []),
-        // 字幕组聚合（0334 anime）：挂 subtitle_group 维度的站型出现
-        ...(dimOn("subtitle_group")
-          ? [{ href: "/subtitle-groups", label: nav.subtitleGroups }]
-          : []),
-        // 保种区已升一级（2026-11-16），组里不再重复
-        ...(socialOn
-          ? [
-              { href: "/endangered", label: nav.endangered },
-              { href: "/teams", label: nav.teams },
-            ]
-          : []),
-        ...g(modules("textbooks"), {
-          href: "/textbooks", label: nav.textbooks,
-        }),
-      ],
-    },
-    {
-      group: t(nav.spark),
-      items: [
-        ...g(modules("attendance"), { href: "/checkin", label: nav.checkin }),
-        ...(modules("shop") ? [{ href: "/shop", label: tabbar.shop }] : []),
-        ...(modules("bank") ? [{ href: "/bank", label: nav.bank }] : []),
-        ...g(modules("magic_pool"), {
-          href: "/magic-pool", label: nav.magicPool,
-        }),
-        ...(modules("tasks") ? [{ href: "/tasks", label: nav.tasks }] : []),
-        { href: "/my-spark", label: t(nav.spark) },
-        // C5（0226）：魔力明细（触点 #11 积分透明化）
-        { href: "/me/sparks", label: nav.sparkLedger },
-      ],
-    },
-    {
-      group: nav.growth,
-      items: [
-        // P2（0226）：等级要求公开页（触点 #2）
-        { href: "/classes", label: nav.classes },
-        ...(modules("exams") ? [{ href: "/me/exams", label: nav.exams }] : []),
-        { href: "/me/achievements", label: nav.achievements },
-        // 复活任务已随迁保种区下拉「拯救区」（2026-11-27），组里不再重复
-        ...g(modules("medals"), { href: "/medal-wall", label: nav.medalWall }),
-        ...g(modules("dressup"), { href: "/avatar-frames", label: nav.frames }),
-        ...(modules("medals") ? [{ href: "/medals", label: nav.medals }] : []),
-        ...g(modules("jixiao"), { href: "/jixiao", label: nav.jixiao }),
-        ...(modules("invites")
-          ? [{ href: "/invites", label: nav.invites }]
-          : []),
-      ],
-    },
-    {
-      group: funHub,
-      items: [
-        ...(modules("games") ? [{ href: "/games", label: nav.games }] : []),
-        ...(modules("gacha") ? [{ href: "/gacha", label: nav.gacha }] : []),
-        ...(modules("farm") ? [{ href: "/farm", label: nav.farm }] : []),
-        ...(modules("gomoku")
-          ? [{ href: "/gomoku", label: nav.gomoku }]
-          : []),
-        ...(modules("contests")
-          ? [{ href: "/contests", label: nav.contests }]
-          : []),
-        ...(modules("friends")
-          ? [{ href: "/friends", label: nav.friends }]
-          : []),
-      ],
-    },
-    {
-      group: nav.more,
-      items: [
-        ...(modules("messages")
-          ? [{ href: "/messages", label: nav.messages }]
-          : []),
-        // H&R 入口恒可见：hr_enforce 执法独立于 exams 模块，入口随 exams
-        // 关闭会形成「执法在跑、记录不可见」断链（见 /me/hr 网关注释）
-        { href: "/myhr", label: nav.myhr },
-        // 做种契约（0498 前端收口）：后端 0424 起零 UI，挂成长荣誉组
-        { href: "/contracts", label: nav.contracts },
-        // 追更中心（0328）：我在追的剧集进度 + 更新日历（空态非假成熟）
-        { href: "/me/subscriptions", label: nav.subsCenter },
-        { href: "/faq", label: nav.faq },
-        // 客户端指南（0423 P0-1）：DHT 泄漏是新人被封头号路径，恒可见
-        { href: "/clients", label: nav.clients },
-        // Wiki（0359）：多页文档（BBCode + 版本史），module_wiki 开关控制显隐
-        ...(modules("wiki") ? [{ href: "/wiki", label: nav.wiki }] : []),
-        ...(modules("magic_pool")
-          ? [{ href: "/donate", label: nav.donate }]
-          : []),
-      ],
-    },
-  ];
+  const groups = defaultGroups({
+    nav, tabbar, currency, modules, dims, uxOpt,
+  });
   return { primary, groups };
 }
 

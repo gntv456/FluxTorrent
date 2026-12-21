@@ -229,7 +229,17 @@ const enBase: Omit<
       "/wiki=wiki docs manual guide;" +
       "/myhr=hr hit and run hnr seeding contract;" +
       "/contracts=contract seeding contract;" +
-      "/magicpool=pool magic pool bonus pool;" +
+      "/magic-pool=pool magic pool bonus pool free;" +
+      "/my-spark=spark bonus points my magic wallet balance;" +
+      "/me/sparks=spark ledger history statement transactions;" +
+      "/me/subscriptions=subscription follow bookmarks calendar tv shows;" +
+      "/me/achievements=achievement badge trophy;" +
+      "/medal-wall=medal wall honors;" +
+      "/resurrections=resurrection rescue revive dead torrents;" +
+      "/endangered=endangered at risk warning;" +
+      "/teams=team crew seeding group;" +
+      "/classes=class level requirements upgrade promote;" +
+      "/jixiao=kpi payroll performance salary;" +
       "/textbooks=textbook books materials;" +
       "/preserve=preserve resurrection rescue zone seeding;" +
       "/user=user profile account my page;" +
@@ -331,7 +341,12 @@ const enBase: Omit<
     discoverRes: "Resources",
     discoverSubs: "Subtitles & Seeding",
     spark: "{magic} Economy",
-    growth: "Growth & Honors",
+    // IA cleanup (2026-12-21): group name split from the /my-spark entry label
+    sparkGroup: "My {magic}",
+    mySpark: "{magic} overview",
+    growth: "My progress",
+    myStuff: "My activity",
+    help: "Help & support",
     fun: "Fun",
     tabbarMessages: "Messages",
     gachaDisclosure: "Gacha Rates",
@@ -4956,17 +4971,14 @@ const enBase: Omit<
       usersSecurity: "Security & risk",
       usersReward: "Rewards & grants",
       usersConfig: "Config & records",
-      opsSettings: "Site settings",
-      opsMessage: "Messages & mail",
-      opsRun: "Operations",
-      opsExam: "Exams & payroll",
-      opsBiz: "Monetization",
-      sysStatus: "System status",
-      sysClean: "Cleanup & maintenance",
+      opsSettings: "Site config",
+      opsOutreach: "Messages & outreach",
+      opsPromo: "Promos & operations",
+      opsFun: "Incentives & games",
+      sysMaint: "Status & maintenance",
       sysNet: "Network & clients",
       sysAccess: "Access & security",
       sysPerm: "Permissions & plugins",
-      sysCustom: "Site layout",
     } as Record<string, string>,
     backToAdmin: "Back to admin",
     groupOverview: "Overview",
@@ -5552,6 +5564,35 @@ const enBase: Omit<
     classes: {
       label: "Class Rules",
       tip: "Promotion / demotion thresholds and promotion rewards (granted and staff classes are read-only)",
+    },
+    // IA cleanup (2026-12-21): eight entries previously had no i18n coverage
+    economy: {
+      label: "Economy dashboard",
+      tip: "Weekly spark mint/burn curves, pools, top SKUs and anti-inflation valves",
+    },
+    onboarding: {
+      label: "Onboarding presets",
+      tip: "One-click switch between exam elimination and grace-period parameter sets",
+    },
+    opsbroadcast: {
+      label: "Ops broadcast",
+      tip: "PM / shoutbox broadcasts plus the signup cohort lifecycle funnel",
+    },
+    homelayout: {
+      label: "Homepage Layout",
+      tip: "Arrange homepage sections: order (↑↓), width (1/3, 2/3, full or auto), show/hide. Takes effect on the homepage immediately after saving; saving an empty list or reset = official default layout.",
+    },
+    viewlayout: {
+      label: "View Layout",
+      tip: "Site-wide show/hide for torrent list columns, detail page sections and work-card fields (order is fixed). Hiding applies to all users; the title column and card skeleton (title/poster/seed rows) cannot be hidden.",
+    },
+    ops: {
+      label: "Ops",
+      tip: "Version info, backups and manual job triggers",
+    },
+    trumps: {
+      label: "Torrent report rulings",
+      tip: "Rule on user-reported low-quality / duplicate torrents (trumping)",
     },
   } as Record<string, { label: string; tip: string }>,
   adminDonate: {

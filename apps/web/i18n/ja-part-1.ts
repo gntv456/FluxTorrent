@@ -177,7 +177,17 @@ export const jaPart1 = {
       "/wiki=wiki ドキュメント マニュアル ガイド;" +
       "/myhr=hr hit and run hnr 契約;" +
       "/contracts=contract 契約;" +
-      "/magicpool=pool プール ボーナスプール;" +
+      "/magic-pool=pool プール ボーナスプール free;" +
+      "/my-spark=spark bonus ボーナス マイページ 残高 ポイント;" +
+      "/me/sparks=spark ledger 明細 履歴 取引;" +
+      "/me/subscriptions=subscription follow 追跡 更新カレンダー ブックマーク;" +
+      "/me/achievements=achievement 実績 バッジ トロフィー;" +
+      "/medal-wall=medal wall メダルウォール 栄誉;" +
+      "/resurrections=resurrection rescue 復活 救済 デッド;" +
+      "/endangered=endangered 危険 警告;" +
+      "/teams=team crew チーム 協力 シードグループ;" +
+      "/classes=class level 等級 レベル 昇格;" +
+      "/jixiao=kpi payroll 考核 給与;" +
       "/textbooks=textbook 教科書 教材;" +
       "/preserve=preserve 保持 リセュー;" +
       "/user=user profile プロフィール マイページ アカウント;" +
@@ -281,7 +291,12 @@ export const jaPart1 = {
     discoverRes: "リソースを探す",
     discoverSubs: "字幕とシード保存",
     spark: "{magic}経済",
-    growth: "成長と名誉",
+    // IA 整理（2026-12-21）：グループ名と /my-spark の項目名を分離
+    sparkGroup: "マイ{magic}",
+    mySpark: "{magic}概要",
+    growth: "マイ成長",
+    myStuff: "マイアクティビティ",
+    help: "ヘルプとサポート",
     fun: "エンタメ",
     tabbarMessages: "メッセージ",
     gachaDisclosure: "ガチャ公開情報",

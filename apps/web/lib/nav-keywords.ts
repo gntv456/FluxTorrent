@@ -63,6 +63,11 @@ type Kid = { href: string; label: string; hint?: string; keywords?: string };
 /**
  * 导航树 → 面板分组。一级菜单 + 二级 sub + 三级 children 全部纳入；
  * 每组保留分组显示名，子级带「父级 · 自身」提示。
+ *
+ * 首段（一级）同样展开 `sub`（IA 收口 2026-12-21）：此前只收一级项本身，
+ * 保种区▾的「拯救区」、资源库▾的「官种」在 ⌘K 里不可达。规则：
+ *  - sub.href 与所属一级 href 相同 → 不重复加入（保种区▾首项即自身）；
+ *  - 同一 href 在同一个 section 内只保留一次（先到先得）。
  */
 export function buildPaletteSections(
   primary: NavItem[],
@@ -72,7 +77,17 @@ export function buildPaletteSections(
 ): PaletteSection[] {
   const main: PaletteSection = {
     group: mainGroup,
-    items: primary.map(toItem(navKeywords)),
+    items: primary.flatMap((it) => {
+      const self = toItem(navKeywords)(it);
+      const kids: Kid[] = [];
+      const seen = new Set<string>([it.href]);
+      for (const s of it.sub ?? []) {
+        if (s.href === it.href || seen.has(s.href)) continue;
+        seen.add(s.href);
+        kids.push({ ...toItem(navKeywords)(s), hint: it.label });
+      }
+      return [self, ...kids];
+    }),
   };
   const rest = groups.map((g): PaletteSection => {
     const items = g.items.flatMap((it) => {

@@ -83,11 +83,13 @@ describe("顶栏收纳：末尾一级项进「更多」", () => {
         .replace("▾", "")
         .trim(),
     );
+    // IA 收口（2026-12-21）：签到升一级，排在保种区与发布之间
     expect(labels).toEqual([
       zhCN.nav.home,
       zhCN.nav.forums,
       zhCN.nav.library,
       zhCN.nav.preserve,
+      zhCN.nav.checkin,
       zhCN.nav.upload,
       zhCN.nav.more,
     ]);
@@ -106,9 +108,10 @@ describe("顶栏收纳：末尾一级项进「更多」", () => {
       zhCN.nav.home,
       zhCN.nav.forums,
       zhCN.nav.library,
+      zhCN.nav.preserve,
       zhCN.nav.more,
     ]);
-    // 「更多」的面板里，最前面两行就是被收起的「保种区」「发布」
+    // 「更多」的面板里，最前面两行就是被收起的「签到」「发布」
     const morePanel = container.querySelector<HTMLElement>(
       ".mainmenu > li:last-child > .nd-list",
     )!;
@@ -120,13 +123,14 @@ describe("顶栏收纳：末尾一级项进「更多」", () => {
     const rowLabels = rows.map((li) =>
       (li.querySelector(".nd-label")?.textContent ?? "").trim(),
     );
-    expect(rowLabels.slice(0, 2)).toEqual([zhCN.nav.preserve, zhCN.nav.upload]);
+    expect(rowLabels.slice(0, 2)).toEqual([zhCN.nav.checkin, zhCN.nav.upload]);
     // 原有分组跟在后面
     expect(rowLabels.slice(2)).toEqual(built.groups.map((g) => g.group));
   });
 
   it("收纳后每个叶子入口仍在 DOM 里（一个都不少）", () => {
-    for (const f of [0, 1, 2, 3]) {
+    // IA 收口后一级 6 项：折叠上限 6（全收进「更多」只剩「更多」自身）
+    for (const f of [0, 1, 2, 3, 4, 5, 6]) {
       h.fold = f;
       const { container } = mount();
       const got = hrefsOf(container);
@@ -138,7 +142,8 @@ describe("顶栏收纳：末尾一级项进「更多」", () => {
   });
 
   it("被收起的「保种区」在「更多」里仍可再展开（它的两个子项在）", () => {
-    h.fold = 2;
+    // IA 收口后保种区排第 4（后面还有签到/发布），fold=3 才轮到它被收
+    h.fold = 3;
     const { container } = mount();
     const morePanel = container.querySelector<HTMLElement>(
       ".mainmenu > li:last-child > .nd-list",
@@ -186,8 +191,8 @@ describe("顶栏收纳：末尾一级项进「更多」", () => {
     expect(ruler).not.toBeNull();
     expect(ruler.getAttribute("aria-hidden")).toBe("true");
     expect(ruler.querySelectorAll("a, button").length).toBe(0);
-    // 量尺是全量（不收纳）
-    expect(ruler.querySelectorAll("li").length).toBe(6);
+    // 量尺是全量（不收纳）；IA 收口（2026-12-21）签到升一级：5 项 + 「更多」= 7
+    expect(ruler.querySelectorAll("li").length).toBe(7);
   });
 
   it("「更多」仍是最后一个一级项（右对齐反手依赖这一点）", () => {

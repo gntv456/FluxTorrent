@@ -201,7 +201,17 @@ const zhCnBase = {
       "/wiki=wiki 文档 百科 教程 规则;" +
       "/myhr=hr hit and run 我的H&R 违规 做种契约;" +
       "/contracts=contract 做种契约 契约;" +
-      "/magicpool=pool 站免池 魔力池 种子池;" +
+      "/magic-pool=pool 站免池 魔力池 种子池 free;" +
+      "/my-spark=spark bonus 火花 我的魔力 我的火花 积分 魔力;" +
+      "/me/sparks=spark ledger 明细 流水 魔力明细 火花明细 账单;" +
+      "/me/subscriptions=subscription follow 追更 追剧 追番 订阅 更新日历 书签;" +
+      "/me/achievements=achievement 成就 成就墙 徽章;" +
+      "/medal-wall=medal wall 勋章墙 荣誉墙;" +
+      "/resurrections=resurrection rescue 拯救区 复活 死种;" +
+      "/endangered=endangered 濒危 濒危预警 危种;" +
+      "/teams=team crew 保种协作 协作组 团队;" +
+      "/classes=class level 等级 等级要求 升级 晋升;" +
+      "/jixiao=kpi payroll 绩效 考核 薪资;" +
       "/textbooks=textbook 课本 教材;" +
       "/preserve=preserve 保种区 保种;" +
       "/user=user profile 我的 个人 用户 资料;" +
@@ -304,7 +314,12 @@ const zhCnBase = {
     discoverRes: "资源发现",
     discoverSubs: "字幕与保种",
     spark: "{magic}经济",
-    growth: "成长荣誉",
+    // IA 收口（2026-12-21）：组名与 /my-spark 条目名分开（此前同叫「{magic}经济」）
+    sparkGroup: "我的{magic}",
+    mySpark: "{magic}总览",
+    growth: "我的成长",
+    myStuff: "我的事务",
+    help: "帮助与支持",
     fun: "娱乐",
     tabbarMessages: "消息",
     gachaDisclosure: "抽卡公示",
@@ -4841,17 +4856,14 @@ const zhCnBase = {
       usersSecurity: "安全风控",
       usersReward: "激励与发放",
       usersConfig: "配置与记录",
-      opsSettings: "站点设定",
-      opsMessage: "消息与邮件",
-      opsRun: "运营配置",
-      opsExam: "考核与激励",
-      opsBiz: "商业化",
-      sysStatus: "系统状态",
-      sysClean: "清理维护",
+      opsSettings: "站点配置",
+      opsOutreach: "消息与触达",
+      opsPromo: "促销与运营",
+      opsFun: "激励与玩法",
+      sysMaint: "状态与维护",
       sysNet: "网络与客户端",
       sysAccess: "安全与访问",
       sysPerm: "权限与插件",
-      sysCustom: "站点定制",
     } as Record<string, string>,
     /** 独立后台页（设定/论坛/用户详情）页头右侧返回入口 */
     backToAdmin: "返回后台",
@@ -5380,6 +5392,36 @@ const zhCnBase = {
     classes: {
       label: "等级规则",
       tip: "成长档升降级阈值与晋升奖励（贵宾/职务档只读）",
+    },
+    // IA 收口（2026-12-21）：此前 8 条无 i18n 覆盖，en/zh-TW/ja 下回落中文 DB 值
+    economy: {
+      label: "经济仪表",
+      tip: "火花产出/消耗周曲线、池子、Top SKU、反通胀阀门",
+    },
+    onboarding: {
+      label: "新手运营模板",
+      tip: "一键切换考核淘汰制/缓冲宽进制参数簇",
+    },
+    opsbroadcast: {
+      label: "运营广播",
+      tip: "站内信/聊天室广播 + 注册 cohort 生命周期漏斗",
+    },
+    homelayout: {
+      label: "首页排版",
+      tip: "首页板块顺序、宽度与显隐可视化编辑",
+    },
+    viewlayout: {
+      label: "视图布局",
+      tip: "种子列表列与详情页段落的站点级显隐",
+    },
+    ops: {
+      label: "运维",
+      tip: "版本信息、备份面板与任务手动触发",
+    },
+    // 自 moderation 的「举报处理」(reports) 区分：同名不同物
+    trumps: {
+      label: "种子举报裁决",
+      tip: "处理用户举报的劣质/重复种子（trumping 裁决）",
     },
   } as Record<string, { label: string; tip: string }>,
   /** 论坛结构管理页（/admin/forums + 其 _parts/）。
