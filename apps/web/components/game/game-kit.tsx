@@ -36,7 +36,7 @@ function SfxToggle({ showLabel = false }: { showLabel?: boolean }) {
       className={`ml-auto min-h-11 rounded-full border px-3 text-xs font-bold ${
         on
           ? "border-[var(--sky-deep)] bg-[var(--sky-soft)] " +
-            "text-[var(--sky-deep)]"
+            "text-[var(--sky-text)]"
           : "border-line text-sub"
       }`}
     >

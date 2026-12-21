@@ -10,7 +10,7 @@ export function SubpageLink({ game }: { game: string }) {
   return (
     <Link
       href={`/games/${game}/records`}
-      className="text-xs font-bold text-[var(--sky-deep)]"
+      className="text-xs font-bold text-[var(--sky-text)]"
     >
       {dict.games.sub.recordsTitle} →
     </Link>

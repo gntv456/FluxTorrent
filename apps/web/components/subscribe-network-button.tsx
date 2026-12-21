@@ -57,13 +57,24 @@ export function SubscribeNetworkButton({
         type="button"
         onClick={toggle}
         disabled={busy}
+        /* 未订阅态的渐变底走内联 style：原写法把 Tailwind 任意值类拆成两个字符串
+           字面量再拼接，扫描器永远看不到完整类名，这条 CSS 从未生成——按钮一直没有底，
+           「压底字」直接落在页面底上（2026-12-20 全路由实测：宣纸档字底同色 1.00）。 */
+        style={
+          on
+            ? undefined
+            : {
+                background:
+                  "linear-gradient(135deg, " +
+                  "var(--compat-fill-a), var(--compat-on-fill))",
+              }
+        }
         className={`min-h-11 rounded-full px-3 text-xs font-bold
           transition-transform active:scale-[0.97] disabled:opacity-50 ${
             on
               ? "border border-[var(--compat-orange)] " +
                 "text-[var(--compat-orange-dark)]"
-              : "bg-[linear-gradient(135deg,var(--compat-fill-a))," +
-                "var(--compat-on-fill))] text-[var(--text-on-accent)]"
+              : "text-[var(--text-on-accent)]"
           }`}
       >
         {on ? `🔔 ${t.subscribed}` : `🔕 ${t.subscribe}`}

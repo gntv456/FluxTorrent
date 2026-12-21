@@ -44,10 +44,10 @@ const OUTLINE_BTN =
 /** 批量工具条通用的实底小按钮样式（天蓝/珊瑚红） */
 const SKY_BTN =
   "min-h-11 rounded-full bg-sky px-4 text-xs font-bold " +
-  "text-white disabled:opacity-50";
+  "text-[var(--text-on-accent)] disabled:opacity-50";
 const CORAL_BTN =
   "min-h-11 rounded-full bg-coral px-4 text-xs font-bold " +
-  "text-white disabled:opacity-50";
+  "text-[var(--text-on-accent)] disabled:opacity-50";
 
 export function BatchBar(props: BatchBarProps) {
   const {

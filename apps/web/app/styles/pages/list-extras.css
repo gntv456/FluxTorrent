@@ -95,9 +95,10 @@ input.batch-all {
   cursor: pointer;
 }
 .tsb-batch__go {
-  border: 1px solid var(--sky, #0075de);
-  background: var(--sky, #0075de);
-  color: #fff;
+  /* 底走表面位：--sky 在 27 档是中间调/提亮的文字位，白字压它只有 1.2~4.3 */
+  border: 1px solid var(--sky-surface, #0075de);
+  background: var(--sky-surface, #0075de);
+  color: var(--text-on-accent);
 }
 .tsb-batch__go:disabled {
   opacity: 0.6;
@@ -151,7 +152,8 @@ input.batch-all {
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 700;
-  background: var(--compat-orange, #f60);
-  color: #fff;
+  /* 底走表面位（同 .td-dl-btn）：--compat-orange 在 27 档是提亮的文字位 */
+  background: var(--accent-surface-strong, #f60);
+  color: var(--text-on-accent);
 }
 

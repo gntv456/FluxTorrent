@@ -16,6 +16,18 @@
   display: none;
 }
 
+/* 登录页左栏标语（日档）向标题色靠两成（2026-12-21）。标语的底是「multiply 配置
+ * 图 + 文字纱」，日档纯黑图 100% 时最薄的四档只有 3.98~4.41（summer / orange-pop /
+ * gold / calm-green；净底 5.11~5.55，经不起再暗）。30 档逐档实测：靠两成后黑图
+ * 100% 最差 4.76、净底最差 5.86，色相不变只加深。夜档不在此列——multiply 在深底
+ * 上只会更暗，对亮字无害，且向标题色（夜档也是深色）靠会直接压坏。
+ * 写在这里而不是 layout.css：那边已满 3000 行；且本文件在链上排在 layout.css
+ * 之后——同特异性靠后者胜（:where 包起来也是 0,1,0，放 base.css 实测不生效）。 */
+:where(html:not([data-theme$="-night"], [data-theme="shanhaijing"]))
+  .bz-login-intro-tagline {
+  color: color-mix(in srgb, var(--text-brand) 80%, var(--text-heading));
+}
+
 /* 手机壳（品牌带 + 贴底抽屉）同时服务**三折叠全展**：那种设备有两条竖缝
    （在 1/3 与 2/3 处），双栏的列界线落在中段里、会被 2/3 那条缝切到表单，
    所以让它走单列壳、再把整块收进中段（见下面 segments:3 那段）。
@@ -70,15 +82,27 @@
     box-shadow: none;
   }
 
-  /* 品牌带：原左栏压成一行（logo 46 + 站名 + 标语 + 说明两行） */
+  /* 品牌带：原左栏压成一行（logo 46 + 站名 + 标语 + 说明两行）。
+     带底铺一层「页面底色 → 透明」的渐隐纱：站名 / 标语直接压在站长可配的
+     整页底图上，夜档底图是中灰，浅蓝标语压上去只有 2.45（2026-12-20 手机视口
+     全路由扫描 15 个夜档 × 4 页）。文字是按页面底色调的，纱把底拉回页面底色；
+     下端渐隐，底图在带子以下照常露出。 */
   .bz-login-intro {
     z-index: 10;
     flex: none;
     min-height: 0;
-    padding: calc(12px + env(safe-area-inset-top)) 16px 0;
+    /* 底部留 10px 给纱渐隐：说明文字在带子的最后一行，原先渐隐从 62% 高度就开始，
+       那一行压在 72% 的纱上，夜档底图透上来只剩 3.8（13 个夜档 × 4 个认证页） */
+    padding: calc(12px + env(safe-area-inset-top)) 16px 10px;
     border-right: 0;
     border-bottom: 0;
-    background: none;
+    background: linear-gradient(
+      180deg,
+      var(--surface-page) 0%,
+      var(--surface-page) calc(100% - 10px),
+      color-mix(in srgb, var(--surface-page) 60%, transparent) calc(100% - 4px),
+      transparent 100%
+    );
   }
 
   /* 左栏那张配置图在手机端让位给整页底图，两张叠着只会糊 */
@@ -92,6 +116,7 @@
     align-content: center;
     gap: 0 11px;
     padding: 0 108px 0 0;
+    background: none; /* 手机端带子已是实心页面底、配置图关掉，不要再叠桌面的垫纱 */
     text-align: left;
   }
 

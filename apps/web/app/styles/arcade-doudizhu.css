@@ -32,6 +32,8 @@
 }
 
 /* 浅色主题档：界面色改走站点令牌；牌面固有色（红/墨/绿桌）不动。
+   金色原写死深金，压淡彩日档的房间卡 / 排行底只有 4.08~4.48（2026-12-20
+   全路由实测 14 档），改接已对全部表面拟合的金系文字位；暗色档不动。
    条件挂祖先 html（:where 不抬特异性）；不得写成 .x:where(html…)。 */
 :where(
   html:not(
@@ -47,7 +49,9 @@
   --dz-panel: var(--surface-card);
   --dz-line: var(--border-soft);
   --dz-line-strong: var(--border-deep);
-  --dz-gold: #8a6428;
+  --dz-gold: var(--sun-text);
+  /* 倒计时进度条的金端仍是原深金：条上压的是深墨字，跟着文字位变深会读不出 */
+  --dz-gold-fill: #8a6428;
   --dz-accent: #6a4ac2;
   --dz-card-bg: #ffffff;
   --dz-card-ink: #1f1c14;
@@ -1833,7 +1837,11 @@ body:has(.doudizhu-page):where(
 .dz-countdown-fill {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, var(--dz-mint), var(--dz-gold));
+  background: linear-gradient(
+    90deg,
+    var(--dz-mint),
+    var(--dz-gold-fill, var(--dz-gold))
+  );
   transition: width var(--motion-fast) ease;
 }
 .dz-countdown-num {

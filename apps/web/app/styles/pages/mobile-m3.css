@@ -130,9 +130,11 @@
 }
 .td-actionbar__btn.is-primary {
   flex: 2;
-  border-color: var(--sky-deep, #0a3d6b);
-  background: var(--sky-deep, #0a3d6b);
-  color: #fff;
+  /* 底走表面位：--sky-deep 在 15 个夜档是提亮的文字位，白字压它只有 1.2
+     （2026-12-20 手机视口扫描实测；桌面端本条不渲染，桌面扫描抓不到） */
+  border-color: var(--accent-surface, #0a3d6b);
+  background: var(--accent-surface, #0a3d6b);
+  color: var(--text-on-accent);
   box-shadow: 0 5px 14px -4px rgba(30, 138, 232, 0.5);
 }
 /* 2026-12-06 站长拍板：底部菜单恒在。操作条抬到菜单上方。
@@ -203,7 +205,7 @@
   left: 50%;
   transform: translateX(-50%);
   font-size: 1.25rem;
-  color: var(--sky, #3b82f6);
+  color: var(--sky-text);
   opacity: 0.6;
 }
 .ptr__ind.is-ready {
@@ -246,13 +248,14 @@
   width: 64px;
   align-items: center;
   justify-content: center;
-  background: var(--sky-deep, #0a3d6b);
-  /* P1-1：山海经 --sky-deep 是亮档，白字 2.01；走语义字色令牌 */
+  /* 底走表面位：--sky-deep 在夜档是亮档（原白字 2.01；改语义字色后是白字压
+     亮蓝 1.18）。侧滑钮收在画外，静态画面扫描抓不到——静态配对审计查出 */
+  background: var(--accent-surface, #0a3d6b);
   color: var(--text-on-accent);
   font-size: 1.125rem;
 }
 .trow-swipe__act.is-fav {
-  background: var(--coral, #e11d48);
+  background: var(--coral-surface, #e11d48);
 }
 .trow-swipe__front {
   position: relative;

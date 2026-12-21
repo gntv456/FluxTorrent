@@ -432,7 +432,7 @@
 }
 .fh-badge--pin {
   background: var(--indigo-soft);
-  color: var(--indigo);
+  color: var(--indigo-text);
 }
 .fh-badge--ess {
   background: var(--sun-soft);

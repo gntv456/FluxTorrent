@@ -8,12 +8,15 @@
  * 品牌蓝阶做底（单色渐层随主题变深浅）；不用 --grad-aurora——base 主题下
  * 它是彩虹渐变，会喧宾夺主。
  * 端点走表面位（2026-12-19 HIG 多主题实测）：文字位的亮蓝在夜间压白字只有
- * 2.0，标签再叠 0.85 不透明度后实测 1.24。明色下表面位与原值相同。 */
+ * 2.0，标签再叠 0.85 不透明度后实测 1.24。明色下表面位与原值相同。
+ * 2026-12-19 二次实测（30 档）：原渐变右端 --accent-surface-strong 在淡彩档是
+ * 中调色相（白字 4.6），格子再叠 10% 白玻璃、标签再叠 0.85 后 27 档只有 4.1–4.5。
+ * 改成与任务头图同一条「两端都压得住字」的渐变；格子玻璃取暗极。 */
 .bank-net {
   background: linear-gradient(
     135deg,
-    var(--accent-surface) 0%,
-    var(--accent-surface-strong) 100%
+    var(--compat-fill-glow),
+    var(--accent-surface)
   );
   border-radius: var(--r-xl);
   color: var(--text-on-accent);
@@ -57,7 +60,8 @@
   padding: 8px 12px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: var(--r-md);
-  background: rgba(255, 255, 255, 0.1);
+  /* 暗玻璃：白玻璃会把端点提亮（白字掉到 4.1）；玄墨档是墨字压亮底，压暗后仍有 5.7 */
+  background: rgba(0, 0, 0, 0.12);
   color: inherit;
   text-align: left;
   transition: opacity 0.16s ease;
@@ -78,7 +82,6 @@
   display: block;
   font-size: 0.75rem;
   line-height: 1.35;
-  opacity: 0.85;
   overflow-wrap: anywhere;
 }
 /* 数字：不截断。放不下就缩字号，绝不显示成「16,591,…」 */
@@ -112,12 +115,10 @@
   margin-left: 8px;
   font-size: 0.875rem;
   font-weight: 400;
-  opacity: 0.8;
 }
 .bank-net__est {
   margin-top: 8px;
   font-size: 0.75rem;
-  opacity: 0.9;
 }
 
 /* ===== 卡片 / 标题 / 辅助说明 ===== */

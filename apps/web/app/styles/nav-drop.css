@@ -20,12 +20,15 @@
   --nvc-sub: var(--text-sub);
   --nvc-faint: var(--text-faint, var(--text-sub));
   --nvc-active-bg: color-mix(in srgb, var(--accent) 14%, transparent);
-  --nvc-active-fg: var(--accent);
+  /* 当前页高亮行 / 分组标题的字：--accent 是调色板本体，淡彩日档是中间调色相
+     （橙汽 #d47628、青绿 #559e6c），压 accent 14% 染色底只有 2.27~2.93（2026-12-21
+     桌面弹层扫描，16~18 档）。接主色文字位 --sky-text：30 档最差 5.22。 */
+  --nvc-active-fg: var(--sky-text);
   --nvc-bar: var(--accent);
   --nvc-hover: color-mix(in srgb, var(--accent) 12%, transparent);
   --nvc-leaf: var(--success, #1d8f73);
   --nvc-lv-bg: color-mix(in srgb, var(--accent) 14%, transparent);
-  --nvc-lv-fg: var(--accent);
+  --nvc-lv-fg: var(--sky-text);
   --nvc-input: var(--surface-card);
   --nvc-btn: var(--accent);
   --nvc-btn-fg: var(--text-on-accent);

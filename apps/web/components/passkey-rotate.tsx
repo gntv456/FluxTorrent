@@ -10,7 +10,7 @@ const INPUT_CLS =
   "bg-[var(--surface-card)] px-2 py-1 text-sm";
 const BTN_CLS =
   "min-h-11 rounded-full bg-coral px-4 text-xs font-bold " +
-  "text-white disabled:opacity-50";
+  "text-[var(--text-on-accent)] disabled:opacity-50";
 
 /** 重置下载密钥（P-409）：轮换一次就发新钥、废旧钥、撤下载键与 RSS。
  *  会话被偷的人不能靠一次请求把原主所有下载器打成 401，也不该白拿一份

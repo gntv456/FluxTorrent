@@ -10,6 +10,11 @@ import { Payroll, PayrollTab } from "./admin-jixiao-payroll";
 import { MemberActionsPanel } from "./admin-jixiao-members";
 import { OverviewTables } from "./admin-jixiao-overview";
 
+/** 选中页签：实心底 + 随表面位翻转的字色（原写 bg-sky + text-cloud，玄墨档
+ *  白字压薄荷底不足；底直接取 .bg-sky 所接的表面位令牌，避开语义色类直写） */
+const TAB_ON_CLS =
+  "bg-[var(--accent-surface-strong)] text-[var(--text-on-accent)]";
+
 /** 0106 绩效考核管理端补齐：
  *  岗位总览（本期登记/达标/发薪聚合 + 成员明细，双表拆至
  *  ./admin-jixiao-overview.tsx 绩效完善批）
@@ -131,7 +136,7 @@ export function AdminJixiao() {
               key={k}
               className={
                 "min-h-11 rounded-full px-4 text-xs font-bold " +
-                `${tab === k ? "bg-sky text-cloud" : "border border-line"}`
+                `${tab === k ? TAB_ON_CLS : "border border-line"}`
               }
               onClick={() => setTab(k)}
             >

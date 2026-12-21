@@ -156,33 +156,32 @@
 }
 /* 0427 角标「文字即色」轻量变体（同类站 UI 对标采纳②）：
    无底色无圆角，纯品牌色粗体文字——表格密度模式下角标不撑行高，
-   行内多枚标签并排也不膨胀。实底版保留给卡片/详情等展示位。 */
+   行内多枚标签并排也不膨胀。实底版保留给卡片/详情等展示位。
+   字色走各档已对全部表面拟合的文字位（2026-12-20 HIG 全路由实测：
+   原写死 #a16207 在 15 个夜档压深底只有 2.6–4.1）。 */
 .torrents-promo--text {
   padding: 0;
   border-radius: 0;
   background: transparent;
-  color: #a16207;
+  color: var(--warning-text);
   font-size: 0.75rem;
   font-weight: 800;
   line-height: inherit;
 }
 .torrents-promo--text.torrents-promo--free {
   background: transparent;
-  color: var(--sky-deep);
+  color: var(--sky-text);
 }
-/* 0424 促销角标内嵌剩余时长（Free22H 口径）：小号加粗，与角标同色系反白 */
+/* 0424 促销角标内嵌剩余时长（Free22H 口径）：小号加粗，与角标同色系反白。
+   不叠 opacity——字向底混色只会白丢对比（2026-12-20 实测「5D」2.42）。 */
 .torrents-promo-left {
   font-size: 0.75rem;
   font-weight: 800;
   margin-left: 3px;
-  opacity: 0.85;
 }
 .torrents-left {
-  color: var(--sky-deep);
+  color: var(--sky-text);
   font-size: 0.71875rem;
-}
-[data-theme="brand-night"] .torrents-left {
-  color: var(--text-brand);
 }
 
 /* 用户级列设置（0316） */
@@ -410,7 +409,7 @@
 /* 详情页标签未选中态：同色系浅底（选中=实色，未选中=浅色，标签云始终彩色） */
 .torrents-tag--official.td-tag--off {
   background: var(--indigo-soft);
-  color: var(--indigo);
+  color: var(--indigo-text);
 }
 .torrents-tag--sky.td-tag--off {
   background: var(--sky-soft);
@@ -426,7 +425,7 @@
 }
 .torrents-tag--candy.td-tag--off {
   background: var(--candy-soft);
-  color: var(--candy);
+  color: var(--danger-text);
 }
 .torrents-tag--sticky {
   padding: 0 6px;
@@ -457,7 +456,7 @@
   letter-spacing: 0;
 }
 .torrents-specs .ui-badge.wk-c4k {
-  background: var(--ink);
+  background: var(--ink-fill);
   color: var(--on-dark);
 }
 .torrents-specs .ui-badge.wk-cweb,
@@ -479,7 +478,7 @@
 }
 .torrents-specs .ui-badge.wk-chdr {
   background: var(--indigo-soft);
-  color: var(--indigo);
+  color: var(--indigo-text);
 }
 .torrents-specs .ui-badge.wk-cep {
   background: var(--coral-soft);

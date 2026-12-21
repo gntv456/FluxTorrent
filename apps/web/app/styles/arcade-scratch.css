@@ -6,8 +6,14 @@
 
 .scratch-promo {
   --sp-red-1: #f4433a;
+  /* 促销主钮渐变的中段：--sp-red-1 是机台本体的亮珊瑚，白字压上去只有 3.7，
+     量具取中段 4.23~4.42（2026-12-20 HIG 全路由实测 30 档全中）；主钮单独用
+     压深一档的红，白字压 5.0，仍是促销红。 */
+  --sp-red-cta: #d2302a;
   --sp-red-2: #c81f1f;
-  --sp-red-3: #a81616;
+  /* 横幅标题的描边色：描边字的外缘靠描边压底，原 #a81616 压横幅红只有 2.14
+     （2026-12-20 HIG 实测，30 档同一画面）；压深后 3.5~3.8，黄字压描边 10.1。 */
+  --sp-red-3: #640b0b;
   --sp-yel-1: #ffe057;
   --sp-yel-2: #ffc93a;
   --sp-yel-3: #f5b52a;
@@ -294,8 +300,8 @@
 .scratch-promo .sw-cta.cta-primary {
   background: linear-gradient(
     180deg,
-    #ff6a5e,
-    var(--sp-red-1) 55%,
+    #c8382f,
+    var(--sp-red-cta) 55%,
     var(--sp-red-2)
   );
   box-shadow:
@@ -659,21 +665,30 @@
       background: var(--surface-card);
       color: var(--text-strong);
     }
-    /* 亮金渐变是深底做法；浅底改深金实色字（2026-12-19：走琥珀文本位，
-       压 cta-gold 的浅金底 4.36 → 4.62，且随主题走） */
+    /* 亮金渐变是深底做法；浅底改深色实色字。标题直接压在站长可配的整页壁纸上
+       （花色，不是稳定表面），琥珀文字位在亮斑上只有 2.88（brand 日档，2026-12-20
+       手机全路由实测）；改走最强的标题墨 --text-heading（随主题，压任意壁纸最稳） */
     & .gs-title {
       background: none;
-      -webkit-text-fill-color: var(--sun-text);
-      color: var(--sun-text);
+      -webkit-text-fill-color: var(--text-heading, var(--text-strong));
+      color: var(--text-heading, var(--text-strong));
     }
     /* 金 / 珊瑚按钮在深底上是半透明底 + 亮色字；浅底上亮字读不出，
-       改深字（底色不动） */
-    & .sw-cta.cta-gold {
-      color: var(--sun-text);
+       改深字（底色不动）。字色走各档已对全部表面拟合的文字位：
+       金钮原 --sun-text 在 brand 日档 4.39，珊瑚钮原写死深红在
+       15 个日档 2.4~3.2（2026-12-20 实测）。
+       底也要换成不透明的卡片底：那层半透明底压在中间调舞台上，文字位再深
+       也只有 3.4~4.3（brand「一直刮」3.40 / 「十连」4.33）。
+       文字投影一并去掉：那是深色舞台上给亮字衬边的深蓝晕，浅底上脏字边。 */
+    & .sw-cta.cta-gold,
+    & .sw-cta.cta-auto:not(.on) {
+      color: var(--warning-text);
       border-color: var(--border-deep);
+      background: var(--surface-card);
+      text-shadow: none;
     }
     & .sw-cta.cta-auto:not(.on) {
-      color: #c0452f;
+      color: var(--danger-text);
     }
   }
   .sp-badge {

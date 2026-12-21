@@ -53,7 +53,7 @@ const UP_INPUT =
   "bg-cloud px-3 text-sm outline-none focus:border-sky";
 const UP_LOAD_BTN =
   "min-h-11 rounded-full bg-sky px-5 text-sm font-bold " +
-  "text-white disabled:opacity-50";
+  "text-[var(--text-on-accent)] disabled:opacity-50";
 const NOT_IMPL_TAG = "ml-1 rounded-full bg-sun/40 px-1.5 text-xs text-ink";
 
 export function StaffPermPanel({ flash }: { flash: (m: string) => void }) {

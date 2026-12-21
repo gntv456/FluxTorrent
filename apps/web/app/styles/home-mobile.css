@@ -164,6 +164,12 @@
 }
 
 /* ============ 仪表盘 ============ */
+/* 仪表盘（2026-12-20 手机视口全路由扫描：30 档里 29 档的标签/数值不足）
+   两个根因：① 次要字用 74% 透明度——混底后压渐变的亮端只剩 3.0~3.4；② 统计格叠了
+   13% 的亮纱，把底抬亮（宣纸档白字压上去 3.2）。改法：字一律用完整的 --text-on-accent
+   （层级靠字号字重），格子铺不透明的 --accent-surface（30 档压该字 ≥4.65）。
+   不能半透明：格子会掺进渐变里较浅的一端（宣纸档 86% 实测掉到 4.00）。
+   渐变三个色标本身压该字都 ≥4.52（令牌闸 hig_fill_gate.cjs 实测）。 */
 .mhome-hero {
   position: relative;
   overflow: hidden;
@@ -195,7 +201,7 @@
   font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: -0.5px;
-  background: color-mix(in srgb, var(--text-on-accent) 18%, transparent);
+  background: var(--accent-surface);
   border: 1px solid color-mix(in srgb, var(--text-on-accent) 28%, transparent);
 }
 .mhome-hero__hi {
@@ -212,7 +218,7 @@
   display: block;
   font-style: normal;
   font-size: 0.75rem;
-  color: color-mix(in srgb, var(--text-on-accent) 74%, transparent);
+  color: var(--text-on-accent);
 }
 .mhome-hero__spark {
   flex: none;
@@ -221,7 +227,8 @@
 }
 .mhome-hero__spark dt {
   font-size: 0.75rem;
-  color: color-mix(in srgb, var(--text-on-accent) 74%, transparent);
+  font-weight: 500;
+  color: var(--text-on-accent);
 }
 .mhome-hero__spark dd {
   margin: 0;
@@ -240,12 +247,18 @@
   min-width: 0;
   padding: 6px 8px 7px;
   border-radius: var(--r-sm);
-  background: color-mix(in srgb, var(--text-on-accent) 13%, transparent);
+  background: var(--accent-surface);
   border: 1px solid color-mix(in srgb, var(--text-on-accent) 16%, transparent);
+}
+/* 宣纸档：表面位压宣纸字只有 4.65（30 档里最薄），格子掺 16% 墨色留余量 */
+:where(html[data-theme="shanhaijing-light"]) .mhome-hero__lg,
+:where(html[data-theme="shanhaijing-light"]) .mhome-hero__stats > div {
+  background: color-mix(in srgb, var(--accent-surface) 84%, var(--ink));
 }
 .mhome-hero__stats dt {
   font-size: 0.75rem;
-  color: color-mix(in srgb, var(--text-on-accent) 74%, transparent);
+  font-weight: 500;
+  color: var(--text-on-accent);
 }
 .mhome-hero__stats dd {
   margin: 1px 0 0;
@@ -290,9 +303,11 @@
   font-size: 0.75rem;
   color: color-mix(in srgb, var(--text-on-accent) 82%, transparent);
 }
+/* 低量提示：与默认提示同用「实心底上的字」（这张卡是深色底），靠字重区分；
+   原来取 --coral-soft（淡染底色）当字色，夜档下是深色压深底 */
 .mhome-gauge__note.is-low {
-  color: var(--coral-soft);
-  font-weight: 600;
+  color: var(--text-on-accent);
+  font-weight: 700;
 }
 
 /* ============ 公告头条卡（手机端置顶） ============ */
@@ -691,12 +706,16 @@
   color: var(--success-text);
   background: var(--mint-soft);
 }
-/* 利益前置角签（2026-11-15）：「签到 +15」右半段，同胶囊内白纱层 */
+/* 利益前置角签（2026-11-15）：「签到 +15」右半段。原在胶囊内叠 28% 白纱分层，
+   15 个日档下把表面位底提亮后，浅字压上去只有 2.9~3.3（2026-12-20 HIG 全路由
+   实测）。改为细竖线分界，字直接压按钮底（--text-on-accent × 表面位 30 档达标）。 */
 .mhome-strip__gain {
   margin-left: 5px;
-  padding: 1px 5px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.28);
+  padding: 0 0 0 6px;
+  border-left: 1px solid
+    color-mix(in srgb, var(--text-on-accent) 45%, transparent);
+  border-radius: 0;
+  background: none;
   font-style: normal;
   font-size: 0.6875rem;
 }

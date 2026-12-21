@@ -9,6 +9,8 @@
   --wp-gold-2: #f0c878;
   --wp-gold-3: #d49a4a;
   --wp-gold-ink: #4a3312;
+  /* 奖池徽章字色：默认取不分昼夜的深金（浅底）；夜档/浅色主题另有覆盖 */
+  --wp-badge-ink: var(--warning-text);
   --wp-sky: #9fd2ff;
   --wp-violet: #c4a8ff;
   --wp-coral: #ff8f8a;
@@ -121,6 +123,9 @@
   padding: 0 11px;
   font-size: 0.71875rem;
 }
+/* 字色走随昼夜翻转的金系文字位（同 .ticket 用 --wp-sky 的做法）：原取
+   --mood-wheel-text-gold（盘面固有色的深金棕，不分昼夜），夜档压在
+   「12% 金叠夜色页头」上只有 1.3~2.0（2026-12-20 HIG 全路由实测 15 个夜档）。 */
 .wp-badge {
   display: inline-flex;
   align-items: center;
@@ -129,10 +134,18 @@
   border-radius: 999px;
   border: 1px solid rgba(212, 175, 122, 0.4);
   background: rgba(212, 175, 122, 0.12);
-  color: var(--mood-wheel-text-gold);
+  color: var(--wp-badge-ink);
   font-size: 0.6875rem;
   font-weight: 800;
   white-space: nowrap;
+}
+/* 夜档：金徽章压在夜色页头上，字用夜场亮金；玄墨档的金压金底同色相
+   只有 3.6，换成中性浅字（底与边框的金母题保留）。 */
+:where(html[data-theme$="-night"], html[data-theme="brand-night"]) .wp-badge {
+  --wp-badge-ink: var(--sun-text);
+}
+:where(html[data-theme="shanhaijing"]) .wp-badge {
+  --wp-badge-ink: #f2e6c9;
 }
 .wp-badge.ticket {
   border-color: rgba(159, 210, 255, 0.34);
@@ -458,10 +471,11 @@
   font-size: 1.1875rem;
   letter-spacing: 0.04em;
 }
+/* 副标不叠 opacity：78% 的墨字向白底混色后只剩 3.3（2026-12-20 HIG 全路由
+   实测 30 档全中）；字号已比主标小两级，层级不靠透明度表达。 */
 .wheel-page .lw-hub small {
   font-size: 0.625rem;
   font-weight: 700;
-  opacity: 0.78;
   margin-top: 1px;
 }
 @keyframes wp-breathe {
@@ -940,12 +954,21 @@
     )
 ) {
   .wheel-page {
-    --wp-badge-ink: #8a6428;
+    /* 徽章金：原写死深金，压淡彩日档的徽章底只有 4.39（2026-12-20 全路由
+       实测 7 档），改接已对全部表面拟合的金系文字位 */
+    --wp-badge-ink: var(--sun-text);
     /* 下注钮三种字色（天蓝 / 紫 / 珊瑚）都是深底上的亮色，压浅底只有
-       1.4~1.8；浅色档换成深色位，压各自的浅色钮底 5.0 以上 */
+       1.4~1.8；浅色档换成深色位，压各自的浅色钮底 5.0 以上。
+       珊瑚同理改接语义文字位（原写死深红压 10 个日档只有 4.22~4.49） */
     --wp-sky: #17527f;
     --wp-violet: #5b3fa8;
-    --wp-coral: #a83424;
+    --wp-coral: var(--danger-text);
+    /* 页头大标题与标题饰色：--wp-gold-1/2 是「紫夜舞台上的浅金」，可这条页面的
+       外壳是透明的、页面底又走站点主题色（见上方死规则说明），浅色主题下浅金字
+       直接落在浅底上——2026-12-20 HIG 全路由实测 15 个日档全部 1.01~1.19。
+       改走各档已对全部表面拟合的金系文字位。 */
+    --wp-gold-1: var(--warning-text);
+    --wp-gold-2: var(--warning-text);
 
     & .gtab:not(.on) {
       color: var(--text-muted);
@@ -974,7 +997,7 @@
   .wp-badge.ticket {
     border-color: var(--border-deep);
     background: var(--surface-card);
-    color: var(--sky-deep);
+    color: var(--sky-text);
   }
   .wp-stat {
     border-color: var(--border-soft);
@@ -986,4 +1009,9 @@
   .wp-stat-vl {
     color: var(--text-strong);
   }
+}
+/* 宣纸档：珊瑚红文字位压筹码的纸色淡染底只有 4.48（2026-12-20 全路由实测），
+   向正文墨色压深两成 */
+:where(html[data-theme="shanhaijing-light"]) .wheel-page {
+  --wp-coral: color-mix(in srgb, var(--danger-text) 80%, var(--text-body));
 }

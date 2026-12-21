@@ -173,7 +173,7 @@ export function PasskeysCard() {
           disabled={busy}
           onClick={() => setStep(true)}
           className="min-h-11 rounded-full bg-sky-deep px-3 text-xs
-            font-bold text-white disabled:opacity-50"
+            font-bold text-[var(--text-on-accent)] disabled:opacity-50"
         >
           {dict.usercp.security.webauthnBind}
         </button>
@@ -221,7 +221,7 @@ export function PasskeysCard() {
               });
             }}
             className="self-start rounded-full bg-sky-deep px-3 py-1 text-xs
-              font-bold text-white disabled:opacity-50"
+              font-bold text-[var(--text-on-accent)] disabled:opacity-50"
           >
             {dict.usercp.security.webauthnStepUpBtn}
           </button>

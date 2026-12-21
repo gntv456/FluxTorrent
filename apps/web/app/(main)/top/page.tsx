@@ -55,7 +55,10 @@ function Avatar({ u }: { u: TopRow }) {
   }
   return (
     <span
-      className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--compat-orange)]/15 text-sm font-black text-[var(--compat-orange-dark)]"
+      /* 头像占位的字色取 --text-strong（随主题翻转）：原取 --compat-orange-dark，
+         夜档下是品牌亮色字，压 15% 品牌染色的行底只有 4.1–4.2（2026-12-20 全路由实测） */
+      className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full
+        bg-[var(--compat-orange)]/15 text-sm font-black text-[var(--text-strong)]"
       style={style}
     >
       {u.username.slice(0, 1).toUpperCase()}
@@ -109,7 +112,10 @@ function Board({
       ) : (
         <table className="top-board w-full border-collapse">
           <thead>
-            <tr className="border-b border-[var(--border-soft)] text-[0.75rem] text-[var(--text-faint)]">
+          <tr
+            className="border-b border-[var(--border-soft)]
+              text-[0.75rem] text-[var(--text-faint)]"
+          >
               <th className="w-12 py-2 pl-3 text-left font-bold">
                 {t.colRank}
               </th>
@@ -142,11 +148,15 @@ function Board({
                     <div className="min-w-0">
                       <a
                         href={`/users/${u.id}`}
-                        className="tapx--x block max-w-[160px] truncate text-sm font-bold text-ink hover:text-[var(--compat-orange)]"
+                        className="tapx--x block max-w-[160px] truncate
+                          text-sm font-bold text-ink hover:text-[var(--sky-text)]"
                       >
                         {u.username}
                       </a>
-                      <span className="block max-w-[160px] truncate text-[0.75rem] text-[var(--text-faint)]">
+                      <span
+                        className="block max-w-[160px] truncate
+                          text-[0.75rem] text-[var(--text-faint)]"
+                      >
                         {u.title || u.class_name}
                       </span>
                     </div>

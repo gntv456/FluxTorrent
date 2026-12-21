@@ -64,6 +64,10 @@
   --brand-soft: var(--indigo-soft);
 
   /* ===== 表面：玄墨五阶（带青绿微染，禁纯灰） ===== */
+  /* 玻璃面板不透明度下限（glass.css 消费）：其余 28 档都是 0.94，本主题原先漏设——
+     本地 glass_alpha=88% 时银行弹层压在亮薄荷绿净资产条上透出背后大字，
+     弹层内 warn 徽章只剩 4.46（2026-12-21 手机实测）。与其他档同口径。 */
+  --glass-floor: 0.94;
   --surface-page: #0a0f0d; /* 玄 */
   --surface-cloud: #101914; /* 墨 */
   --surface-card: #15211a; /* 皂 */
@@ -76,6 +80,8 @@
 
   /* ===== 文本：宣纸五阶（实测对比度见交付说明，全档 ≥ AA） ===== */
   --text-strong: #f4eedd; /* 16.7:1 */
+  /* 玄墨档 --ink 是宣纸色（即正文色），实心墨底单列：宣纸字压玄墨 16.7 */
+  --ink-fill: #101914;
   --text-heading: #ece4cf; /* 13.1:1 */
   --text-body: #d9d2ba; /* 11.0:1 */
   --text-body-deep: #cfc8b1; /* 9.9:1 */
@@ -130,8 +136,13 @@
   --danger-border: rgba(224, 112, 90, 0.4);
   /* 文本位单独提亮（朱砂原色在深底仅 4.23:1）：
      5.16:1 @ 面板 rgb(32,52,41)、7.52:1 @ 页面底；适用正文/小字（≤18.66px 常规字重）。
-     实心危险底（--danger #e2705a）+ 白字仍原样，改动文本位不影响实心底对比。 */
+     实心危险底（珊瑚红）+ 白字仍原样，改动文本位不影响实心底对比。
+     --danger 本体也被当字色用（text-danger 等）：它压凸起面 4.26、压青绿淡染底 4.33，
+     一并取文字位——当底用时上面是深墨字，提亮后反而更高（5.72 → 6.98）。 */
+  --danger: #ec8574;
   --danger-text: #ec8574;
+  /* 语义危险字色（ui-badge 等 13 处）同跟文字位：原值压凸起面只有 4.26 */
+  --tone-danger: var(--danger-text);
   --info: #5cb3c7;
   --muted-soft: #1a2a21;
   --accent-purple: #6fb2c2;
@@ -193,6 +204,9 @@
   --compat-orange-dark: #8fd4bd;
   /* 实心底位：两档都是岩彩亮底 + --text-on-accent 深墨字（暗档墨压 8.94 / 亮档白压 5.15） */
   --compat-on-fill: var(--accent-surface);
+  /* 头图渐变亮端（任务中心 / 版块头 / 求种 / 保种）：玄墨档是墨字压亮底，
+     亮端必须够亮——根默认的靛蓝压墨字只有 4.2 */
+  --compat-fill-glow: color-mix(in srgb, var(--accent-surface) 80%, #fff);
   --compat-green: var(--mint);
   --compat-blue: var(--info);
   --compat-ink: var(--ink);
@@ -274,15 +288,19 @@
      取值口径：tide-deep 在 .tide-tab/.tide-pager 里作文字色 → 取亮档；
      tide-sea 是 .btn-primary 实心底、组件内联 color:#fff 字面量 →
      必须压得足够深（白字 5.2:1 过 AA），hover 的 surf 同理。 */
-  --tide-abyss: #060a08;
-  --tide-deep: #63c9aa;
-  --tide-sea: #2c7a64;
-  --tide-surf: #2e7a64;
+    --tide-abyss: #060a08;
+    --tide-deep: #63c9aa;
+    --tide-sea: #2c7a64;
+    --tide-surf: #2e7a64;
+    /* 主按钮底：.btn-primary 的字色是 --text-on-accent（玄墨档为深墨字），
+       深石绿压深墨只有 3.48 → 取同档表面位（亮石绿压深墨 8.94 / 6.54） */
+    --btn-fill: var(--accent-surface);
+    --btn-fill-hover: var(--accent-surface-strong);
   --tide-foam: #8fd4bd;
   --tide-mist: #1d3028;
   --tide-haze: #142019;
   --tide-signal: #5cb3c7;
-  --tide-up: #e2705a;
+  --tide-up: #e47a66; /* 涨：原 #e2705a 压凸起面 4.26，提亮后 4.63 */
   --tide-down: #63c9aa;
   --tide-grid: rgba(63, 174, 143, 0.09);
   --tide-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
@@ -371,6 +389,7 @@
      深朱 #a82e1c 托宣纸字 8.7:1；金印/绿印反过来用深字压亮底）。 */
   --shj-seal-deep: #a82e1c;
   --shj-seal-dark: #241a05; /* 金印/绿印上的深字 */
+  --shj-seal-ink: #08130e; /* 石绿/石青亮印、金印上的墨字（两档同值） */
   --shj-slip-head-bg: linear-gradient(180deg, #16241c, #121d16);
   --shj-slip-braid: rgba(0, 0, 0, 0.28); /* 竹简编绳暗纹 */
   --shj-slip-rope: rgba(211, 161, 63, 0.25); /* 左缘编绳 */
@@ -478,6 +497,20 @@
   text-overflow: ellipsis;
   -webkit-text-fill-color: transparent;
   white-space: nowrap;
+}
+/* 宣纸档的图鉴品牌印：--grad-aurora 是给实心底用的亮金渐变，拿来做字时
+   顶端的金压侧栏米色只有 1.9（像素量具读的是 color 回退值，量不到这处）。
+   20px/400 不算大字，要 4.5；印下方紧贴分隔线，取样按最不利的暗底（分隔线色）算，
+   取最深的鎏金三段（5.24）。
+   ⚠ 必须写 background-image：background 简写会把上一条规则的 background-clip:text
+   重置成 border-box，整块渐变铺满、字透明，成了实心色块。 */
+[data-theme="shanhaijing-light"] .shj-atlas__brandtext b {
+  background-image: var(--shj-gilt-brand);
+}
+/* 玄墨档同理：--grad-aurora 的暗金末段压玄墨侧栏底只有 3.69（裁切字专项校验，
+   2026-12-20 桌面全路由）；去掉末段后两段亮金 13.18 / 7.93。同样只写 background-image。 */
+[data-theme="shanhaijing"] .shj-atlas__brandtext b {
+  background-image: linear-gradient(180deg, #f0d795, #d3a13f 70%);
 }
 [data-theme="shanhaijing"] .shj-atlas__brandtext i,
 [data-theme="shanhaijing-light"] .shj-atlas__brandtext i {
@@ -1065,6 +1098,16 @@
   line-height: 1.1;
   -webkit-text-fill-color: transparent;
 }
+/* 宣纸档的图卷大标题：--grad-aurora 的亮金压浅色图卷只有 2.3（需 3.0；
+   像素量具读的是 color 回退值，量不到这处）。换更深的鎏金三段（叠了星峦装饰层的
+   最不利底色上 4.05）。只写 background-image，保住上一条的 background-clip:text。 */
+[data-theme="shanhaijing-light"] .shj-hero__title {
+  background-image: var(--shj-gilt-title);
+}
+/* 玄墨档的大标题同理：暗金末段压图卷底 3.23（大字需 3.0，余量太薄）；去掉末段。 */
+[data-theme="shanhaijing"] .shj-hero__title {
+  background-image: linear-gradient(180deg, #f0d795, #d3a13f 70%);
+}
 [data-theme="shanhaijing"] .shj-hero__sub,
 [data-theme="shanhaijing-light"] .shj-hero__sub {
   margin: 0;
@@ -1114,7 +1157,8 @@
 [data-theme="shanhaijing-light"] .shj-hero__jade i {
   display: block;
   margin-top: 2px;
-  color: var(--text-faint);
+  /* 压在玉牌自己的底上（宣纸档是浅玉色），淡墨位只有 3.0–3.6；正文位两档都过 */
+  color: var(--text-body);
   font-size: 0.75rem;
   font-style: normal;
   letter-spacing: 2px;
@@ -1265,37 +1309,61 @@
   background: var(--sun);
   color: var(--shj-seal-dark);
 }
-/* FREE 系：石绿印深字（8:1） */
-[data-theme="shanhaijing"] .torrents-promo--free,
-[data-theme="shanhaijing-light"] .torrents-promo--free,
-[data-theme="shanhaijing"] .torrents-promo,
-[data-theme="shanhaijing-light"] .torrents-promo {
+/* FREE 系：石绿印深字（玄墨档 6.9:1）。宣纸档的 --success 是深石绿，
+   墨字压上去只有 2.34——换成印面宣纸字（7.3:1，2026-12-20 HIG 全路由实测）。
+   :not(.torrents-promo--text)：表格密度模式的「文字即色」角标本来就无底，
+   这里的实印规则特异性相同且后加载，此前把它也强加了底。 */
+:is(
+  [data-theme="shanhaijing"] .torrents-promo--free,
+  [data-theme="shanhaijing"] .torrents-promo
+):not(.torrents-promo--text) {
   background: var(--success);
-  color: #08130e;
+  color: var(--shj-seal-ink);
 }
-/* 2X 系：金印深字（6+:1，对齐样图 FREE 绿 / 2X 金 的分色） */
+:is(
+  [data-theme="shanhaijing-light"] .torrents-promo--free,
+  [data-theme="shanhaijing-light"] .torrents-promo
+):not(.torrents-promo--text) {
+  background: var(--success);
+  color: var(--shj-seal-on);
+}
+/* 2X 系：金印深字（对齐样图 FREE 绿 / 2X 金 的分色）。宣纸档 --sun 是深金
+   深金，原配 --shj-seal-dark 只有 4.82，墨字为 5.32。 */
 [data-theme="shanhaijing"] .torrents-promo--x2,
-[data-theme="shanhaijing-light"] .torrents-promo--x2,
 [data-theme="shanhaijing"] .torrents-promo--x2free,
-[data-theme="shanhaijing-light"] .torrents-promo--x2free,
-[data-theme="shanhaijing"] .torrents-promo--x2half,
-[data-theme="shanhaijing-light"] .torrents-promo--x2half {
+[data-theme="shanhaijing"] .torrents-promo--x2half {
   background: var(--sun);
   color: var(--shj-seal-dark);
 }
-/* 半价/30%：石青印深字（8:1） */
+[data-theme="shanhaijing-light"] .torrents-promo--x2,
+[data-theme="shanhaijing-light"] .torrents-promo--x2free,
+[data-theme="shanhaijing-light"] .torrents-promo--x2half {
+  background: var(--sun);
+  color: var(--shj-seal-ink);
+}
+/* 半价/30%：石青印深字（玄墨档 7.9:1）。宣纸档的 --candy 是石青原色，
+   墨字压上去只有 3.86——换成石青深底 + 印面宣纸字（5.2:1，同 .torrents-new）。 */
 [data-theme="shanhaijing"] .torrents-promo--half,
-[data-theme="shanhaijing-light"] .torrents-promo--half,
-[data-theme="shanhaijing"] .torrents-promo--p30,
-[data-theme="shanhaijing-light"] .torrents-promo--p30 {
+[data-theme="shanhaijing"] .torrents-promo--p30 {
   background: var(--candy);
-  color: #08130e;
+  color: var(--shj-seal-ink);
+}
+[data-theme="shanhaijing-light"] .torrents-promo--half,
+[data-theme="shanhaijing-light"] .torrents-promo--p30 {
+  background: var(--shj-seal-cyan-deep);
+  color: var(--shj-seal-on);
 }
 /* 新：石青亮印深字（8:1） */
 [data-theme="shanhaijing"] .torrents-new,
 [data-theme="shanhaijing-light"] .torrents-new {
   background: var(--candy);
-  color: #08130e;
+  color: var(--shj-seal-ink);
+}
+/* 宣纸档的 --candy 是石青原色，深字压上去只有 3.86：
+   换成石青深底 + 印面宣纸字（与分类色块同一组配对） */
+[data-theme="shanhaijing-light"] .torrents-new {
+  background: var(--shj-seal-cyan-deep);
+  color: var(--shj-seal-on);
 }
 /* 印章回正（hover 小趣味；reduced-motion 关闭） */
 [data-theme="shanhaijing"] tr:hover .torrents-promo,
@@ -1321,7 +1389,11 @@
   opacity: 1 !important;
   background-color: var(--surface-page) !important;
   background-image:
-    linear-gradient(0deg, rgba(14, 29, 21, 0.85), transparent 34%),
+    /* 底部墨色渐隐带：玄墨档 0.85；宣纸档另给淡档（见亮档块 --shj-ink-band） */
+    var(
+      --shj-ink-band,
+      linear-gradient(0deg, 墨色 0.85, transparent 34%)
+    ),
     radial-gradient(
       1px 1px at 12% 18%,
       rgba(240, 215, 149, 0.55) 50%,
@@ -1359,7 +1431,7 @@
    ↑/↓/分类字全落在 #7a5f1a 等深色底上（实测 2.2–2.57）。 */
 [data-theme="shanhaijing"] [data-shj-hue="0"]:not(.trow-card),
 [data-theme="shanhaijing-light"] [data-shj-hue="0"]:not(.trow-card) {
-  background: #256571 !important; /* 石青深 */
+  background: var(--shj-seal-cyan-deep) !important; /* 石青深 */
   color: var(--shj-seal-on) !important;
 }
 [data-theme="shanhaijing"] [data-shj-hue="1"]:not(.trow-card),
@@ -1436,6 +1508,21 @@
   background: var(--fbadge-coral-bg);
   color: var(--fbadge-coral-fg);
 }
+/* 宣纸档的引导卡：淡染 12% 太透，底下的站点底板是随视口固定的——卡片落到
+   首屏下沿的墨色渐隐带里时整卡发暗、深字读不出（2026-12-19 实测 1.01）。改不透明底。 */
+[data-theme="shanhaijing-light"] .fh-guide {
+  background: color-mix(in srgb, var(--sky-deep) 10%, var(--surface-page));
+}
+/* 银行净资产条的欠款格：玄墨档整条是墨字压亮底，浅朱数字压不上去，跟整条同色 */
+[data-theme="shanhaijing"] .bank-net__cell--danger .bank-net__num {
+  color: inherit;
+}
+/* 宣纸档首页头图的引导语胶囊：底是半透玄墨，压在浅色头图上成了中灰，
+   深字压上去 1.58——底加实、字取印面宣纸色 */
+[data-theme="shanhaijing-light"] .shj-hero__kicker {
+  background: var(--shj-kicker-bg);
+  color: var(--shj-kicker-fg);
+}
 
 /* ===== 动效降级（乙结构层统一段） ===== */
 @media (prefers-reduced-motion: reduce) {
@@ -1479,7 +1566,7 @@
 
   /* ===== 四正色（岩彩压深档，宣纸上的文字/实心位） ===== */
   --sky: #2c7a64; /* 石绿深 · 主交互（实心底白字 5.2:1） */
-  --sky-deep: #1f6e59; /* 石绿文字位（宣纸底 5.4:1） */
+    --sky-deep: #175a48; /* 石绿文字位（宣纸底 6.2:1；原 #1f6e59 压带色卡面/页签条只有 4.1–4.4） */
   --sky-soft: rgba(44, 122, 100, 0.12);
   --indigo: #2e7a8c; /* 石青原色（亮底文字 4.6:1，大字/次品牌） */
   --indigo-soft: rgba(46, 122, 140, 0.12);
@@ -1495,11 +1582,7 @@
   --success-text: #175a48;
   --tone-success: var(--success-text);
   --sky-text: #175a48; /* 青绿文字位：根默认深蓝压带色卡面只有 4.1 */
-  /* 基础色也被当字色用（text-success / text-warning / text-danger 与底同源）：
-     亮档原值是「亮底大字位」，当小字压带色卡面只有 2.7–3.9，整组跟随文字位 */
-  --success: var(--success-text);
-  --warning: var(--warning-text);
-  --danger: var(--danger-text);
+  --indigo-text: #1f6577; /* 石青文字位：原色压靛青淡染底只有 3.5 */
   --coral: #c1512f; /* 朱砂深（亮底 5.1:1） */
   --coral-soft: rgba(193, 81, 47, 0.1);
   --mint: #2c7a64;
@@ -1532,7 +1615,7 @@
   --text-heading: #2c3831; /* 重墨 11.8:1 */
   --text-body: #3a453e; /* 墨 10.2:1 */
   --text-body-deep: #47524a; /* 淡墨 8.6:1 */
-  --text-brand: #1f6e59; /* 石绿文字位 5.4:1 */
+  --text-brand: #175a48; /* 石绿文字位（宣纸底 6.2:1；压身份卡上的石绿淡染胶囊 4.8） */
   --text-muted: #55605a; /* 灰墨 7.3:1 */
   /* 2026-12-19 主题档全量：原值 5.1 / 4.6 是压纯宣纸的数，压带色卡面
      （素笺 / 毛边纸 / 染色底）只有 3.5–4.4，亮档实测 170 处不足；
@@ -1546,13 +1629,18 @@
   --accent-surface-strong: #235f4e;
   --accent-on: var(--text-on-accent);
   /* 实心语义色表面位：亮档文字位（--indigo 4.6 / --sun 4.8 / --coral 5.1）是按「宣纸底上
-     当字」调的，反过来当底压宣纸字只有 3.2–4.4；表面位沿同色相压深到宣纸字 ≥4.6 */
-  --indigo-surface: #2d7688;
-  --candy-surface: #2d7688;
-  --sun-surface: #8d6618;
-  --warning-surface: #8d6618;
-  --coral-surface: #b74d2d;
-  --danger-surface: #b74d2d;
+     当字」调的，反过来当底压宣纸字只有 3.2–4.4；表面位沿同色相压深。
+     2026-12-21 再压深一档：原值压宣纸字 4.61–4.68 是擦线，12px 小字（收件箱角标）
+     像素实量掉到 4.06；现 ≥5.43。
+     --sky-surface 同批补上（此前漏掉，沿共享块回落到 --sky #2c7a64）：米白字压它只有
+     4.65，实心「官种」徽章压黑 5% 后仍只 5.03；取石绿文字位同值 #175a48 → 7.31。 */
+  --indigo-surface: #296b7c;
+  --candy-surface: #296b7c;
+  --sun-surface: #805d16;
+  --warning-surface: #805d16;
+  --coral-surface: #a54528;
+  --danger-surface: #a54528;
+  --sky-surface: #175a48;
   --hero-bg: linear-gradient(135deg, #e8dfc6 0%, #f2edde 55%, #dcd3b8 100%);
   --hero-on: var(--text-strong);
   --hero-on-muted: rgba(35, 45, 39, 0.72);
@@ -1565,21 +1653,24 @@
   --border-deep: rgba(138, 106, 28, 0.34);
   --border-strong: rgba(138, 106, 28, 0.5);
 
-  /* ===== 状态 ===== */
-  --success: #2c7a64;
+  /* ===== 状态 =====
+     信号色本体也被当字色用（text-success / text-warning / text-danger 与底同源）：
+     亮档原值是「亮底大字位」，当小字压带色卡面只有 2.7–3.9，整组跟随文字位。 */
+  --success: var(--success-text);
   --success-bright: #1f6e59;
   --success-soft: rgba(44, 122, 100, 0.12);
   --success-border: rgba(44, 122, 100, 0.4);
-  --warning: #b07f1e;
+  --warning: var(--warning-text);
   --warning-soft: rgba(176, 127, 30, 0.12);
   --warning-border: rgba(176, 127, 30, 0.4);
-  --danger: #c1512f;
+  --danger: var(--danger-text);
   --danger-soft: rgba(193, 81, 47, 0.1);
   --danger-border: rgba(193, 81, 47, 0.38);
   --danger-text: #a83a18; /* 朱砂文字位 6.6:1（压带色卡面 4.9） */
   --info: #2e7a8c;
   --muted-soft: #e9e2cf;
-  --accent-purple: #46788a;
+  --accent-purple: #3d6978; /* 石青文字位：原值压凹陷面 3.7 */
+
 
   /* ===== 阴影：宣纸浮起（浅投影 + 微金晕） ===== */
   --shadow-card:
@@ -1621,6 +1712,19 @@
   --compat-orange: var(--sky);
   --compat-orange-bright: #2c7a64;
   --compat-orange-dark: #1f6e59;
+  /* 头图渐变亮端：宣纸档是宣纸字压深底，亮端要压深（根默认靛蓝压宣纸字 3.9） */
+  --compat-fill-glow: color-mix(in srgb, var(--accent-surface) 84%, #000);
+  /* 站点底板底部的墨色渐隐带：玄墨档 0.85 直接搬到宣纸档，会在首屏下沿压出一条
+     近黑带，半透明表面落到里面整块发暗（页签条 4.18、引导卡 1.01）。宣纸档留淡档。 */
+  --shj-ink-band: linear-gradient(0deg, rgba(14, 29, 21, 0.1), transparent 22%);
+  /* 宣纸档印色（玄墨档共用规则里的墨字在宣纸的深印上读不出，逐印换成印面宣纸字；
+     两处鎏金渐变字与头图眉标的底/字也收在这里，规则里只引用） */
+  --shj-seal-ink: #08130e; /* 金印上的墨字（两档同值） */
+  --shj-seal-cyan-deep: #256571; /* 石青深印（原 --candy 石青原色压宣纸字擦线） */
+  --shj-gilt-brand: linear-gradient(180deg, #5e420a, #523a08 60%, #4a3407);
+  --shj-gilt-title: linear-gradient(180deg, #7a5c12, #6e4d0c 60%, #5e420a);
+  --shj-kicker-bg: rgba(10, 15, 13, 0.82);
+  --shj-kicker-fg: #ecd08a;
   --compat-green: var(--mint);
   --compat-blue: var(--info);
   --compat-ink: var(--ink);
@@ -1682,18 +1786,19 @@
   --fhue-indigo: #46788a;
   --fhue-candy: #8a6a1c;
   --fhue-coral: #c1512f;
-  --fbadge-sky-bg: rgba(46, 122, 140, 0.1);
-  --fbadge-sky-fg: #23606f;
-  --fbadge-mint-bg: rgba(44, 122, 100, 0.1);
-  --fbadge-mint-fg: #1f6e59;
-  --fbadge-sun-bg: rgba(176, 127, 30, 0.1);
-  --fbadge-sun-fg: #8a6a1c;
-  --fbadge-indigo-bg: rgba(70, 120, 138, 0.1);
-  --fbadge-indigo-fg: #3c6675;
-  --fbadge-candy-bg: rgba(138, 106, 28, 0.1);
-  --fbadge-candy-fg: #6b5527;
-  --fbadge-coral-bg: rgba(193, 81, 47, 0.1);
-  --fbadge-coral-fg: #b8431f;
+    --fbadge-sky-bg: rgba(46, 122, 140, 0.1);
+    --fbadge-sky-fg: #23606f;
+    --fbadge-mint-bg: rgba(44, 122, 100, 0.1);
+    /* 三个暖/冷标记的字色跟文字位：原值压同色淡染底 3.7–4.3（2026-12-19 实测） */
+    --fbadge-mint-fg: var(--success-text);
+    --fbadge-sun-bg: rgba(176, 127, 30, 0.1);
+    --fbadge-sun-fg: var(--warning-text);
+    --fbadge-indigo-bg: rgba(70, 120, 138, 0.1);
+    --fbadge-indigo-fg: #3c6675;
+    --fbadge-candy-bg: rgba(138, 106, 28, 0.1);
+    --fbadge-candy-fg: #6b5527;
+    --fbadge-coral-bg: rgba(193, 81, 47, 0.1);
+    --fbadge-coral-fg: var(--danger-text);
 
   /* ===== --tide-* 桥接：宣纸档（tide-sea 实心底白字 5.2:1） ===== */
   --tide-abyss: #e5deca;
@@ -1704,8 +1809,8 @@
   --tide-mist: #ece5d2;
   --tide-haze: #f2edde;
   --tide-signal: #2e7a8c;
-  --tide-up: #c1512f;
-  --tide-down: #2c7a64;
+  --tide-up: var(--danger-text);
+  --tide-down: var(--success-text);
   --tide-grid: rgba(44, 122, 100, 0.1);
 
   /* ===== 乙层结构令牌：宣纸档（0470 前补漏——侧栏/图卷/竹简此前

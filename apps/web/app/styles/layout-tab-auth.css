@@ -151,7 +151,7 @@
 .bz-reg-btn:hover,
 .bz-reg-btn:focus-visible {
   border-color: var(--compat-orange);
-  color: var(--compat-orange);
+  color: var(--sky-text);
 }
 
 /* 注册按钮（主样式：开放注册态，与登录同为实心，视觉等权）。
@@ -204,6 +204,6 @@
 
 /* 登录页横幅剩余名额强调 */
 .bz-open-reg-slots {
-  color: var(--compat-orange);
+  color: var(--sky-text);
   font-weight: 800;
 }

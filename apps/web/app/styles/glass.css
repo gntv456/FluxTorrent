@@ -146,6 +146,10 @@ html[data-glass="on"] :is(
   .usertools-popover,
   .torrents-colset__panel,
   .tsb-adv__body,
+  /* 银行页「站点银行」弹层（叶子浮层，absolute，内部无再定位子元素）：
+     原先漏在清单外——只透了半透明底、没有磨砂，压在亮色净资产条上时
+     背后的大字直接叠进弹层文字里（2026-12-21 玄墨档手机实测）。 */
+  .bank-pop,
   [role="dialog"],
   [role="menu"],
   [role="listbox"]
@@ -156,6 +160,20 @@ html[data-glass="on"] :is(
      `{-webkit-backdrop-filter:blur(...)}` —— 而 Chrome 的 CSSOM 不认这个
      别名，computed backdrop-filter 直接是 none（磨砂整条失效）。前缀交给
      构建工具自己加，仓里 .tide-header / pages.css 的底条也都是这么写的。 */
+}
+
+/* 聊天室里向上弹出的面板（「机器人命令」「快捷表情」，absolute bottom-full）会被
+   聊天室卡片自己裁掉：.brand-panel 带 overflow:hidden（圆角裁剪，layout.css），面板
+   伸出卡片顶部的那一截根本没画出来，露出的是上一行资源统计卡的做种条——前 3 条命令
+   看不到也点不到（2026-12-21 弹层扫描实证；命中测试 elementFromPoint 落在 .rs-bar 上；
+   只抬 z-index 无效，四种写法都试过）。放开裁剪后卡片伸进了上一行，再把卡片抬到
+   兄弟之上。两条都只在面板打开的那一刻生效（两个面板都是卡片内 absolute bottom-full
+   的直接浮层，拿它当钩子），平时裁剪与层级不变。
+   放这里而不是 layout.css：那边已满 3000 行。 */
+.shoutbox:has(.bottom-full) {
+  position: relative;
+  z-index: var(--z-raised);
+  overflow: visible;
 }
 
 /* 手机版认证页（≤640px，2026-11-01 重设计）：画布在那一档已改成透明壳

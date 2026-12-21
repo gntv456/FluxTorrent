@@ -205,7 +205,7 @@ export function PostTipButton({
         className="inline-flex min-h-9 items-center gap-1 rounded-full border
                    border-transparent px-2 text-xs text-sub transition
                    disabled:opacity-50 hover:bg-[var(--surface-sunken)]
-                   hover:text-[var(--compat-orange)]"
+                   hover:text-[var(--sky-text)]"
       >
         <span aria-hidden="true">☕</span>
         <span className="max-sm:hidden">{dict.forums.tipTitle}</span>

@@ -34,10 +34,11 @@
   box-shadow: var(--shadow-card);
   color: var(--text-on-accent);
 }
+/* 头图上的小字不再叠不透明度（2026-12-19 HIG 30 档实测）：eyebrow / 说明 / 指标名
+   原来是 0.85–0.92，叠在渐变端点上 12 档只有 3.1–4.4；层级改由字号与字重表达。 */
 .task-eyebrow {
   font-size: 0.75rem;
   letter-spacing: 2.5px;
-  opacity: 0.85;
   font-weight: 700;
 }
 .task-hero h1, .task-hero h2 {
@@ -48,25 +49,25 @@
 .task-hero p {
   margin: 0;
   font-size: 0.78125rem;
-  opacity: 0.92;
 }
 .task-hero-meta {
   display: flex;
   gap: 10px;
 }
 /* 指标胶囊：样图 § .task-hero-meta>div 的玻璃底。此前这里完全没有规则，
-   两个数值裸贴在渐变上，读不出是「一组卡片」 */
+   两个数值裸贴在渐变上，读不出是「一组卡片」。
+   玻璃取「暗」的一极：与字色同极的白玻璃会把渐变端点提亮，白字实测掉到 4.2–4.4、
+   山海经宣纸档掉到 3.1；暗玻璃在所有档都只增不减（玄墨档是墨字压亮底，暗玻璃后仍有 6.0）。 */
 .task-hero-meta > div {
   padding: 10px 16px;
-  border: 1px solid var(--on-accent-glass);
+  border: 1px solid color-mix(in srgb, var(--text-on-accent) 26%, transparent);
   border-radius: var(--r-md);
-  background: var(--on-accent-glass);
+  background: color-mix(in srgb, var(--ilb-scrim) 17%, transparent);
   text-align: center;
 }
 .task-hero-meta span {
   display: block;
   font-size: 0.71875rem;
-  opacity: 0.85;
 }
 .task-hero-meta strong {
   font-size: 1.25rem;
@@ -93,7 +94,7 @@
   gap: 10px;
 }
 .task-section-heading span {
-  color: var(--compat-orange);
+  color: var(--sky-text);
   font-size: 1.25rem;
   font-weight: 900;
   opacity: 0.55;
@@ -361,7 +362,9 @@
 .userbar-tool__icon {
   width: 18px;
   height: 18px;
-  color: var(--sky, var(--accent));
+  /* 纯图标按钮，图标即信息（3:1 非文字对比度）：--sky 是调色板本体，淡彩日档压卡片底
+     只有 2.81~4.03（13 档里 11 档不足，2026-12-21 令牌闸带出）→ 接文字位 --sky-text */
+  color: var(--sky-text, var(--sky, var(--accent)));
 }
 /* 收件箱未读角标：图标右上角红点数字（NP userbar 同款） */
 .userbar-tool__badge {
@@ -406,7 +409,7 @@
 }
 .userbar-tool > span:first-child {
   font-size: 0.9375rem;
-  color: var(--sky, var(--accent));
+  color: var(--sky-text);
 }
 .userbar-tool:hover > span:first-child {
   color: var(--text-on-accent);

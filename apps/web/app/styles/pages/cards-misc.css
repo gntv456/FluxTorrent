@@ -126,8 +126,10 @@
   z-index: 50;
   min-height: 48px;
   padding-bottom: env(safe-area-inset-bottom);
-  background: var(--compat-orange, #f59e0b);
-  color: #fff;
+  /* 底走表面位：--compat-orange 在夜档是提亮的文字位，白字压它只有 1.2
+     （2026-12-20 静态配对审计 × 30 档令牌真值；手机视口扫描 27 档实测） */
+  background: var(--accent-surface-strong, #f59e0b);
+  color: var(--text-on-accent);
   font-size: 0.9375rem;
   font-weight: 700;
 }

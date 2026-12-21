@@ -373,7 +373,7 @@ export default function BigSmallPage({
                 <span className="text-sub">
                   {tg.bsPickSmall} · {dict.review.bsRangeSmall}
                 </span>
-                <b className="num text-[var(--sky-deep)]">
+                <b className="num text-[var(--sky-text)]">
                   {fmtMult(winMult)}x
                 </b>
               </div>
@@ -381,7 +381,7 @@ export default function BigSmallPage({
                 <span className="text-sub">
                   {tg.bsPickBig} · {dict.review.bsRangeBig}
                 </span>
-                <b className="num text-[var(--sky-deep)]">
+                <b className="num text-[var(--sky-text)]">
                   {fmtMult(winMult)}x
                 </b>
               </div>

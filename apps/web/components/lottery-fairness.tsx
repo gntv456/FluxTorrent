@@ -132,7 +132,7 @@ export function LotteryFairness({ topicId }: { topicId: number }) {
               <span
                 className={
                   data.verified
-                    ? "text-xs text-[var(--accent)]"
+                    ? "text-xs text-[var(--sky-text)]"
                     : "text-xs text-[var(--text-faint)]"
                 }
               >
@@ -155,7 +155,7 @@ export function LotteryFairness({ topicId }: { topicId: number }) {
                   <span
                     className={
                       local
-                        ? "text-[var(--accent)]"
+                        ? "text-[var(--sky-text)]"
                         : "text-[var(--text-faint)]"
                     }
                   >

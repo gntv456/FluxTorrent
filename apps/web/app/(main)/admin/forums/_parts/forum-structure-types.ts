@@ -106,7 +106,7 @@ export const NUM_INPUT =
 
 export const BTN_SKY =
   "min-h-[36px] rounded-full bg-sky px-4 text-sm font-bold " +
-  "text-white disabled:opacity-40";
+  "text-[var(--text-on-accent)] disabled:opacity-40";
 
 export const BTN_LINE =
   "min-h-[36px] rounded-full border border-line px-3 text-sm text-sub";

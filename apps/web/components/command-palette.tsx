@@ -22,6 +22,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
 import { Icon } from "@/components/icons";
 import {
   MAX_ROWS,
@@ -76,6 +77,12 @@ export function CommandPalette({
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
+  // 面板 portal 到 body（同 Modal）：触发钮在顶栏里，而顶栏带 backdrop-filter（玻璃磨砂），
+  // 它会成为 position:fixed 的包含块——遮罩被截成顶栏那么高的一小块，面板从中溢出，
+  // 「点面板外关闭」落空（2026-12-21 弹层扫描实测：遮罩 1440×124，点 (200,800) 关不掉）。
+  // SSR 期没有 document：挂载闸与 Modal 同款，不用 typeof document 判（首帧不一致）。
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   // 键位提示按平台换字。不能在模块作用域读 navigator：服务端求值恒为
   // false、Mac 客户端为 true，首屏就会水合不一致。挂载后再取。
   const [isMac, setIsMac] = useState(false);
@@ -177,95 +184,113 @@ export function CommandPalette({
         onClick={() => setOpen(true)}
       >
         <Icon name="search" size={18} />
-        <span className="cp-trigger__hint" aria-hidden="true">{shownHint}</span>
+        <span className="cp-trigger__hint" aria-hidden="true">
+          {shownHint}
+        </span>
       </button>
 
-      {open && (
-        <div
-          className="cp-overlay"
-          role="presentation"
-          onMouseDown={(e) => {
-            // 点遮罩关闭（点在面板外）
-            if (e.target === e.currentTarget) close();
-          }}
-        >
+      {open &&
+        mounted &&
+        createPortal(
           <div
-            className="cp-panel"
-            role="dialog"
-            aria-modal="true"
-            aria-label={openLabel}
+            className="cp-overlay"
+            role="presentation"
+            onMouseDown={(e) => {
+              // 点遮罩关闭（点在面板外）
+              if (e.target === e.currentTarget) close();
+            }}
           >
-            <div className="cp-input-row">
-              <Icon name="search" size={18} className="cp-input-icon" />
-              <input
-                ref={inputRef}
-                className="cp-input"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder={placeholder}
-                role="combobox"
-                aria-expanded="true"
-                aria-controls="cp-list"
-                aria-activedescendant={activeId}
-                aria-autocomplete="list"
-                autoComplete="off"
-                spellCheck={false}
-              />
-              <button
-                type="button"
-                className="cp-close"
-                aria-label={hintClose}
-                onClick={close}
-              >
-                <Icon name="close" size={16} />
-              </button>
-            </div>
+            <div
+              className="cp-panel"
+              role="dialog"
+              aria-modal="true"
+              aria-label={openLabel}
+            >
+              <div className="cp-input-row">
+                <Icon name="search" size={18} className="cp-input-icon" />
+                <input
+                  ref={inputRef}
+                  className="cp-input"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  placeholder={placeholder}
+                  role="combobox"
+                  aria-expanded="true"
+                  aria-controls="cp-list"
+                  aria-activedescendant={activeId}
+                  aria-autocomplete="list"
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+                <button
+                  type="button"
+                  className="cp-close"
+                  aria-label={hintClose}
+                  onClick={close}
+                >
+                  <Icon name="close" size={16} />
+                </button>
+              </div>
 
-            {count === 0 ? (
-              <div className="cp-empty">{emptyText}</div>
-            ) : (
-              <ul id="cp-list" className="cp-list" role="listbox" ref={listRef}>
-                {filtered.map((row, i) => {
-                  const showSection =
-                    i === 0 || filtered[i - 1].section !== row.section;
-                  return (
-                    <li key={row.href} role="presentation">
-                      {showSection && (
-                        <div className="cp-section" role="presentation">
-                          {row.section}
-                        </div>
-                      )}
-                      <div
-                        id={`cp-opt-${i}`}
-                        data-idx={i}
-                        role="option"
-                        aria-selected={i === active}
-                        className={`cp-opt${i === active ? " is-active" : ""}`}
-                        onMouseEnter={() => setActive(i)}
-                        onMouseDown={(e) => {
-                          e.preventDefault();
-                          go(row);
-                        }}
-                      >
-                        <span className="cp-opt__label">{row.label}</span>
-                        {row.hint && (
-                          <span className="cp-opt__hint">{row.hint}</span>
+              {count === 0 ? (
+                <div className="cp-empty">{emptyText}</div>
+              ) : (
+                <ul
+                  id="cp-list"
+                  className="cp-list"
+                  role="listbox"
+                  ref={listRef}
+                >
+                  {filtered.map((row, i) => {
+                    const showSection =
+                      i === 0 || filtered[i - 1].section !== row.section;
+                    const optCls = `cp-opt${i === active ? " is-active" : ""}`;
+                    return (
+                      <li key={row.href} role="presentation">
+                        {showSection && (
+                          <div className="cp-section" role="presentation">
+                            {row.section}
+                          </div>
                         )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+                        <div
+                          id={`cp-opt-${i}`}
+                          data-idx={i}
+                          role="option"
+                          aria-selected={i === active}
+                          className={optCls}
+                          onMouseEnter={() => setActive(i)}
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            go(row);
+                          }}
+                        >
+                          <span className="cp-opt__label">{row.label}</span>
+                          {row.hint && (
+                            <span className="cp-opt__hint">{row.hint}</span>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
 
-            <div className="cp-footer" aria-hidden="true">
-              <span><kbd>↑</kbd><kbd>↓</kbd> {hintNavigate}</span>
-              <span><kbd>↵</kbd> {hintOpen}</span>
-              <span><kbd>Esc</kbd> {hintClose}</span>
+              <div className="cp-footer" aria-hidden="true">
+                <span>
+                  <kbd>↑</kbd>
+                  <kbd>↓</kbd> {hintNavigate}
+                </span>
+                <span>
+                  <kbd>↵</kbd> {hintOpen}
+                </span>
+                <span>
+                  <kbd>Esc</kbd> {hintClose}
+                </span>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

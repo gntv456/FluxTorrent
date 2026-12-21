@@ -79,7 +79,7 @@
 }
 .mainmenu-link:hover,
 .mainmenu-link[aria-expanded="true"] {
-  color: var(--compat-orange);
+  color: var(--sky-text);
   background: var(--surface-hover);
 }
 .mainmenu-link:hover::after,
@@ -265,14 +265,14 @@
 }
 .langmenu__item:hover {
   background: var(--chip-veil);
-  color: var(--compat-orange);
+  color: var(--sky-text);
 }
 .langmenu__item[data-active="true"] {
   color: var(--compat-orange-dark);
   background: var(--compat-soft);
 }
 .langmenu__check {
-  color: var(--compat-orange);
+  color: var(--sky-text);
   font-weight: 900;
 }
 
@@ -375,7 +375,7 @@
   font-weight: 600;
 }
 .userbar__shortcuts a:hover {
-  color: var(--compat-orange);
+  color: var(--sky-text);
 }
 /* 魔力胶囊（userbar__bonus） */
 .bonus-pill {
@@ -454,11 +454,11 @@
   font-weight: 900;
 }
 .userstat .seed-arrow {
-  color: var(--success-bright);
+  color: var(--success-text);
 }
 .userstat .leech-arrow {
   margin-left: 0.2em;
-  color: var(--compat-orange);
+  color: var(--sky-text);
 }
 
 /* ============ 登录页双栏画布（theme.css page-login 校准至 2170×1180 artwork）
@@ -549,7 +549,10 @@
   pointer-events: none;
 }
 
+/* 纱按配置图自适应（2026-12-21；算法、k 的来路与 .site-shell 壁纸垫层同源，
+ * 见 base.css）。--bg-w = 图不透明度（组件写入，没配图 = 0 → 纱 0）。 */
 .bz-login-intro-inner {
+  --intro-veil: calc(1 - 0.055 / max(var(--bg-w, 0.055), 0.055));
   position: relative;
   z-index: 10;
   display: flex;
@@ -559,6 +562,8 @@
   justify-content: center;
   gap: 14px;
   padding: 40px 32px;
+  background: color-mix(in srgb, var(--surface-sunken)
+    calc(var(--intro-veil) * 100%), transparent);
   text-align: center;
 }
 
@@ -819,7 +824,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 }
 
 .bz-pwd-toggle:hover {
-  color: var(--compat-orange);
+  color: var(--sky-text);
 }
 
 .bz-pwd-toggle[aria-pressed="true"] .bz-toggle-slash {
@@ -1476,7 +1481,9 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   flex: 1;
   min-height: var(--tap-min);
   border-radius: 2px 2px 0 0;
-  background: linear-gradient(180deg, var(--compat-fill-mid), var(--compat-soft));
+  background: linear-gradient(
+    180deg, var(--compat-fill-mid), var(--compat-soft)
+  );
 }
 .uc-summary-card {
   padding: 12px 14px;
@@ -2036,7 +2043,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   color: var(--compat-orange-dark);
 }
 .attendance-calendar__day.is-done small {
-  color: var(--compat-orange);
+  color: var(--sky-text);
 }
 .attendance-calendar__day.is-missed {
   opacity: 0.72;

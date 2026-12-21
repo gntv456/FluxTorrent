@@ -39,7 +39,7 @@
      伤到「深字压琥珀底」。当字色用的位置（勋章加成、水果机标题、手机首页
      徽标、页脚统计等）改走 --sun-text：压 --sun-soft 3.27 → 5.00；刮刮乐
      金钮的浅金底是最紧的一处（4.62），与 :root 同值。 */
-  --sun-text: #8a5f00;
+  --sun-text: #7f5604; /* 2026-12-20 再压深一档：压页面壁画 4.2 → 4.8 */
   --coral: #c0392b; /* 砖红：危险 */
   --coral-soft: #fbeae7;
   /* 2026-12-19 HIG 对比度：--mint 原值压 --mint-soft 只有 4.34，胶囊里的
@@ -56,7 +56,7 @@
   --cloud: #f6f8fc;
   --cream: #fbfcfe;
   --ink: #0e1b2a;
-  --sub: #55647f;
+  --sub: #4d5c78;
   --line: #e1e8f2;
 
   /* ===== 渐变（去彩虹，改单色蓝渐层） ===== */
@@ -95,10 +95,12 @@
   --text-brand: #0a3d6b;
   /* 2026-12-19 HIG 对比度：三档次要字各压深一小档。原值压玻璃卡合成底
      （表面混 94% 白）只有 4.2~4.5，次级说明文字在 /networks /subtitle-groups
-     等约 30 处贴线不达标；新值在最紧的底上 4.76 / 4.74 / 4.54。 */
-  --text-muted: #55647f;
-  --text-faint: #57637e;
-  --text-fainter: #5a6680;
+     等约 30 处贴线不达标；新值在最紧的底上 4.76 / 4.74 / 4.54。
+     2026-12-20 手机视口全路由扫描：brand 的页头说明字直接压在页面壁画上
+     （海蓝中调），上一版只有 4.41~4.48，再压深一档——压壁画最深处 4.7 以上。 */
+  --text-muted: #4d5c78;
+  --text-faint: #4f5d79;
+  --text-fainter: #515f7b;
   --text-on-accent: #ffffff;
 
   /* ===== 边框 ===== */
@@ -122,7 +124,7 @@
   --success-bright-surface: #178164;
   --success-soft: #dff1eb;
   --success-border: #a9d8c9;
-  --warning: #8d5f08;
+  --warning: #82560a; /* 2026-12-20 再压深一档：压页面壁画 4.1 → 4.7 */
   --warning-soft: #fbf0da;
   --warning-border: #ebd9a8;
   --danger: #b33125;
@@ -165,7 +167,7 @@
   --accent-rule: rgba(15, 98, 196, 0.45);
 
   /* ===== 补齐：原主题未定义，导致 15 处落到旧 fallback 硬编码 ===== */
-  --text-sub: #55647f; /* pages.css 11 处 var(--text-sub,#8a7d6b) */
+  --text-sub: #4d5c78; /* pages.css 11 处 var(--text-sub,#8a7d6b) */
   --compat-coral: var(--danger-text); /* layout.css:1019 未定义 */
   --compat-sub: var(--text-muted); /* layout.css:1024,1036 未定义 */
 
@@ -178,6 +180,11 @@
   --compat-orange: var(--sky);
   --compat-orange-bright: #2e86e0;
   --compat-orange-dark: var(--sky-deep);
+  /* 渐变填充位（白字压底）：brand 日档此前继承 --compat-orange-bright #2e86e0，白字压上去
+     只有 3.75（30 档里唯一不足的填充位；2026-12-20 手机全路由扫描，站内信/工作台/
+     订阅/心愿单 5 个文件的 135° 蓝渐变钮）。填充位单独取压白字 5.89 的深蓝表面位，
+     文字/描边位 --compat-orange-bright 不动。 */
+  --compat-fill-a: var(--sky-surface);
   --compat-green: var(--mint);
   --compat-blue: var(--info);
   --compat-ink: var(--ink);
@@ -195,12 +202,16 @@
   --tide-text: var(--tide-deep);
   --tide-sea: #0f62c4;
   --tide-surf: #2e86e0;
+  /* 主按钮底（.btn-primary / 分页器当前页）：常态沿用品牌亮蓝（白字 5.89）；
+     hover 的 --tide-surf 压白字只有 3.75，改表面位亮端 */
+  --btn-fill: var(--tide-sea);
+  --btn-fill-hover: var(--accent-surface-strong);
   --tide-foam: #7fb6f0;
   --tide-mist: #d7e6f7;
   --tide-haze: #eef4fb;
   --tide-signal: #0091a8;
-  --tide-up: #c8322c; /* 涨（中国习惯：红涨） */
-  --tide-down: #12805c; /* 跌（绿跌） */
+  --tide-up: var(--danger-text); /* 涨（中国习惯：红涨） */
+  --tide-down: var(--success-text); /* 跌（绿跌） */
   --tide-grid: rgba(15, 98, 196, 0.07);
   --tide-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
   --tide-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -255,14 +266,17 @@
   position: relative;
   overflow: hidden;
   border-color: transparent;
-  background: var(--tide-sea);
+  /* 主按钮底走专用令牌 --btn-fill（2026-12-20 全路由 30 档实测）：原取 --tide-sea，
+     它在 27 档是中间调/提亮色，压 --text-on-accent 只有 1.2–4.1（hover 的 --tide-surf 更低）。
+     brand 两档令牌仍指向原值，零视觉变化；其余档在各自主题块里定义。 */
+  background: var(--btn-fill, var(--tide-sea));
   /* 字色走令牌（原 #fff 字面量）：brand/brand-night 的 --text-on-accent
      就是 #fff，零视觉变化；山海经下自动落深字压石绿底保 AA */
   color: var(--text-on-accent);
   box-shadow: 0 1px 2px rgba(10, 61, 107, 0.2);
 }
 .btn-primary:hover {
-  background: var(--tide-surf);
+  background: var(--btn-fill-hover, var(--tide-surf));
   color: var(--text-on-accent);
 }
 /* hover 时一层高光横向掠过（纯 CSS，不依赖 JS） */
@@ -355,7 +369,7 @@ button.btn2:hover {
   padding: 9px 12px;
   background: linear-gradient(180deg, #f4f8fd, var(--surface-raised));
   border-bottom: 1px solid var(--border-deep);
-  color: var(--text-brand);
+  color: var(--head-ink, var(--text-brand));
   font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -398,7 +412,8 @@ button.btn2:hover {
 .tide-pager__btn[aria-current="page"],
 .tide-pager__btn[aria-current="true"] {
   border-color: transparent;
-  background: var(--tide-deep);
+  /* 当前页底同主按钮：--tide-deep 在 10 档是提亮色（分页器「1/3」白字 1.2–3.3） */
+  background: var(--btn-fill, var(--tide-deep));
   /* 同上：--text-on-accent 在亮暗三主题均为 #fff，山海经为深字 */
   color: var(--text-on-accent);
 }
@@ -423,7 +438,9 @@ button.btn2:hover {
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: var(--text-muted);
+  /* 未选中页签字：原 --text-muted 压页签条底（--surface-sunken）在宣纸档只有 4.49~4.55
+     （2026-12-21 手机展开态 /bank），提一档走正文色；选中态仍是 --tide-text，层级不变 */
+  color: var(--text-body);
   font-family: inherit;
   font-size: 0.8125rem;
   font-weight: 700;
@@ -829,6 +846,9 @@ button.btn2:hover {
   --tide-mist: #1d2b44;
   --tide-haze: #161f33;
   --tide-signal: #ffa3d3;
+  /* 主按钮底：夜间的 --tide-sea/surf 是提亮的亮蓝（白字 2.29 / 1.98），改表面位 */
+  --btn-fill: var(--accent-surface);
+  --btn-fill-hover: var(--accent-surface-strong);
   --tide-up: #ff6b5e; /* 涨：红（中国习惯） */
   --tide-down: #43cda8; /* 跌：绿 */
   --tide-grid: rgba(103, 176, 255, 0.09);

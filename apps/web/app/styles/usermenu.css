@@ -180,13 +180,16 @@
   gap: 6px;
   min-width: 0;
 }
+/* 头图在全部主题下都是深底（上面的渐变 60% 黑），其上的字不能跟
+   --text-on-accent / --tone-on-accent：玄墨档这两个是墨字，压深头图只有 1.9
+   （2026-12-20 点开弹层实测）。一律用恒为白的 --on-dark。 */
 .usermenu__name {
-  color: var(--text-on-accent);
+  color: var(--on-dark);
   font-size: 0.875rem;
   font-weight: 800;
 }
 .usermenu__name:hover {
-  color: var(--tone-on-accent);
+  color: var(--on-dark);
   text-decoration: none;
 }
 /* 弹窗内佩戴勋章：圆点化（MedalIcon 无文字） */
@@ -208,7 +211,7 @@
       transparent);
   border-radius: 6px;
   background: color-mix(in srgb, var(--accent) 18%, transparent);
-  color: var(--tone-on-accent);
+  color: var(--on-dark);
   font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.3;
@@ -229,7 +232,7 @@
   border: 0;
   border-radius: 99px;
   background: color-mix(in srgb, var(--accent) 16%, transparent);
-  color: var(--tone-on-accent);
+  color: var(--on-dark);
   font-size: 0.71875rem;
   font-weight: 700;
 }
@@ -237,7 +240,7 @@
   background: color-mix(in srgb, var(--accent) 28%, transparent);
 }
 .usermenu__summary .bonus-pill b {
-  color: var(--tone-on-accent);
+  color: var(--on-dark);
   font-size: 0.75rem;
 }
 .usermenu__checkin {
@@ -246,7 +249,7 @@
       transparent);
   border-radius: 99px;
   background: color-mix(in srgb, var(--accent) 16%, transparent);
-  color: var(--tone-on-accent);
+  color: var(--on-dark);
   font-size: 0.71875rem;
   font-weight: 700;
   cursor: pointer;
@@ -270,13 +273,21 @@
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.65);
+  /* 压在 .usermenu__summary 的深色渐变头上，字色与用户名同源 --on-dark（恒白，30 档
+     最差 5.62）。原先写死 rgba(255,255,255,.65)：头图从 --accent 派生，偏亮的夜档
+     （橙汽 / 海蓝 / 夏夜）上只剩 4.13~4.44（2026-12-21 弹层扫描）。层级靠字号 12px
+     与常规字重区分，不靠降不透明度。 */
+  color: var(--on-dark);
   font-size: 0.75rem;
   cursor: pointer;
 }
+/* 悬停反馈只动边框与底，不换字色：原 hover 接 --danger-text（为浅底设计的深红），
+   压深色头图 30 档全部不足（日档低到 1.17）；试过调色板 danger / coral 与多种提亮，
+   没有一种红能在 30 档的深渐变头上到 4.5。 */
 .usermenu__logout:hover {
-  color: var(--danger-text);
-  border-color: color-mix(in srgb, var(--danger) 50%, transparent);
+  color: var(--on-dark);
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.18);
 }
 /* 数据条：五卡票券格（对齐样图集：浮起底 + 发丝分隔 + hover 浅蓝） */
 .usermenu__stats {
@@ -309,7 +320,10 @@
 }
 .usermenu__stats .userstat span {
   display: block;
-  color: var(--text-fainter);
+  /* 「分享率 / 上传量」是有信息的标签，不是装饰：原用最淡的 --text-fainter，玄墨档
+     玻璃合成后的抬升面上实量 4.46（弹层扫描，2026-12-21）；换 --text-faint（玄墨 5.08，
+     各档都比 fainter 深一档，只会更清晰）。 */
+  color: var(--text-faint);
   font-size: 0.75rem;
   font-weight: 400;
 }
@@ -328,7 +342,7 @@
   font-weight: 900;
 }
 .usermenu__stats .userstat .seed-arrow {
-  color: var(--success-bright);
+  color: var(--success-text);
 }
 .usermenu__stats .userstat .leech-arrow {
   color: var(--danger-text);
@@ -457,7 +471,7 @@
 }
 .thmenu__trigger:hover {
   border-color: var(--compat-orange);
-  color: var(--compat-orange);
+  color: var(--sky-text);
 }
 .thmenu__trigger[aria-expanded="true"] {
   border-color: var(--compat-orange);

@@ -25,6 +25,6 @@ export function OfflineRetry() {
   );
 }
 
-const BTN =
-  "min-h-[44px] inline-flex items-center rounded-full px-6 font-bold" +
-  " bg-[var(--sky-deep)] text-[var(--text-on-accent)] disabled:opacity-60";
+const BTN = "min-h-[44px] inline-flex items-center rounded-full px-6" +
+  " font-bold bg-[var(--accent-surface)] text-[var(--text-on-accent)]" +
+  " disabled:opacity-60";

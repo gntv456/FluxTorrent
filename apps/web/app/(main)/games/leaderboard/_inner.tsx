@@ -103,7 +103,7 @@ export default function LeaderboardPage({
       <div className="flex flex-wrap gap-x-5 gap-y-2">
         <Link
           href="/games"
-          className="tapx text-xs font-bold text-[var(--sky-deep)]"
+          className="tapx text-xs font-bold text-[var(--sky-text)]"
         >
           {dict.games.back} →
         </Link>

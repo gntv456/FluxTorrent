@@ -135,7 +135,7 @@
 }
 .tsb-adv-btn:hover {
   border-color: var(--compat-orange);
-  color: var(--compat-orange);
+  color: var(--sky-text);
 }
 .tsb-adv-btn__icon {
   font-size: 0.9375rem;
@@ -249,8 +249,9 @@
   height: 18px;
   padding: 0 5px;
   border-radius: 9px;
-  background: var(--text-brand);
-  color: #fff;
+  /* 底走表面位：--text-brand 在 15 个夜档是提亮的文字位，白字压它只有 2.0 */
+  background: var(--accent-surface);
+  color: var(--text-on-accent);
   font-size: 0.75rem;
   font-weight: 800;
 }

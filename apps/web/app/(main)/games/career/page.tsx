@@ -72,7 +72,7 @@ export default async function CareerPage() {
           <div className="pg-eyebrow">Arcade</div>
           <h1 className="font-display text-2xl">{t.careerTitle}</h1>
         </div>
-        <Link href="/games" className="text-xs text-[var(--sky-deep)]">
+        <Link href="/games" className="text-xs text-[var(--sky-text)]">
           ← {t.back}
         </Link>
       </div>

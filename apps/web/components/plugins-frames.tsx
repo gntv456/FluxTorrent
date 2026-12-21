@@ -32,7 +32,7 @@ const FRAME_BTN_OFF =
   "text-xs font-bold disabled:opacity-50";
 const FRAME_BTN_ON =
   "min-h-11 rounded-full bg-sky px-3 text-xs " +
-  "font-bold text-white disabled:opacity-50";
+  "font-bold text-[var(--text-on-accent)] disabled:opacity-50";
 // 挂件预览图（absolute 铺满卡片图标）
 const FRAME_IMG =
   "pointer-events-none absolute inset-0 z-10 h-full " +

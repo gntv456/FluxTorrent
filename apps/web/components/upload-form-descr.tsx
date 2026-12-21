@@ -56,23 +56,25 @@ export function UploadDescrBlock({
   // W-36：BBCode 色板是「用户内容词汇」——写进简介的 [color=red] 在
   // 夜间主题也必须是红，不随主题换肤；色值以 CSS 变量集中在 base.css
   // --content-bb-* 层（明暗同值，改色只动令牌层一处）。
-  const BB_COLORS: [string, string][] = [
-    ["var(--content-bb-ink)", "黑"],
-    ["var(--content-bb-gray)", "灰"],
-    ["var(--content-bb-white)", "白"],
-    ["var(--content-bb-red)", "红"],
-    ["var(--content-bb-red-deep)", "深红"],
-    ["var(--content-bb-orange)", "橙"],
-    ["var(--content-bb-yellow)", "黄"],
-    ["var(--content-bb-gold)", "金"],
-    ["var(--content-bb-green)", "绿"],
-    ["var(--content-bb-teal)", "青绿"],
-    ["var(--content-bb-blue)", "蓝"],
-    ["var(--content-bb-indigo)", "靛"],
-    ["var(--content-bb-purple)", "紫"],
-    ["var(--content-bb-pink)", "粉"],
-    ["var(--content-bb-brown)", "棕"],
-    ["var(--content-bb-sky)", dict.upload.bbColorSky],
+  // 第三项 = 色块上的字用深墨：亮色块（橙黄金绿青粉天蓝 + 白）配白字只有 1.38~3.90
+  // （2026-12-21 展开态扫描 /upload），改配 bb-ink 墨字后全部 ≥4.54；其余保持白字。
+  const BB_COLORS: [string, string, boolean][] = [
+    ["var(--content-bb-ink)", "黑", false],
+    ["var(--content-bb-gray)", "灰", false],
+    ["var(--content-bb-white)", "白", true],
+    ["var(--content-bb-red)", "红", false],
+    ["var(--content-bb-red-deep)", "深红", false],
+    ["var(--content-bb-orange)", "橙", true],
+    ["var(--content-bb-yellow)", "黄", true],
+    ["var(--content-bb-gold)", "金", true],
+    ["var(--content-bb-green)", "绿", true],
+    ["var(--content-bb-teal)", "青绿", true],
+    ["var(--content-bb-blue)", "蓝", false],
+    ["var(--content-bb-indigo)", "靛", false],
+    ["var(--content-bb-purple)", "紫", false],
+    ["var(--content-bb-pink)", "粉", true],
+    ["var(--content-bb-brown)", "棕", false],
+    ["var(--content-bb-sky)", dict.upload.bbColorSky, true],
   ];
   const BB_EMOJIS = [
     "😄",
@@ -101,7 +103,8 @@ export function UploadDescrBlock({
     <FormRow label={dict.upload.descr}>
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-1">
-          <details className="relative">
+          {/* 同 name = 原生互斥组：两个下拉同开会重叠并盖住末尾色块（390 宽实测） */}
+          <details className="relative" name="bb-panel">
             <summary
               className={`${bbBtn} inline-flex cursor-pointer list-none items-center justify-center gap-1`}
               title={dict.upload.bbColor}
@@ -109,17 +112,19 @@ export function UploadDescrBlock({
               🎨 {dict.upload.bbColor}
             </summary>
             <div className={`${bbPanel} grid-cols-8 w-72`}>
-              {BB_COLORS.map(([hex, label]) => (
+              {BB_COLORS.map(([hex, label, darkInk]) => (
                 <button
                   key={hex}
                   type="button"
                   title={label}
                   className={bbSwatch}
                   style={
-                    // 白色块需要描边区分底色，其余色块白字可读
+                    // 白色块需要描边区分底色；深墨字的色块字取 bb-ink（见 BB_COLORS）
                     hex === "var(--content-bb-white)"
-                      ? { background: "#fff" }
-                      : { background: hex, color: "#fff" }
+                      ? { background: "#fff", color: "var(--content-bb-ink)" }
+                      : darkInk
+                        ? { background: hex, color: "var(--content-bb-ink)" }
+                        : { background: hex, color: "#fff" }
                   }
                   onClick={() => {
                     bbWrap(`[color=${label}]`, "[/color]");
@@ -240,7 +245,7 @@ export function UploadDescrBlock({
           >
             {"</>"}
           </button>
-          <details className="relative">
+          <details className="relative" name="bb-panel">
             <summary
               className={`${bbBtn} inline-flex cursor-pointer list-none items-center justify-center`}
               title={dict.upload.bbEmoji}

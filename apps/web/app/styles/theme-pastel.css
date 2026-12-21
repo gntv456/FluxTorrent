@@ -75,6 +75,13 @@
      改走表面位（亮端已压到白字 4.6 以上）；--compat-fill-mid 是悬停底，同源 */
   --compat-fill-a: var(--accent-surface-strong);
   --compat-fill-mid: var(--accent-surface-strong);
+  /* 主按钮底（.btn-primary / 分页器当前页）：淡彩各档的 --tide-sea/surf 是中间调或
+     提亮色，压 --text-on-accent 在 27 档只有 1.2–4.1；改表面位（常态 4.65–8.97） */
+  --btn-fill: var(--accent-surface);
+  --btn-fill-hover: var(--accent-surface-strong);
+  /* 头图渐变亮端（任务中心 / 版块头 / 求种 / 保种四处）：原取 --compat-glow，
+     在淡彩日档是中间调色相，白字压上去 13 档只有 3.2–4.4；改成表面位压深一档 */
+  --compat-fill-glow: color-mix(in srgb, var(--accent-surface) 84%, #000);
   /* 强调文字位：--sky 是中间调色相（压白底 3.9–4.1），文字取本档深色 */
   --sky-text: var(--sky-deep);
   /* 琥珀文字位：根默认值压云面 / 凹陷面只有 3.9（13 款实测），压深一档（最差 5.5） */
@@ -244,8 +251,8 @@
   --tide-surf: #5aa8ea;
   --tide-foam: #8fc4ef;
   --tide-signal: #0091a8;
-  --tide-up: #c8322c;
-  --tide-down: #12805c;
+  --tide-up: var(--danger-text);
+  --tide-down: var(--success-text);
 }
 
 /* 1.2 sakura 樱语红粉：雾粉→浅紫渐变底，主色取樱枝红棕保对比度 */
@@ -326,8 +333,8 @@
   --tide-surf: #ec9ab8;
   --tide-foam: #f4c6d8;
   --tide-signal: #b04480;
-  --tide-up: #c8322c;
-  --tide-down: #12805c;
+  --tide-up: var(--danger-text);
+  --tide-down: var(--success-text);
 }
 
 /* 1.3 sprout 触手生春：浅绿→鹅黄渐变底，主色竹青 */
@@ -408,8 +415,8 @@
   --tide-surf: #7cc296;
   --tide-foam: #a8d8b8;
   --tide-signal: #0f8a86;
-  --tide-up: #c8322c;
-  --tide-down: #12805c;
+  --tide-up: var(--danger-text);
+  --tide-down: var(--success-text);
 }
 
 /* 1.4 summer 夏绿成荫：明亮草绿→黄绿渐变底，QQ 绿卡同调 */
@@ -490,8 +497,8 @@
   --tide-surf: #8cc86a;
   --tide-foam: #b4dfa0;
   --tide-signal: #0f8a86;
-  --tide-up: #c8322c;
-  --tide-down: #12805c;
+  --tide-up: var(--danger-text);
+  --tide-down: var(--success-text);
 }
 
 /* 1.5 dragon 龙行绚烂：暖橙金渐变底，主色赭红金（QQ 橙卡同调） */
@@ -572,8 +579,8 @@
   --tide-surf: #e8a86a;
   --tide-foam: #f2cba6;
   --tide-signal: #a85a8a;
-  --tide-up: #c8322c;
-  --tide-down: #12805c;
+  --tide-up: var(--danger-text);
+  --tide-down: var(--success-text);
 }
 
 /* ---------- 2. ink 水墨国风 ---------- */
@@ -656,8 +663,8 @@
   --tide-surf: #d4b470;
   --tide-foam: #e8d8a8;
   --tide-signal: #8a6aa0;
-  --tide-up: #c8322c;
-  --tide-down: #12805c;
+  --tide-up: var(--danger-text);
+  --tide-down: var(--success-text);
 }
 
 /* 2.2 lilac 丁香紫：烟紫底，主色丁香（QQ 紫卡同调） */
@@ -738,8 +745,8 @@
   --tide-surf: #bca0e2;
   --tide-foam: #d4c4ec;
   --tide-signal: #b86898;
-  --tide-up: #c8322c;
-  --tide-down: #12805c;
+  --tide-up: var(--danger-text);
+  --tide-down: var(--success-text);
 }
 
 /* 2.3 bean-green 芸豆青：灰豆绿底，主色芸豆（水墨最沉的一款） */
@@ -820,8 +827,8 @@
   --tide-surf: #94bca2;
   --tide-foam: #bcd2c2;
   --tide-signal: #6a8898;
-  --tide-up: #c8322c;
-  --tide-down: #12805c;
+  --tide-up: var(--danger-text);
+  --tide-down: var(--success-text);
 }
 
 /* 2.4 cinnabar 辰砂色：朱砂暖底，主色辰砂红棕 */
@@ -902,8 +909,8 @@
   --tide-surf: #e89a90;
   --tide-foam: #f2c4bc;
   --tide-signal: #b86898;
-  --tide-up: #c8322c;
-  --tide-down: #12805c;
+  --tide-up: var(--danger-text);
+  --tide-down: var(--success-text);
 }
 
 /* ---------- 3. dream 梦幻美学 ---------- */
@@ -986,8 +993,8 @@
   --tide-surf: #f2b45e;
   --tide-foam: #f8d194;
   --tide-signal: #c05880;
-  --tide-up: #c8322c;
-  --tide-down: #12805c;
+  --tide-up: var(--danger-text);
+  --tide-down: var(--success-text);
 }
 
 /* 3.2 calm-green 不再焦虑：薄荷奶绿底，主色灰绿 */
@@ -1068,8 +1075,8 @@
   --tide-surf: #90ccb0;
   --tide-foam: #b8dcc8;
   --tide-signal: #5590a0;
-  --tide-up: #c8322c;
-  --tide-down: #12805c;
+  --tide-up: var(--danger-text);
+  --tide-down: var(--success-text);
 }
 
 /* 3.3 blue-mood 蓝以为情：晴蓝→雾紫渐变底（QQ 蓝卡同调） */
@@ -1150,8 +1157,8 @@
   --tide-surf: #94bce8;
   --tide-foam: #c2d8f0;
   --tide-signal: #9068c0;
-  --tide-up: #c8322c;
-  --tide-down: #12805c;
+  --tide-up: var(--danger-text);
+  --tide-down: var(--success-text);
 }
 
 /* 3.4 purple-you 紫属于你：粉紫→雾蓝渐变底（QQ 紫卡同调） */
@@ -1232,8 +1239,8 @@
   --tide-surf: #d4aaea;
   --tide-foam: #e2ccf2;
   --tide-signal: #c86898;
-  --tide-up: #c8322c;
-  --tide-down: #12805c;
+  --tide-up: var(--danger-text);
+  --tide-down: var(--success-text);
 }
 
 /* ---------- 4. 结构增强：与潮汐 P2 同口径的最小集 ----------
@@ -1393,10 +1400,6 @@
 [data-theme="blue-mood-night"],
 [data-theme="purple-you-night"] {
   color-scheme: dark;
-  /* 内容壳垫层（见 base.css .site-shell）：同一张站点背景图、同一个不透明度，
-     夜间把底抬亮的倍数远高于日间——13 个夜间档实测透明容器里的字不足 18~20%。
-     与 brand-night 同取 0.7；日间共享块不声明，沿用 :root 的 0。 */
-  --content-scrim: 0.7;
 
   /* 圆角/字体/玻璃下限：与日间共享块同值 */
   --r-xl: 18px;
@@ -1511,11 +1514,16 @@
   --compat-fill-glow: color-mix(in srgb, var(--theme-hue) 28%, #14213a);
   /* 实心底位（压 --text-on-accent 白字）：夜款 --compat-orange 是提亮的文字位，
      直接铺底白字只有 1.2–2.4；改取本档 --accent-surface（= 日款深色，白字 6.9–9.2） */
-  --compat-on-fill: var(--accent-surface);
-  --compat-green: var(--mint);
-  --compat-blue: var(--info);
-  --compat-ink: var(--ink);
-  /* 标签纱层（深）：淡彩夜此前没定义，落回 :root 的明色近白纱——
+    --compat-on-fill: var(--accent-surface);
+    /* 主按钮底（淡彩夜档）：见日间共享块同名注释 */
+    --btn-fill: var(--accent-surface);
+    --btn-fill-hover: var(--accent-surface-strong);
+    /* 实心墨底：夜间 --ink 翻成正文浅色，带主题色相的深墨（白字 12.3–14.2） */
+    --ink-fill: color-mix(in srgb, var(--theme-hue) 30%, #0a0f18);
+    --compat-green: var(--mint);
+    --compat-blue: var(--info);
+    --compat-ink: var(--ink);
+    /* 标签纱层（深）：淡彩夜此前没定义，落回 :root 的明色近白纱——
      登录卡「两步验证」钮成了近白底 + 近白字（实测 1.15–2.10）。改暗（brand-night 口径） */
   --label-veil-deep: color-mix(
     in srgb,
@@ -1571,7 +1579,7 @@
   --text-heading: #ebf2fa;
   --text-body: #b8c4d4; /* 最紧面 hover 7.0 */ 
   --text-body-deep: #8a9eb8; /* 全表面最差 4.6 */
-  --text-brand: #70a0cf; /* 最紧面实测 4.5 */
+  --text-brand: #71a1cf; /* 全表面最差 4.6 */
   --text-muted: #9cadc2; /* 最紧面 hover 5.4 */ 
   --text-faint: #8d9eb3; /* 全表面最差 4.6 */
   --text-fainter: #8e9db5; /* 全表面最差 4.6 */
@@ -1650,7 +1658,7 @@
   --text-heading: #f2f0f5;
   --text-body: #c0becb; /* 最紧面 hover 7.0 */ 
   --text-body-deep: #9b97ad; /* 全表面最差 4.6 */
-  --text-brand: #c58a8a; /* 最紧面实测 4.5 */
+  --text-brand: #c58b8b; /* 全表面最差 4.6 */
   --text-muted: #a9a6b7; /* 最紧面 hover 5.4 */ 
   --text-faint: #9a98aa; /* 全表面最差 4.6 */
   --text-fainter: #9898ad; /* 全表面最差 4.6 */
@@ -1729,7 +1737,7 @@
   --text-heading: #ecf3f4;
   --text-body: #b8c6cd; /* 最紧面 hover 7.1 */ 
   --text-body-deep: #8ba0ac; /* 全表面最差 4.6 */
-  --text-brand: #69ab69; /* 最紧面实测 4.5 */
+  --text-brand: #6bac6b; /* 全表面最差 4.6 */
   --text-muted: #9dafb8; /* 最紧面 hover 5.4 */ 
   --text-faint: #8da0ab; /* 全表面最差 4.6 */
   --text-fainter: #8f9fac; /* 全表面最差 4.6 */
@@ -1808,7 +1816,7 @@
   --text-heading: #edf4f2;
   --text-body: #bcc9cb; /* 最紧面 hover 7.1 */ 
   --text-body-deep: #8da4a7; /* 全表面最差 4.6 */
-  --text-brand: #6eae6e; /* 最紧面实测 4.5 */
+  --text-brand: #6fae6f; /* 全表面最差 4.6 */
   --text-muted: #9eb2b4; /* 最紧面 hover 5.4 */ 
   --text-faint: #91a3a7; /* 全表面最差 4.6 */
   --text-fainter: #92a2a9; /* 全表面最差 4.6 */
@@ -1887,7 +1895,7 @@
   --text-heading: #f2f0f2;
   --text-body: #c0c0c6; /* 最紧面 hover 7.1 */ 
   --text-body-deep: #9a9aa4; /* 全表面最差 4.6 */
-  --text-brand: #d68383; /* 最紧面实测 4.5 */
+  --text-brand: #d68484; /* 全表面最差 4.6 */
   --text-muted: #a8a8b0; /* 最紧面 hover 5.4 */ 
   --text-faint: #9a9aa3; /* 全表面最差 4.6 */
   --text-fainter: #979aa7; /* 全表面最差 4.6 */
@@ -1966,7 +1974,7 @@
   --text-heading: #f1f2f1;
   --text-body: #c0c3c7; /* 最紧面 hover 7.0 */ 
   --text-body-deep: #979da2; /* 全表面最差 4.6 */
-  --text-brand: #c6915c; /* 最紧面实测 4.5 */
+  --text-brand: #c6925d; /* 全表面最差 4.6 */
   --text-muted: #a7acb2; /* 最紧面 hover 5.5 */ 
   --text-faint: #979da3; /* 全表面最差 4.6 */
   --text-fainter: #969da8; /* 全表面最差 4.6 */
@@ -2020,7 +2028,8 @@
   --candy: #d058a0;
   --candy-surface: #c6388d;
   --candy-soft: #301e2a;
-  --indigo: #927dc5;
+  --indigo: #a492ce; /* 全表面最差 4.6 */
+
   --indigo-surface: #7c63b9;
   --indigo-soft: var(--sky-soft);
   --cloud: var(--surface-page);
@@ -2045,15 +2054,17 @@
   --text-heading: #f0f1f9;
   --text-body: #bec1d1; /* 最紧面 hover 7.0 */ 
   --text-body-deep: #969bb2; /* 全表面最差 4.6 */
-  --text-brand: #9696cb; /* 最紧面实测 4.5 */
+  --text-brand: #9797cb; /* 全表面最差 4.6 */
   --text-muted: #a5aabd; /* 最紧面 hover 5.4 */ 
   --text-faint: #969bb0; /* 全表面最差 4.6 */
   --text-fainter: #959bb4; /* 全表面最差 4.6 */
   --text-on-accent: #ffffff;
   --border-strong: #9a6ddf;
   --info: #9a72da;
-  --accent-purple: #927dc5;
-  --tone-brand: #927dc5;
+  --accent-purple: #a492ce; /* 全表面最差 4.6 */
+
+  --tone-brand: #a492ce; /* 全表面最差 4.6 */
+
   --tone-brand-strong: #9a72da;
   --tone-brand-soft: var(--sky-soft);
   --accent-surface: #543e86;
@@ -2061,7 +2072,8 @@
   --hero-bg: linear-gradient(135deg, #543e86 0%, #6d5297 55%, #7558a3 100%);
   --compat-orange: var(--sky);
   --compat-orange-bright: #9a6ddf;
-  --compat-orange-dark: #9a72da;
+  --compat-orange-dark: #ad8ce1; /* 全表面最差 4.6 */
+
   --accent-shadow: color-mix(in srgb, #8a68c0 30%, transparent);
   --accent-shadow-soft: color-mix(in srgb, #8a68c0 20%, transparent);
   --accent-rule: color-mix(in srgb, #9a6ddf 45%, transparent);
@@ -2099,7 +2111,8 @@
   --candy: #32769a;
   --candy-surface: var(--candy);
   --candy-soft: #25232a;
-  --indigo: #60a478;
+  --indigo: #6cab82; /* 全表面最差 4.6 */
+
   --indigo-surface: #487d5b;
   --indigo-soft: var(--sky-soft);
   --cloud: var(--surface-page);
@@ -2124,15 +2137,17 @@
   --text-heading: #eef2f5;
   --text-body: #bcc5cd; /* 最紧面 hover 7.0 */ 
   --text-body-deep: #8fa0ac; /* 全表面最差 4.6 */
-  --text-brand: #6aac6a; /* 最紧面实测 4.5 */
+  --text-brand: #6bac6b; /* 全表面最差 4.6 */
   --text-muted: #a0aeb8; /* 最紧面 hover 5.4 */ 
   --text-faint: #929faa; /* 全表面最差 4.6 */
   --text-fainter: #939fae; /* 全表面最差 4.6 */
   --text-on-accent: #ffffff;
   --border-strong: #2c8c4f;
   --info: #3a9c5c;
-  --accent-purple: #60a478;
-  --tone-brand: #60a478;
+  --accent-purple: #6cab82; /* 全表面最差 4.6 */
+
+  --tone-brand: #6cab82; /* 全表面最差 4.6 */
+
   --tone-brand-strong: #3a9c5c;
   --tone-brand-soft: var(--sky-soft);
   --accent-surface: #33553f;
@@ -2140,7 +2155,8 @@
   --hero-bg: linear-gradient(135deg, #33553f 0%, #466652 55%, #4c6e58 100%);
   --compat-orange: var(--sky);
   --compat-orange-bright: #2c8c4f;
-  --compat-orange-dark: #3a9c5c;
+  --compat-orange-dark: #42b269; /* 全表面最差 4.6 */
+
   --accent-shadow: color-mix(in srgb, #5f8a6e 30%, transparent);
   --accent-shadow-soft: color-mix(in srgb, #5f8a6e 20%, transparent);
   --accent-rule: color-mix(in srgb, #2c8c4f 45%, transparent);
@@ -2203,7 +2219,7 @@
   --text-heading: #f2f0f3;
   --text-body: #bfbdc7; /* 最紧面 hover 7.0 */ 
   --text-body-deep: #9997a6; /* 全表面最差 4.6 */
-  --text-brand: #c48888; /* 最紧面实测 4.5 */
+  --text-brand: #c48989; /* 全表面最差 4.6 */
   --text-muted: #a6a6b1; /* 最紧面 hover 5.4 */ 
   --text-faint: #9797a4; /* 全表面最差 4.6 */
   --text-fainter: #9697a8; /* 全表面最差 4.6 */
@@ -2282,7 +2298,7 @@
   --text-heading: #f3f2f1;
   --text-body: #c6c5c9; /* 最紧面 hover 7.1 */ 
   --text-body-deep: #9f9ea4; /* 全表面最差 4.6 */
-  --text-brand: #d88989; /* 最紧面实测 4.5 */
+  --text-brand: #d88a8a; /* 全表面最差 4.6 */
   --text-muted: #adadb2; /* 最紧面 hover 5.4 */ 
   --text-faint: #9f9fa4; /* 全表面最差 4.7 */
   --text-fainter: #9d9fa9; /* 全表面最差 4.6 */
@@ -2361,7 +2377,7 @@
   --text-heading: #edf4f5;
   --text-body: #bdc9cf; /* 最紧面 hover 7.0 */ 
   --text-body-deep: #8fa4ae; /* 全表面最差 4.6 */
-  --text-brand: #6db06d; /* 最紧面实测 4.5 */
+  --text-brand: #6eb06e; /* 全表面最差 4.6 */
   --text-muted: #a1b2ba; /* 最紧面 hover 5.4 */ 
   --text-faint: #92a3ac; /* 全表面最差 4.6 */
   --text-fainter: #94a3af; /* 全表面最差 4.6 */
@@ -2440,7 +2456,7 @@
   --text-heading: #ecf2fa;
   --text-body: #bcc6d5; /* 最紧面 hover 7.0 */ 
   --text-body-deep: #8f9fb8; /* 全表面最差 4.6 */
-  --text-brand: #9797dc; /* 最紧面实测 4.5 */
+  --text-brand: #9898dc; /* 全表面最差 4.6 */
   --text-muted: #a0afc2; /* 最紧面 hover 5.4 */ 
   --text-faint: #919fb3; /* 全表面最差 4.6 */
   --text-fainter: #919fb5; /* 全表面最差 4.6 */
@@ -2494,7 +2510,8 @@
   --candy: #df81b0;
   --candy-surface: #cb3480;
   --candy-soft: #321e2a;
-  --indigo: #a68acc;
+  --indigo: #ac92cf; /* 全表面最差 4.6 */
+
   --indigo-surface: #865fb9;
   --indigo-soft: var(--sky-soft);
   --cloud: var(--surface-page);
@@ -2519,15 +2536,17 @@
   --text-heading: #f1f1f9;
   --text-body: #c0c3d2; /* 最紧面 hover 7.0 */ 
   --text-body-deep: #999cb4; /* 全表面最差 4.6 */
-  --text-brand: #c489c4; /* 最紧面实测 4.5 */
+  --text-brand: #c48ac4; /* 全表面最差 4.6 */
   --text-muted: #a8abbe; /* 最紧面 hover 5.4 */ 
   --text-faint: #999db0; /* 全表面最差 4.6 */
   --text-fainter: #979db4; /* 全表面最差 4.6 */
   --text-on-accent: #ffffff;
   --border-strong: #b77ce4;
   --info: #b985e0;
-  --accent-purple: #a68acc;
-  --tone-brand: #a68acc;
+  --accent-purple: #ac92cf; /* 全表面最差 4.6 */
+
+  --tone-brand: #ac92cf; /* 全表面最差 4.6 */
+
   --tone-brand-strong: #b985e0;
   --tone-brand-soft: var(--sky-soft);
   --accent-surface: #5e3a8c;
@@ -2535,7 +2554,8 @@
   --hero-bg: linear-gradient(135deg, #5e3a8c 0%, #754f93 55%, #7e559e 100%);
   --compat-orange: var(--sky);
   --compat-orange-bright: #b77ce4;
-  --compat-orange-dark: #b985e0;
+  --compat-orange-dark: #bb89e1; /* 全表面最差 4.6 */
+
   --accent-shadow: color-mix(in srgb, #a06cc8 30%, transparent);
   --accent-shadow-soft: color-mix(in srgb, #a06cc8 20%, transparent);
   --accent-rule: color-mix(in srgb, #b77ce4 45%, transparent);
@@ -2551,3 +2571,84 @@
   --tide-up: #ff8f82;
   --tide-down: #43cda8;
 }
+
+/* 淡彩夜档的面板头标题（2026-12-20 HIG 全路由实测 13 档首页）：面板头是染色
+   渐变（--head-a → --head-b），而 --text-brand / --text-faint 是按「页面底」
+   拟合的中间调，压面板头只有 4.26~4.33。向白提亮，色相不变；brand / 玄墨 /
+   宣纸与各日档的标题字本就压得住，不在选择器内（layout.css 已到行数上限，
+   规则放这里——本文件在它的后面，同特异性后出现者胜）。 */
+:where(html[data-theme$="-night"]) .brand-panel__head h1,
+:where(html[data-theme$="-night"]) .brand-panel__head h2 {
+  color: color-mix(in srgb, var(--text-brand) 75%, var(--on-dark));
+}
+:where(html[data-theme$="-night"]) .brand-panel__head small {
+  color: color-mix(in srgb, var(--text-faint) 60%, var(--on-dark));
+}
+
+/* ---------- 页面氛围光晕强度（2026-12-20） ---------- */
+/* body 背景的两团径向光晕固定在视口上，最浓处把淡彩页面底压深 14%~18%（实测）。
+   文字令牌是按纯页面底拟合的，字滚到光晕最浓处就不够（--text-sub 4.17~4.49）。
+   这里按「全部页面级文字令牌压光晕峰值 ≥4.6」反推每档的强度（hig_glow_limit.cjs，
+   在只留 body 背景的页面上读真实像素），取整到 0.02 向下。夜档最差 5.85+，不设。 */
+:root,
+[data-theme="brand"] {
+  --page-glow: 0.72;
+}
+[data-theme="seablue"] {
+  --page-glow: 0.42;
+}
+[data-theme="sakura"] {
+  --page-glow: 0.42;
+}
+[data-theme="sprout"] {
+  --page-glow: 0.38;
+}
+[data-theme="summer"] {
+  --page-glow: 0.44;
+}
+[data-theme="dragon"] {
+  --page-glow: 0.4;
+}
+[data-theme="gold"] {
+  --page-glow: 0.42;
+}
+[data-theme="lilac"] {
+  --page-glow: 0.4;
+}
+[data-theme="bean-green"] {
+  --page-glow: 0.46;
+}
+[data-theme="cinnabar"] {
+  --page-glow: 0.4;
+}
+[data-theme="orange-pop"] {
+  --page-glow: 0.42;
+}
+[data-theme="calm-green"] {
+  --page-glow: 0.46;
+}
+[data-theme="blue-mood"] {
+  --page-glow: 0.4;
+}
+[data-theme="purple-you"] {
+  --page-glow: 0.48;
+}
+[data-theme="shanhaijing-light"] {
+  --page-glow: 0.64;
+}
+
+/* ---------- 表头字色（2026-12-20） ---------- */
+/* 夜档的表头渐变是暗调（--head-a/b 掺 10%~20% 色相的近黑），而表头字色一直沿用
+   --text-brand——夜档它是中间调的亮彩色（bean-green-night #6bac6b / seablue-night #71a1cf），
+   压渐变亮端只有 4.38~4.44（2026-12-20 手机全路由扫描，13 个夜档）。
+   夜档统一改走已对全部夜表面拟合的正文色 --text-body（全部 ≥5.6）；日档不设，沿用
+   --text-brand（深字压浅表头，本来就够）。选择器与页面光晕那段同构：夜 = 后缀 -night。 */
+:where(html[data-theme$="-night"], html[data-theme="shanhaijing"]) {
+  --head-ink: var(--text-body);
+}
+
+/* ---------- 实心中性徽章（2026-12-20） ---------- */
+/* 底 = --text-strong、字 = --surface-page（墨底反字随档翻转，令牌定义与实测见
+   base.css 的 --neutral-surface / --neutral-on）。这里不再按明暗覆写底色：
+   早先一段「夜档底改 --accent-surface」是把底接到了浅色表面位，配白字 1.16~1.26，
+   已撤。各档若要微调，覆写 --neutral-on 即可。 */

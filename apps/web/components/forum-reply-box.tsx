@@ -16,7 +16,7 @@ const TXT_CLS =
   "px-3 py-2 text-sm outline-none focus:border-sky";
 const SUBMIT_CLS =
   "min-h-11 rounded-full bg-sky px-5 text-sm font-bold " +
-  "text-white active:scale-[0.97] disabled:opacity-50";
+  "text-[var(--text-on-accent)] active:scale-[0.97] disabled:opacity-50";
 const REPLY_BADGE =
   "flex items-center gap-2 rounded-[var(--r-sm)] bg-sky-soft " +
   "px-2.5 py-1 text-xs text-ink";

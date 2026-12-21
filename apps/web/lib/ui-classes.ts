@@ -15,15 +15,18 @@ export const BTN_SM_DANGER =
   "min-h-[36px] rounded-full border border-line px-4 text-xs" +
   " font-bold text-danger disabled:opacity-50";
 
-/** 主按钮：36px 天蓝实底胶囊 */
+/** 主按钮：36px 天蓝实底胶囊。
+ *  字色取 --text-on-accent（随表面位翻转，与下方 BTN_LG_SKY 同口径）：原写死
+ *  text-white，.bg-sky 接表面位后，玄墨档是白字压薄荷底只有 2.7
+ *  （2026-12-20 HIG 全路由实测）。 */
 export const BTN_SM_SKY =
   "min-h-[36px] rounded-full bg-sky px-4 text-xs font-bold" +
-  " text-white disabled:opacity-50";
+  " text-[var(--text-on-accent)] disabled:opacity-50";
 
-/** 主按钮：40px 天蓝大字胶囊 */
+/** 主按钮：40px 天蓝大字胶囊（字色同 BTN_SM_SKY） */
 export const BTN_MD_SKY =
   "min-h-[40px] rounded-full bg-sky px-5 text-sm font-bold" +
-  " text-white disabled:opacity-50";
+  " text-[var(--text-on-accent)] disabled:opacity-50";
 
 /** 主按钮：44px 天蓝实底（整行提交位） */
 export const BTN_LG_SKY =
@@ -35,7 +38,7 @@ export const BTN_LG_SKY =
 export const BTN_MD_GHOST_SKY =
   "min-h-[44px] rounded-full border border-[var(--compat-line)]" +
   " px-5 text-sm text-sky-deep hover:border-[var(--compat-orange)]" +
-  " hover:text-[var(--compat-orange)] disabled:opacity-50";
+  " hover:text-[var(--sky-text)] disabled:opacity-50";
 
 /** 迷你按钮：32px 胶囊描边 */
 export const BTN_XS_GHOST =
@@ -44,7 +47,7 @@ export const BTN_XS_GHOST =
 /** 主按钮：36px 主蓝**小圆角**（与 40px 输入框同排时的方角形态，非胶囊） */
 export const BTN_SM_SQUARE =
   "min-h-[36px] rounded-[var(--r-sm)] bg-sky px-4 text-sm font-bold" +
-  " text-white disabled:opacity-50";
+  " text-[var(--text-on-accent)] disabled:opacity-50";
 
 /** 输入框：40px 圆角小方块 */
 export const INPUT_MD =
@@ -165,10 +168,13 @@ export const PANEL_WARN_ORANGE =
 /** 渔场「完整玩法」小徽（pond 页与 fishing 主页同款浅蓝胶囊）。
  *  原先裸写两枚 hex（= sweet 域 sky 裸值）——design_cov 非豁免 hex
  *  超基线，改令牌派生：bg 用 --sky-soft、字用 --sky-deep，
- *  夜场皮肤下自动换血不炸眼。 */
+ *  夜场皮肤下自动换血不炸眼。
+ *  2026-12-20：字色改 --sky-text——--sky-deep 是调色板本体，夜场皮肤把它提亮成亮蓝
+ *  当装饰色，压 --sky-soft 淡染底在 13 个淡彩夜档只有 2.15；--sky-text 是已对淡染底
+ *  拟合的文字位（30 档 × --sky-soft 实测最差 5.63）。 */
 export const CHIP_POND_BADGE =
   "rounded-full bg-[var(--sky-soft)] px-2 py-0.5 text-[0.625rem] "
-  + "text-[var(--sky-deep)]";
+  + "text-[var(--sky-text)]";
 
 /** 游戏舞台下方「统计细条」：今日局数 / 票价 / 剩余次数等横排一行小字。
  *  布局优化（2026-11-23）把原先的三格统计卡（SwStatRow，63px）压成

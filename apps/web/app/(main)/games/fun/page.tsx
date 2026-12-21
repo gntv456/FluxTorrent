@@ -18,7 +18,10 @@ export default async function FunPage() {
           <div className="pg-eyebrow">FunBox</div>
           <h1 className="font-display text-2xl">{dict.funbox.title}</h1>
         </div>
-        <Link href="/games" className="text-xs text-[var(--sky-deep)]">
+        <Link
+          href="/games"
+          className="text-xs font-bold text-[var(--text-body)] hover:underline"
+        >
           ← {dict.games.title}
         </Link>
       </div>

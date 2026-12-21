@@ -13,7 +13,10 @@ export interface SlotSymbol {
   icon: string;
   /** 街机字形（BAR / 777 这类文字牌），无则空 */
   glyph?: string;
-  /** 牌面底色令牌（CSS 变量或 hex） */
+  /** 街机字形（BAR / 777 这类文字牌）的字色（CSS 变量或 hex）。
+   *  卷轴底随主题昼夜翻转（--surface-card → --surface-sunken），文字牌的字色
+   *  必须用各档已拟合的文字位：原写死 #c0272d / #3a2a1a，夜档压深卷轴只有
+   *  2.9 / 1.2（2026-12-20 HIG 全路由实测）。无字形的符号此项不参与渲染。 */
   tone: string;
   /** 关键词：命中池档位 label 的任一关键词即归此符号 */
   keys: string[];
@@ -25,10 +28,16 @@ export const SLOT_REEL: SlotSymbol[] = [
     id: "seven",
     icon: "🎰",
     glyph: "777",
-    tone: "#c0272d",
+    tone: "var(--danger-text)",
     keys: ["777", "大奖", "传奇"],
   },
-  { id: "bar", icon: "🧮", glyph: "BAR", tone: "#3a2a1a", keys: ["BAR"] },
+  {
+    id: "bar",
+    icon: "🧮",
+    glyph: "BAR",
+    tone: "var(--sun-text)",
+    keys: ["BAR"],
+  },
   { id: "bell", icon: "🔔", tone: "#e9b94e", keys: ["铃铛", "铃"] },
   { id: "diamond", icon: "💎", tone: "#3fa7d6", keys: ["钻石", "宝石"] },
   { id: "star", icon: "⭐", tone: "#e8c33a", keys: ["星"] },
@@ -39,12 +48,18 @@ export const SLOT_REEL: SlotSymbol[] = [
 
 /** 水果机符号环（参考图：BAR / 77 / 星星 / 西瓜 / 铃铛 / 青柠 / 橙子 / 苹果） */
 export const FRUIT_REEL: SlotSymbol[] = [
-  { id: "bar", icon: "🧮", glyph: "BAR", tone: "#3a2a1a", keys: ["BAR"] },
+  {
+    id: "bar",
+    icon: "🧮",
+    glyph: "BAR",
+    tone: "var(--sun-text)",
+    keys: ["BAR"],
+  },
   {
     id: "seven",
     icon: "🎰",
     glyph: "77",
-    tone: "#c0272d",
+    tone: "var(--danger-text)",
     keys: ["777", "77", "大奖", "传奇"],
   },
   { id: "star", icon: "⭐", tone: "#e8c33a", keys: ["星"] },

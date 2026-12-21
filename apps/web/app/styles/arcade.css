@@ -38,8 +38,10 @@
   font-weight: 700; border: 1px solid var(--border-deep);
   background: var(--surface-card);
 }
-.arc-gate.ok { color: var(--mint); border-color: var(--mint); }
-.arc-gate.warn { color: var(--coral); border-color: var(--coral); }
+/* 状态字走文字位（2026-12-20）：--mint / --coral 是调色板本体，压淡彩卡面只有 4.33
+   （seablue 日档「门禁全绿」实测）；描边仍取本体色当装饰。 */
+.arc-gate.ok { color: var(--success-text); border-color: var(--mint); }
+.arc-gate.warn { color: var(--danger-text); border-color: var(--coral); }
 
 /* ── 纹章预算环 ── */
 .arc-crest {
@@ -123,7 +125,7 @@
 /* 票根计数：样图 06 是挂在纸下缘的暗底金标，不是正文里的一行小字 */
 .arc-stub .ct {
   display: inline-block; margin-top: 6px; padding: 1px 8px;
-  font-size: 0.75rem; font-weight: 700; color: var(--sun);
+  font-size: 0.75rem; font-weight: 700; color: var(--sun-text);
   border: 1px solid color-mix(in srgb, var(--sun) 34%, transparent);
   border-radius: 6px; background: rgba(7, 10, 21, 0.86);
 }
@@ -152,7 +154,7 @@
   inset: -5px;
   border-radius: 50%;
 }
-.arc-node.reached { border-color: var(--sky-deep); color: var(--sky-deep); }
+.arc-node.reached { border-color: var(--sky-deep); color: var(--sky-text); }
 .arc-node.ready { background: var(--grad-aurora); color: var(--text-on-accent);
   border-color: transparent; }
 .arc-node.lock { color: var(--sub, var(--text-sub)); }
@@ -252,7 +254,7 @@
 }
 .arc-goods .zero {
   position: absolute; top: 8px; right: 8px; font-size: 0.75rem;
-  font-weight: 800; color: var(--mint);
+  font-weight: 800; color: var(--success-text);
 }
 .arc-goods .gn { font-size: 0.8125rem; font-weight: 700; }
 .arc-goods .gv { font-size: 0.75rem; color: var(--sub, var(--text-sub)); }
@@ -504,7 +506,7 @@
   font-size: 0.875rem;
   font-weight: 800;
   line-height: 1.25;
-  color: var(--sun);
+  color: var(--sun-text);
   text-shadow: 0 0 10px color-mix(in srgb, var(--sun) 45%, transparent);
   border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
   background: linear-gradient(
@@ -1005,7 +1007,7 @@
   font-size: 2.125rem;
   font-weight: 900;
   line-height: 1;
-  color: var(--sun);
+  color: var(--sun-text);
   text-shadow: 0 0 18px color-mix(in srgb, var(--sun) 46%, transparent);
 }
 .gc-hero-stat span { font-size: 0.75rem; color: rgba(232, 240, 255, 0.7); }
@@ -1167,7 +1169,7 @@
   margin-top: 6px;
   font-size: 0.75rem;
   font-weight: 800;
-  color: var(--sky-deep);
+  color: var(--sky-text);
 }
 .gc-go i {
   font-style: normal;
@@ -1264,7 +1266,7 @@
   font-family: var(--font-display, serif);
   font-weight: 800;
   letter-spacing: 2px;
-  color: var(--sun);
+  color: var(--sun-text);
   text-shadow: 0 0 10px rgba(232, 195, 58, 0.5);
 }
 .slot-reels {
@@ -1466,7 +1468,7 @@
   font-variant-numeric: tabular-nums;
   font-weight: 800;
   letter-spacing: 2px;
-  color: var(--sun, #e8c878);
+  color: var(--sun-text);
 }
 .fruit-pays {
   display: grid;
@@ -1579,7 +1581,9 @@
   filter: saturate(0.5) brightness(0.85);
   cursor: not-allowed;
 }
-.lw-hub small { font-size: 0.75rem; font-weight: 700; opacity: 0.92; }
+/* 副标不叠 opacity：92% 的墨字向浅底混色后掉到 4.5 以下（2026-12-20 HIG
+   全路由实测）；字号已比主标小，层级不靠透明度表达。 */
+.lw-hub small { font-size: 0.75rem; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) {
   .lw-disc.spin { transition: none; }
 }
@@ -1804,20 +1808,24 @@
   0%, 100% { transform: scale(1, 1); }
   50% { transform: scale(1.08, 0.92); }
 }
-/* 等级徽章：左上角圆形 Lv 牌，一眼看到成长进度 */
+/* 等级徽章：左上角圆形 Lv 牌，一眼看到成长进度。
+   绿渐变压深一档（2026-12-20 HIG 全路由实测 30 档）：原亮绿渐变上
+   白字压最亮端只有 2.5（量具取渐变中段 3.2）；压深后白字 ≥4.9。 */
 .pp-lv {
   position: absolute;
   top: 10px; left: 12px;
   min-width: 44px; height: 44px; padding: 0 6px;
   display: grid; place-items: center;
   border-radius: 50%;
-  background: linear-gradient(140deg, #34b98c, #1f8a6b);
+  background: linear-gradient(140deg, #17805e, #115545);
   border: 2px solid rgba(255, 255, 255, 0.55);
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
   color: #fff; font-size: 1.0625rem; font-weight: 900;
 }
+/* 满心情金牌：亮金渐变保留，字换深墨（亮金上白字只有 1.6~2.4，墨字 6.8~10.1） */
 .pp-stage.mood-max .pp-lv {
   background: linear-gradient(140deg, #f0c552, #d99a2b);
+  color: #2a1c06;
 }
 /* 情绪气泡：宠物「会说话」 */
 .pp-bubble {
@@ -1920,7 +1928,7 @@
 }
 .pp-custom-btn {
   align-self: flex-start;
-  font-size: 0.75rem; font-weight: 700; color: var(--sky-deep);
+  font-size: 0.75rem; font-weight: 700; color: var(--sky-text);
   background: none; border: none; cursor: pointer; padding: 0;
 }
 /* 2026-12-06 手机版审计：窄屏本体只有 58×17px（「起名 / 换种」是纯文字
@@ -1977,7 +1985,7 @@
   background: var(--surface-sunken); color: var(--sub);
 }
 .fs-event.on {
-  background: rgba(52, 185, 140, 0.14); color: var(--mint);
+  background: rgba(52, 185, 140, 0.14); color: var(--success-text);
 }
 .fs-rod {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
@@ -2008,7 +2016,11 @@
 }
 .fs-fish-face { font-size: 1.25rem; }
 .fs-fish-name { font-size: 0.75rem; font-weight: 700; }
-.fs-fish-ev { font-size: 0.75rem; font-weight: 800; color: var(--mint); }
+.fs-fish-ev {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--success-text);
+}
 .fs-fish-n { font-size: 0.75rem; color: var(--sub); }
 
 /* ── 稀有掉落播报（大厅 feed） ── */
@@ -2061,7 +2073,7 @@
    不用 prefers-color-scheme 包裹——用户手动切主题时系统偏好可能
    仍是浅色，属性选择器才是唯一可靠判据。 */
 [data-theme="brand-night"] .arc-stub.locked .ct {
-  color: var(--sun);
+  color: var(--sun-text);
   border-color: var(--warning-border);
 }
 
@@ -2118,7 +2130,7 @@
   }
   .gs-side-tab.on {
     background: var(--surface-card);
-    color: var(--sky-deep);
+    color: var(--sky-text);
     box-shadow: var(--shadow-card);
   }
   .gs-side-panel {

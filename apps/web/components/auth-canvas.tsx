@@ -151,7 +151,14 @@ export function AuthCanvas({
               }}
             />
           )}
-          <div className="bz-login-intro-inner">
+          <div
+            className="bz-login-intro-inner"
+            /* --bg-w = 配置图不透明度（0~1）；纱按它自适应（layout.css）。
+               没配图为 0 → 纱 0，与加纱前一致 */
+            style={
+              { "--bg-w": b.bg ? b.bgOpacity / 100 : 0 } as React.CSSProperties
+            }
+          >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={logoSrc}

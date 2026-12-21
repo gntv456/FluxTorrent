@@ -11,7 +11,9 @@
   --mo-sky: #6ab6f0;
   --mo-ink: #f6f0ff;
   --mo-sub: #c3b3e0;
-  --mo-faint: #9080b0;
+  /* 淡字压紫夜舞台各底 ≥5.1（2026-12-20 HIG 全路由实测：原淡紫压面板
+     面板与格子紫底只有 3.3~4.0，时钟/得分标签 14 个夜档不足）。日档另有覆盖。 */
+  --mo-faint: #b0a2d6;
   --mo-panel: rgba(44, 30, 72, 0.5);
   --mo-line: rgba(247, 226, 178, 0.16);
   --mo-line-strong: rgba(247, 226, 178, 0.38);
@@ -29,9 +31,10 @@
 }
 
 /* 浅色主题档（2026-11-24）：上面的墨/次要字/面板/描边/投影是按样图
-   「深紫底」设计的浅色系，底变浅后会读不出来。浅色主题下这 9 个界面色
-   改走站点表面与文字令牌，随主题色相变化；金 / 薄荷 / 珊瑚 / 泥土 / 洞底
-   是玩法件固有色与语义强调色，两种主题下都不动。
+   「深紫底」设计的浅色系，底变浅后会读不出来。浅色主题下这些界面色
+   改走站点表面与文字令牌，随主题色相变化；金是玩法件固有色与语义强调色
+   （标题渐变、倍率、连胜），另有下方单独给出的浅色档深色位。
+   泥土 / 洞底是机台美术层固有色，两种主题下都不动。
    写法：主题条件挂在祖先 html 上（:where 不抬特异性）——`.x:where(html…)`
    是复合选择器，意为「同一元素既是 html 又是 .x」，永远不匹配。 */
 :where(
@@ -50,16 +53,18 @@
   --mo-line: var(--border-soft);
   --mo-line-strong: var(--border-deep);
   --mo-shade: rgba(0, 0, 0, 0.08);
-  /* 金 / 薄荷是深底上的亮色，浅底上读不出：整体下压一档（仍取自本
+  /* 金是深底上的亮色，浅底上读不出：整体下压一档（仍取自本
      色板），标题渐变、倍率、连胜等所有引用处一并生效。
-     2026-12-19 HIG 对比度：金再压深到压浅底 5.05（上一档只有 3.6）；
-     票券黄压白只有 1.4、「自动」钮珊瑚压浅底只有 2.0，同病，在这里
-     一并给出浅色档的深色位（暗色档的亮色值不动）。 */
+     2026-12-19 HIG 对比度：金再压深到压浅底 5.05（上一档只有 3.6）。
+     薄荷 / 票券黄 / 珊瑚原先同法写死深色位，2026-12-20 全路由 30 档实测
+     压淡彩日档底只有 2.98~4.4（连击 / 得分 / 「一直打」）——三个都只当
+     字色与进度条端点用，改接各档已对全部表面拟合的语义文字位；暗色档的
+     亮色值不动。 */
   --mo-gold-1: #8a5f22;
   --mo-gold-2: #8a6428;
-  --mo-mint: #0f8f66;
-  --mo-sun: #8f6600;
-  --mo-coral: #b53d2a;
+  --mo-mint: var(--success-text);
+  --mo-sun: var(--sun-text);
+  --mo-coral: var(--danger-text);
   --mo-coral-on: #b53d2a;
   --mo-coral-on-glow: rgba(181, 61, 42, 0.55);
 
@@ -77,6 +82,11 @@
   & .wp-stat {
     background: var(--surface-card);
   }
+}
+/* 宣纸档：筹码底是绢色中浅调，珊瑚红文字位压上去只有 4.3，
+   再向正文墨色压深两成（2026-12-20 HIG 全路由实测）。 */
+:where(html[data-theme="shanhaijing-light"]) .mole-page {
+  --mo-coral: color-mix(in srgb, var(--danger-text) 80%, var(--text-body));
 }
 
 .mole-page {
@@ -226,7 +236,9 @@ body:has(.mole-page):where(
   color: #f0cd86;
 }
 /* 浅色主题：标题的亮金渐变是深底上的做法，浅底上改为深金实色字
-   （下面三条共用同一个浅色档祖先条件）。 */
+   （下面三条共用同一个浅色档祖先条件）。
+   原写死 #8a6428 压浅色舞台只有 2.4~3.7（2026-12-20 手机全路由扫描，15 个日档）；
+   改走各档已对全部表面拟合的琥珀文字位 --sun-text。 */
 :where(
   html:not(
       [data-theme$="-night"],
@@ -235,8 +247,8 @@ body:has(.mole-page):where(
     )
 ) .mole-page .gs-title {
   background: none;
-  -webkit-text-fill-color: #8a6428;
-  color: #8a6428;
+  -webkit-text-fill-color: var(--sun-text);
+  color: var(--sun-text);
 }
 :where(
   html:not(
@@ -245,7 +257,7 @@ body:has(.mole-page):where(
       [data-theme="brand-night"]
     )
 ) .mole-page .gs-title-ic {
-  color: #8a6428;
+  color: var(--sun-text);
 }
 .mole-page .gs-head-sub,
 .mole-page .gs-head-mid {

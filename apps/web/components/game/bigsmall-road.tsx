@@ -87,7 +87,7 @@ export function BigsmallRoadPage() {
             <span className="font-bold">
               {t.bsPickSmall} (3-10) · {t.roadP48}
             </span>
-            <b className="num text-[var(--sky-deep)]">{winMult ?
+            <b className="num text-[var(--sky-text)]">{winMult ?
               `${winMult.toFixed(2)}x` : "—"}</b>
           </div>
           <div className="flex justify-between rounded-[8px]
@@ -95,7 +95,7 @@ export function BigsmallRoadPage() {
             <span className="font-bold">
               {t.bsPickBig} (11-18) · {t.roadP48}
             </span>
-            <b className="num text-[var(--sky-deep)]">{winMult ?
+            <b className="num text-[var(--sky-text)]">{winMult ?
               `${winMult.toFixed(2)}x` : "—"}</b>
           </div>
           <div className="flex justify-between rounded-[8px]
@@ -103,7 +103,7 @@ export function BigsmallRoadPage() {
             <span className="font-bold">
               {t.bsPickTriple} · {t.roadPTriple}
             </span>
-            <b className="num text-[var(--gold-deep)]">{t.roadTriplePay}</b>
+            <b className="num text-[var(--sun-text)]">{t.roadTriplePay}</b>
           </div>
         </div>
       </section>
@@ -146,13 +146,13 @@ export function BigsmallRoadPage() {
                 <span
                   key={i}
                   className={`grid h-7 w-7 place-items-center rounded-full
-                    text-xs
-                    font-black ${
-                    r.net > 0
-                      ? "bg-[var(--coral-surface)] text-[var(--text-on-accent)]"
-                      : r.net < 0
-                        ? "bg-mint text-[var(--text-on-accent)]"
-                        : "bg-[var(--surface-hover)] text-[var(--text-body)]"
+                    text-xs font-black ${
+                    r.net === 0
+                      ? "bg-[var(--surface-hover)] text-[var(--text-body)]"
+                      : "text-[var(--text-on-accent)] " +
+                        (r.net > 0
+                          ? "bg-[var(--coral-surface)]"
+                          : "bg-[var(--success-surface)]")
                   }`}
                 >
                   {r.net > 0 ? dict.review.roadWin : r.net < 0 ?

@@ -22,7 +22,9 @@
     color-mix(in srgb, var(--theme-hue, #6a7ab8) 70%, #4a5a8c);
   --sweet-gold: #d4af7a;
   --sweet-gold-deep: #b08a4a;
-  --sweet-gold-ink: #8a6428;
+  /* 深金「文字位」：原写死深金，压淡彩日档底只有 4.37~4.49（2026-12-20 全路由实测
+     44 行）；它只当字色用，改接已对全部表面拟合的金系文字位，夜档另有覆盖。 */
+  --sweet-gold-ink: var(--warning-text);
   --sweet-gold-solid: #8f6a2a;
   /* 主按钮渐变两端（见 .sw-cta.cta-primary）：顶色的回退必须用品牌蓝本
      身，不能用浅蓝——浅蓝混出来的顶端白字只有 3.3。 */
@@ -30,7 +32,16 @@
   --sweet-cta-bottom:
     color-mix(in srgb, var(--theme-hue, #4a7ab0) 52%, #122a45);
   --sweet-ink: color-mix(in srgb, var(--theme-hue, #2c3e5c) 55%, #14243c);
-  --sweet-ink-soft: color-mix(in srgb, var(--theme-hue, #5a6b8c) 60%, #6a7a94);
+  /* 次要字色直接取主题的 --text-sub（各档已对全部表面拟合）：原按主题色相派生
+     （主题色相 60% 混雾灰蓝），淡彩日档下比主题次级字浅一大截——calm-green 档的
+     规则说明卡只有 3.4（2026-12-20 实测）。夜档另有覆盖（arcade-night.css）。 */
+  --sweet-ink-soft: var(
+    --text-sub,
+    color-mix(in srgb, var(--theme-hue, #5a6b8c) 60%, #6a7a94)
+  );
+  /* 舞台墨（压在 .gs-art 底图上的说明字）；次要位提一档见 .pp-bar-lb 处说明 */
+  --gs-stage-ink: var(--text-strong);
+  --gs-stage-ink-soft: var(--text-strong);
   --sweet-line: color-mix(in srgb, var(--theme-hue, #d8e4f2) 22%, #ffffff);
   --sweet-shadow: 0 10px 30px -12px
     color-mix(in srgb, var(--theme-hue, #4a7ab0) 38%, transparent);
@@ -117,16 +128,17 @@
     transparent
   );
 }
+/* 题字渐变：原四段（主题深色→金褐→亮金），亮金端压头图暖米金底只有 1.27~1.46、
+   15 个日档全不足（2026-12-20 裁切字专项校验）。各段压深，三段最差 5.41。 */
 [data-arcade="sweet"] .gc-hero h1 {
   font-family: var(--sweet-serif);
   font-weight: 900;
   letter-spacing: 0.08em;
   background: linear-gradient(
     105deg,
-    color-mix(in srgb, var(--theme-hue, #2c5a8c) 62%, #10203a) 0%,
-    var(--sweet-sky-deep) 30%,
-    #8a6a30 62%,
-    #c89a50 100%
+    color-mix(in srgb, var(--sweet-ink) 45%, #142033) 0%,
+    #2a2a2a 50%,
+    #4d3a14 100%
   );
   -webkit-background-clip: text;
   background-clip: text;
@@ -149,11 +161,11 @@
   font-family: var(--sweet-serif);
   font-size: 2.875rem;
   line-height: 1;
-  color: var(--sweet-sky-deep);
+  color: var(--sky-text);
   text-shadow: 0 2px 10px rgba(255, 255, 255, 0.6);
 }
 [data-arcade="sweet"] .gc-hero-stat span {
-  color: var(--sweet-ink);
+  color: var(--text-strong); /* 压金晕 ≥7.1；--sweet-ink 压金晕仅 3.25~4.36 */
   font-weight: 600;
 }
 [data-arcade="sweet"] .gc-hero-orb {
@@ -169,7 +181,7 @@
   padding: 4px 14px;
   border-radius: 999px;
   background: var(--surface-card);
-  color: var(--sweet-sky-deep);
+  color: var(--sky-text);
   font-size: 0.75rem;
   font-weight: 800;
   box-shadow: 0 3px 8px rgba(74, 122, 176, 0.3);
@@ -187,7 +199,7 @@
   font-family: var(--sweet-serif);
   font-size: 1.125rem;
   font-weight: 800;
-  color: var(--sweet-sky-deep);
+  color: var(--sky-text);
   letter-spacing: 0.1em;
   white-space: nowrap;
 }
@@ -494,7 +506,7 @@
 }
 [data-arcade="sweet"] .arc-hd h2 {
   font-family: var(--sweet-serif);
-  color: var(--sweet-sky-deep);
+  color: var(--sky-text);
   letter-spacing: 0.08em;
 }
 [data-arcade="sweet"] .arc-crest {
@@ -509,14 +521,13 @@
     linear-gradient(160deg, #fff, #f8f4e8);
   box-shadow: var(--sweet-shadow-gold);
 }
+/* 缎带：日档原 sky→lilac→gold 三色浅渐变，单字色必在某一端不足（近端 3.66~4.21，
+   2026-12-20 实测）；改用主按钮同款深渐变（文件头已为白字可读调过）。夜档见 arcade-night */
 [data-arcade="sweet"] .arc-ribbon {
   background: linear-gradient(
-    90deg,
-    var(--sweet-sky),
-    var(--sweet-lilac) 45%,
-    var(--sweet-gold)
+    90deg, var(--sweet-cta-top), var(--sweet-cta-bottom)
   );
-  color: #fff;
+  color: var(--text-on-accent);
   padding: 4px 14px;
   border-radius: 999px;
   font-family: var(--sweet-serif);
@@ -526,7 +537,7 @@
 }
 [data-arcade="sweet"] .arc-bignum {
   font-family: var(--sweet-serif);
-  color: var(--sweet-sky-deep);
+  color: var(--sky-text);
 }
 
 /* ══════ ⑤ 周常任务：蓝雾珍珠卡 + 金胶囊按钮 ══════ */
@@ -604,11 +615,11 @@
 
 /* ══════ ⑧ 底部链接行：深海蓝可读色 ══════ */
 [data-arcade="sweet"] a[href^="/games/"] {
-  color: var(--sweet-sky-deep) !important;
+  color: var(--sky-text) !important;
   font-weight: 700;
 }
 [data-arcade="sweet"] .text-\[\#0f62c4\] {
-  color: var(--sweet-sky-deep) !important;
+  color: var(--sky-text) !important;
 }
 
 /* ══════ ⑨ 玩法专注页：珍珠舞台 + 甜梦操作件 ══════
@@ -662,12 +673,20 @@
 [data-arcade="sweet"] .lb-hero h1.font-display {
   color: var(--sweet-ink);
 }
-/* 宠物舞台内原本按深底调的文字 → 深海军蓝 */
-[data-arcade="sweet"] .pp-bar-lb {
-  color: var(--sweet-ink-soft);
+/* 舞台墨：直接压在 .gs-art 底图上的说明字（宠物条、老虎机 / 水果机的「拉杆下注」）。
+   默认值在文件头；宣纸 / 夜档见 arcade-night.css 换血段。
+   次要位日档也取 --text-strong：水果机那行压在底图下沿过渡带上，--text-body 近端 4.48。 */
+:where(html[data-theme="shanhaijing-light"]) [data-arcade="sweet"] {
+  --gs-stage-ink: var(--shj-seal-on);
+  --gs-stage-ink-soft: #b9c4bc;
+}
+[data-arcade="sweet"] .pp-bar-lb,
+[data-arcade="sweet"] .slot-rig > p.mt-2,
+[data-arcade="sweet"] .fruit-rig > p.mt-2 {
+  color: var(--gs-stage-ink-soft);
 }
 [data-arcade="sweet"] .pp-bar-n {
-  color: var(--sweet-ink);
+  color: var(--gs-stage-ink);
 }
 [data-arcade="sweet"] .pp-name {
   color: var(--sweet-ink);
@@ -746,17 +765,18 @@
 }
 [data-arcade="sweet"] .gs-balance .num {
   font-family: var(--sweet-serif);
-  color: var(--sweet-sky-deep);
+  /* 同 .gs-back：皮肤派生深字改主题品牌色相文字位（日档三档压余额条只有 4.3–4.5） */
+  color: var(--sky-text);
 }
 
 /* ═══════════════════════════════════════════════════════════
-   ⑪ HistoryStrip 战绩圆点：金=大奖 绿=赢
+   ⑪ HistoryStrip 战绩圆点（只认 h-4 w-4：裸类会命中「输」格，白字 2.04）
    ═══════════════════════════════════════════════════════════ */
-[data-arcade="sweet"] .bg-sun {
+[data-arcade="sweet"] .h-4.w-4.bg-sun {
   background: linear-gradient(135deg, #f0d9a8, var(--sweet-gold)) !important;
   box-shadow: 0 0 6px rgba(212, 175, 122, 0.6);
 }
-[data-arcade="sweet"] .bg-mint {
+[data-arcade="sweet"] .h-4.w-4.bg-mint {
   background: linear-gradient(135deg, #a8d8b8, #4a9a6a) !important;
 }
 
@@ -774,12 +794,15 @@
   display: inline-grid;
   place-items: center;
   vertical-align: -4px;
-  color: var(--sweet-sky-deep);
+  color: var(--sky-text);
 }
 [data-arcade="sweet"] .gs-back {
   background: var(--surface-card);
   border-color: var(--sweet-line) !important;
-  color: var(--sweet-sky-deep) !important;
+  /* 字色读主题的品牌色相文字位（2026-12-20 全路由 30 档实测）：原来写皮肤派生的
+     --sweet-sky-deep 并带 !important，挡住了 arcade-night.css 给夜档准备的浅字
+     （夜档「深字压深底」1.96–2.34），summer 等三个日档压卡片底也只有 4.26–4.45。 */
+  color: var(--sky-text);
   font-weight: 700;
 }
 
@@ -1008,7 +1031,9 @@
   border: none;
   border-radius: 10px;
   background: none;
-  color: var(--sweet-ink-soft);
+  /* 未选中页签：正文位（次要位 --text-sub 压页签条的浅渐变只有 4.44~4.49，
+     2026-12-20 手机全路由实测；原皮肤令牌 --sweet-ink-soft 无皮肤时未定义） */
+  color: var(--text-body);
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -1025,11 +1050,12 @@
 }
 .gtab.on {
   background: var(--surface-card);
-  color: var(--sweet-sky-deep);
+  /* 选中页签：品牌色相文字位（原取皮肤令牌，同上） */
+  color: var(--sky-text);
   box-shadow: 0 3px 8px -3px rgba(44, 62, 92, 0.25);
 }
 .gtab:not(.on):hover {
-  color: var(--sweet-ink);
+  color: var(--text-strong);
 }
 
 /* ── 鱼塘环境动效：给静态 SVG 加生命（样图是静帧，实机要活的）──
@@ -1332,7 +1358,9 @@
   );
   box-shadow: none;
 }
-/* 状态文案：白字叠在塘面下缘（HUD 黑底条撤掉） */
+/* 状态文案：白字叠在塘面下缘（HUD 黑底条撤掉，承托收到文字自身的墨色胶囊上）。
+   塘面是随主题取色的场景图——2026-12-20 HIG 全路由实测：宣纸档水面是浅青
+   是浅青，裸白字只有 2.70。墨色胶囊 α=0.62 下白字压纯白底 5.4、压塘面 7.5+。 */
 [data-arcade="sweet"] .fp-hud {
   justify-content: center;
   align-items: center;
@@ -1341,9 +1369,13 @@
   padding: 0 14px;
 }
 [data-arcade="sweet"] .fp-label {
+  --hud-scrim: rgba(6, 16, 26, 0.62);
   color: #fff;
   font-size: 0.75rem;
   text-shadow: 0 1px 4px rgba(9, 18, 32, 0.55);
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--hud-scrim);
 }
 
 /* —— 钓鱼侧栏：鱼竿升级金卡 + 图鉴珍珠格 —— */
@@ -1507,7 +1539,7 @@
   color: var(--sweet-gold-ink);
 }
 .sw-stat-vl.green {
-  color: #3f8a6b;
+  color: var(--success-text);
 }
 
 .sw-hist {
@@ -1526,8 +1558,10 @@
   border: 1px solid var(--sweet-line);
   background: #f6f9fd;
 }
+/* 历史行只在手机端出现（2026-12-20 手机视口全路由扫描 30 档 900 行不足）：时间 / 盈亏
+   原是写死的中间调，压浅行底 2.7~4.4、压夜场行底 2.8~3.8，改接随昼夜翻转的语义文字位。 */
 .sw-htime {
-  color: #8a9ab0;
+  color: var(--text-sub);
   font-weight: 700;
 }
 .sw-htxt {
@@ -1537,10 +1571,10 @@
   font-weight: 900;
 }
 .sw-hamt.win {
-  color: #3f8a6b;
+  color: var(--success-text);
 }
 .sw-hamt.lose {
-  color: #b3596b;
+  color: var(--danger-text);
 }
 .sw-hist-empty {
   padding: 8px 0;
@@ -1639,7 +1673,7 @@
 .sw-ten-hd h4 {
   font-family: var(--sweet-serif);
   font-size: 0.9375rem;
-  color: var(--sweet-sky-deep);
+  color: var(--sky-text);
 }
 .sw-ten-x {
   background: none;
@@ -1665,7 +1699,7 @@
   padding: 6px 4px 0;
   text-align: right;
   font-weight: 900;
-  color: var(--sweet-sky-deep);
+  color: var(--sky-text);
 }
 
 /* 票种三档（星尘信封） */
@@ -1697,7 +1731,7 @@
   color: var(--sweet-ink-soft);
 }
 .sw-tier.on-mint .sw-tier-b {
-  color: var(--sweet-sky-deep);
+  color: var(--sky-text);
   font-weight: 900;
 }
 .sw-tier.on-gold .sw-tier-b {
@@ -1751,7 +1785,7 @@
   cursor: pointer;
   font-size: 0.75rem;
   font-weight: 800;
-  color: var(--sweet-sky-deep);
+  color: var(--sky-text);
   text-decoration: underline;
 }
 .sw-coat-grid {
@@ -1857,10 +1891,11 @@
   line-height: 1.1;
   display: block;
 }
+/* 副标跟随毂身的深海军蓝：原写死中间调蓝灰，压白玉毂 30 档全部只有 3.2~3.5
+   （2026-12-20 实测；毂是固定浅底，主题文字令牌在夜档是浅字，也不能用）。 */
 [data-arcade="sweet"] .lw-hub small {
   display: block;
   font-size: 0.75rem;
-  color: #5a729a;
   margin-top: 2px;
 }
 
@@ -1974,7 +2009,7 @@
 }
 .sw-synth-row b {
   font-size: 0.75rem;
-  color: var(--sweet-sky-deep);
+  color: var(--sky-text);
   white-space: nowrap;
 }
 .sw-synth-note {
@@ -2030,7 +2065,7 @@
   background: linear-gradient(180deg, #fff, #f8f4e8);
 }
 .pp-act.sky {
-  color: var(--sweet-sky-deep);
+  color: var(--sky-text);
 }
 .pp-act.gold {
   color: var(--sweet-gold-ink);
@@ -2174,7 +2209,7 @@
   font-family: var(--sweet-serif);
   font-size: 1.25rem;
   font-weight: 900;
-  color: var(--sweet-sky-deep);
+  color: var(--sky-text);
   line-height: 1.2;
 }
 .bs-pick.gold .bs-pick-t {
@@ -2220,11 +2255,20 @@
   padding: 1px 7px;
   border: 1.5px solid #fff;
 }
+/* 骰子说明压在固定紫夜舞台上，位置与荷官立绘重叠（暖褐肤色区）。字色原取
+   --sweet-ink-soft（跟主题：日档深、夜档浅），30 档压立绘全不足——中间调的图上
+   深字浅字都不够（2026-12-20 HIG 全路由实测 1.3~1.6）。改为固定浅字 + 墨色承托
+   胶囊（α=0.6：压最暗的紫约 5.0，压荷官肤色约 6.6）。 */
 .bs-dice-cap {
+  --cap-fg: #f6f0ff;
+  --cap-scrim: rgba(17, 9, 30, 0.6);
   font-size: 0.75rem;
-  color: var(--sweet-ink-soft);
+  color: var(--cap-fg);
   letter-spacing: 0.2em;
   margin-bottom: 12px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--cap-scrim);
   text-align: center;
 }
 .bs-recent {
@@ -2234,7 +2278,7 @@
   margin-top: 10px;
 }
 .bs-recent b {
-  color: var(--sweet-sky-deep);
+  color: var(--sky-text);
 }
 
 /* ══════ 样图 v2 富化模块：奖池条 / 规则条 / 农场天气条 ══════ */
@@ -2306,10 +2350,10 @@
   color: var(--sweet-ink-soft);
 }
 .sw-rules b {
-  color: var(--sweet-sky-deep);
+  color: var(--sky-text);
 }
 .sw-rules a {
-  color: var(--sweet-sky-deep);
+  color: var(--sky-text);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -2465,7 +2509,7 @@
   height: 44px;
   border-radius: 50%;
   background: radial-gradient(circle at 32% 26%, #fff, var(--sky-soft));
-  color: var(--sweet-sky-deep);
+  color: var(--sky-text);
 }
 [data-arcade="sweet"] .sw-album-empty p {
   margin: 0;
@@ -2515,7 +2559,7 @@
   box-shadow: 0 4px 10px -4px rgba(74, 122, 176, 0.3);
   border: 1.5px solid #fff;
   /* 样图①快捷带：白块上是蓝调线条图标（ArcadeGlyph currentColor） */
-  color: var(--sweet-sky-deep);
+  color: var(--sky-text);
 }
 .gc-qi-badge {
   position: absolute;
@@ -2656,13 +2700,16 @@
   text-align: center;
   font-size: 0.75rem;
   font-weight: 900;
-  color: #fff;
+  /* 等级小方签走「表面位 + 压其上的字」这对令牌（30 档全部 ≥4.5）。原写死白字压
+     --sweet-sky-deep（按色相派生：日档偏浅、夜档亮蓝），白字压上去只有 1.9~3.5。 */
+  color: var(--text-on-accent);
   border-radius: 6px;
   padding: 1px 6px;
-  background: var(--sweet-sky-deep);
+  background: var(--accent-surface);
 }
 .sw-cap-crow:first-child .sw-cap-ctier {
   background: var(--sweet-gold-solid);
+  color: var(--on-dark);
 }
 .sw-cap-chits {
   margin-left: auto;
@@ -2831,7 +2878,7 @@
   color: #ece4cf;
 }
 [data-theme="shanhaijing"] [data-arcade="sweet"] .gc-hero h1 {
-  background: linear-gradient(180deg, #f0d795, #d3a13f 60%, #8a6a1c);
+  background: linear-gradient(180deg, #f0d795, #d3a13f 60%); /* 暗金末段 2.54 */
   background-clip: text;
   -webkit-background-clip: text;
   color: #d3a13f;
@@ -2917,7 +2964,7 @@
   box-shadow: none;
 }
 [data-theme="shanhaijing"] [data-arcade="sweet"] .gs-balance .num {
-  color: var(--sweet-sky-deep);
+  color: var(--sky-text);
 }
 
 /* 舞台底图（乙 · 任务2）：甜梦层 .gs-art 的珍珠渐变是 !important 且路由级

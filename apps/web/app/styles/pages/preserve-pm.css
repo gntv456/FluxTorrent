@@ -37,7 +37,6 @@
 .preserve-hero__copy small {
   font-size: 0.75rem;
   letter-spacing: 2.5px;
-  opacity: 0.85;
   font-weight: 700;
 }
 .preserve-hero__copy strong {
@@ -67,19 +66,18 @@
   flex-direction: column;
   align-items: center;
 }
-/* 统计项压在 hero 的深蓝渐变（--sky → --sky-deep）上：数字和标签原先分别用
-   --text-strong / --text-faint——那两个是为白底设计的暗色字，在这里只有
-   2.95/1.57 与 1.10/2.08（2026-12-18 HIG 对比度审查），六项统计全部读不出来。
-   改用「深色表面前景色」--on-dark（白，两端 5.89 / 11.10）。标签不用
-   --on-dark-muted：75% 白在渐变亮端合成后只有 4.04；数字与标签的层级改由
-   字号（17 / 12）和字重（900 / 400）承担。 */
+/* 统计项压在 hero 的表面位渐变（--compat-fill-glow → --accent-surface）上，
+   字色与同一 hero 的 .preserve-hero__copy 一致取 --text-on-accent（随表面位
+   翻转，30 档全 ≥4.5）。2026-12-18 审计时 hero 底还是深蓝渐变、才选的 --on-dark
+   白字；底改成表面位后这里没跟着改——玄墨档表面位是薄荷色，白字压晕心
+   只有 1.9（2026-12-20 HIG 全路由实测）。层级由字号（17 / 12）和字重承担。 */
 .preserve-hero__stat strong {
-  color: var(--on-dark);
+  color: var(--text-on-accent);
   font-size: 1.0625rem;
   font-weight: 900;
 }
 .preserve-hero__stat small {
-  color: var(--on-dark);
+  color: var(--text-on-accent);
   /* 手机版审计 2026-12-06：11.5px 提到 12px（中文可读下限） */
   font-size: 0.75rem;
   white-space: nowrap;
@@ -245,7 +243,8 @@ table.preserve-list-table {
 }
 .contactstaff-head p {
   margin: 2px 0 0;
-  color: var(--text-faint);
+  /* 次要字位：手机端页头直接压在页面壁纸上，最淡字位压上去只有 4.4~4.5 */
+  color: var(--text-sub);
   font-size: 0.8125rem;
 }
 .contactstaff-subject {

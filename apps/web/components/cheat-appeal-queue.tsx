@@ -261,7 +261,7 @@ export function CheatAppealQueue() {
               disabled={busy || note.trim().length === 0}
               onClick={() => submit(reviewId)}
               className="rounded-[var(--r-sm)] bg-sky px-3 py-1.5 text-sm
-                font-bold text-white disabled:opacity-50"
+                font-bold text-[var(--text-on-accent)] disabled:opacity-50"
             >
               {busy ? t.appealBusy : t.appealSubmit}
             </button>

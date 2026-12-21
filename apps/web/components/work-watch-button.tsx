@@ -7,10 +7,14 @@ import { useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
 import { useI18n } from "@/i18n/client";
 
+/* 这个钮住在 .wk-meta-box 里——那是一块压在作品 Hero 上的固定深底（--on-dark-soft），
+   日档沿用 text-ink / border-line 会是「深字压深底」（2026-12-20 实测 brand 日档 1.82、
+   宣纸档 1.50）。字与描边一律走固定深底专用的 --on-dark / --on-dark-line。 */
 const BTN =
-  "mt-2 w-full rounded-[var(--r-sm)] border border-line px-3 py-2 " +
-  "text-xs font-bold text-ink transition hover:border-" +
-  "[var(--compat-orange)] hover:text-[var(--compat-orange)] " +
+  "mt-2 w-full rounded-[var(--r-sm)] border px-3 py-2 " +
+  "border-[var(--on-dark-line)] text-xs font-bold " +
+  "text-[var(--on-dark)] transition hover:border-" +
+  "[var(--on-dark)] hover:text-[var(--on-dark)] " +
   "disabled:opacity-60";
 
 export function WorkWatchButton({

@@ -136,7 +136,7 @@
 }
 .donate-plan__reward {
   font-size: 0.71875rem;
-  color: var(--success-bright);
+  color: var(--success-text);
 }
 .donate-plan__price {
   font-size: 1.125rem;
@@ -311,8 +311,10 @@
   padding: 0 18px;
   border: none;
   border-radius: 999px;
-  background: var(--sky-deep, #0369a1);
-  color: #fff;
+  /* 底走表面位、字走令牌（2026-12-20 全路由 30 档实测）：--sky-deep 在夜档是亮蓝
+     文字位，写死的 #fff 压上去只有 1.2–1.7 */
+  background: var(--accent-surface);
+  color: var(--text-on-accent);
   font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;

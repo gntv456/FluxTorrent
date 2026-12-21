@@ -18,7 +18,9 @@
      渐变，属误伤，已拆成两个令牌。 */
   --sky: #2fa8ff;
   --sky-deep: #1e8ae8;
-  --sky-text: #1f6da6;
+  /* 品牌蓝文字位：2026-12-20 手机视口扫描，链接直接压在 brand 页面壁画 / 天蓝
+     淡染片上只有 4.1~4.2，压深一档（压这两类底 4.8 以上；色相不变） */
+  --sky-text: #1b6095;
   --sky-soft: #e8f4ff;
 
   /* ===== 深色表面上的前景色（Hero 身份卡等）=====
@@ -35,8 +37,6 @@
   /* 琥珀当字色用时的文本位（同 --sky-text 的分法）：--sun 本身偏亮，
      压白底只有 1.5，直接拿来做小字不达标。 */
   --sun-text: #8a5f00;
-  /* 内容壳下的垫层强度（见 .site-shell）：明色默认不垫，暗色主题各自给值 */
-  --content-scrim: 0;
   /* 金石底上的字色（P1-6）：--sun 在潮汐是深琥珀 #b4790a，
      原先写死的 #6b4e00 只有 2.09；改统一深墨（5.2:1）。 */
   --on-sun: #1a1408;
@@ -55,6 +55,10 @@
   --cloud: #f5faff;
   --cream: var(--surface-cream);
   --ink: var(--text-strong);
+  /* 实心墨底（4K 规格 / 日期章 / NFO 那一类「墨底 + 浅字」）：日间与 --ink 同值；
+     --ink 在暗色档会翻转成浅色（夜档它就是正文色），那时 --on-dark 的白字会白压白
+     （2026-12-20 全路由实测 1.16）。暗色档在各自主题块里给深色。 */
+  --ink-fill: var(--ink);
   --sub: var(--text-muted);
   --line: var(--border-soft);
   /* ===== 渐变与彩带 ===== */
@@ -148,6 +152,8 @@
   --danger-text: var(--danger);
   --success-text: var(--success);
   --warning-text: var(--warning);
+  /* 靛青文字位：--indigo 是底色/大字位，当小字压 indigo-soft 淡染底时不够（山海经宣纸 3.5） */
+  --indigo-text: var(--indigo);
   --info: #1768ae;
   /* ===== 用户等级色（level 0-15，2026-12-12 参照 HHanClub 语义令牌）=====
      色相沿 灰(0) → 蓝 → 青 → 绿 → 黄 → 橙 → 品红 循环，与品牌六色同调；
@@ -226,6 +232,20 @@
   --success-bright-surface: var(--success-bright);
   --warning-surface: var(--warning);
   --success-surface: var(--success);
+  /* 中性表面位（2026-12-20）：实心中性徽章（4K / 1080P 这类）= 墨底反字，底取
+     文字主色 --text-strong（日档深、夜档浅），字取页面底 --surface-page——每档的
+     正文与页面底本来就是全站对比最高的一对（30 档计算样式实测最差 11.46）。
+     ⚠ 不能给它配 --text-on-accent：那是「跟主色表面位配套」的字色，夜档是白，
+     白字压夜档的浅墨底只有 1.16~1.26。 */
+  --neutral-surface: var(--text-strong);
+  --neutral-on: var(--surface-page);
+  /* tone 层的「表面位」别名：实心徽章 / 实心标签的底一律走这里，不再直接拿 --tone-* */
+  --tone-brand-surface: var(--sky-surface);
+  --tone-success-surface: var(--success-surface);
+  --tone-warn-surface: var(--warning-surface);
+  --tone-danger-surface: var(--danger-surface);
+  --tone-neutral-surface: var(--neutral-surface);
+  --tone-neutral-on: var(--neutral-on);
   /* Hero 身份卡（P1-1）：金箔渐变在山海经是「题字底」，白字不可读；
      单独出组令牌，供主题整组覆写，避免动 --on-dark（图片压字还要用）。 */
   --hero-bg: var(--grad-aurora);
@@ -445,6 +465,8 @@
   --cloud: #0b101f;
   --cream: var(--surface-cream);
   --ink: var(--text-strong);
+  /* 夜间 --ink 是正文浅色，实心墨底单列（与日间同一个墨色，白字 17.4） */
+  --ink-fill: #0e1b2a;
   --sub: var(--text-muted);
   --line: var(--border-soft);
   /* 渐变 */
@@ -462,11 +484,6 @@
   --surface-hover: #232c4a;
   --surface-sunken: #161d33;
   --surface-cream: #1c2340;
-  /* 站点背景图之上、内容壳之下垫一层页面底色（HIG 暗色：背景更暗、内容对比
-     更强）。同一张背景图、同一个不透明度，明色下底亮度只变 7%，暗色下被
-     抬亮 8 倍——透明容器里的次级字实测掉到 3.3 ~ 3.9。实测垫 60% 即全部
-     回到 5.5 以上，这里取 70% 再留余量；背景图在内容区仍透出三成。 */
-  --content-scrim: 0.7;
   /* 语义色表面位（夜间取值）：品牌六色在夜间整体提亮当文字 / 装饰用，直接作底
      压白字全部不足（见 :root 处说明）。这里按同一色相重新给「能压白字」的值。 */
   --mint-surface: #228067;
@@ -639,6 +656,14 @@
   .text-danger {
     color: var(--danger-text);
   }
+  /* 悬停变体不走上面的裸类改接（Tailwind 另生成 .hover\:text-sky:hover）：
+     20 处「次要字 → 悬停变蓝」与 2 处 hover:text-coral 同样接文字位。 */
+  .hover\:text-sky:hover {
+    color: var(--sky-text);
+  }
+  .hover\:text-coral:hover {
+    color: var(--danger-text);
+  }
   /* 文字用途的 mint 工具类接「语义文字位」（2026-12-19 主题档全量）：
      --mint 是装饰色，淡彩日间档是白底 4.6 的取值，被 63 处 TSX 当字色用、
      压 mint-soft 染色底只有 3.4–4.4；--tone-success 是同一色相的深一档文字位。
@@ -648,6 +673,30 @@
   }
   .bg-mint {
     background-color: var(--mint-surface);
+  }
+  /* 其余「调色板本体当实心底」的背景类同法改接表面位（2026-12-20 全路由 30 档实测）：
+     --coral / --danger / --indigo 当底压 --text-on-accent，各有 14–15 档只有 1.2–4.4
+     （「删除已选」「删除用户」「置顶」…）；对应的 *-surface 令牌 30 档全部 ≥4.61。
+     日间多数档表面位与原值同色，渲染不变。 */
+  .bg-coral {
+    background-color: var(--coral-surface);
+  }
+  .bg-danger {
+    background-color: var(--danger-surface);
+  }
+  /* 论坛筛选「置顶」标签：bg-indigo + 白字 */
+  .bg-indigo {
+    background-color: var(--indigo-surface);
+  }
+  /* bg-sun 不改接底、只接字（2026-12-21 弹层扫描实测更正）：
+     --sun 当底时上面是墨字 text-ink，而 text-ink 随档翻转——夜档 --sun 是亮黄
+     rgb(255,211,95)、--ink 是近白，实量 1.13~1.22（15 个夜档全不足）；日档深琥珀
+     压墨字也只有 4.70，半数档 3.92~4.49。「购买置顶」「领取奖励」「穿戴中」都是它。
+     --on-sun 是专配亮金底的恒深墨字（30 档同值）：--sun × --on-sun 最差 4.95。
+     底色不动，渲染只变字色。只接同一元素上的 text-ink——纯色块/进度条/圆点上的
+     bg-sun 没有字，不受影响。 */
+  .bg-sun.text-ink {
+    color: var(--on-sun);
   }
 }
 
@@ -922,11 +971,30 @@ select:focus-visible {
 
 body {
   color: var(--ink);
+  /* 页面氛围光晕（2026-12-20）：两团径向光晕固定在视口上，最浓处把页面底压深 14%~24%
+     （淡彩日档实测）。文字令牌是按「纯页面底」拟合的，字滚到光晕最浓处就不够了
+     （--text-sub 4.17~4.49，30 档手机全路由扫描）。--page-glow 是光晕整体强度，
+     各主题按「全部页面级文字令牌压光晕峰值 ≥4.6」反推取值（hig_glow_limit.cjs 实测）；
+     根默认 1，淡彩日档 0.4，见 theme-pastel.css。 */
   background:
-    radial-gradient(1100px 560px at 82% -8%, var(--compat-glow-veil),
-    transparent 60%), 
-    radial-gradient(900px 480px at -8% 18%, var(--focus-ring-soft),
-    transparent 62%), 
+    radial-gradient(
+      1100px 560px at 82% -8%,
+      color-mix(
+        in srgb,
+        var(--compat-glow-veil) calc(var(--page-glow, 1) * 100%),
+        transparent
+      ),
+      transparent 60%
+    ),
+    radial-gradient(
+      900px 480px at -8% 18%,
+      color-mix(
+        in srgb,
+        var(--focus-ring-soft) calc(var(--page-glow, 1) * 100%),
+        transparent
+      ),
+      transparent 62%
+    ),
     var(--compat-bg);
   background-attachment: fixed;
   font-family: var(--font-body);
@@ -953,14 +1021,33 @@ body {
 .site-shell {
   position: relative;
   z-index: 10;
-  /* 内容壳垫层：只在 --content-scrim > 0 的主题下生效（明色为 0，渲染不变）。
-     color-mix 的 0% 结果是全透明，不必另写选择器。垫在壳上而不是 main 上——
+  /* 内容壳垫层：垫的是 --surface-page（各主题同一个页面底色），强度按壁纸
+     透明度自适应——见下面的 --content-scrim 推导。垫在壳上而不是 main 上：
      顶栏吸顶、页脚、右下角悬浮钮同在壳内，文字底色一致。 */
   background-color: color-mix(
     in srgb,
     var(--surface-page) calc(var(--content-scrim, 0) * 100%),
     transparent
   );
+}
+/* 壁纸透明度 → 壳垫强度（2026-12-21 取代写死的 0.55 / 0.7）。
+ * --bg-w 由布局写在 .site-shell 上（壁纸不透明度 0~1；没配壁纸时为 0）。
+ * 透过壳的壁纸量 = (1 − 垫) × w，把它钉在安全值 k 以内：垫 = 1 − k / w。
+ * k 的来路：壁纸是站长任意配的图，最坏取纯黑 / 纯白；30 档 × 12 个文字位
+ * × 6 个表面位 × 黑白两图 × 透明度 5~100 共 28,800 组合全量算一遍
+ * （_scratch/hig_scrim_verify.cjs），k=3.5% 时无一不足、最差 4.53；
+ * k=4% 起就有配对掉到 4.48。w ≤ k 时壁纸已弱到不必垫，垫 0（壳保持透明，
+ * 壁纸整张透出）。
+ * 对应关系：壁纸 25% → 垫 86%，50% → 93%，100% → 96.5%。
+ * 没配壁纸（--bg-w 为 0）或变量缺失时垫都是 0，壳保持透明、与此前一致。
+ * 登录页左栏文字纱（layout.css .bz-login-intro-inner）是同一算法的另一个 k：
+ * 那里的图是 multiply 压在 --surface-sunken 上，白图乘完仍是底色、夜档黑图只把底
+ * 压得更暗，对字都无害；只有日档黑图伤字——底整体按 (1 − 纱·p) 变暗。取 k=5.5%
+ * 后 15 个日档 × 黑图 100% 仍有四档不足（3.98~4.41）——净底本身就只有 5.11~5.55，
+ * 光靠纱补不回来（k→2.5% 也只到 4.27）；配套把日档标语向标题色靠两成
+ * （auth-mobile.css），实测黑图 100% 最差 4.76。 */
+.site-shell {
+  --content-scrim: calc(1 - 0.035 / max(var(--bg-w, 0.035), 0.035));
 }
 
 h1,
@@ -977,7 +1064,7 @@ h2 {
     text-decoration: none;
   }
   a:hover {
-    color: var(--compat-orange);
+    color: var(--sky-text);
   }
 }
 
@@ -988,7 +1075,8 @@ h2 {
 }
 
 /* 贴纸徽章（Seedlight §4）：白描边 + 内阴影 + 微旋转 −2°，如真实贴纸。
-   默认中性；语义变体由运营标签选用（free=薄荷 / 2x=珊瑚 / new=糖果 / official=靛 / hr=灰蓝 / premium=暖阳） 
+   默认中性；语义变体由运营标签选用（free=薄荷 / 2x=珊瑚 / new=糖果 / official=靛 / hr=灰蓝 / premium=暖阳；
+   tier=画质档，底色是内联的内容语义色、不随主题换肤） 
    */
 .sticker {
   display: inline-flex;
@@ -1039,7 +1127,9 @@ h2 {
   background: var(--sun);
   color: var(--on-sun);
 }
-/* 旧调用（纯文本贴纸，无 variant）保持低调样式，不与语义贴纸抢戏 */
+/* 旧调用（纯文本贴纸，无 variant）保持低调样式，不与语义贴纸抢戏。
+   ⚠️ :not() 的参数列表不能带尾逗号——带了整条选择器非法、规则被浏览器整条丢弃
+   （2026-12-19 实测：CSSOM 里查不到这条规则，纯文本贴纸一直是实心靛蓝贴纸）。 */
 .sticker:not(
   [data-variant],
   .s-free,
@@ -1047,7 +1137,7 @@ h2 {
   .s-new,
   .s-official,
   .s-hr,
-  .s-premium,
+  .s-premium
 ) {
   border-width: 1px;
   border-color: var(--compat-line);
@@ -1135,7 +1225,11 @@ h2 {
 }
 .nexus-table th,
 .nexus-table thead td {
-  color: var(--text-brand);
+  /* 表头字色走 --head-ink（根默认 = --text-brand，日档不变）。夜档的表头渐变是暗调
+     （--head-a/b 掺 10%~20% 色相的近黑），而 --text-brand 在夜档是中间调的亮彩色
+     （bean-green-night #6bac6b），压在渐变亮端只有 4.38（2026-12-20 手机全路由扫描，
+     13 个夜档 × 我的/任务页）。夜档改走已对全部夜表面拟合的正文色，见 theme-pastel.css。 */
+  color: var(--head-ink, var(--text-brand));
   font-size: 0.8125rem;
   font-weight: 800;
   white-space: nowrap;
@@ -1265,6 +1359,9 @@ h2 {
   margin-left: auto;
   font-family: var(--font-body);
   letter-spacing: 0.02em;
+  /* 面包屑条上的种子 ID：继承来的淡墨位压半透明条底，9 档日间主题实测只有 4.2–4.4；
+     取 --text-muted 在 brand 档又正好擦线（4.48）。条底随页面内容微变，直接取正文位。 */
+  color: var(--text-body);
 }
 /* 手机版审计 2026-12-06：面包屑链接实测 36×17，窄屏提到 44px 命中区
    （垂直 padding + 负 margin，视觉位置不变）。 */
@@ -2294,13 +2391,17 @@ button.td-tag--off {
   padding: 14px 16px;
 }
 
-/* NFO（本地完善版：限高 260px） */
+/* NFO / MediaInfo / 压制日志正文（本地完善版：限高 260px）。
+   字色原取 --cloud：它在夜档是深表面色，压同样偏深的 --ink-fill 只有 1.00~1.30
+   （15 个夜档，12px 等宽字，2026-12-21 令牌闸带出、注入实测确认；本地库没有带
+   NFO / MediaInfo 的种子，像素扫描从未量到这个元素）。改取恒白的 --on-dark：
+   30 档最差 12.27。 */
 .td-nfo {
   max-height: 260px;
   overflow: auto;
   border-radius: var(--r-sm);
-  background: var(--ink);
-  color: var(--cloud);
+  background: var(--ink-fill);
+  color: var(--on-dark);
   padding: 12px;
   font-size: 0.75rem;
   line-height: 1.45;
@@ -2692,7 +2793,9 @@ button.td-tag--off {
   border-top: 1px solid var(--line);
   padding-top: 10px;
   font-size: 0.75rem;
-  color: var(--text-faint);
+  /* 次要字位：淡彩档的详情区是绢色纸底，最淡字位压上去只有 4.48~4.49
+     （2026-12-20 HIG 全路由实测朱砂 / 紫 / 豆绿 / 赤龙四档） */
+  color: var(--text-sub);
   word-break: break-all;
   line-height: 1.7;
 }
@@ -2747,7 +2850,7 @@ button.td-tag--off {
   border: none;
   border-top: 1px solid var(--line);
   background: var(--surface-sunken);
-  color: var(--accent, inherit);
+  color: var(--sky-text);
   font-size: 0.8125rem;
   cursor: pointer;
 }

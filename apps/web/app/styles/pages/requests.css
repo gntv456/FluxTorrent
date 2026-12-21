@@ -21,7 +21,6 @@
 .request-center__header small {
   font-size: 0.75rem;
   letter-spacing: 3px;
-  opacity: 0.85;
   font-weight: 700;
 }
 .request-center__header strong {
@@ -49,7 +48,7 @@
 }
 .request-center__filter:hover {
   border-color: var(--compat-orange);
-  color: var(--compat-orange);
+  color: var(--sky-text);
 }
 .request-center__filter[data-active="true"],
 .request-center__filter[aria-current="page"] {
@@ -86,7 +85,7 @@
   font-weight: 800;
 }
 .request-center__name:hover {
-  color: var(--compat-orange);
+  color: var(--sky-text);
 }
 .request-center__descr {
   margin: 3px 0 0;
@@ -363,7 +362,7 @@ table.subtitles-upload-table {
 }
 .subtitles-letters button:hover {
   border-color: var(--compat-orange);
-  color: var(--compat-orange);
+  color: var(--sky-text);
 }
 .subtitles-letters button[data-active="true"] {
   background: var(--compat-on-fill);

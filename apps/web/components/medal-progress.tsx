@@ -93,8 +93,8 @@ export function MedalProgress() {
             {data.items.map((it) => (
               <li
                 key={it.id}
-                className="rounded-lg border
-                           border-[var(--border-soft)] p-3"
+                className="rounded-lg border border-[var(--border-soft)]
+                           bg-[var(--surface-card)] p-3"
               >
                 <div className="flex items-center justify-between gap-3">
                   <span
@@ -107,7 +107,7 @@ export function MedalProgress() {
                     {it.name}
                   </span>
                   {it.awarded && (
-                    <span className="text-xs text-[var(--accent)]">✓</span>
+                    <span className="text-xs text-[var(--sky-text)]">✓</span>
                   )}
                 </div>
 

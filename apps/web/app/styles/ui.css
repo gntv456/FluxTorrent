@@ -447,7 +447,7 @@
   gap: 6px;
   padding: 0;
   border-radius: 999px;
-  background: var(--sky-deep, #0a3d6b);
+  background: var(--accent-surface, #0a3d6b);
   color: var(--text-on-accent);
   font-size: 0.8125rem;
   font-weight: 700;
@@ -537,7 +537,7 @@
 }
 .gsearch-btn:hover {
   border-color: var(--compat-orange);
-  color: var(--compat-orange);
+  color: var(--sky-text);
 }
 
 /* 弹窗里的搜索面板：`.gsearch` 原本按「贴顶下拉」设计（绝对定位 + 560px 上限），
@@ -594,8 +594,8 @@
   z-index: var(--z-toast);
   padding: 8px 14px;
   border-radius: var(--r-sm);
-  background: var(--tone-brand);
-  color: var(--tone-on-accent);
+  background: var(--accent-surface);
+  color: var(--text-on-accent);
   font-size: 0.8125rem;
   font-weight: 600;
   text-decoration: none;
@@ -630,7 +630,7 @@
 }
 .tsb-adv__collapse:hover {
   border-color: var(--compat-orange);
-  color: var(--compat-orange);
+  color: var(--sky-text);
 }
 
 /* ---------- Toast（W-01） ---------- */
@@ -754,14 +754,14 @@
   padding: 4px 10px;
   border: none;
   border-radius: var(--r-pill);
-  background: var(--tone-brand);
-  color: var(--tone-on-accent);
+  background: var(--accent-surface);
+  color: var(--text-on-accent);
   font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
 }
 .ui-toast__action:hover {
-  background: var(--tone-brand-strong);
+  background: var(--accent-surface-strong);
 }
 .ui-toast__close {
   display: grid;
@@ -933,8 +933,8 @@
   padding: 3px 10px;
   border: none;
   border-radius: var(--r-pill);
-  background: var(--tone-danger);
-  color: var(--tone-on-accent);
+  background: var(--danger-surface);
+  color: var(--text-on-accent);
   font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
@@ -1106,16 +1106,19 @@
 .ui-submit--brand:active:not(:disabled) {
   filter: brightness(0.95);
 }
+/* 下面两档原先取 --tone-brand / --tone-danger 当底：那是文字位，14 个夜档下是
+   提亮的浅色，压 --tone-on-accent（白）只有 1.2（2026-12-20 静态配对审计 ×
+   30 档令牌真值）。底一律走表面位，字走 --text-on-accent。 */
 .ui-submit--compat {
-  background: var(--tone-brand);
-  color: var(--tone-on-accent);
+  background: var(--accent-surface);
+  color: var(--text-on-accent);
 }
 .ui-submit--compat:hover:not(:disabled) {
-  background: var(--tone-brand-strong);
+  background: var(--accent-surface-strong);
 }
 .ui-submit--danger {
-  background: var(--tone-danger);
-  color: var(--tone-on-accent);
+  background: var(--danger-surface);
+  color: var(--text-on-accent);
 }
 .ui-submit--danger:hover:not(:disabled) {
   filter: brightness(1.08);
@@ -1233,15 +1236,15 @@
   background: var(--surface-hover);
 }
 .ui-cfm__btn--neutral {
-  background: var(--tone-brand);
-  color: var(--tone-on-accent);
+  background: var(--accent-surface);
+  color: var(--text-on-accent);
 }
 .ui-cfm__btn--neutral:hover:not(:disabled) {
-  background: var(--tone-brand-strong);
+  background: var(--accent-surface-strong);
 }
 .ui-cfm__btn--danger {
-  background: var(--tone-danger);
-  color: var(--tone-on-accent);
+  background: var(--danger-surface);
+  color: var(--text-on-accent);
 }
 .ui-cfm__btn--danger:hover:not(:disabled) {
   filter: brightness(1.08);
@@ -1301,12 +1304,16 @@
   padding: 3px 12px;
   font-size: 0.75rem;
 }
-/* soft：浅底深字（默认；状态标签） */
+/* soft：浅底深字（默认；状态标签）
+   ⚠ tone 类名是组件生成的 ui-badge--{tone}（tone ∈ brand/neutral/success/warn/danger，
+   见 components/ui/badge.tsx）。这里原先写的是 --compat——组件从不生成那个类名，
+   tone="brand" 的徽章 soft / solid 两条都没命中：soft 丢了底/边/字色，solid 成了
+   白字透明底（2026-12-21 在真实「官种」徽章上量到日档 1.17~1.22）。 */
 .ui-badge--soft.ui-badge--neutral {
   background: var(--tone-neutral-soft);
   color: var(--text-sub);
 }
-.ui-badge--soft.ui-badge--compat {
+.ui-badge--soft.ui-badge--brand {
   background: var(--tone-brand-soft);
   border-color: var(--tone-brand-border);
   color: var(--tone-brand);
@@ -1326,25 +1333,49 @@
   border-color: var(--tone-danger-border);
   color: var(--tone-danger);
 }
-/* solid：实底反白（醒目标记，如「官方」「免费」） */
+/* solid：实底反白（醒目标记，如「官方」「免费」）
+   底一律走 tone 层的「表面位」（2026-12-20 令牌实测：原直接取 --tone-neutral-strong /
+   --tone-brand-strong / --tone-success … 这些是文字位，夜档是浅色，压 --tone-on-accent
+   白字只有 1.16~2.40；淡彩日档的 brand / success / warn 也只有 3.2~4.4。
+   30 档 × 5 个变体不足 82 处）。neutral 的字色另走 --tone-neutral-on：
+   中性底是随档翻转的墨色，配 --tone-on-accent 在 14 个夜档只有 1.16~1.26
+   （2026-12-20 计算样式实测），改配页面底后 30 档最差 11.46。
+   2026-12-21 余量加厚：表面位当初只卡在 4.5 线上一点——白字的 29 档 × brand /
+   success / warn / danger 实测 4.60~4.86。底再向黑混 5%（色相不动）后全部 ≥5.0、
+   最差 5.23。玄墨档不在此列：它的 --text-on-accent 是深墨字压亮底（6.54~7.63），
+   压暗只会把字底拉近。 */
 .ui-badge--solid {
   border-color: transparent;
   color: var(--tone-on-accent);
 }
 .ui-badge--solid.ui-badge--neutral {
-  background: var(--tone-neutral-strong);
+  background: var(--tone-neutral-surface);
+  color: var(--tone-neutral-on);
 }
-.ui-badge--solid.ui-badge--compat {
-  background: var(--tone-brand-strong);
+.ui-badge--solid.ui-badge--brand {
+  --badge-surface: var(--tone-brand-surface);
+  background: var(--badge-surface);
 }
 .ui-badge--solid.ui-badge--success {
-  background: var(--tone-success);
+  --badge-surface: var(--tone-success-surface);
+  background: var(--badge-surface);
 }
 .ui-badge--solid.ui-badge--warn {
-  background: var(--tone-warn);
+  --badge-surface: var(--tone-warn-surface);
+  background: var(--badge-surface);
 }
 .ui-badge--solid.ui-badge--danger {
-  background: var(--tone-danger);
+  --badge-surface: var(--tone-danger-surface);
+  background: var(--badge-surface);
+}
+/* 白字档的四个彩色实心底：各向黑压 5%（见上） */
+html:not([data-theme="shanhaijing"]) .ui-badge--solid:is(
+  .ui-badge--brand,
+  .ui-badge--success,
+  .ui-badge--warn,
+  .ui-badge--danger
+) {
+  background: color-mix(in srgb, var(--badge-surface) 95%, #000);
 }
 
 /* ---------- 页面模板：PageHeader（2026-10-16 自 layout.css 迁入） ----------
@@ -1623,9 +1654,11 @@
 }
 .usercp-nav a[data-active="true"] {
   /* 蓝底白字（样图 § ucp-side a.on）：原先是灰底 + 橙色左边条，与全站
-     主交互蓝不同源。 */
+     主交互蓝不同源。字色取 --text-on-accent（随表面位翻转）：原写 --on-dark
+     纯白，山海经夜档下表面位是薄荷绿，白字只有 2.74
+     （2026-12-20 HIG 全路由实测）。 */
   background: var(--accent-surface-strong);
-  color: var(--on-dark);
+  color: var(--text-on-accent);
   box-shadow: none;
 }
 
@@ -1773,6 +1806,9 @@
   display: inline-flex;
   overflow: hidden;
   border: 1px solid var(--line);
+  /* 自带卡片底：订单页的分组直接浮在页面壁纸上，透明底的次要字压到贝壳
+     插画上只有 4.44（2026-12-20 HIG 全路由实测 brand /my/orders） */
+  background: var(--surface-card);
   border-radius: 999px;
 }
 .seg-item {

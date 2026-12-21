@@ -145,14 +145,14 @@ export function GroupVersions({
 function tierBadge(tier?: string) {
   if (!tier || tier === "Other") return null;
   // 画质档是内容语义（PTP 口径三色），不随主题换肤（W-36 content-* 令牌）
-  const color =
+  const background =
     tier === "UHD"
       ? "var(--content-tier-uhd)"
       : tier === "HD"
         ? "var(--content-tier-hd)"
         : "var(--content-tier-sd)";
   return (
-    <span className="sticker ml-1 text-white" style={{ background: color }}>
+    <span className="sticker ml-1" data-variant="tier" style={{ background }}>
       {tier}
     </span>
   );

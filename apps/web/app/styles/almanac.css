@@ -137,8 +137,9 @@
   border-radius: 50%;
   background: var(--mint);
 }
+/* 选中格底走表面位：--mint 在夜档是亮薄荷，压 --text-on-accent 白字只有 2.0 */
 .alm-cal__cell.is-sel {
-  background: var(--mint);
+  background: var(--mint-surface);
 }
 .alm-cal__cell.is-sel b {
   color: var(--text-on-accent);
@@ -282,8 +283,9 @@
   color: var(--text-on-accent);
   background: var(--mint-surface);
 }
+/* 「忌」章底走表面位（与上面「宜」同口径）：--coral 在夜档是亮珊瑚，白字 2.2 */
 .alm-detail__yj.is-ji > b {
-  background: var(--coral);
+  background: var(--coral-surface);
 }
 .alm-detail__yj > span {
   display: flex;

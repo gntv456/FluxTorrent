@@ -67,7 +67,7 @@ export function ToolbarSwitcher({
           className={`${ROW_H} rounded-[10px] border px-4 text-sm font-bold ${
             box === "inbox"
               ? "border-[var(--compat-orange)] bg-[linear-gradient(135deg,var(--compat-fill-a),var(--compat-on-fill))] text-[var(--text-on-accent)] shadow-[0_5px_13px_var(--accent-shadow)]"
-              : "border-[var(--compat-line)] bg-[var(--row-veil-soft)] text-ink hover:-translate-y-px hover:text-[var(--compat-orange)]"
+              : "border-[var(--compat-line)] bg-[var(--row-veil-soft)] text-ink hover:-translate-y-px hover:text-[var(--sky-text)]"
           }`}
         >
           {t.inbox}
@@ -111,7 +111,7 @@ export function ToolbarSwitcher({
                   "text-[var(--compat-orange-dark)]"
                 : "border-[var(--compat-line)] bg-[var(--row-veil-soft)] " +
                   "text-ink hover:-translate-y-px " +
-                  "hover:text-[var(--compat-orange)]"
+                  "hover:text-[var(--sky-text)]"
             }`}
         >
           <Icon name="folder" size={16} />

@@ -281,14 +281,14 @@ export function sectionTabs(ctx: TabCtx): SectionTab[] {
  *  内容语义三色，不随主题换肤） */
 function tierBadge(tier?: string) {
   if (!tier || tier === "Other") return null;
-  const color =
+  const background =
     tier === "UHD"
       ? "var(--content-tier-uhd)"
       : tier === "HD"
         ? "var(--content-tier-hd)"
         : "var(--content-tier-sd)";
   return (
-    <span className="sticker ml-1 text-white" style={{ background: color }}>
+    <span className="sticker ml-1" data-variant="tier" style={{ background }}>
       {tier}
     </span>
   );

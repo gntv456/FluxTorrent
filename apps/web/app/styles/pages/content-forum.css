@@ -41,7 +41,7 @@
 }
 .cmgmt-act:hover {
   border-color: var(--compat-orange);
-  color: var(--compat-orange);
+  color: var(--sky-text);
 }
 .cmgmt-act--danger {
   color: var(--danger-text);
@@ -328,7 +328,7 @@
   padding: 4px 6px;
 }
 .shoutbox__bot b {
-  color: var(--sky, #2f7ad6);
+  color: var(--sky-text);
 }
 .shoutbox__msg {
   margin: 0 14px 6px;
@@ -397,7 +397,7 @@
 }
 .pting-sidenav a:hover {
   background: var(--surface-hover);
-  color: var(--compat-orange);
+  color: var(--sky-text);
 }
 .pting-sidenav__dot {
   display: flex;
@@ -415,10 +415,12 @@
   );
 }
 /* M1 快修 #1：feed pill——全局 a{color} 是未分层样式，优先级压过 Tailwind
-   utility（text-white 失效的根因），故用专类 + 显式色板钉死 on-accent 口径。 */
+   utility（text-white 失效的根因），故用专类 + 显式色板钉死 on-accent 口径。
+   2026-12-19：写死的 #fff 在山海经玄墨档是「白字压亮头图」（实测 2.66），
+   改读 --text-on-accent（各档与头图底配套的字色）。 */
 .pting-feed-pill {
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.7);
+  color: var(--text-on-accent);
+  border: 1px solid color-mix(in srgb, var(--text-on-accent) 70%, transparent);
   border-radius: 9999px;
   padding: 6px 16px;
   font-size: 0.875rem;
@@ -428,9 +430,9 @@
     border-color 0.15s ease;
 }
 .pting-feed-pill:hover {
-  color: #fff;
-  border-color: #fff;
-  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-on-accent);
+  border-color: var(--text-on-accent);
+  background: color-mix(in srgb, var(--text-on-accent) 10%, transparent);
 }
 .pting-board__head {
   display: flex;
@@ -456,7 +458,6 @@
 .pting-board__head p {
   margin: 2px 0 0;
   font-size: 0.78125rem;
-  opacity: 0.92;
 }
 .pting-cards {
   display: flex;
@@ -493,7 +494,7 @@
   font-weight: 900;
 }
 .pting-card__title:hover {
-  color: var(--compat-orange);
+  color: var(--sky-text);
 }
 .pting-card__count {
   color: var(--text-faint);

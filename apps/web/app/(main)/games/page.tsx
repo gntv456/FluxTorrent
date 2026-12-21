@@ -247,26 +247,26 @@ export default async function GamesPage() {
       <div className="flex flex-wrap gap-x-5 gap-y-2">
         <Link
           href="/games/odds"
-          className="text-xs font-bold text-[var(--sky-deep)]"
+          className="text-xs font-bold text-[var(--sky-text)]"
         >
           {dict.games.odds.title} →
         </Link>
         {/* 趣味盒（旧站 fun.php 口径）已移出大厅游戏网格：它不是下注玩法 */}
         <Link
           href="/games/fun"
-          className="text-xs font-bold text-[var(--sky-deep)]"
+          className="text-xs font-bold text-[var(--sky-text)]"
         >
           {dict.games.hall.funBoxEntry} →
         </Link>
         <Link
           href="/games/leaderboard"
-          className="text-xs font-bold text-[var(--sky-deep)]"
+          className="text-xs font-bold text-[var(--sky-text)]"
         >
           {dict.games.hall.lbEntry} →
         </Link>
         <Link
           href="/games/career"
-          className="text-xs font-bold text-[var(--sky-deep)]"
+          className="text-xs font-bold text-[var(--sky-text)]"
         >
           {dict.games.careerTitle} →
         </Link>

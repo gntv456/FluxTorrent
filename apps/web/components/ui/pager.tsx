@@ -54,7 +54,7 @@ export function Pager({
   return (
     <div
       className={
-        "ui-pager flex items-center text-xs text-sub " +
+        "ui-pager flex items-center text-xs text-[var(--text-body)] " +
         (layout === "compact" ? "justify-end" : "justify-between")
       }
     >

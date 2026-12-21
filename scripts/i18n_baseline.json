@@ -714,9 +714,6 @@
  ],
  "components/unsubscribe-button.tsx": [],
  "components/upload-form-descr.tsx": [
-  59,
-  60,
-  61,
   62,
   63,
   64,
@@ -730,10 +727,10 @@
   72,
   73,
   74,
-  143,
-  144,
-  145,
-  147
+  75,
+  76,
+  149,
+  150
  ],
  "components/upload-form-files.tsx": [
   85,
@@ -15246,21 +15243,21 @@
   10
  ],
  "components/game/slot-symbols.tsx": [
-  29,
   32,
-  33,
-  34,
-  35,
-  36,
-  37,
-  48,
-  50,
-  51,
-  52,
-  53,
-  54,
-  55,
-  63
+  41,
+  42,
+  43,
+  44,
+  45,
+  46,
+  63,
+  65,
+  66,
+  67,
+  68,
+  69,
+  70,
+  78
  ],
  "components/gacha/gacha-stage.tsx": [
   439,

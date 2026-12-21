@@ -10,7 +10,7 @@ import { api } from "@/lib/api-client";
 
 /** 帮助区/快捷导航共用的链接样式（长类名抽常量守行宽门禁） */
 const FOOTER_LINK =
-  "inline-flex min-h-11 items-center py-1.5 text-sm text-link hover:text-[var(--compat-orange)]";
+  "inline-flex min-h-11 items-center py-1.5 text-sm text-link hover:text-[var(--sky-text)]";
 
 /**
  * 页脚：
@@ -187,7 +187,7 @@ export async function Footer() {
             <Link
               href="/about"
               className="footer-copyright max-w-full text-sub
-                         hover:text-[var(--compat-orange)]
+                         hover:text-[var(--sky-text)]
                          md:inline-flex md:min-h-11 md:items-center"
             >
               <span className="fc-site">
@@ -210,7 +210,7 @@ export async function Footer() {
             <Link
               href="/about"
               className="hidden min-h-11 items-center text-link
-                         hover:text-[var(--compat-orange)] md:inline-flex"
+                         hover:text-[var(--sky-text)] md:inline-flex"
             >
               {about
                 ? `Powered by ${about.product} ${about.version}`

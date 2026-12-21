@@ -94,7 +94,7 @@
   margin-top: 3px;
   padding: 1px 7px;
   border-radius: 5px;
-  background: var(--ink);
+  background: var(--ink-fill);
   color: var(--on-dark);
   font-size: 0.75rem;
   font-weight: 700;
@@ -341,7 +341,7 @@
   font-variant-numeric: tabular-nums;
 }
 .wk-c4k {
-  background: var(--ink);
+  background: var(--ink-fill);
   color: var(--on-dark);
 }
 .wk-cweb {
@@ -364,7 +364,7 @@
 }
 .wk-chdr {
   background: var(--indigo-soft);
-  color: var(--indigo);
+  color: var(--indigo-text);
 }
 .wk-cep {
   background: var(--coral-soft);
@@ -680,6 +680,11 @@
 }
 .wk-rel-fb {
   padding: 8px;
+  /* 海报缺失时的兜底字：直接压在占位渐变（调色板中间调）上，白字只有 2.3~4.4
+     （2026-12-20 手机全路由实测 30 档）。占位渐变是「图片位」的装饰、各处共用，
+     不动它；给兜底字自己垫一层 72% 的深墨，白字压上去 ≥5.6 */
+  width: 100%;
+  background: rgba(6, 12, 24, 0.72);
 }
 .wk-rel-p img {
   width: 100%;
@@ -1356,7 +1361,7 @@
   letter-spacing: 0;
 }
 .wk-vcmp-chip.wk-c4k {
-  background: var(--ink);
+  background: var(--ink-fill);
   color: var(--on-dark);
 }
 .wk-vcmp-chip.wk-cweb,
@@ -1378,7 +1383,7 @@
 }
 .wk-vcmp-chip.wk-chdr {
   background: var(--indigo-soft);
-  color: var(--indigo);
+  color: var(--indigo-text);
 }
 .wk-vcmp-chip.wk-cep {
   background: var(--coral-soft);

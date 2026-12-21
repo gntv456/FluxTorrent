@@ -2,7 +2,7 @@
 .td-comment { position: relative; }
 .td-comment__like { display: inline-flex; align-items: center; gap: 4px; }
 .td-comment__like--on {
-  border-color: var(--coral, #c0392b); color: var(--coral, #c0392b);
+  border-color: var(--coral); color: var(--danger-text);
 }
 .td-comment__like:disabled { opacity: 0.5; }
 
@@ -13,7 +13,7 @@
 }
 .td-comment__replyto {
   display: block; margin-bottom: 2px; font-size: 0.75rem; font-weight: 600;
-  color: var(--sky, #0075de);
+  color: var(--sky-text);
 }
 .td-comment__ops { position: absolute; display: flex;
   right: 4px; bottom: 6px; gap: 6px; }
@@ -27,7 +27,7 @@
   display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
   padding: 0 12px; min-height: 44px; border-radius: 999px; font-size: 0.75rem;
   background: var(--accent-soft, rgba(0, 117, 222, 0.1));
-  color: var(--sky, #0075de);
+  color: var(--sky-text);
 }
 .td-reply-banner__x { border: none; background: transparent; color: inherit;
   font-size: 1rem; cursor: pointer; line-height: 1; }

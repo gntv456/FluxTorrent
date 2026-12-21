@@ -60,10 +60,18 @@ export default async function MainLayout({
         avatarUrl: shjOv.avatar_url ?? null,
       }
     : null;
+  // 壁纸不透明度 0~1，写在内容壳上给垫层用（base.css .site-shell）。
+  // 以「壁纸真的渲染了」为准：没配 URL 时即便后台存过透明度也按 0 算，
+  // 否则壳会被白白垫高一层。
+  const bgW = cssBackgroundImage(profile?.backgrounds?.site?.url)
+    ? backgroundOpacity(profile?.backgrounds?.site?.opacity, 25) / 100
+    : 0;
   return (
     <>
       {/* 站点背景图（0445）：固定底层（z=0），内容壳 z=10 压在上面；
-          空 URL 不渲染。负 z-index 会被 body 的不透明底盖住，所以用 0/10 分层。 */}
+          空 URL 不渲染。负 z-index 会被 body 的不透明底盖住，所以用 0/10 分层。
+          透明度另以 --bg-w 写在内容壳上：壳垫按它自适应（base.css .site-shell），
+          任何透明度下透过壳的壁纸量都不超过安全值，壳内文字始终可读。 */}
       {(() => {
         const bg = cssBackgroundImage(profile?.backgrounds?.site?.url);
         if (!bg) return null;
@@ -71,12 +79,7 @@ export default async function MainLayout({
           <div
             className="site-backdrop"
             aria-hidden
-            style={{
-              backgroundImage: bg,
-              opacity:
-                backgroundOpacity(profile?.backgrounds?.site?.opacity, 25) /
-                100,
-            }}
+            style={{ backgroundImage: bg, opacity: bgW }}
           />
         );
       })()}
@@ -89,7 +92,11 @@ export default async function MainLayout({
         summary={shjMe}
         brand={profile?.brand || dict.common.brand}
       />
-      <div className="site-shell">
+      {/* --bg-w = 壁纸透明度（0~1）；没有壁纸时为 0，壳垫为 0、壳保持透明 */}
+      <div
+        className="site-shell"
+        style={{ "--bg-w": bgW } as React.CSSProperties}
+      >
         {/* 维护横幅（0462）：只有 staff 会走到这里（非 staff 已被闸门
             302 走）——提醒「站现在对外是维护态」，别当普通通知弹 */}
         {maintaining ? (

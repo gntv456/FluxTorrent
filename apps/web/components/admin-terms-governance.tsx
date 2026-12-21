@@ -147,7 +147,7 @@ export function TermsGovernance() {
                   <span
                     className={
                       audit.healthy
-                        ? "text-xs text-[var(--accent)]"
+                        ? "text-xs text-[var(--sky-text)]"
                         : "text-xs text-[var(--text-faint)]"
                     }
                   >

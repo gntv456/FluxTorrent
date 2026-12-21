@@ -31,12 +31,33 @@
   --sub: #8fa0c5;
   /* 强调色提亮（深底上浅色更亮眼） */
   --sky-deep: #5aa8f0;
+  /* 淡染底位（2026-12-20）：甜皮在 [data-arcade="sweet"] 里无条件把 --sky-soft 定成
+     「色相 12% + 白」的浅底；brand-night / 玄墨两档在甜皮里另给了深色值，13 个淡彩
+     夜档漏了——夜色页面上所有 bg-[var(--sky-soft)] 的胶囊都是白底，配夜档的亮字
+     只有 1.3~2.2（钓场页「完整玩法」实测 2.15）。夜场统一给深色淡染底。 */
+  --sky-soft: color-mix(in srgb, #5aa8f0 14%, var(--surface-page));
   --mint: #3ddba8;
   --sun: #ffc45c;
   /* 甜梦皮肤自有令牌：金/雾同步夜场化 */
   --sweet-gold: #e8c476;
   --sweet-line: #4a5c8c;
   --sweet-mist: #2c3c64;
+  /* 甜梦皮肤的字色令牌（2026-12-20 HIG 全路由实测）：这几个在 arcade-sweet.css
+     里是按日间浅底给出的深色字，此前没有夜档值——夜场把底换成固定深蓝黑后，
+     收集册进度/规则说明/奖池倍率等一大批字成了「深字压深底」（实测 2.8–4.4）。
+     这里给出压全部夜场表面都 ≥4.7 的值。 */
+  --sweet-ink: #f2f6ff;
+  --sweet-ink-soft: #9aa9c9;
+  --sweet-gold-ink: #e8c476;
+  --sweet-sky-deep: #7cc4ff;
+  /* 舞台墨（直接压在 .gs-art 底图上的说明字）：日档在 arcade-sweet.css 取主题
+     正文墨，压夜色舞台不够亮，这里回到夜场换血的皮肤墨 */
+  --gs-stage-ink: var(--sweet-ink);
+  --gs-stage-ink-soft: var(--sweet-ink-soft);
+  /* 夜色面板家族（本文件下面所有「金线夜色面板」共用，原先逐条重写渐变） */
+  --night-panel: linear-gradient(165deg, #1e2a44 0%, #182238 100%);
+  /* 中奖行保留「香槟金」母题，只在暗色基础上偏暖 */
+  --night-win-row: #2a2415;
 }
 
 /* 页面骨架：夜空底 + 星点氛围（替代白底） */
@@ -62,13 +83,23 @@
 /* 舞台盒：sweet 层的白珍珠渐变带 !important，这里同权重后加载覆盖 */
   :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
     html[data-theme="brand-night"]) [data-arcade="sweet"] .gs-stage-box {
-  background: linear-gradient(165deg, #1e2a44 0%, #182238 100%) !important;
-  border-color: #3a4a72 !important;
+  background: var(--night-panel) !important;
+  border-color: var(--border-soft) !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.05),
     0 12px 32px -16px rgba(0, 0, 0, 0.6) !important;
 }
-  :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+/* 余预件：sweet 层 734 行的「白珍珠」底带 !important，下面那组面板覆盖压不住它——
+   14 个夜档下底仍是近白、字却已是夜场浅色（2026-12-20 全路由实测 420 条，
+   1.5~2.5）。这里同权重后加载覆盖。 */
+:where(
+  html[data-theme$="-night"],
+  html[data-theme="shanhaijing"],
+  html[data-theme="brand-night"]
+) [data-arcade="sweet"] .gs-balance {
+  background: var(--night-panel) !important;
+}
+:where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
     html[data-theme="brand-night"]) [data-arcade="sweet"] .gs-shell,
   :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
     html[data-theme="brand-night"]) [data-arcade="sweet"] .sw-album-panel,
@@ -84,8 +115,8 @@
   :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
     html[data-theme="brand-night"])
       [data-arcade="sweet"] .rounded-\[var\(--r-md\)\] {
-  background: linear-gradient(165deg, #1e2a44 0%, #182238 100%);
-  border: 1px solid #3a4a72;
+  background: var(--night-panel);
+  border: 1px solid var(--border-soft);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.05),
     0 12px 32px -16px rgba(0, 0, 0, 0.6);
@@ -122,7 +153,7 @@
 }
   :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
     html[data-theme="brand-night"]) [data-arcade="sweet"] .gc-go {
-  color: var(--sun);
+  color: var(--sun-text);
 }
 /* scene 画布内的令牌跟随夜场（scene 用 var() 上色，自动生效） */
 
@@ -130,7 +161,7 @@
   :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
     html[data-theme="brand-night"]) [data-arcade="sweet"] .gc-qi {
   background: linear-gradient(170deg, #223050, #182238);
-  border: 1px solid #3a4a72;
+  border: 1px solid var(--border-soft);
 }
   :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
     html[data-theme="brand-night"]) [data-arcade="sweet"] .gc-qi:hover {
@@ -243,7 +274,7 @@
 }
   :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
     html[data-theme="brand-night"]) [data-arcade="sweet"] .gc-hero-sub {
-  color: #aebbdd;
+  color: #c3cde6; /* 原 #aebbdd 压「夜色底 + 16% 金晕」只有 4.47；提亮后 5.38 */
 }
   :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
     html[data-theme="brand-night"]) [data-arcade="sweet"] .gc-hero-cta {
@@ -262,7 +293,7 @@
 }
   :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
     html[data-theme="brand-night"]) [data-arcade="sweet"] .gc-hero-stat b {
-  color: var(--sun);
+  color: var(--sun-text);
   text-shadow: 0 0 18px rgba(232, 196, 118, 0.45);
 }
   :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
@@ -282,7 +313,7 @@
   :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
     html[data-theme="brand-night"]) [data-arcade="sweet"] .gc-group-n {
   background: rgba(232, 196, 118, 0.16);
-  color: var(--sun);
+  color: var(--sun-text);
   border: 1px solid rgba(232, 196, 118, 0.4);
 }
 
@@ -318,8 +349,8 @@
 }
   :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
     html[data-theme="brand-night"]) [data-arcade="sweet"] .gs-back {
-  background: #1e2a44;
-  border-color: #3a4a72;
+  background: var(--surface-raised);
+  border-color: var(--border-soft);
   color: #aebbdd;
 }
   :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
@@ -329,7 +360,7 @@
     html[data-theme="brand-night"])
       [data-arcade="sweet"] input[type="number"] {
   background: #101828;
-  border-color: #3a4a72;
+  border-color: var(--border-soft);
   color: #f2f6ff;
 }
 
@@ -383,13 +414,13 @@
    与金线夜色面板冲突，统一压成夜色面板家族。 ── */
   :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
     html[data-theme="brand-night"]) [data-arcade="sweet"] .gtabs {
-  background: linear-gradient(165deg, #1e2a44 0%, #182238 100%);
-  box-shadow: inset 0 0 0 1.5px #3a4a72;
+  background: var(--night-panel);
+  box-shadow: inset 0 0 0 1.5px var(--border-soft);
 }
   :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
     html[data-theme="brand-night"]) [data-arcade="sweet"] .sw-stat {
-  background: linear-gradient(165deg, #1e2a44 0%, #182238 100%);
-  box-shadow: inset 0 0 0 1px #3a4a72;
+  background: var(--night-panel);
+  box-shadow: inset 0 0 0 1px var(--border-soft);
 }
   :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
     html[data-theme="brand-night"]) [data-arcade="sweet"] .sw-stat-lb {
@@ -397,7 +428,7 @@
 }
   :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
     html[data-theme="brand-night"]) [data-arcade="sweet"] .sw-hrow {
-  border: 1px solid #3a4a72;
+  border: 1px solid var(--border-soft);
   background: #1a2438;
 }
   :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
@@ -406,10 +437,188 @@
 }
   :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
     html[data-theme="brand-night"]) [data-arcade="sweet"] .sw-prize-strip {
-  background: linear-gradient(165deg, #1e2a44 0%, #182238 100%);
+  background: var(--night-panel);
   box-shadow: inset 0 0 0 1px var(--sweet-gold);
 }
   :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
     html[data-theme="brand-night"]) [data-arcade="sweet"] .sw-prize-lb {
-  color: var(--sun);
+  color: var(--sun-text);
+}
+
+/* ── ⑦-补 甜梦写死浅底的其余面板（2026-12-20 HIG 全路由 30 档实测）：
+   brand-night / 山海经在 arcade-sweet.css 另有一份逐类覆盖清单，13 个淡彩
+   夜档只能靠本文件——而本段此前只补了上面 5 类。下面这些仍是 sweet 层写死的
+   「白/米」底（L1363 鱼竿卡、L2650 收集册、规则卡、三格统计、卡册、历史行…），
+   夜场的浅色字压上去只有 1.1~2.5（鱼竿卡等级 1.14、收集册 1.11）。统一压成
+   夜色面板家族；边框走暗金线。 ── */
+:where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .gtab.on,
+  :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .sw-ten-row,
+  :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .sw-tier,
+  :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .pp-act,
+  :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .sw-ten,
+  :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .sw-cardbook,
+  :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .sw-env-head,
+  :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .sw-album-btn,
+  :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .gc-qi-ic,
+  :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .gc-hero-cta,
+  :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .arc-q,
+  :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .fs-rod,
+  :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .sw-cap-collect,
+  :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .sw-synth-track,
+  :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .sw-cap-track {
+  background: var(--surface-card);
+  border-color: var(--border-soft);
+}
+:where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .sw-rules {
+  background: var(--surface-sunken);
+}
+/* 宠舍格：空格写死近白（L2128），/夜场的锁形/编号浅字压上去 2.1；
+   选中格写死白→米（L2124）。/三格统一夜色。 */
+:where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .pp-pen-cell,
+  :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .pp-pen-cell.empty,
+  :where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .pp-pen-cell.on {
+  background: var(--night-panel);
+  box-shadow: inset 0 0 0 1.5px var(--border-soft);
+}
+:where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .pp-pen-cell.on {
+  box-shadow: inset 0 0 0 1.5px var(--sweet-gold);
+}
+:where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .sw-ten-row.win {
+  /* 中奖行保留「香槟金」母题，只在暗色基础上偏暖（同 brand-night 清单） */
+  background: var(--night-win-row);
+  border-color: var(--sweet-gold-deep);
+}
+
+/* 选中页签的字色跟上「被压成夜色的底」：brand-night / 玄墨两档在 arcade-sweet.css
+   的清单里把 .gtab.on 的金底压成了夜色面板，而大转盘 / 打地鼠页给金底配的是
+   深棕字（.wheel-page .gtab.on，特异性压过通用的 .gtab.on 浅字）——底变深、
+   字还是深棕，只有 1.13（2026-12-20 HIG 全路由实测两档 × 3 页）。13 个淡彩
+   夜档的压底规则特异性更低、金底保留，不在此列。 */
+[data-theme="brand-night"] [data-arcade="sweet"] .gtab.on,
+[data-theme="shanhaijing"] [data-arcade="sweet"] .gtab.on {
+  color: var(--sky-text);
+}
+
+/* ── ⑩ 娱乐屋大厅头图：甜皮的四处在夜档漏改（2026-12-20 手机全路由实测，
+   15 个夜档 × /games 大厅，31 行 1.0~2.5；此前大厅不在扫描路由表里）──
+   ① 甜皮的 ::before 金晕（rgba(212,175,122,.95)）没撤，盖在夜色底上 → 整块成香槟色，
+      夜档配的浅字压上去 1.0~2.1；
+   ② 标题的甜皮渐变裁切字还在（background-clip:text + 透明填充），夜档给的 color 不生效；
+   ③ 「立即领取」钮被下面「面板家族」那条清单（.gc-hero-cta 在列）压成夜色卡片底，
+      而字色仍是配金底的深墨 #1a2438 → 深底深字、钮不可见（1.0）；
+   ④ 眉标 / 数字沿用甜皮的金色 --sweet-gold-deep 与天蓝 --sky-text，13 个淡彩夜档
+      没有给这两个值的夜档版。 */
+:where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .gc-hero::before {
+  opacity: 0.16;
+}
+:where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .gc-hero h1 {
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  filter: none;
+}
+:where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .gc-hero .pg-eyebrow {
+  color: #e8c894;
+  opacity: 1;
+}
+:where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .gc-hero-stat b.num {
+  color: #ffd35f;
+  text-shadow: none;
+}
+:where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .gc-hero-stat span {
+  color: #cdd8ee;
+}
+/* 领取钮从「面板家族」清单里赎回：金底 + 深墨字（压 8.5+），不再吃夜色卡片底。
+   甜皮 arcade-sweet.css 里另有一份 [data-theme="brand-night"] 的「硬编码白底拉回深色」
+   清单，.gc-hero-cta 也在列且特异性 (0,3,0)——压过 :where 版的 (0,2,0)。所以这里
+   不用 :where，按同样写法逐档点名。玄墨档不在此列：甜皮给它另有一整套成稿
+   （玉青钮 #2c7a64 + 白字、金渐变标题、墨绿面板，见 arcade-sweet.css 玄墨段），
+   实测 0 不足，不要覆盖它。 */
+html[data-theme$="-night"] [data-arcade="sweet"] .gc-hero-cta,
+html[data-theme="brand-night"] [data-arcade="sweet"] .gc-hero-cta {
+  background: linear-gradient(135deg, #e8c476, #c89c4e);
+  color: #1a2438;
+}
+
+/* ── ⑪ 大厅「纹章预算环」整块：甜皮给了固定的浅底（.arc 白→浅蓝、.arc-crest 米黄缎面），
+   夜场此前只处理了里面的 .arc-q / .arc-chip，外壳仍是白的，而里面的字已切成夜场浅字
+   （2026-12-20 实测 brand-night：h2 #47b3ff 压白 2.29、小节标题浅字压白 1.12、
+   说明字 2.53）。外壳改铺夜色面板，字色回夜场的皮肤墨。 ── */
+:where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .arc {
+  background: var(--night-panel);
+  box-shadow: inset 0 0 0 1.5px var(--border-soft);
+}
+:where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .arc-crest {
+  background:
+    repeating-linear-gradient(
+      45deg,
+      rgba(232, 196, 118, 0.06) 0 10px,
+      transparent 10px 20px
+    ),
+    linear-gradient(160deg, #223050, #182238);
+  border-color: var(--sweet-gold);
+}
+:where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .arc-hd h2,
+:where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .arc-bignum,
+:where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .arc-sec > h3 {
+  color: var(--sweet-ink);
+}
+:where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .arc-bignum small {
+  color: var(--sweet-gold);
+  opacity: 1;
+}
+:where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .arc-note {
+  color: var(--sweet-ink-soft);
+}
+/* 缎带：日档的底与字见 arcade-sweet.css（主按钮同款深渐变 + --text-on-accent）。
+   夜档与玄墨另给一条冷调深渐变配纯白字（实测 8.59 / 近端 6.96）。
+   ⚠ 这里不要写不带明暗限定的 .arc-ribbon 字色规则——本文件后加载，
+   会以同特异性压掉日档那条。 */
+:where(html[data-theme$="-night"], html[data-theme="shanhaijing"],
+    html[data-theme="brand-night"]) [data-arcade="sweet"] .arc-ribbon {
+  background: linear-gradient(
+    90deg,
+    #2c4a74,
+    #3a3f78 45%,
+    #8a6428
+  );
+  color: #ffffff;
+}
+/* 卡面倍率 / 热门胶囊：深棕字 #6b4a1a 压金渐变只有 4.44~4.48（30 档，日档同样擦线），
+   压深一档 */
+[data-arcade="sweet"] .gc-badge,
+[data-arcade="sweet"] .gc-hot {
+  color: #4a3108;
 }

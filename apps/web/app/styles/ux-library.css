@@ -60,7 +60,7 @@
   padding: 0 6px;
   border-radius: 99px;
   background: var(--accent-soft, var(--surface-sunken));
-  color: var(--accent, var(--text-strong));
+  color: var(--sky-text);
   font-size: 0.6875rem;
   font-weight: 700;
   line-height: 1.25rem;

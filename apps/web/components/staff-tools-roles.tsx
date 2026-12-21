@@ -33,7 +33,7 @@ const BTN_OUTLINE_M =
   "font-bold disabled:opacity-50";
 const BTN_SKY =
   "min-h-11 rounded-full bg-sky px-5 text-sm font-bold " +
-  "text-white disabled:opacity-50";
+  "text-[var(--text-on-accent)] disabled:opacity-50";
 
 export function StaffRolesPanel({ flash }: { flash: (m: string) => void }) {
   const { dict, locale } = useI18n();

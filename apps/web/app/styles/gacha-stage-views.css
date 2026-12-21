@@ -257,6 +257,15 @@
     grid-column: 2;
     justify-self: end;
   }
+  /* 2026-12-20 390 宽实测：右列内容（券胶囊 + 魔力胶囊 + i 钮 + 购买钮）合计 292px，
+     超过列宽后向左溢出，第一枚胶囊「692」压在站名「星轨卡册」上（字形叠字形）。
+     右列改可换行：一行放不下就把购买钮挤到第二行，站名完整可见。 */
+  .gx .hud-r {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    max-width: 100%;
+    justify-content: flex-end;
+  }
   .gx .hud-r {
     gap: 5px;
   }
