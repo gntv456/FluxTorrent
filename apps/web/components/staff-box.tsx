@@ -9,6 +9,7 @@ import { PmList, PmReplyForm } from "@/components/staff-box-pm";
 import { useStaffPm } from "@/components/staff-box-pm-hook";
 import { StaffAlerts } from "@/components/staff-box-alerts";
 import { StaffBoxTabs } from "@/components/staff-box-tabs";
+import { useAlertTabCount } from "@/components/staff-box-alert-count";
 import { TicketPanel } from "@/components/staff-box-tickets";
 import { useStaffBoxView } from "@/components/staff-box-view-hook";
 import { ErrorPanel } from "@/components/ui/error-panel";
@@ -18,9 +19,10 @@ import type { StaffBoxView } from "@/lib/staffbox-view";
 
 // 管理组信箱（staffbox.php 口径）：与管理组成员的往来短讯+回复。
 // 0078 工单化：工单视图（stafftickets 四态流转+指派+优先级）。
-// IA v2.2（2026-12-22）：四视图状态以 URL 为唯一事实源（?view=answered/status，
-// 解析与生成各只在 lib/staffbox-view.ts）；页签数字 = 列表接口 X-Total-Count。
-// 拆件：tabs / view-hook / desk / alerts / tickets / pm。
+// IA v2.2（2026-12-22）：四视图状态以 URL 为唯一事实源（?view=desk|alerts|
+// ticket|pm，子筛选 answered / status / cat 各用独立参数；解析与生成各只在
+// lib/staffbox-view.ts）；页签数字 = 列表接口 X-Total-Count。
+// 拆件：tabs / view-hook / alert-count / desk / alerts / tickets / pm。
 
 export function StaffBox() {
   const { dict } = useI18n();
@@ -109,8 +111,9 @@ export function StaffBox() {
   }
 
   // 页签数字：desk 只在「未答复」子筛选下显示（已答复数字无待办语义）；
-  // alerts 由子组件自取（它自己持有 total），这里通过回调收上来。
-  const [alertTotal, setAlertTotal] = useState<number | null>(null);
+  // alerts 走 useAlertTabCount（/me/badges 垫底 + 告警视图精确值覆盖）；
+  // ticket 由 useStaffTickets 回传。
+  const { alertTotal, onAlertTotal } = useAlertTabCount();
   const counts: Partial<Record<StaffBoxView, number | null>> = {
     desk: deskTab === 0 ? deskTotal : null,
     alerts: alertTotal,
@@ -203,7 +206,7 @@ export function StaffBox() {
         <StaffAlerts
           answered={state.answered}
           cat={state.cat}
-          onTotal={setAlertTotal}
+          onTotal={onAlertTotal}
           onPick={(patch) => setView(patch)}
         />
       )}
