@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { api, ApiError } from "@/lib/api-client";
-import { GameTabs } from "@/components/game/game-tabs";
+import { GameTabs, useGameTab } from "@/components/game/game-tabs";
 import { GameRecordsPanel } from "@/components/game/game-records";
 import { ArcadeGlyph } from "@/components/arcade/arcade-glyph";
 import { apiErrorMessage, useI18n } from "@/i18n/client";
@@ -44,7 +44,7 @@ export default function MoleFocusPage({
 
   const [ov, setOv] = useState<Overview | null>(initialOver);
   const { streak, reload: reloadRounds } = useRounds("mole");
-  const [tab, setTab] = useState<Tab>("play");
+  const [tab, setTab] = useGameTab(["play", "pool", "records"]);
   const [reduced, setReduced] = useState(false);
 
   useEffect(() => {

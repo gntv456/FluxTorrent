@@ -12,7 +12,7 @@ import { CapsulePoolTab } from "@/components/game/capsule-pool-tab";
 import { SideTabs } from "@/components/game/side-tabs";
 import { useRounds } from "@/components/game/use-rounds";
 import { SwCtaRow, SwHist, SwTenModal } from "@/components/game/sw-panels";
-import { GameTabs } from "@/components/game/game-tabs";
+import { GameTabs, useGameTab } from "@/components/game/game-tabs";
 import { GameRecordsPanel } from "@/components/game/game-records";
 import { ArcadeGlyph } from "@/components/arcade/arcade-glyph";
 import { apiErrorMessage, useI18n } from "@/i18n/client";
@@ -68,7 +68,7 @@ export default function SlotFocusPage({
     text: string;
   } | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [tab, setTab] = useState("play");
+  const [tab, setTab] = useGameTab(["play", "records"]);
   const [reduced, setReduced] = useState(false);
   const [sessionPlays, setSessionPlays] = useState(0);
   // 个人收集：本人真实抽中数，数据来自通用图鉴端点

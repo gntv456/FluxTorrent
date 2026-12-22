@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
-import { GameTabs } from "@/components/game/game-tabs";
+import { GameTabs, useGameTab } from "@/components/game/game-tabs";
 import { GameRecordsPanel } from "@/components/game/game-records";
 import { ArcadeGlyph } from "@/components/arcade/arcade-glyph";
 import { apiErrorMessage, useI18n } from "@/i18n/client";
@@ -45,7 +45,7 @@ export default function WheelFocusPage({
 
   const [ov, setOv] = useState<Overview | null>(initialOver);
   const { hist, streak, reload: reloadRounds } = useRounds("wheel");
-  const [tab, setTab] = useState<Tab>("play");
+  const [tab, setTab] = useGameTab(["play", "pool", "records"]);
   const [batchBusy, setBatchBusy] = useState(false);
   const [reduced, setReduced] = useState(false);
 

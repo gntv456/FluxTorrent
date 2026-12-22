@@ -270,3 +270,20 @@ export function ChipSelect({
     </div>
   );
 }
+
+/** 独立子页入口（2026-12-22 IA 路由普查）：/games/bigsmall/road 与
+ *  /games/pet/log 两条子页此前全站零入口——只有子页自己的「← 返回」。
+ *  父页 _inner 被行数基线钉死，入口走这个哑件、父页「一行换一行」挂载。 */
+export function GameSubpageLink({
+  href,
+  label,
+}: {
+  href: string;
+  label: string;
+}) {
+  return (
+    <Link href={href} className="tapx text-xs font-bold text-link">
+      {label} <span aria-hidden>→</span>
+    </Link>
+  );
+}

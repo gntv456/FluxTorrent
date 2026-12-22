@@ -3,8 +3,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, isRetryableNetError } from "@/lib/api-client";
 import { apiErrorMessage, useI18n } from "@/i18n/client";
 import { fmtMult } from "@/lib/games";
-import { GameShell, PlayHint } from "@/components/game/game-kit";
-import { GameTabs } from "@/components/game/game-tabs";
+import {
+  GameShell,
+  GameSubpageLink,
+  PlayHint,
+} from "@/components/game/game-kit";
+import { GameTabs, useGameTab } from "@/components/game/game-tabs";
 import { SideTabs } from "@/components/game/side-tabs";
 import { GameRecordsPanel } from "@/components/game/game-records";
 import { ArcadeGlyph } from "@/components/arcade/arcade-glyph";
@@ -34,7 +38,7 @@ export default function BigSmallRoom({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [unknown, setUnknown] = useState(false);
-  const [tab, setTab] = useState("play");
+  const [tab, setTab] = useGameTab(["play", "records"]);
   const [sessionPlays, setSessionPlays] = useState(0);
   const idem = useRef<string>("");
   const lastSide = useRef<"small" | "big">("small");
@@ -244,14 +248,22 @@ export default function BigSmallRoom({
               key: "road",
               label: t.roadmap,
               content: (
-                <SwHist
-                  rows={hist.slice(0, 12).map((h) => ({
-                    t: (h.at ?? "").slice(11, 16) || "—",
-                    txt: h.net > 0 ? tg.bsHistWin : tg.bsHistLose,
-                    net: h.net,
-                  }))}
-                  empty={t.historyEmpty}
-                />
+                <>
+                  <SwHist
+                    rows={hist.slice(0, 12).map((h) => ({
+                      t: (h.at ?? "").slice(11, 16) || "—",
+                      txt: h.net > 0 ? tg.bsHistWin : tg.bsHistLose,
+                      net: h.net,
+                    }))}
+                    empty={t.historyEmpty}
+                  />
+                  {/* 完整路单/赔率子页入口（2026-12-22 IA 路由普查：
+                      /games/bigsmall/road 此前全站零入口） */}
+                  <GameSubpageLink
+                    href="/games/bigsmall/road"
+                    label={tg.roadTitle}
+                  />
+                </>
               ),
             },
           ]}

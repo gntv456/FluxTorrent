@@ -6,7 +6,7 @@ import { api, ApiError, isRetryableNetError } from "@/lib/api-client";
 import { apiErrorMessage, useI18n } from "@/i18n/client";
 import { fmtCur } from "@/i18n/config";
 import { GameShell, PlayHint } from "@/components/game/game-kit";
-import { GameTabs } from "@/components/game/game-tabs";
+import { GameTabs, useGameTab } from "@/components/game/game-tabs";
 import { GameRecordsPanel } from "@/components/game/game-records";
 import { ArcadeGlyph } from "@/components/arcade/arcade-glyph";
 import type { CoatOutcome } from "@/components/game/scratch-coat";
@@ -69,7 +69,7 @@ export default function ScratchPage({
     text: string;
   } | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>("play");
+  const [tab, setTab] = useGameTab(["play", "pool", "records"]);
   const [sessionPlays, setSessionPlays] = useState(0);
   const idem = useRef<string>("");
   const [unknown, setUnknown] = useState(false);

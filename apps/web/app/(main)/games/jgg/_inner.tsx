@@ -15,7 +15,7 @@ import { fmtCur } from "@/i18n/config";
 import { GameRules } from "@/components/game/game-rules";
 import { useRounds } from "@/components/game/use-rounds";
 import { GameShell, PlayHint } from "@/components/game/game-kit";
-import { GameTabs } from "@/components/game/game-tabs";
+import { GameTabs, useGameTab } from "@/components/game/game-tabs";
 import { GameRecordsPanel } from "@/components/game/game-records";
 import { ArcadeGlyph } from "@/components/arcade/arcade-glyph";
 import { ResultFlash } from "@/components/game/game-kit-feedback";
@@ -67,7 +67,7 @@ export default function JggPage({
   } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   // 样图手机版：主玩法 / 记录图鉴 双 tab
-  const [tab, setTab] = useState("play");
+  const [tab, setTab] = useGameTab(["play", "records"]);
   const [reduced, setReduced] = useState(false);
   /** 本次会话已完成的局数（防沉迷软提示用） */
   const [sessionPlays, setSessionPlays] = useState(0);

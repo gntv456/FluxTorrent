@@ -12,7 +12,7 @@ import { api, ApiError, isRetryableNetError } from "@/lib/api-client";
 import { apiErrorMessage, useI18n } from "@/i18n/client";
 import { fmtCur } from "@/i18n/config";
 import { ChipSelect, GameShell, PlayHint } from "@/components/game/game-kit";
-import { GameTabs } from "@/components/game/game-tabs";
+import { GameTabs, useGameTab } from "@/components/game/game-tabs";
 import { GameRecordsPanel } from "@/components/game/game-records";
 import { ArcadeGlyph } from "@/components/arcade/arcade-glyph";
 import { ResultFlash } from "@/components/game/game-kit-feedback";
@@ -88,7 +88,7 @@ export default function FishingPage({
   const [err, setErr] = useState<string | null>(null);
   // P1：网络错误不能伪装成「鱼跑了」的确定失败
   const [reelUnknown, setReelUnknown] = useState(false);
-  const [tab, setTab] = useState("play");
+  const [tab, setTab] = useGameTab(["play", "records"]);
   const [reduced, setReduced] = useState(false);
   const [sessionPlays, setSessionPlays] = useState(0);
   const idem = useRef<string>("");

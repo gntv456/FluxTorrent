@@ -1,6 +1,7 @@
 import { api } from "@/lib/api-client";
 import { requireModule } from "@/components/module-gate";
-import PetPage, { type PetStatus } from "./_inner";
+import PetPage from "./_inner";
+import type { PetStatus } from "@/components/game/pet-pen";
 
 export default async function Page() {
   const gate = await requireModule("games");

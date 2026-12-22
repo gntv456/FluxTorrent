@@ -7,7 +7,7 @@ import { countdownText, eggText, type EggPrize } from "@/lib/games";
 import { clientUuid } from "@/lib/client-uuid";
 import { ArcadeGlyph } from "@/components/arcade/arcade-glyph";
 import type { FarmLand } from "@/components/game/farm-land";
-import { GameTabs } from "@/components/game/game-tabs";
+import { GameTabs, useGameTab } from "@/components/game/game-tabs";
 import { FarmHarvestLog } from "@/components/game/farm-harvest-log";
 import { BalanceBar } from "@/components/game/game-kit";
 import { GameToast } from "@/components/game/game-kit-feedback";
@@ -85,7 +85,7 @@ export default function FarmPage({
   // 领取幂等键：按任务码缓存，同一次领取意图复用；确认成功后才清
   const qIdem = useRef<Record<string, string>>({});
   // 样图⑤四 Tab：田园 / 牧场 / 加工 / 图鉴（区块按 tab 切换，不平铺）
-  const [tab, setTab] = useState("field");
+  const [tab, setTab] = useGameTab(["field", "ranch", "craft", "album"]);
 
   const loadQuests = useCallback(async () => {
     try {

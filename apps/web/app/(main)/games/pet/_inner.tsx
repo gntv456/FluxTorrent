@@ -3,15 +3,14 @@ import { useCallback, useEffect, useState } from "react";
 import { PANEL_LG, PANEL_LG_COL } from "@/lib/ui-classes";
 import { api, ApiError } from "@/lib/api-client";
 import { apiErrorMessage, useI18n } from "@/i18n/client";
-import { GameShell } from "@/components/game/game-kit";
-import { GameTabs } from "@/components/game/game-tabs";
+import { GameShell, GameSubpageLink } from "@/components/game/game-kit";
+import { GameTabs, useGameTab } from "@/components/game/game-tabs";
 import { PetLogPanel } from "@/components/game/pet-log";
 import { ArcadeGlyph } from "@/components/arcade/arcade-glyph";
 import { GameToast } from "@/components/game/game-kit-feedback";
 import { PetCustom, PetPen, type PetStatus } from "@/components/game/pet-pen";
 import { GameStage } from "@/components/game/game-stage";
 import { clientUuid } from "@/lib/client-uuid";
-export type { PetStatus };
 
 /**
  * 宠物专注页：投喂 → 成长 → 领取产出。
@@ -27,7 +26,7 @@ export default function PetFocusPage({
   const [st, setSt] = useState<PetStatus | null>(initial);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [tab, setTab] = useState("play");
+  const [tab, setTab] = useGameTab(["play", "records"]);
   const [useCoupon, setUseCoupon] = useState(false);
   const [customOpen, setCustomOpen] = useState(false);
   // 余额条（反沉迷纪律：喂食扣钱前先看得见——与其它玩法页同口径）
@@ -306,6 +305,7 @@ export default function PetFocusPage({
           <p className="mt-3 text-xs text-sub">
             {tp.rule.replace("{magic}", currency)}
           </p>
+          <GameSubpageLink href="/games/pet/log" label={tp.logTitle} />
         </div>
       }
     />
