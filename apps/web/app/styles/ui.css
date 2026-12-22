@@ -1341,9 +1341,11 @@
    中性底是随档翻转的墨色，配 --tone-on-accent 在 14 个夜档只有 1.16~1.26
    （2026-12-20 计算样式实测），改配页面底后 30 档最差 11.46。
    2026-12-21 余量加厚：表面位当初只卡在 4.5 线上一点——白字的 29 档 × brand /
-   success / warn / danger 实测 4.60~4.86。底再向黑混 5%（色相不动）后全部 ≥5.0、
-   最差 5.23。玄墨档不在此列：它的 --text-on-accent 是深墨字压亮底（6.54~7.63），
-   压暗只会把字底拉近。 */
+   success / warn / danger 实测 4.60~4.86，曾在此处向黑混 5% 补足。
+   2026-12-22 改为直接压深令牌本体（--*-surface 对 --text-on-accent 全部 ≥5.2，
+   见 base.css「语义色表面位」），这里不再叠混——贴纸 / 角标 / 状态标与实心徽章
+   同用一组表面位，底色保持一致。玄墨档不在此列：它的 --text-on-accent 是深墨字
+   压亮底（6.54~7.63），压暗只会把字底拉近。 */
 .ui-badge--solid {
   border-color: transparent;
   color: var(--tone-on-accent);
@@ -1353,29 +1355,16 @@
   color: var(--tone-neutral-on);
 }
 .ui-badge--solid.ui-badge--brand {
-  --badge-surface: var(--tone-brand-surface);
-  background: var(--badge-surface);
+  background: var(--tone-brand-surface);
 }
 .ui-badge--solid.ui-badge--success {
-  --badge-surface: var(--tone-success-surface);
-  background: var(--badge-surface);
+  background: var(--tone-success-surface);
 }
 .ui-badge--solid.ui-badge--warn {
-  --badge-surface: var(--tone-warn-surface);
-  background: var(--badge-surface);
+  background: var(--tone-warn-surface);
 }
 .ui-badge--solid.ui-badge--danger {
-  --badge-surface: var(--tone-danger-surface);
-  background: var(--badge-surface);
-}
-/* 白字档的四个彩色实心底：各向黑压 5%（见上） */
-html:not([data-theme="shanhaijing"]) .ui-badge--solid:is(
-  .ui-badge--brand,
-  .ui-badge--success,
-  .ui-badge--warn,
-  .ui-badge--danger
-) {
-  background: color-mix(in srgb, var(--badge-surface) 95%, #000);
+  background: var(--tone-danger-surface);
 }
 
 /* ---------- 页面模板：PageHeader（2026-10-16 自 layout.css 迁入） ----------

@@ -486,16 +486,16 @@
   --surface-cream: #1c2340;
   /* 语义色表面位（夜间取值）：品牌六色在夜间整体提亮当文字 / 装饰用，直接作底
      压白字全部不足（见 :root 处说明）。这里按同一色相重新给「能压白字」的值。 */
-  --mint-surface: #228067;
-  --sky-surface: #0075c6;
-  --indigo-surface: #4c5eff;
-  --danger-surface: #e21700;
-  --coral-surface: #da2e00;
-  --candy-surface: #de0074;
-  --sun-surface: #946b00;
-  --success-bright-surface: #1b8165;
-  --warning-surface: #946b00;
-  --success-surface: #228067;
+  --mint-surface: #207a62;
+  --sky-surface: #006eba;
+  --indigo-surface: #4155ff;
+  --danger-surface: #d81600;
+  --coral-surface: #cd2b00;
+  --candy-surface: #d4006f;
+  --sun-surface: #8d6600;
+  --success-bright-surface: #1a7b60;
+  --warning-surface: #8d6600;
+  --success-surface: #207a62;
   --head-a: #1e2a4d;
   --head-b: #1a2036;
   /* 文本（W-40 暗色 AA 校准：faint 76849f→8b99b3 达 5.2、
@@ -1033,11 +1033,12 @@ body {
 /* 壁纸透明度 → 壳垫强度（2026-12-21 取代写死的 0.55 / 0.7）。
  * --bg-w 由布局写在 .site-shell 上（壁纸不透明度 0~1；没配壁纸时为 0）。
  * 透过壳的壁纸量 = (1 − 垫) × w，把它钉在安全值 k 以内：垫 = 1 − k / w。
- * k 的来路：壁纸是站长任意配的图，最坏取纯黑 / 纯白；30 档 × 12 个文字位
- * × 6 个表面位 × 黑白两图 × 透明度 5~100 共 28,800 组合全量算一遍
- * （_scratch/hig_scrim_verify.cjs），k=3.5% 时无一不足、最差 4.53；
- * k=4% 起就有配对掉到 4.48。w ≤ k 时壁纸已弱到不必垫，垫 0（壳保持透明，
- * 壁纸整张透出）。
+ * k 的来路：壁纸是站长任意配的图，最坏取纯黑 / 纯白；壁纸最多吃掉 0.61 的对比度
+ * （灰阶全枚举实算），净底 ≥5.1 的配对在 k=3.5% 下仍 ≥4.5。净底压在 4.5 线上的配对
+ * 任何非零壁纸都会压破（k→0.5% 仍有 2 组）——所以 k 守的不是「全部 ≥4.5」，而是
+ * 「净底 ≥5.1 的全部安全」，余量不够的记债只减不增。门禁：
+ * scripts/check_wallpaper_contrast.mjs（30 档 × 全部字/底 × 黑白图 × 透明度 5~100，
+ * 575,320 组合）。w ≤ k 时壁纸已弱到不必垫，垫 0（壳保持透明，壁纸整张透出）。
  * 对应关系：壁纸 25% → 垫 86%，50% → 93%，100% → 96.5%。
  * 没配壁纸（--bg-w 为 0）或变量缺失时垫都是 0，壳保持透明、与此前一致。
  * 登录页左栏文字纱（layout.css .bz-login-intro-inner）是同一算法的另一个 k：

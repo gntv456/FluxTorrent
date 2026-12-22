@@ -100,7 +100,9 @@
   --accent-on: var(--text-on-accent);
   /* 语义色表面位（base.css 为亮 / 暗品牌主题给的「能压白字」的深色值）在山海经
      两档都同值回落：这里实心徽标沿用岩彩亮底 + 深墨字（--text-on-accent），
-     白纸字压石绿 / 金 / 石青是 6.5 ~ 8.6，不需要压暗。 */
+     白纸字压石绿 / 金 / 石青是 6.5 ~ 8.6，不需要压暗。
+     ⚠ 本块两档共用：玄墨是墨字压亮底，方向相反——任何「为压白纸字而压深」的值
+     只能写在下面的宣纸专属块里。 */
   --mint-surface: var(--mint);
   --sky-surface: var(--sky);
   --indigo-surface: var(--indigo);
@@ -131,6 +133,11 @@
   --warning: #d3a13f;
   --warning-soft: rgba(211, 161, 63, 0.12);
   --warning-border: rgba(211, 161, 63, 0.38);
+  /* 琥珀文本位（2026-12-22）：--warning 同时是 soft 底的色相源，亮字压「凸起面 +
+     同色 12% 淡染」只剩 4.47（管理页冷启动清单的 soft 徽章，藏字法实测）。
+     文本位同色相提亮一档——对那张底 5.24、对页面底 9.64；soft 底 / 边框仍取
+     --warning 本体，不受影响。--tone-warn 只接文本位（同 --tone-danger 的分法）。 */
+  --warning-text: #e0b04c;
   --danger: #e2705a;
   --danger-soft: rgba(208, 68, 42, 0.14);
   --danger-border: rgba(224, 112, 90, 0.4);
@@ -143,6 +150,8 @@
   --danger-text: #ec8574;
   /* 语义危险字色（ui-badge 等 13 处）同跟文字位：原值压凸起面只有 4.26 */
   --tone-danger: var(--danger-text);
+  /* 语义警示字色（ui-badge soft 等 5 处）同跟文本位，见上 --warning-text */
+  --tone-warn: var(--warning-text);
   --info: #5cb3c7;
   --muted-soft: #1a2a21;
   --accent-purple: #6fb2c2;
@@ -1633,7 +1642,9 @@
      2026-12-21 再压深一档：原值压宣纸字 4.61–4.68 是擦线，12px 小字（收件箱角标）
      像素实量掉到 4.06；现 ≥5.43。
      --sky-surface 同批补上（此前漏掉，沿共享块回落到 --sky #2c7a64）：米白字压它只有
-     4.65，实心「官种」徽章压黑 5% 后仍只 5.03；取石绿文字位同值 #175a48 → 7.31。 */
+     4.65，实心「官种」徽章压黑 5% 后仍只 5.03；取石绿文字位同值 #175a48 → 7.31。
+     --mint-surface 2026-12-22 补上（同样沿共享块回落到 --mint #2c7a64，米白字压它
+     4.65）：沿石绿色相压深到 #28705c → 5.32。 */
   --indigo-surface: #296b7c;
   --candy-surface: #296b7c;
   --sun-surface: #805d16;
@@ -1641,6 +1652,7 @@
   --coral-surface: #a54528;
   --danger-surface: #a54528;
   --sky-surface: #175a48;
+  --mint-surface: #28705c;
   --hero-bg: linear-gradient(135deg, #e8dfc6 0%, #f2edde 55%, #dcd3b8 100%);
   --hero-on: var(--text-strong);
   --hero-on-muted: rgba(35, 45, 39, 0.72);

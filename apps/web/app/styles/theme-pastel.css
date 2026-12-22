@@ -178,21 +178,21 @@
   /* 主色基：本款全部表面/边框/纱层 color-mix 派生的源头（见共享块） */
   --theme-hue: #2e7fd4;
   --sky: #2e7fd4; /* 主交互蓝（白底 4.6） */
-  --sky-surface: #2873c3;
+  --sky-surface: #266ebb;
   --sky-deep: #1c4e80; /* 深海军白字 7.6：主文本/实心钮 */
   --sky-surf: #3a8fe0; /* 实心钮 hover/焦点环实色 */
   --sky-soft: color-mix(in srgb, #2e7fd4 16%, #ffffff);
   --sun: #b4790a;
-  --sun-surface: #9a6709;
+  --sun-surface: #926209;
   --sun-soft: #fbf0da;
   --coral: #c0392b;
   --coral-surface: var(--coral);
   --coral-soft: #fbeae7;
   --mint: #147d5f;
-  --mint-surface: var(--mint);
+  --mint-surface: #137a5d; /* 2026-12-22 表面位定值（原别名回落） */
   --mint-soft: #dff1eb;
   --candy: #0091a8;
-  --candy-surface: #007d91;
+  --candy-surface: #007689;
   --candy-soft: #ddf2f5;
   --indigo: #1c4e80;
   --indigo-surface: var(--indigo);
@@ -260,18 +260,18 @@
   /* 主色基：本款全部表面/边框/纱层 color-mix 派生的源头（见共享块） */
   --theme-hue: #c2527a;
   --sky: #c2527a; /* 樱红（白底 4.9） */
-  --sky-surface: #be4772;
+  --sky-surface: #b9416c;
   --sky-deep: #7c2d4e; /* 深樱棕白字 8.1：主文本/实心钮 */
   --sky-surf: #d05f88; /* 实心钮 hover/焦点环实色 */
   --sky-soft: color-mix(in srgb, #c2527a 16%, #ffffff);
   --sun: #b4790a;
-  --sun-surface: #9a6709;
+  --sun-surface: #926209;
   --sun-soft: #fbf0da;
   --coral: #c0392b;
   --coral-surface: var(--coral);
   --coral-soft: #fbeae7;
   --mint: #147d5f;
-  --mint-surface: var(--mint);
+  --mint-surface: #137a5d; /* 2026-12-22 表面位定值（原别名回落） */
   --mint-soft: #dff1eb;
   --candy: #b04480;
   --candy-surface: var(--candy);
@@ -342,21 +342,21 @@
   /* 主色基：本款全部表面/边框/纱层 color-mix 派生的源头（见共享块） */
   --theme-hue: #3d8f5f;
   --sky: #3d8f5f; /* 竹青（白底 4.5） */
-  --sky-surface: #367f55;
+  --sky-surface: #337851;
   --sky-deep: #24583a; /* 深竹绿白字 7.7：主文本/实心钮 */
   --sky-surf: #4ba06d; /* 实心钮 hover/焦点环实色 */
   --sky-soft: color-mix(in srgb, #3d8f5f 16%, #ffffff);
   --sun: #b4790a;
-  --sun-surface: #9a6709;
+  --sun-surface: #926209;
   --sun-soft: #fbf0da;
   --coral: #c0392b;
   --coral-surface: var(--coral);
   --coral-soft: #fbeae7;
   --mint: #147d5f;
-  --mint-surface: var(--mint);
+  --mint-surface: #137a5d; /* 2026-12-22 表面位定值（原别名回落） */
   --mint-soft: #dff1eb;
   --candy: #0f8a86;
-  --candy-surface: #0e7f7b;
+  --candy-surface: #0d7874;
   --candy-soft: #ddf3f1;
   --indigo: #24583a;
   --indigo-surface: var(--indigo);
@@ -424,21 +424,21 @@
   /* 主色基：本款全部表面/边框/纱层 color-mix 派生的源头（见共享块） */
   --theme-hue: #4f9e2e;
   --sky: #4f9e2e; /* 草绿（白底 3.9，实心钮走 deep 底） */
-  --sky-surface: #408025;
+  --sky-surface: #3c7922;
   --sky-deep: #2f6616; /* 深叶绿白字 7.3：主文本/实心钮 */
   --sky-surf: #5db03c; /* 实心钮 hover/焦点环实色 */
   --sky-soft: color-mix(in srgb, #4f9e2e 16%, #ffffff);
   --sun: #b4790a;
-  --sun-surface: #9a6709;
+  --sun-surface: #926209;
   --sun-soft: #fbf0da;
   --coral: #c0392b;
   --coral-surface: var(--coral);
   --coral-soft: #fbeae7;
   --mint: #147d5f;
-  --mint-surface: var(--mint);
+  --mint-surface: #137a5d; /* 2026-12-22 表面位定值（原别名回落） */
   --mint-soft: #dff1eb;
   --candy: #0f8a86;
-  --candy-surface: #0e7f7b;
+  --candy-surface: #0d7874;
   --candy-soft: #ddf3f1;
   --indigo: #2f6616;
   --indigo-surface: var(--indigo);
@@ -506,21 +506,21 @@
   /* 主色基：本款全部表面/边框/纱层 color-mix 派生的源头（见共享块） */
   --theme-hue: #b8622e;
   --sky: #b8622e; /* 赭金（白底 4.4） */
-  --sky-surface: #ad5c2b;
+  --sky-surface: #a55829;
   --sky-deep: #7c3a14; /* 深赭白字 7.9：主文本/实心钮；信号色转绛紫 */
   --sky-surf: #c8713c; /* 实心钮 hover/焦点环实色 */
   --sky-soft: color-mix(in srgb, #b8622e 16%, #ffffff);
   --sun: #b4790a;
-  --sun-surface: #9a6709;
+  --sun-surface: #926209;
   --sun-soft: #fbf0da;
   --coral: #c0392b;
   --coral-surface: var(--coral);
   --coral-soft: #fbeae7;
   --mint: #147d5f;
-  --mint-surface: var(--mint);
+  --mint-surface: #137a5d; /* 2026-12-22 表面位定值（原别名回落） */
   --mint-soft: #dff1eb;
   --candy: #a85a8a;
-  --candy-surface: var(--candy);
+  --candy-surface: #9d5380; /* 2026-12-22 表面位定值（原别名回落） */
   --candy-soft: #f5e6ee;
   --indigo: #7c3a14;
   --indigo-surface: var(--indigo);
@@ -590,21 +590,21 @@
   /* 主色基：本款全部表面/边框/纱层 color-mix 派生的源头（见共享块） */
   --theme-hue: #a07828;
   --sky: #a07828; /* 熟褐金（白底 4.4） */
-  --sky-surface: #906c24;
+  --sky-surface: #896722;
   --sky-deep: #6b4e12; /* 深褐金白字 7.5：主文本/实心钮；信号色转藤紫 */
   --sky-surf: #b08834; /* 实心钮 hover/焦点环实色 */
   --sky-soft: color-mix(in srgb, #a07828 16%, #ffffff);
   --sun: #b4790a;
-  --sun-surface: #9a6709;
+  --sun-surface: #926209;
   --sun-soft: #fbf0da;
   --coral: #c0392b;
   --coral-surface: var(--coral);
   --coral-soft: #fbeae7;
   --mint: #147d5f;
-  --mint-surface: var(--mint);
+  --mint-surface: #137a5d; /* 2026-12-22 表面位定值（原别名回落） */
   --mint-soft: #dff1eb;
   --candy: #8a6aa0;
-  --candy-surface: var(--candy);
+  --candy-surface: #7f5f95; /* 2026-12-22 表面位定值（原别名回落） */
   --candy-soft: #f0e8f6;
   --indigo: #6b4e12;
   --indigo-surface: var(--indigo);
@@ -672,21 +672,21 @@
   /* 主色基：本款全部表面/边框/纱层 color-mix 派生的源头（见共享块） */
   --theme-hue: #8a68c0;
   --sky: #8a68c0; /* 丁香紫（白底 4.3） */
-  --sky-surface: #835fbc;
+  --sky-surface: #7e57b9;
   --sky-deep: #543e86; /* 深紫白字 8.4：主文本/实心钮 */
   --sky-surf: #9a78ce; /* 实心钮 hover/焦点环实色 */
   --sky-soft: color-mix(in srgb, #8a68c0 16%, #ffffff);
   --sun: #b4790a;
-  --sun-surface: #9a6709;
+  --sun-surface: #926209;
   --sun-soft: #fbf0da;
   --coral: #c0392b;
   --coral-surface: var(--coral);
   --coral-soft: #fbeae7;
   --mint: #147d5f;
-  --mint-surface: var(--mint);
+  --mint-surface: #137a5d; /* 2026-12-22 表面位定值（原别名回落） */
   --mint-soft: #dff1eb;
   --candy: #b86898;
-  --candy-surface: #ae5289;
+  --candy-surface: #a44d81;
   --candy-soft: #f6e6f0;
   --indigo: #543e86;
   --indigo-surface: var(--indigo);
@@ -754,21 +754,21 @@
   /* 主色基：本款全部表面/边框/纱层 color-mix 派生的源头（见共享块） */
   --theme-hue: #5f8a6e;
   --sky: #5f8a6e; /* 芸豆青（白底 4.0） */
-  --sky-surface: #547a61;
+  --sky-surface: #4f745c;
   --sky-deep: #33553f; /* 深豆绿白字 7.8：主文本/实心钮；信号色转青灰 */
   --sky-surf: #6e9a7e; /* 实心钮 hover/焦点环实色 */
   --sky-soft: color-mix(in srgb, #5f8a6e 16%, #ffffff);
   --sun: #b4790a;
-  --sun-surface: #9a6709;
+  --sun-surface: #926209;
   --sun-soft: #fbf0da;
   --coral: #c0392b;
   --coral-surface: var(--coral);
   --coral-soft: #fbeae7;
   --mint: #147d5f;
-  --mint-surface: var(--mint);
+  --mint-surface: #137a5d; /* 2026-12-22 表面位定值（原别名回落） */
   --mint-soft: #dff1eb;
   --candy: #6a8898;
-  --candy-surface: #5b7684;
+  --candy-surface: #57707e;
   --candy-soft: #e5eef2;
   --indigo: #33553f;
   --indigo-surface: var(--indigo);
@@ -836,21 +836,21 @@
   /* 主色基：本款全部表面/边框/纱层 color-mix 派生的源头（见共享块） */
   --theme-hue: #b5544a;
   --sky: #b5544a; /* 辰砂（白底 4.5） */
-  --sky-surface: var(--sky);
+  --sky-surface: #ab5046; /* 2026-12-22 表面位定值（原别名回落） */
   --sky-deep: #7c2f28; /* 深砂白字 8.2：主文本/实心钮 */
   --sky-surf: #c4645a; /* 实心钮 hover/焦点环实色 */
   --sky-soft: color-mix(in srgb, #b5544a 16%, #ffffff);
   --sun: #b4790a;
-  --sun-surface: #9a6709;
+  --sun-surface: #926209;
   --sun-soft: #fbf0da;
   --coral: #c0392b;
   --coral-surface: var(--coral);
   --coral-soft: #fbeae7;
   --mint: #147d5f;
-  --mint-surface: var(--mint);
+  --mint-surface: #137a5d; /* 2026-12-22 表面位定值（原别名回落） */
   --mint-soft: #dff1eb;
   --candy: #b86898;
-  --candy-surface: #ae5289;
+  --candy-surface: #a44d81;
   --candy-soft: #f6e6f0;
   --indigo: #7c2f28;
   --indigo-surface: var(--indigo);
@@ -920,21 +920,21 @@
   /* 主色基：本款全部表面/边框/纱层 color-mix 派生的源头（见共享块） */
   --theme-hue: #d47628;
   --sky: #d47628; /* 蜜橙（白底 3.4，实心钮走 deep 底） */
-  --sky-surface: #aa5f20;
+  --sky-surface: #a05a1f;
   --sky-deep: #8c4410; /* 深橙棕白字 6.6：主文本/实心钮；信号色转莓粉 */
   --sky-surf: #e08638; /* 实心钮 hover/焦点环实色 */
   --sky-soft: color-mix(in srgb, #d47628 16%, #ffffff);
   --sun: #b4790a;
-  --sun-surface: #9a6709;
+  --sun-surface: #926209;
   --sun-soft: #fbf0da;
   --coral: #c0392b;
   --coral-surface: var(--coral);
   --coral-soft: #fbeae7;
   --mint: #147d5f;
-  --mint-surface: var(--mint);
+  --mint-surface: #137a5d; /* 2026-12-22 表面位定值（原别名回落） */
   --mint-soft: #dff1eb;
   --candy: #c05880;
-  --candy-surface: #bb4a75;
+  --candy-surface: #b5446f;
   --candy-soft: #f8e4ee;
   --indigo: #8c4410;
   --indigo-surface: var(--indigo);
@@ -1002,21 +1002,21 @@
   /* 主色基：本款全部表面/边框/纱层 color-mix 派生的源头（见共享块） */
   --theme-hue: #559e6c;
   --sky: #559e6c; /* 灰绿（白底 4.1） */
-  --sky-surface: #447e56;
+  --sky-surface: #417852;
   --sky-deep: #2c5e3c; /* 深绿白字 7.6：主文本/实心钮；信号色转雾蓝 */
   --sky-surf: #63ae7c; /* 实心钮 hover/焦点环实色 */
   --sky-soft: color-mix(in srgb, #559e6c 16%, #ffffff);
   --sun: #b4790a;
-  --sun-surface: #9a6709;
+  --sun-surface: #926209;
   --sun-soft: #fbf0da;
   --coral: #c0392b;
   --coral-surface: var(--coral);
   --coral-soft: #fbeae7;
   --mint: #147d5f;
-  --mint-surface: var(--mint);
+  --mint-surface: #137a5d; /* 2026-12-22 表面位定值（原别名回落） */
   --mint-soft: #dff1eb;
   --candy: #5590a0;
-  --candy-surface: #487987;
+  --candy-surface: #457381;
   --candy-soft: #e3eff3;
   --indigo: #2c5e3c;
   --indigo-surface: var(--indigo);
@@ -1084,21 +1084,21 @@
   /* 主色基：本款全部表面/边框/纱层 color-mix 派生的源头（见共享块） */
   --theme-hue: #4a86d8;
   --sky: #4a86d8; /* 晴蓝（白底 4.2） */
-  --sky-surface: #2d71cf;
+  --sky-surface: #2a6ac2;
   --sky-deep: #284e86; /* 深晴蓝白字 7.6：主文本/实心钮；信号色转雾紫 */
   --sky-surf: #5894e2; /* 实心钮 hover/焦点环实色 */
   --sky-soft: color-mix(in srgb, #4a86d8 16%, #ffffff);
   --sun: #b4790a;
-  --sun-surface: #9a6709;
+  --sun-surface: #926209;
   --sun-soft: #fbf0da;
   --coral: #c0392b;
   --coral-surface: var(--coral);
   --coral-soft: #fbeae7;
   --mint: #147d5f;
-  --mint-surface: var(--mint);
+  --mint-surface: #137a5d; /* 2026-12-22 表面位定值（原别名回落） */
   --mint-soft: #dff1eb;
   --candy: #9068c0;
-  --candy-surface: #885dbb;
+  --candy-surface: #8355b8;
   --candy-soft: #ede6f6;
   --indigo: #284e86;
   --indigo-surface: var(--indigo);
@@ -1166,21 +1166,21 @@
   /* 主色基：本款全部表面/边框/纱层 color-mix 派生的源头（见共享块） */
   --theme-hue: #a06cc8;
   --sky: #a06cc8; /* 幻紫（白底 3.9，实心钮走 deep 底） */
-  --sky-surface: #9357c0;
+  --sky-surface: #8e50bd;
   --sky-deep: #5e3a8c; /* 深紫白字 7.4：主文本/实心钮；信号色转莓紫 */
   --sky-surf: #ae7cd4; /* 实心钮 hover/焦点环实色 */
   --sky-soft: color-mix(in srgb, #a06cc8 16%, #ffffff);
   --sun: #b4790a;
-  --sun-surface: #9a6709;
+  --sun-surface: #926209;
   --sun-soft: #fbf0da;
   --coral: #c0392b;
   --coral-surface: var(--coral);
   --coral-soft: #fbeae7;
   --mint: #147d5f;
-  --mint-surface: var(--mint);
+  --mint-surface: #137a5d; /* 2026-12-22 表面位定值（原别名回落） */
   --mint-soft: #dff1eb;
   --candy: #c86898;
-  --candy-surface: #bc4782;
+  --candy-surface: #b5427c;
   --candy-soft: #f8e6f0;
   --indigo: #5e3a8c;
   --indigo-surface: var(--indigo);
@@ -1426,16 +1426,16 @@
      日间共享块不动——浅底上亮色深红本来就够对比。 */
   --success: #43cda8;
   --success-bright: #58dcb8;
-  --success-bright-surface: #1b8165; /* 表面位：同 brand-night，白字压它 4.80 */
-  --success-surface: #228067; /* 表面位：同 mint-surface，白字压它 4.83 */
+  --success-bright-surface: #1a7b60; /* 表面位：同 brand-night，白字压它 4.80 */
+  --success-surface: #207a62; /* 表面位：同 mint-surface，白字压它 4.83 */
   --success-soft: #0d2a22;
   --success-border: #1d4a3a;
   --warning: #ffd35f;
-  --warning-surface: #946b00; /* 表面位：同 sun-surface，白字压它 4.81 */
+  --warning-surface: #8d6600; /* 表面位：同 sun-surface，白字压它 4.81 */
   --warning-soft: #33290f;
   --warning-border: #66551c;
   --danger: #ff8f82;
-  --danger-surface: #e21700; /* 表面位：同 brand-night，白字压它 4.82 */
+  --danger-surface: #d81600; /* 表面位：同 brand-night，白字压它 4.82 */
   --danger-soft: #38160f;
   --danger-border: #6b2c26;
   --danger-text: var(--danger);
@@ -1538,24 +1538,24 @@
   /* 主色基：夜款全部派生的源头（表面见共享块） */
   --theme-hue: #2e7fd4;
   --sky: #d8e5f3; /* 提亮主交互（暗底 12.9） */
-  --sky-surface: #3874b5;
+  --sky-surface: #366fad;
   --sky-deep: #dee6ed; /* 深主色提亮→夜款文本品牌位 */
   --sky-surf: #dbe8f5; /* 实心钮 hover/焦点环实色 */
   --sky-soft: #172a40;
   --sun: #ffd35f;
-  --sun-surface: #946b00;
+  --sun-surface: #8d6600;
   --sun-soft: #33290f;
   --coral: #ff9072;
-  --coral-surface: #da2e00;
+  --coral-surface: #cd2b00;
   --coral-soft: #38160f;
   --mint: #43cda8;
-  --mint-surface: #228067;
+  --mint-surface: #207a62;
   --mint-soft: #0d2a22;
   --candy: #e4f0f1;
-  --candy-surface: #427b7f;
+  --candy-surface: #3f7579;
   --candy-soft: #16242c;
   --indigo: #dee6ed;
-  --indigo-surface: #517595;
+  --indigo-surface: #4e708f;
   --indigo-soft: var(--sky-soft);
   --cloud: var(--surface-page);
   --cream: var(--surface-cream);
@@ -1617,24 +1617,24 @@
   /* 主色基：夜款全部派生的源头（表面见共享块） */
   --theme-hue: #c2527a;
   --sky: #de91ac; /* 提亮主交互（暗底 7.0） */
-  --sky-surface: #c6406f;
+  --sky-surface: #c03969;
   --sky-deep: #d1a3b6; /* 深主色提亮→夜款文本品牌位 */
   --sky-surf: #e392af; /* 实心钮 hover/焦点环实色 */
   --sky-soft: #2f2332;
   --sun: #ffd35f;
-  --sun-surface: #946b00;
+  --sun-surface: #8d6600;
   --sun-soft: #33290f;
   --coral: #ff9072;
-  --coral-surface: #da2e00;
+  --coral-surface: #cd2b00;
   --coral-soft: #38160f;
   --mint: #43cda8;
-  --mint-surface: #228067;
+  --mint-surface: #207a62;
   --mint-soft: #0d2a22;
   --candy: #d27fac;
-  --candy-surface: #bd4486;
+  --candy-surface: #b64080;
   --candy-soft: #2f1927;
   --indigo: #d1a3b6;
-  --indigo-surface: #ab5679;
+  --indigo-surface: #a45274;
   --indigo-soft: var(--sky-soft);
   --cloud: var(--surface-page);
   --cream: var(--surface-cream);
@@ -1696,24 +1696,24 @@
   /* 主色基：夜款全部派生的源头（表面见共享块） */
   --theme-hue: #3d8f5f;
   --sky: #7ec89d; /* 提亮主交互（暗底 8.2） */
-  --sky-surface: #367f55;
+  --sky-surface: #337851;
   --sky-deep: #9ac1aa; /* 深主色提亮→夜款文本品牌位 */
   --sky-surf: #54c07f; /* 实心钮 hover/焦点环实色 */
   --sky-soft: #1a2d2d;
   --sun: #ffd35f;
-  --sun-surface: #946b00;
+  --sun-surface: #8d6600;
   --sun-soft: #33290f;
   --coral: #ff9072;
-  --coral-surface: #da2e00;
+  --coral-surface: #cd2b00;
   --coral-soft: #38160f;
   --mint: #43cda8;
-  --mint-surface: #228067;
+  --mint-surface: #207a62;
   --mint-soft: #0d2a22;
   --candy: #e4f1f0;
-  --candy-surface: #407c78;
+  --candy-surface: #3d7672;
   --candy-soft: #182327;
   --indigo: #9ac1aa;
-  --indigo-surface: #4c7c60;
+  --indigo-surface: #49765c;
   --indigo-soft: var(--sky-soft);
   --cloud: var(--surface-page);
   --cream: var(--surface-cream);
@@ -1775,24 +1775,24 @@
   /* 主色基：夜款全部派生的源头（表面见共享块） */
   --theme-hue: #4f9e2e;
   --sky: #c1dfb4; /* 提亮主交互（暗底 11.0） */
-  --sky-surface: #4c7e36;
+  --sky-surface: #497834;
   --sky-deep: #e6eee3; /* 深主色提亮→夜款文本品牌位 */
   --sky-surf: #9ad284; /* 实心钮 hover/焦点环实色 */
   --sky-soft: #1d2f26;
   --sun: #ffd35f;
-  --sun-surface: #946b00;
+  --sun-surface: #8d6600;
   --sun-soft: #33290f;
   --coral: #ff9072;
-  --coral-surface: #da2e00;
+  --coral-surface: #cd2b00;
   --coral-soft: #38160f;
   --mint: #43cda8;
-  --mint-surface: #228067;
+  --mint-surface: #207a62;
   --mint-soft: #0d2a22;
   --candy: #e4f1f0;
-  --candy-surface: #407c78;
+  --candy-surface: #3d7672;
   --candy-soft: #182327;
   --indigo: #e6eee3;
-  --indigo-surface: #587b4b;
+  --indigo-surface: #537447;
   --indigo-soft: var(--sky-soft);
   --cloud: var(--surface-page);
   --cream: var(--surface-cream);
@@ -1854,24 +1854,24 @@
   /* 主色基：夜款全部派生的源头（表面见共享块） */
   --theme-hue: #b8622e;
   --sky: #e9d2c4; /* 提亮主交互（暗底 11.5） */
-  --sky-surface: #a1623c;
+  --sky-surface: #9a5e3a;
   --sky-deep: #f0e9e5; /* 深主色提亮→夜款文本品牌位 */
   --sky-surf: #dfb59b; /* 实心钮 hover/焦点环实色 */
   --sky-soft: #2d2626;
   --sun: #ffd35f;
-  --sun-surface: #946b00;
+  --sun-surface: #8d6600;
   --sun-soft: #33290f;
   --coral: #ff9072;
-  --coral-surface: #da2e00;
+  --coral-surface: #cd2b00;
   --coral-soft: #38160f;
   --mint: #43cda8;
-  --mint-surface: #228067;
+  --mint-surface: #207a62;
   --mint-soft: #0d2a22;
   --candy: #c44a95;
-  --candy-surface: #c03f8f;
+  --candy-surface: #b63b87;
   --candy-soft: #2e1c28;
   --indigo: #f0e9e5;
-  --indigo-surface: #906953;
+  --indigo-surface: #88644e;
   --indigo-soft: var(--sky-soft);
   --cloud: var(--surface-page);
   --cream: var(--surface-cream);
@@ -1933,24 +1933,24 @@
   /* 主色基：夜款全部派生的源头（表面见共享块） */
   --theme-hue: #a07828;
   --sky: #e6dcc6; /* 提亮主交互（暗底 12.1） */
-  --sky-surface: #876f3b;
+  --sky-surface: #7f6937;
   --sky-deep: #f0ece6; /* 深主色提亮→夜款文本品牌位 */
   --sky-surf: #d8c397; /* 实心钮 hover/焦点环实色 */
   --sky-soft: #2a2925;
   --sun: #ffd35f;
-  --sun-surface: #946b00;
+  --sun-surface: #8d6600;
   --sun-soft: #33290f;
   --coral: #ff9072;
-  --coral-surface: #da2e00;
+  --coral-surface: #cd2b00;
   --coral-soft: #38160f;
   --mint: #43cda8;
-  --mint-surface: #228067;
+  --mint-surface: #207a62;
   --mint-soft: #0d2a22;
   --candy: #7c36ab;
   --candy-surface: var(--candy);
   --candy-soft: #2a1e2b;
   --indigo: #f0ece6;
-  --indigo-surface: #846f4f;
+  --indigo-surface: #7c694a;
   --indigo-soft: var(--sky-soft);
   --cloud: var(--surface-page);
   --cream: var(--surface-cream);
@@ -2012,25 +2012,25 @@
   /* 主色基：夜款全部派生的源头（表面见共享块） */
   --theme-hue: #8a68c0;
   --sky: #9a72da; /* 提亮主交互（暗底 4.6） */
-  --sky-surface: #8758d3;
+  --sky-surface: #814fd0;
   --sky-deep: #a492cf; /* 全表面最差 4.6 */
   --sky-surf: #9a6ddf; /* 实心钮 hover/焦点环实色 */
   --sky-soft: #26263d;
   --sun: #ffd35f;
-  --sun-surface: #946b00;
+  --sun-surface: #8d6600;
   --sun-soft: #33290f;
   --coral: #ff9072;
-  --coral-surface: #da2e00;
+  --coral-surface: #cd2b00;
   --coral-soft: #38160f;
   --mint: #43cda8;
-  --mint-surface: #228067;
+  --mint-surface: #207a62;
   --mint-soft: #0d2a22;
   --candy: #d058a0;
-  --candy-surface: #c6388d;
+  --candy-surface: #bb3585;
   --candy-soft: #301e2a;
   --indigo: #a492ce; /* 全表面最差 4.6 */
 
-  --indigo-surface: #7c63b9;
+  --indigo-surface: #775db6;
   --indigo-soft: var(--sky-soft);
   --cloud: var(--surface-page);
   --cream: var(--surface-cream);
@@ -2095,25 +2095,25 @@
   /* 主色基：夜款全部派生的源头（表面见共享块） */
   --theme-hue: #5f8a6e;
   --sky: #3a9c5c; /* 提亮主交互（暗底 4.7） */
-  --sky-surface: #30814c;
+  --sky-surface: #2d7947;
   --sky-deep: #6cab82; /* 全表面最差 4.6 */
   --sky-surf: #2c8c4f; /* 实心钮 hover/焦点环实色 */
   --sky-soft: #1f2c30;
   --sun: #ffd35f;
-  --sun-surface: #946b00;
+  --sun-surface: #8d6600;
   --sun-soft: #33290f;
   --coral: #ff9072;
-  --coral-surface: #da2e00;
+  --coral-surface: #cd2b00;
   --coral-soft: #38160f;
   --mint: #43cda8;
-  --mint-surface: #228067;
+  --mint-surface: #207a62;
   --mint-soft: #0d2a22;
   --candy: #32769a;
-  --candy-surface: var(--candy);
+  --candy-surface: #307295; /* 2026-12-22 表面位定值（原别名回落） */
   --candy-soft: #25232a;
   --indigo: #6cab82; /* 全表面最差 4.6 */
 
-  --indigo-surface: #487d5b;
+  --indigo-surface: #457757;
   --indigo-soft: var(--sky-soft);
   --cloud: var(--surface-page);
   --cream: var(--surface-cream);
@@ -2178,24 +2178,24 @@
   /* 主色基：夜款全部派生的源头（表面见共享块） */
   --theme-hue: #b5544a;
   --sky: #d4867d; /* 提亮主交互（暗底 6.0） */
-  --sky-surface: #bf4c3f;
+  --sky-surface: #b7493c;
   --sky-deep: #d7b5b2; /* 深主色提亮→夜款文本品牌位 */
   --sky-surf: #d87e74; /* 实心钮 hover/焦点环实色 */
   --sky-soft: #2d232a;
   --sun: #ffd35f;
-  --sun-surface: #946b00;
+  --sun-surface: #8d6600;
   --sun-soft: #33290f;
   --coral: #ff9072;
-  --coral-surface: #da2e00;
+  --coral-surface: #cd2b00;
   --coral-soft: #38160f;
   --mint: #43cda8;
-  --mint-surface: #228067;
+  --mint-surface: #207a62;
   --mint-soft: #0d2a22;
   --candy: #d058a0;
-  --candy-surface: #c6388d;
+  --candy-surface: #bb3585;
   --candy-soft: #301e2a;
   --indigo: #d7b5b2;
-  --indigo-surface: #a75d57;
+  --indigo-surface: #9e5852;
   --indigo-soft: var(--sky-soft);
   --cloud: var(--surface-page);
   --cream: var(--surface-cream);
@@ -2257,24 +2257,24 @@
   /* 主色基：夜款全部派生的源头（表面见共享块） */
   --theme-hue: #d47628;
   --sky: #f5eae1; /* 提亮主交互（暗底 13.6） */
-  --sky-surface: #9e6435;
+  --sky-surface: #976033;
   --sky-deep: #f1eae4; /* 深主色提亮→夜款文本品牌位 */
   --sky-surf: #f5e7db; /* 实心钮 hover/焦点环实色 */
   --sky-soft: #322925;
   --sun: #ffd35f;
-  --sun-surface: #946b00;
+  --sun-surface: #8d6600;
   --sun-soft: #33290f;
   --coral: #ff9072;
-  --coral-surface: #da2e00;
+  --coral-surface: #cd2b00;
   --coral-soft: #38160f;
   --mint: #43cda8;
-  --mint-surface: #228067;
+  --mint-surface: #207a62;
   --mint-soft: #0d2a22;
   --candy: #d97da0;
-  --candy-surface: #c73e72;
+  --candy-surface: #be376b;
   --candy-soft: #311c27;
   --indigo: #f1eae4;
-  --indigo-surface: #906a4a;
+  --indigo-surface: #8a6547;
   --indigo-soft: var(--sky-soft);
   --cloud: var(--surface-page);
   --cream: var(--surface-cream);
@@ -2336,24 +2336,24 @@
   /* 主色基：夜款全部派生的源头（表面见共享块） */
   --theme-hue: #559e6c;
   --sky: #51c275; /* 提亮主交互（暗底 7.0） */
-  --sky-surface: #2d8148;
+  --sky-surface: #2b7b45;
   --sky-deep: #84b895; /* 深主色提亮→夜款文本品牌位 */
   --sky-surf: #3bc469; /* 实心钮 hover/焦点环实色 */
   --sky-soft: #1e2f30;
   --sun: #ffd35f;
-  --sun-surface: #946b00;
+  --sun-surface: #8d6600;
   --sun-soft: #33290f;
   --coral: #ff9072;
-  --coral-surface: #da2e00;
+  --coral-surface: #cd2b00;
   --coral-soft: #38160f;
   --mint: #43cda8;
-  --mint-surface: #228067;
+  --mint-surface: #207a62;
   --mint-soft: #0d2a22;
   --candy: #4ea8c1;
-  --candy-surface: #327b8f;
+  --candy-surface: #307588;
   --candy-soft: #22242b;
   --indigo: #84b895;
-  --indigo-surface: #487d5a;
+  --indigo-surface: #457756;
   --indigo-soft: var(--sky-soft);
   --cloud: var(--surface-page);
   --cream: var(--surface-cream);
@@ -2415,24 +2415,24 @@
   /* 主色基：夜款全部派生的源头（表面见共享块） */
   --theme-hue: #4a86d8;
   --sky: #d3e0f3; /* 提亮主交互（暗底 12.1） */
-  --sky-surface: #3671c8;
+  --sky-surface: #336bbd;
   --sky-deep: #bbc9dd; /* 深主色提亮→夜款文本品牌位 */
   --sky-surf: #cddef3; /* 实心钮 hover/焦点环实色 */
   --sky-soft: #1c2b41;
   --sun: #ffd35f;
-  --sun-surface: #946b00;
+  --sun-surface: #8d6600;
   --sun-soft: #33290f;
   --coral: #ff9072;
-  --coral-surface: #da2e00;
+  --coral-surface: #cd2b00;
   --coral-soft: #38160f;
   --mint: #43cda8;
-  --mint-surface: #228067;
+  --mint-surface: #207a62;
   --mint-soft: #0d2a22;
   --candy: #9b6ad7;
-  --candy-surface: #8d55d1;
+  --candy-surface: #884ecf;
   --candy-soft: #2b1e30;
   --indigo: #bbc9dd;
-  --indigo-surface: #5273a3;
+  --indigo-surface: #4e6e9c;
   --indigo-soft: var(--sky-soft);
   --cloud: var(--surface-page);
   --cream: var(--surface-cream);
@@ -2494,25 +2494,25 @@
   /* 主色基：夜款全部派生的源头（表面见共享块） */
   --theme-hue: #a06cc8;
   --sky: #b985e0; /* 提亮主交互（暗底 5.8） */
-  --sky-surface: #994ed2;
+  --sky-surface: #9344cf;
   --sky-deep: #ac92d0; /* 全表面最差 4.6 */
   --sky-surf: #b77ce4; /* 实心钮 hover/焦点环实色 */
   --sky-soft: #2a273e;
   --sun: #ffd35f;
-  --sun-surface: #946b00;
+  --sun-surface: #8d6600;
   --sun-soft: #33290f;
   --coral: #ff9072;
-  --coral-surface: #da2e00;
+  --coral-surface: #cd2b00;
   --coral-soft: #38160f;
   --mint: #43cda8;
-  --mint-surface: #228067;
+  --mint-surface: #207a62;
   --mint-soft: #0d2a22;
   --candy: #df81b0;
-  --candy-surface: #cb3480;
+  --candy-surface: #c2327b;
   --candy-soft: #321e2a;
   --indigo: #ac92cf; /* 全表面最差 4.6 */
 
-  --indigo-surface: #865fb9;
+  --indigo-surface: #8159b6;
   --indigo-soft: var(--sky-soft);
   --cloud: var(--surface-page);
   --cream: var(--surface-cream);

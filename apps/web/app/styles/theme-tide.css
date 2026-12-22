@@ -119,9 +119,9 @@
   --success-bright: #1b9573;
   /* 明色语义色里只有这三个当实心底压不住白字（3.74 / 3.70 / 3.75）；
      其余（薄荷 5.43、蓝 5.89、砖红 5.44、危险 6.21 …）在 base.css :root 同值回落。 */
-  --candy-surface: #007d91;
-  --sun-surface: #9a6709;
-  --success-bright-surface: #178164;
+  --candy-surface: #007689;
+  --sun-surface: #926209;
+  --success-bright-surface: #167b5f;
   --success-soft: #dff1eb;
   --success-border: #a9d8c9;
   --warning: #82560a; /* 2026-12-20 再压深一档：压页面壁画 4.1 → 4.7 */
