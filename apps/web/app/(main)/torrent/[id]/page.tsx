@@ -161,7 +161,7 @@ export default async function TorrentDetailPage({
       <nav className="td-crumbs" aria-label={dict.review.ariaBreadcrumb}>
         <a href="/torrents">{dict.nav.library}</a>
         <span aria-hidden>›</span>
-        <span>{category}</span>
+        <a href={`/torrents?category_id=${t.category_id}`}>{category}</a>
         <span className="td-crumbs__id">#{t.id}</span>
       </nav>
 

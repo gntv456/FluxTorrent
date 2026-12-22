@@ -39,7 +39,7 @@
   letter-spacing: 2.5px;
   font-weight: 700;
 }
-.preserve-hero__copy strong {
+.preserve-hero__copy .preserve-hero__title {
   font-size: 1.375rem;
   font-weight: 900;
 }
@@ -108,7 +108,7 @@
   .preserve-hero__copy {
     display: contents;
   }
-  .preserve-hero__copy strong {
+  .preserve-hero__copy .preserve-hero__title {
     order: 1;
     font-size: 1.125rem;
   }

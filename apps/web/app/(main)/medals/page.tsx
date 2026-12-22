@@ -38,7 +38,7 @@ export default async function MedalsPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        eyebrow="Medal Hall"
+        eyebrow={`${dict.my.title} / ${dict.medals.title}`}
         title={dict.medals.title}
         sub={dict.medals.subtitle}
         aside={

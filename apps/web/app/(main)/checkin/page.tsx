@@ -14,7 +14,7 @@ export default async function CheckinRoute() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        eyebrow="Check-in"
+        eyebrow={`${dict.my.homeCrumb} / ${dict.home2.attendanceTitle}`}
         title={dict.home2.attendanceTitle}
         sub={dict.home2.attendanceSub}
       />

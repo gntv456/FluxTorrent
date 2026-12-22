@@ -3,6 +3,7 @@ import "@/app/styles/users-mobile.css";
 /* B3 UX 专项样式（路由级：与 admin 布局各自 import） */
 import "@/app/styles/ux-profile-admin.css";
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { api, ApiError } from "@/lib/api-client";
 import { getDict } from "@/i18n/server";
 import { dateLocale } from "@/i18n/config";
@@ -154,6 +155,15 @@ export default async function UserProfilePage({
 
   return (
     <div className="flex flex-col gap-4">
+      {/* 面包屑（2026-12-22）：补回会员列表的路径（/users 已在页脚/⌘K） */}
+      <nav className="flex flex-wrap items-center gap-1 text-sm text-sub"
+        aria-label={dict.review.ariaBreadcrumb}>
+        <Link href="/users" className="text-link hover:underline">
+          {dict.users.title}
+        </Link>
+        <span aria-hidden>›</span>
+        <span>{p.username}</span>
+      </nav>
       {/* Hero 身份卡：头像 + 用户名/勋章 + 等级头衔 + 在线 + 注册/最近活动（所有 tab 共用） */}
       <ProfileHero
         data={data}

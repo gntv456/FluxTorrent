@@ -1,6 +1,7 @@
 import { EndangeredPanel } from "@/components/endangered-panel";
 import { getDict } from "@/i18n/server";
 import { requireModule } from "@/components/module-gate";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,10 @@ export default async function EndangeredPage() {
   const { dict } = await getDict();
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="font-display text-2xl">{dict.endangered.title}</h1>
+      <PageHeader
+        eyebrow={`${dict.my.homeCrumb} / ${dict.endangered.title}`}
+        title={dict.endangered.title}
+      />
       <EndangeredPanel />
     </div>
   );

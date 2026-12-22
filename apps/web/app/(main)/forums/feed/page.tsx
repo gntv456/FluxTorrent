@@ -57,7 +57,7 @@ export default async function FeedPage({
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        eyebrow="Following"
+        eyebrow={`${dict.nav.forums} / ${t.feedTitle}`}
         title={t.feedTitle}
         sub={t3.feedDesc}
         aside={

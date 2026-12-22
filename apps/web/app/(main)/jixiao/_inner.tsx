@@ -142,7 +142,7 @@ export default function JixiaoPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        eyebrow="Performance"
+        eyebrow={`${dict.my.title} / ${t.title}`}
         title={t.title}
         sub={t.subtitle}
       />

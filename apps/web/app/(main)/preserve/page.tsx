@@ -125,7 +125,7 @@ export default async function PreservePage({
         </span>
         <span className="preserve-hero__copy">
           <small>KEEP SHARING · KEEP GROWING</small>
-          <strong>{dict.preserve.title}</strong>
+          <h1 className="preserve-hero__title">{dict.preserve.title}</h1>
           <span>{dict.preserve.subtitle}</span>
           <small className="preserve-hero__rule">{dict.preserve.rule}</small>
         </span>

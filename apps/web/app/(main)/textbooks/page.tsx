@@ -26,7 +26,7 @@ export default async function TextbooksPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        eyebrow="Textbooks"
+        eyebrow={`${dict.my.homeCrumb} / ${dict.textbooks.title}`}
         title={dict.textbooks.title}
         sub={dict.textbooks.subtitle}
       />

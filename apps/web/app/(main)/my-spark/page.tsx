@@ -126,7 +126,9 @@ export default function MySparkPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        eyebrow={`${dict.my.title} / ${t.title}`}
+        eyebrow={`${dict.my.homeCrumb} / ${
+          t.title.replace("{magic}", currency)
+        }`}
         title={t.title.replace("{magic}", currency)}
         sub={t.subtitle}
         aside={

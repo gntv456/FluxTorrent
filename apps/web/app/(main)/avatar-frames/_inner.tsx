@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { api, ApiError, hasSessionCookie } from "@/lib/api-client";
 import { useI18n } from "@/i18n/client";
 import { FrameShop } from "@/components/plugins";
 import { StatePanel } from "@/components/ui/state-panel";
 import { SkeletonRows } from "@/components/ui/skeleton";
+import { PageHeader } from "@/components/ui/page-header";
 
 /** 头像挂件（avatar_frame 插件复刻）：佩戴/更换头像挂件，付费件扣魔力 */
 export default function AvatarFramesPage() {
@@ -33,10 +35,20 @@ export default function AvatarFramesPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="font-display text-2xl">{dict.frames.title}</h1>
-      <p className="text-sm text-sub">
-        {dict.frames.subtitle.replace("{magic}", currency)}
-      </p>
+      <PageHeader
+        eyebrow={`${dict.my.title} / ${dict.frames.title}`}
+        title={dict.frames.title}
+        sub={
+          <>
+            {dict.frames.subtitle.replace("{magic}", currency)}{" "}
+            {/* 与本页重叠的完整装扮中心（2026-12-22 IA 优化）：两处都在卖
+                头像框（同一批 frame_id），这里给出通往动态头像/彩虹 ID 的出口 */}
+            <Link href="/dressup" className="text-link underline">
+              {dict.dressup.title} →
+            </Link>
+          </>
+        }
+      />
       {/* A3 四态：错误占位（ErrorPanel）而非裸段落；未登录=直通商店 */}
       <StatePanel
         loading={mounted && hasSessionCookie() && me === null && err === null}

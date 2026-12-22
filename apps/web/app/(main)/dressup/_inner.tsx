@@ -119,7 +119,7 @@ export default function DressupPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        eyebrow="Dress Up"
+        eyebrow={`${dict.my.title} / ${dict.dressup.title}`}
         title={dict.dressup.title}
         sub={dict.dressup.subtitle}
       />

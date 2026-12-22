@@ -18,12 +18,11 @@ export default async function InvitesPage() {
   return (
     <div className="flex flex-col gap-4">
       {/* 2026-10-17 对齐样图集 § tplInvite：原先这里是裸 h1 + span，改成
-          全站统一的 PageHeader（白卡外壳 + 眉标 + 副标题）。眉标沿用项目
-          既有惯例的西文短词（同 Bank/Donate/Dressup），不照搬样图的中文
-          面包屑——.pg-eyebrow 是 uppercase + 0.16em 字距的西文样式，
-          塞中文会散开，而那属于「新增体系」。 */}
+          全站统一的 PageHeader（白卡外壳 + 眉标 + 副标题）。
+          2026-12-22 IA 优化：眉标改走字典面包屑（此前硬编码西文短词，
+          全站其余页头已是本地化「首页 / 我的 / …」路径） */}
       <PageHeader
-        eyebrow="Invites"
+        eyebrow={`${dict.my.title} / ${dict.invites.title}`}
         title={dict.invites.title}
         sub={dict.invites.subtitle}
         aside={<span className="sticker">{profile.brand}</span>}

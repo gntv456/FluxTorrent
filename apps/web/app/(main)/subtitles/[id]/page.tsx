@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { getDict } from "@/i18n/server";
 import { requireModule } from "@/components/module-gate";
 import { SubtitleDetailView } from "@/components/subtitle-detail-view";
@@ -19,6 +20,17 @@ export default async function SubtitleDetailPage({
   const { dict } = await getDict();
   return (
     <div className="flex flex-col gap-4">
+      {/* 面包屑（2026-12-22 IA 二次收口）：详情页此前无回字幕区的入口 */}
+      <nav
+        className="flex flex-wrap items-center gap-1 text-sm text-sub"
+        aria-label={dict.review.ariaBreadcrumb}
+      >
+        <Link href="/subtitles" className="text-link hover:underline">
+          {dict.subtitles.title}
+        </Link>
+        <span aria-hidden>›</span>
+        <span className="text-body">{dict.subtitleDetail.title}</span>
+      </nav>
       <h1 className="sr-only">{dict.subtitleDetail.title}</h1>
       <SubtitleDetailView sid={sid} />
     </div>

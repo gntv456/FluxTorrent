@@ -69,7 +69,11 @@ export default async function ContractsPage() {
   }));
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader eyebrow="Contract" title={t.title} sub={t.sub} />
+      <PageHeader
+        eyebrow={`${dict.my.title} / ${t.title}`}
+        title={t.title}
+        sub={t.sub}
+      />
       <ReadState failed={tiers === null} dict={dict} emptyTitle={t.empty}>
         {tiers && (
           <ContractSignBoard tiers={tiers} open={open} dict={dict} />

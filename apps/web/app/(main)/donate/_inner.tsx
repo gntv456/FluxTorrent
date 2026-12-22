@@ -143,7 +143,7 @@ export default function DonatePage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        eyebrow="Donation"
+        eyebrow={`${dict.my.homeCrumb} / ${t.title}`}
         title={t.title}
         sub={t.subtitle}
         aside={

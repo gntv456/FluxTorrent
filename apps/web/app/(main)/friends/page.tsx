@@ -33,7 +33,7 @@ export default async function FriendsPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-4">
         <PageHeader
-          eyebrow="Friends"
+          eyebrow={`${dict.my.homeCrumb} / ${dict.friends.title}`}
           title={dict.friends.title}
           sub={dict.friends.subtitle}
         />

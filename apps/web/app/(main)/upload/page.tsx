@@ -20,7 +20,7 @@ export default async function UploadPage({
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        eyebrow="Upload"
+        eyebrow={`${dict.my.homeCrumb} / ${dict.upload.title}`}
         title={dict.upload.title}
         sub={dict.upload.subtitle}
       />

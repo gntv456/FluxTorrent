@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { normalizeError } from "@/lib/render-error";
 import { SkeletonRows } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -37,10 +38,13 @@ export default async function CollectionsPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-baseline gap-2">
-        <h1 className="font-display text-2xl">{t.title}</h1>
-        <span className="text-sm text-sub">{t.subtitle}</span>
-      </div>
+      {/* 页头走 PageHeader（2026-12-22 IA 二次收口）：眉标口径与资源发现组
+          其余一级页一致（首页 / 本页标题），此前是手画 h1 + 右侧副标题 */}
+      <PageHeader
+        eyebrow={`${dict.my.homeCrumb} / ${t.title}`}
+        title={t.title}
+        sub={t.subtitle}
+      />
       {/* A3 四态：RSC 侧手写三态段落 → ErrorPanel / EmptyState / Skeleton */}
       {loadErr !== null && <ErrorPanel error={normalizeError(loadErr)} />}
       {loadErr === null && items === null && (

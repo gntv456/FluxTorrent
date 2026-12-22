@@ -22,7 +22,7 @@ export default async function ShopPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        eyebrow="Magic Shop"
+        eyebrow={`${dict.my.homeCrumb} / ${magic(dict.shop.title)}`}
         title={magic(dict.shop.title)}
         sub={magic(dict.shop.subtitle)}
       />

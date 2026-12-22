@@ -15,7 +15,7 @@ export default async function BankPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        eyebrow="Bank"
+        eyebrow={`${dict.my.homeCrumb} / ${dict.bank.title}`}
         title={dict.bank.title}
         sub={dict.bank.subtitle}
       />

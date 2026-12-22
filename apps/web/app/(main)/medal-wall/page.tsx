@@ -29,7 +29,7 @@ export default async function MedalWallPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        eyebrow="Medal Wall"
+        eyebrow={`${dict.my.title} / ${dict.medalwall.title}`}
         title={dict.medalwall.title}
         sub={dict.medalwall.subtitle}
       />

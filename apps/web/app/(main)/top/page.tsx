@@ -195,7 +195,7 @@ export default async function TopPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        eyebrow="Top Charts"
+        eyebrow={`${dict.my.homeCrumb} / ${t.title}`}
         title={t.title}
         sub={t.sub}
         aside={

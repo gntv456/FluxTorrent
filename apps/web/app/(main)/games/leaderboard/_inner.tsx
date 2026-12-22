@@ -46,7 +46,7 @@ export default function LeaderboardPage({
   return (
     <div className="flex flex-col gap-4">
       <section className="lb-hero">
-        <div className="pg-eyebrow">Arcade · Weekly</div>
+        <div className="pg-eyebrow">{tl.eyebrow}</div>
         <h1 className="font-display">{tl.title}</h1>
         <p className="text-xs text-sub">
           {tl.sub}

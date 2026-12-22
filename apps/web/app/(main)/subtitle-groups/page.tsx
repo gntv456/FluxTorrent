@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { api } from "@/lib/api-client";
 import { getDict } from "@/i18n/server";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -35,10 +36,11 @@ export default async function SubtitleGroupsPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-baseline gap-2">
-        <h1 className="font-display text-2xl">{t.title}</h1>
-        <span className="text-sm text-sub">{t.subtitle}</span>
-      </div>
+      <PageHeader
+        eyebrow={`${dict.my.homeCrumb} / ${t.title}`}
+        title={t.title}
+        sub={t.subtitle}
+      />
       {failed && <p className="text-sm text-sub">{t.loadFailed}</p>}
       {!failed && items.length === 0 && (
         <p className="py-8 text-center text-sub">{t.empty}</p>
