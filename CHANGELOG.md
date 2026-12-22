@@ -1,5 +1,47 @@
 # 更新日志（Changelog）
 
+## [0.5.25-dev.20] - 2026-12-22
+
+定位：管理组信箱信息架构 IA v2.2——四视图 URL 深链、计数口径统一、工单状态
+唯一写口、系统告警分类。**含迁移 0577**（staffmessages 加 `alert_category`
+一列 + 函数 + 触发器 + 部分索引，幂等）。两个独立提交可分别回滚。
+
+### 信息架构（IA v2.2）
+
+- **四视图 URL 深链**：`/staffbox?view=desk|alerts|ticket|pm`，子筛选各自独立
+  参数（desk/alerts 用 `answered`，ticket 用 `status`，alerts 另有 `cat`），
+  不共用一个 `status`。解析与生成各只有一个纯函数（`lib/staffbox-view.ts`），
+  非法值回退各自缺省，缺省值不进 URL，浏览器前进/后退跟回。
+- **页签数字与角标一律取 `X-Total-Count`**（同过滤全表 count），不再拿
+  `rows.length` 当总数——主站 8500+ 条告警只取回 50 行，此前页签会显示 50。
+  `/me/badges` 新增 `staff.alerts`（= 系统告警缺省 total），**只画红点、
+  不并入 staffbox 数字**（一个数字四种含义已证明对不上）。
+- **系统告警缺省只看待处理**（answered=0）；`answered=1` 归档、`all` 全部。
+- **工单状态唯一写口**：`answered` / `ticket_status` 只许
+  `repo/staff_ticket.rs` 写（规则在 `community_http/staff_write.rs` 声明，
+  两处同义含 3→1 重开）；系统告警行不进工单状态机（三个写口全挡）。
+  新门禁 `scripts/staffmsg_write_guard.mjs` 扫 api/worker/tracker，白名单
+  写死在脚本里。
+- **系统告警分类（0577）**：`permission` 不是类别（`cheater` 一个值装了反
+  作弊 / 流量审计 / 系统运维三种）。`alert_category` 由触发器统一派生
+  （cheat/traffic/infra/torrent/security，`other` 兜底），应用层不写该列。
+  `?cat=` 过滤 + `X-Facets` 头（与 total 同 WHERE，Σfacets == total）；
+  chips 带数字，`other` 永远排最后。
+
+### 修复（本轮断言抓到的真 bug）
+
+- SQL 守卫漏 `3→1` 重开：规则层放行、SQL 只写 `<=` 把它拒了。
+- `ticket_update` 空载荷 `{id}` 对存在的来信误判 404。
+- `rawFetchHelpers.base` 是函数，漏 `()` 把函数拼进 URL（真实浏览器同样会坏）。
+- 0577 触发器只声明 `permission, subject` 时，显式写 `alert_category` 不触发
+  会绕过规则——已加进触发列。
+
+### 门禁
+
+- 新增 `staffmsg_write_guard.mjs`（挂 ci_local + CI），两轮红测（单行 / 跨行
+  多列 / H 层塞回）均拦。
+- 单测 +25：`staffbox-view-state`（15）/ `staffbox-tabs`（10）。
+
 ## [0.5.25-dev.19] - 2026-12-22
 
 定位：管理组信箱「全是风险评分档位变化」根治——系统告警与用户咨询分栏 +
