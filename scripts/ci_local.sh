@@ -54,6 +54,10 @@ node scripts/check_tap_target.mjs
 node scripts/check_tiny_text.mjs
 node scripts/check_light_contrast.mjs
 node scripts/check_dark_contrast.mjs
+# 壁纸壳垫门禁（2026-12-22）：壳垫强度是写在元素上的 calc()，上面两道静态配对门禁看不到
+# 壁纸场景。守「净底 ≥ 安全线的配对在极端壁纸下仍达标」+ 余量债只减不增。
+# 令牌表 scripts/theme_tokens.json 带源指纹：改了主题 CSS 必须重导，否则这里红。
+node scripts/check_wallpaper_contrast.mjs
 node scripts/design_guard.mjs
 node scripts/design_cov_guard.mjs
 node scripts/ui_design_guard.mjs
