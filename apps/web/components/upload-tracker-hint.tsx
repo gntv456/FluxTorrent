@@ -42,7 +42,9 @@ export function UploadTrackerHint() {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      toast.error(dict.review.copyFailed);
+      // R4（ui_review_guard）：失败反馈走可诊断槽位——剪贴板失败无 requestId，
+      // 显式传 undefined（与 friends-actions 同款，非 API 错误场景的既有惯例）
+      toast.error(dict.review.copyFailed, { requestId: undefined });
     }
   }
 
