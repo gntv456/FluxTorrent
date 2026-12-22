@@ -565,7 +565,7 @@
  },
  "app/(main)/subtitle-groups/page.tsx": {
   "h1": [],
-  "h1First": 39,
+  "h1First": null,
   "palette": [],
   "color": []
  },
@@ -725,7 +725,7 @@
  },
  "app/(main)/networks/page.tsx": {
   "h1": [],
-  "h1First": 39,
+  "h1First": null,
   "palette": [],
   "color": []
  },
@@ -1174,7 +1174,7 @@
   "h1First": null,
   "palette": [],
   "color": [
-   178
+   177
   ]
  },
  "app/(main)/games/pet/log/loading.tsx": {
@@ -1389,12 +1389,6 @@
   "color": []
  },
  "app/(main)/games/bigsmall/page.tsx": {
-  "h1": [],
-  "h1First": null,
-  "palette": [],
-  "color": []
- },
- "app/(main)/games/bigsmall/_inner.tsx": {
   "h1": [],
   "h1First": null,
   "palette": [],
@@ -1630,7 +1624,7 @@
  },
  "app/(main)/endangered/page.tsx": {
   "h1": [],
-  "h1First": 15,
+  "h1First": null,
   "palette": [],
   "color": []
  },
@@ -1721,7 +1715,7 @@
  },
  "app/(main)/collections/page.tsx": {
   "h1": [],
-  "h1First": 41,
+  "h1First": null,
   "palette": [],
   "color": []
  },
@@ -1825,7 +1819,7 @@
  },
  "app/(main)/artists/page.tsx": {
   "h1": [],
-  "h1First": 45,
+  "h1First": null,
   "palette": [],
   "color": []
  },
@@ -2187,7 +2181,7 @@
   "h1": [],
   "h1First": null,
   "palette": [
-   58
+   73
   ],
   "color": []
  },

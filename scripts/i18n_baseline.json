@@ -1036,9 +1036,6 @@
  "app/(main)/games/capsule/_inner.tsx": [],
  "app/(main)/games/capsule/records/page.tsx": [],
  "app/(main)/games/bigsmall/page.tsx": [],
- "app/(main)/games/bigsmall/_inner.tsx": [
-  334
- ],
  "app/(main)/games/bigsmall/road/page.tsx": [],
  "app/(main)/gacha/layout.tsx": [],
  "app/(main)/gacha/page.tsx": [],

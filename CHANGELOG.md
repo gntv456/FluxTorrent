@@ -1,5 +1,51 @@
 # 更新日志（Changelog）
 
+## [0.5.25-dev.18] - 2026-12-22
+
+定位：信息架构（IA）四轮审计收口 + 自助解封令牌化。**含迁移 0576**（users 加两列一索引，幂等）。
+
+### 修复
+
+- **自助解封链路打通（0576，令牌认人）**：`POST /auth/self-unban` 自 0226 起就存在但从未可达——登录口
+  过滤 `status < 2`、`require_auth` 对 `status >= 2` 一律拒，被封账号拿不到 token，handler 的解封分支是死路。
+  现照 0369 申诉令牌模式：封禁邮件签发一次性令牌（仅「功能开 + 本人被封 + 机会未用」三者成立时），
+  明文只进邮件；用户点 `/self-unban?token=…` 匿名提交，事务内 status 2→0 + 标记已用 + 焚令牌。
+  **登录口与 require_auth 的封禁拦截一字未动**（防枚举口径不变）。无效/过期/已焚/未被封一律同一文案，
+  按 IP 限流 10 次/分。
+- **封禁邮件 CTA 死链**：原指 `/appeal`，前端只有 `/appeals`——被封用户点邮件里唯一的出口是 404。
+- **`/self-unban` 不在 middleware 白名单**：目标用户没有 token，闸门把他弹回登录页（与 `/email-verify`
+  P-108 同一个坑）。现匿名可达；页面补「申诉通道」「查看封禁记录」两个出口。
+- **BitThief 误报根治**（worker `collusion.rs`）：旧判据 `last_port > 0` 是客户端自报端口，与回连可达无关
+  ——不可连接做种者零上传率 43.5%，可连接的 4.7%。改两侧都要求 `connectable = 1`（NAS 做种用户申诉）。
+- **发布页 Tracker 提示**：`tracker_info.rs` 的 SQL 下沉 `repo::magnet::passkey`（layer_guard 新文件零容忍）。
+- **写口审计台账漂移**（`pt_audit_write_unknown_field.py`）：`capsule→slot` 目录改名后 V2 崩、`ThankBody`
+  路径漂移 V1 红，V2 载荷对账从改名起没跑过。修三处登记 + 两处扫描器误报（子串匹配、`tests/` 打桩），
+  新登记房间制下注口 `/games/bigsmall/room/bet`。
+
+### 信息架构（IA）
+
+- **导航入口补齐**：`/help` 入帮助与支持、`/collections` 入资源发现、页脚补帮助中心/会员列表；⌘K 增
+  「常用页面」分组（12 条）+ 修 9 条死别名（`/frames` `/user` `/settings` 等指向不存在的路由）。
+- **页头统一**：资源发现组 5 页（collections/artists/networks/subtitle-groups/endangered）+ 头像挂件 +
+  17 个手画眉标页 → `PageHeader`，眉标口径「首页 / 本页标题」；修 `{magic}` 占位符泄漏。
+- **详情页返回路径**：用户主页→会员列表、字幕详情→字幕区、种子详情分类可点（`/torrents?category_id=`）、
+  帮助文档 `/p/help-*` 面包屑「帮助中心 › 分组」且不再打「自定义页面」眉标。
+- **两条孤儿子页补入口**：`/games/bigsmall/road`（侧栏路单 tab）、`/games/pet/log` 此前全站零入口。
+- **游戏页 tab 与 URL 同步**（`useGameTab`，10 页）：`?tab=records` 可深链/刷新保持/切回默认摘参数；
+  写回用 `history.replaceState`——Next 的 `router.replace` 是真导航，实测触发 1 次 RSC 往返。
+- **移动端抽屉加语言切换**（单语站隐藏）；首页快捷宫格按模块闸过滤。
+- **死代码清理**：`games/bigsmall/_inner.tsx`（420 行，房间制 `_room.tsx` 取代后全仓零引用）、
+  `components/game/subpage-link.tsx`（零使用）。三基线悬空键同步清除。
+
+### 新增（门禁）
+
+- `tests/ia-round3-orphan-routes.test.ts`：孤儿清单不回升 + 匿名自救页白名单守卫（`/self-unban`
+  `/email-verify` `/appeals` `/ban-log` 必须在 `PUBLIC_PATHS`）。
+- `tests/ia-use-game-tab.test.tsx`：深链/非法值回落/写回/摘参数/保留其它 query/类型联合。
+- Rust：`repo::self_unban` DB 级 3 测（签发→核销→重放 0 行；重签替换 + 过期；未封/已用拒）；
+  模板 2 测（CTA 指向真实路由 + 解封链接进信息块）。
+- 上线后站长需在后台把 `self_unban_cooldown_hours` 设为 >0，封禁邮件才会带解封链接（0 = 关，不签发）。
+
 ## [0.5.25-dev.17] - 2026-12-22
 
 定位：主题对比度余量收口批——dev.16 遗留的三项全部处理；**纯前端 + 门禁脚本，无迁移、不改 compose、不改依赖。**
