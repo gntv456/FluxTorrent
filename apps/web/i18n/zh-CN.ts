@@ -1628,6 +1628,9 @@ const zhCnBase = {
     del: "删除",
     emptyDesk: "暂无来信",
     emptyAlerts: "暂无系统告警",
+    /** 系统告警子筛选（IA v2.2）：待处理 / 已归档 / 全部 */
+    archived: "已归档",
+    allAlerts: "全部",
   },
   usertools: {
     inbox: "收件箱",

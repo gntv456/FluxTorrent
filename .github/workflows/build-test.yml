@@ -52,6 +52,11 @@ jobs:
       # 周榜派奖与竞赛通知恒失败且被吞掉、作业仍显示成功。
       - name: String continuation guard
         run: python3 scripts/sql_continuation_guard.py apps
+      # staffmessages 工单状态写口门禁（IA v2.2，2026-12-22）：answered /
+      # ticket_status 只许 community_http/staff_write.rs 写（规则与写法只在
+      # 一处）；系统告警行（permission 非空）不进工单状态机。
+      - name: Staffmessage write guard
+        run: node scripts/staffmsg_write_guard.mjs
       # 迁移冻结门禁（2026-11-04）：已入库迁移文件一字节都不许改，注释也算。
       # 0448 仅把注释里的 --brand-paper 改成 --compat-paper，sqlx checksum 就从
       # 38636f… 漂到 029773…，存量库遇到改写前镜像直接 `448 modified` 拒启。

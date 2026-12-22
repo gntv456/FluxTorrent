@@ -11,22 +11,12 @@ use crate::state::AppState;
 
 // ============ 工单体系（0078，U3D Ticket 口径，v3 §27-16） ============
 // staffmessages 工单化：优先级/指派/四态流转，复用 STAFF_MESSAGE 权限与答复链路。
+// 行结构与 SQL 住在 repo::staff_ticket（FRAME §2：H 层禁 SQL）。
 
-#[derive(sqlx::FromRow, serde::Serialize)]
-struct TicketRow {
-    id: i64,
-    username: Option<String>,
-    subject: String,
-    priority: i16,
-    assigned_to: Option<String>,
-    ticket_status: i16,
-    created_at: chrono::DateTime<chrono::Utc>,
-    answered_at: Option<chrono::DateTime<chrono::Utc>>,
-    /// 答复原文：工单视图此前整条链路不携带 answer，staff 在工单 tab
-    /// 只能改状态看不到自己/他人答复了什么（答复正文只回落在咨询
-    /// 工作台 answered=1 列表里）。
-    answer: Option<String>,
-}
+/// 非法状态流转的校验文案（静态字面量：validation_i18n_guard 禁 format!
+/// 动态串——具体从哪档到哪档对用户无操作价值，规则本身才是可读信息）。
+const ILLEGAL_MOVE: &str =
+    "非法状态流转：工单状态只能单向推进，关闭单仅可重开为处理中";
 
 /// 工单列表（staff）：按状态过滤，优先级降序 + 新单在前。
 /// 只列真用户咨询（permission IS NULL）——系统告警不进工单流转
@@ -56,21 +46,32 @@ pub(crate) async fn ticket_list(
         .get("status")
         .and_then(|s| s.parse::<i16>().ok())
         .filter(|s| (0..=3).contains(s));
-    let rows = sqlx::query_as::<_, TicketRow>(
-        "SELECT s.id, u.username, s.subject, s.priority, a.username AS assigned_to, \
-                s.ticket_status, s.created_at, s.answered_at, s.answer \
-         FROM staffmessages s \
-         LEFT JOIN users u ON u.id = s.user_id \
-         LEFT JOIN users a ON a.id = s.assigned_to \
-         WHERE ($1::smallint IS NULL OR s.ticket_status = $1) \
-           AND s.permission IS NULL \
-         ORDER BY s.ticket_status ASC, s.priority DESC, s.id DESC LIMIT 100",
+    // IA v2.2：分页 + X-Total-Count（与 /staffmessages 同口径）；排序键固定
+    // `ticket_status, priority DESC, id DESC`——分页对拍靠它稳定。
+    let (offset, limit) = crate::dto::page_window(
+        q.get("page")
+            .and_then(|v| v.parse::<i64>().ok())
+            .unwrap_or(1),
+        q.get("per_page")
+            .and_then(|v| v.parse::<i64>().ok())
+            .unwrap_or(50),
+    );
+    // SQL 住 repo::staff_ticket（FRAME §2：H 层禁 SQL）
+    let (rows, total) = crate::repo::staff_ticket_list::list_tickets(
+        &state.repo.db,
+        status,
+        limit,
+        offset,
     )
-    .bind(status)
-    .fetch_all(&state.repo.db)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
-    Ok(ok(rows))
+    let mut resp = ok(rows);
+    resp.headers_mut().insert(
+        actix_web::http::header::HeaderName::from_static("x-total-count"),
+        actix_web::http::header::HeaderValue::from_str(&total.to_string())
+            .map_err(|e| DomainError::Internal(e.into()))?,
+    );
+    Ok(resp)
 }
 
 /// P-14（P-5/P-6/P-9 同族第五只）：全 Option 写口无 deny_unknown_fields 时，
@@ -127,38 +128,41 @@ pub(crate) async fn ticket_update(
         }
     }
     // 审计修复（P1）：工单状态机此前无任何流转约束——已答复/关闭的单可随意回 0，
-    // "已答复"单永远停在"新"被置顶。现在：
-    //   0新 → 1处理中 → 2已答复待确认 → 3关闭 单向推进；
-    //   3关闭 仅允许显式重开回 1处理中（不允许回 0，保留处理轨迹）。
-    if let Some(new_s) = body.ticket_status {
-        let cur: Option<i16> = sqlx::query_scalar(
-            "SELECT ticket_status FROM staffmessages WHERE id = $1",
-        )
-        .bind(body.id)
-        .fetch_optional(&state.repo.db)
+    // "已答复"单永远停在"新"被置顶。流转规则收进 staff_write::legal_transition
+    // （与写口同一处，规则与写法不再分叉）。且只对用户来信（permission IS NULL）
+    // 生效——系统告警行不进工单状态机。
+    let mut tx = state
+        .repo
+        .db
+        .begin()
         .await
-        .map_err(|e| DomainError::Internal(e.into()))?
-        .flatten();
+        .map_err(|e| DomainError::Internal(e.into()))?;
+    if let Some(new_s) = body.ticket_status {
+        let cur = crate::repo::staff_ticket::lock_status(&mut tx, body.id)
+            .await
+            .map_err(|e| DomainError::Internal(e.into()))?;
         let Some(cur_s) = cur else {
             return Err(DomainError::Validation("工单不存在".into()));
         };
-        let legal = new_s > cur_s || (cur_s == 3 && new_s == 1);
-        if !legal {
-            return Err(DomainError::Validation(format!(
-                "非法状态流转：{cur_s} → {new_s}（工单状态只能单向推进；关闭单仅可重开为处理中）"
-            )));
+        if !super::staff_write::legal_transition(cur_s, new_s) {
+            return Err(DomainError::Validation(ILLEGAL_MOVE.into()));
+        }
+        let n = crate::repo::staff_ticket::advance(
+            &mut tx, body.id, new_s, auth.id, None,
+        )
+        .await
+        .map_err(|e| DomainError::Internal(e.into()))?;
+        if n == 0 {
+            // 锁后并发推进（同事务 FOR UPDATE 下理论不可达，留作兜底）
+            return Err(DomainError::Validation(ILLEGAL_MOVE.into()));
         }
     }
     let assignee: Option<i64> = match &body.assign {
         Some(name) if !name.trim().is_empty() => {
-            let uid: Option<i64> = sqlx::query_scalar(
-                "SELECT id FROM users WHERE username = $1 AND class_id >= 50",
-            )
-            .bind(name.trim())
-            .fetch_optional(&state.repo.db)
-            .await
-            .map_err(|e| DomainError::Internal(e.into()))?
-            .flatten();
+            let uid =
+                crate::repo::staff_ticket::assignee_uid(&mut tx, name.trim())
+                    .await
+                    .map_err(|e| DomainError::Internal(e.into()))?;
             let Some(uid) = uid else {
                 return Err(DomainError::Validation(
                     "指派对象不存在或不是工作人员（class≥50）".into(),
@@ -177,67 +181,34 @@ pub(crate) async fn ticket_update(
         Some(_) => None, // 空串 = 清指派（置 NULL，见下方 clear_assign）
         None => {
             // 未传 assign = 不动：取当前值回写（COALESCE 不更新语义）
-            let cur: Option<i64> = sqlx::query_scalar(
-                "SELECT assigned_to FROM staffmessages WHERE id = $1",
-            )
-            .bind(body.id)
-            .fetch_optional(&state.repo.db)
-            .await
-            .map_err(|e| DomainError::Internal(e.into()))?
-            .flatten();
-            cur
+            crate::repo::staff_ticket::current_assignee(&mut tx, body.id)
+                .await
+                .map_err(|e| DomainError::Internal(e.into()))?
         }
     };
-    // 审计修复（P1）：assign="" 走 COALESCE($4, assigned_to) 会被 NULL 吞回当前值，
+    // 审计修复（P1）：assign="" 走 COALESCE($2, assigned_to) 会被 NULL 吞回当前值，
     // 注释宣称的「空串=取消指派」从未生效。显式空串时改用 SET assigned_to = NULL。
+    // 本段只写 priority / assigned_to——状态两列只许 repo::staff_ticket 写。
     let clear_assign =
         matches!(body.assign.as_deref(), Some(s) if s.trim().is_empty());
-    let n = if clear_assign {
-        sqlx::query(
-            "UPDATE staffmessages SET \
-                priority = COALESCE($2, priority), \
-                ticket_status = COALESCE($3, ticket_status), \
-                answered = CASE WHEN $3::smallint IS NULL THEN answered \
-                    WHEN $3::smallint = 1 THEN 0 ELSE 1 END, \
-                answered_by = CASE WHEN $3::smallint = 2 \
-                    THEN COALESCE(answered_by, $4) ELSE answered_by END, \
-                answered_at = CASE WHEN $3::smallint = 2 \
-                    THEN COALESCE(answered_at, now()) ELSE answered_at END, \
-                assigned_to = NULL \
-             WHERE id = $1",
-        )
-        .bind(body.id)
-        .bind(body.priority)
-        .bind(body.ticket_status)
-        .bind(auth.id)
-        .execute(&state.repo.db)
+    // rows_affected 口径与原实现一致：PG 的 UPDATE 只要匹配到行就计 1
+    // （即使 COALESCE 后值未变），WHERE 带 permission IS NULL ⇒ 命中即
+    // 「存在且是用户来信」。不要再叠一层「值有没有变」的判断——那会把
+    // 空载荷 {id} 对存在的来信误判成 404（2026-12-22 API 断言抓到）。
+    let n = crate::repo::staff_ticket::set_fields(
+        &mut tx,
+        body.id,
+        body.priority,
+        assignee,
+        clear_assign,
+    )
+    .await
+    .map_err(|e| DomainError::Internal(e.into()))?;
+    let n_state = if body.ticket_status.is_some() { 1 } else { 0 };
+    tx.commit()
         .await
-        .map_err(|e| DomainError::Internal(e.into()))?
-        .rows_affected()
-    } else {
-        sqlx::query(
-            "UPDATE staffmessages SET \
-                priority = COALESCE($2, priority), \
-                ticket_status = COALESCE($3, ticket_status), \
-                answered = CASE WHEN $3::smallint IS NULL THEN answered \
-                    WHEN $3::smallint = 1 THEN 0 ELSE 1 END, \
-                answered_by = CASE WHEN $3::smallint = 2 \
-                    THEN COALESCE(answered_by, $5) ELSE answered_by END, \
-                answered_at = CASE WHEN $3::smallint = 2 \
-                    THEN COALESCE(answered_at, now()) ELSE answered_at END, \
-                assigned_to = COALESCE($4, assigned_to) \
-             WHERE id = $1",
-        )
-        .bind(body.id)
-        .bind(body.priority)
-        .bind(body.ticket_status)
-        .bind(assignee)
-        .bind(auth.id)
-        .execute(&state.repo.db)
-        .await
-        .map_err(|e| DomainError::Internal(e.into()))?
-        .rows_affected()
-    };
+        .map_err(|e| DomainError::Internal(e.into()))?;
+    let n = n + n_state;
     if n == 0 {
         return Err(DomainError::NotFound(body.id));
     }

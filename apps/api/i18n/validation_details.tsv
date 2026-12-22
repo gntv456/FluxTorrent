@@ -446,3 +446,5 @@ sort 需 0~9999	sort 需 0~9999	sort must be 0-9999
 当前账号持有管理权限，请先开启两步验证后再操作	目前帳號持有管理權限，請先開啟兩步驟證後再操作	This account holds administrative permissions; enable two-factor authentication before continuing
 链接无效或已过期，请走申诉通道	連結無效或已過期，請走申訴通道	The link is invalid or has expired; please use the appeal channel
 本站未开放自助解封，请联系管理组申诉	本站未開放自助解封，請聯繫管理組申訴	Self-unban is not enabled on this site; please contact staff to appeal
+
+非法状态流转：工单状态只能单向推进，关闭单仅可重开为处理中	非法狀態流轉：工單狀態只能單向推進，關閉單僅可重開為處理中	Illegal status transition: tickets only move forward; a closed ticket can only be reopened as in-progress

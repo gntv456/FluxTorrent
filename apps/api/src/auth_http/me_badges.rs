@@ -12,8 +12,11 @@ use crate::state::AppState;
 /// - unread：收件箱未读（与 /me 同口径 `location=1 AND folder IS NULL`）
 /// - tickets：我的工单「已答复待确认」（ticket_status=2）——用户可确认的待办
 /// - friend_requests：收到的好友申请（incoming pending）
-/// - staff：员工视角三队列（无 staff.message 权时为 null 不硬 403）——
-///   {reports: 待处理举报, cheaters: 作弊嫌疑会话, staffbox: 未答复工单 }
+/// - staff：员工视角队列（无 staff.message 权时为 null 不硬 403）——
+///   {reports: 待处理举报, cheaters: 作弊嫌疑会话,
+///    staffbox: 未答复用户来信（= 咨询工作台「未答复」total）,
+///    alerts: 待处理系统告警（= 「系统告警」页签缺省 total；只画红点，
+///    不并入 staffbox 数字）}
 ///
 /// 失败语义：单计数查询失败记 0 不炸整包（角标是锦上添花，不该把整行
 /// 工具拖红）；staff 分支无权限时静默置 null，前端不渲染员工入口数字。
@@ -90,10 +93,17 @@ pub async fn me_badges(
             .fetch_one(db)
             .await
             .unwrap_or(0);
+            // IA v2.2：待处理系统告警数。**不并入 staffbox 数字**（一个数字
+            // 四种含义已证明对不上）——前端只拿它画红点。口径 == GET
+            // /staffmessages?alerts=1 的缺省 total（answered=0）。
+            let alerts = crate::repo::staff_ticket_list::pending_alerts(db)
+                .await
+                .unwrap_or(0);
             serde_json::json!({
                 "reports": reports,
                 "cheaters": cheaters,
                 "staffbox": staffbox,
+                "alerts": alerts,
             })
         } else {
             serde_json::Value::Null

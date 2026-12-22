@@ -47,6 +47,7 @@ mod site_activity;
 mod sport_match_detail;
 mod sport_matches;
 mod staff_answer;
+mod staff_write;
 mod staffbox;
 mod subs_calendar;
 mod ticket;

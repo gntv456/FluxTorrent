@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { api } from "@/lib/api-client";
+import { api, pagedGet } from "@/lib/api-client";
 import { useI18n } from "@/i18n/client";
 import { dateLocale } from "@/i18n/config";
 import { ErrorPanel } from "@/components/ui/error-panel";
@@ -169,19 +169,20 @@ export function useTickets(status: string) {
   const [ticketRows, setTicketRows] = useState<TicketRow[] | null>(
     null,
   );
+  // IA v2.2：页签数字 = 接口 X-Total-Count（同过滤全表 count），不是 rows.length
+  const [ticketTotal, setTicketTotal] = useState<number | null>(null);
   const [ticketErr, setTicketErr] = useState<unknown>(null);
   const loadTickets = useCallback(() => {
     const qs = status ? `?status=${status}` : "";
     setTicketErr(null);
-    api
-      .get<TicketRow[]>(`/api/v1/stafftickets${qs}`)
-      .then(setTicketRows)
-      .catch((e) => setTicketErr(e));
+    pagedGet<TicketRow>(`/api/v1/stafftickets${qs}`)
+      .then((r) => { setTicketRows(r.items); setTicketTotal(r.total); })
+      .catch((e) => { setTicketErr(e); setTicketTotal(null); });
   }, [status]);
   useEffect(() => {
     loadTickets();
   }, [loadTickets]);
-  return { ticketRows, ticketErr, loadTickets };
+  return { ticketRows, ticketErr, ticketTotal, loadTickets };
 }
 
 export function ticketStatusLabel(

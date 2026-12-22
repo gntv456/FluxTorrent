@@ -1,66 +1,70 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { api, ApiError } from "@/lib/api-client";
-import { apiErrorMessage, useI18n } from "@/i18n/client";
-import {
-  DeskTable,
-  useTickets,
-  type MessageRow,
-  type StaffMsg,
-} from "@/components/staff-box-desk";
-import { TicketPanel } from "@/components/staff-box-tickets";
+import { useEffect, useState } from "react";
+import { api, ApiError, pagedGet } from "@/lib/api-client";
+import { useI18n } from "@/i18n/client";
+import { DeskTable, type StaffMsg } from "@/components/staff-box-desk";
 import { useStaffTickets } from "@/components/staff-box-ticket-hook";
 import { PmList, PmReplyForm } from "@/components/staff-box-pm";
+import { useStaffPm } from "@/components/staff-box-pm-hook";
 import { StaffAlerts } from "@/components/staff-box-alerts";
+import { StaffBoxTabs } from "@/components/staff-box-tabs";
+import { TicketPanel } from "@/components/staff-box-tickets";
+import { useStaffBoxView } from "@/components/staff-box-view-hook";
 import { ErrorPanel } from "@/components/ui/error-panel";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { fmt } from "@/i18n/config";
+import type { StaffBoxView } from "@/lib/staffbox-view";
 
 // 管理组信箱（staffbox.php 口径）：与管理组成员的往来短讯+回复。
 // 0078 工单化：工单视图（stafftickets 四态流转+指派+优先级）。
-// 拆件：desk（契约/咨询表格）/alerts（系统告警）/tickets/pm 四子模块。
+// IA v2.2（2026-12-22）：四视图状态以 URL 为唯一事实源（?view=answered/status，
+// 解析与生成各只在 lib/staffbox-view.ts）；页签数字 = 列表接口 X-Total-Count。
+// 拆件：tabs / view-hook / desk / alerts / tickets / pm。
 
 export function StaffBox() {
   const { dict } = useI18n();
   const t = dict.staffbox;
   const tk = dict.ticket;
-  const [view, setView] =
-    useState<"desk" | "pm" | "ticket" | "alerts">("desk");
-  const [deskTab, setDeskTab] = useState<0 | 1>(0);
+  const { state, setView } = useStaffBoxView();
+  const view = state.view;
+  const deskTab: 0 | 1 = state.answered === "1" ? 1 : 0;
   const [deskRows, setDeskRows] = useState<StaffMsg[] | null>(null);
+  const [deskTotal, setDeskTotal] = useState<number | null>(null);
   const [deskSel, setDeskSel] = useState<number[]>([]);
   const [answeringId, setAnsweringId] = useState<number | null>(null);
   const [answerText, setAnswerText] = useState("");
-  const tkState = useStaffTickets(tk.updated, dict.common.networkError);
+  const tkState = useStaffTickets(
+    tk.updated,
+    dict.common.networkError,
+    state.ticketStatus,
+  );
   const {
-    ticketStatus, setTicketStatus, ticketRows, ticketErr, loadTickets,
-    ticketMsg, ticketBusy, ticketEdit, setTicketEdit, ticketForm, setTicketForm,
-    updateTicket: updateTicketRaw,
+    ticketRows, ticketErr, loadTickets, ticketTotal, ticketMsg, ticketBusy,
+    ticketEdit, setTicketEdit, ticketForm, setTicketForm,
+    updateTicket,
   } = tkState;
-  const [rows, setRows] = useState<MessageRow[] | null>(null);
   const [deskErr, setDeskErr] = useState<unknown>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const [openId, setOpenId] = useState<number | null>(null);
-  const [replyTo, setReplyTo] = useState<MessageRow | null>(null);
-  const [replyBody, setReplyBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   // P1：批量删除不可逆，需二次确认 + 数量提示
   const [askBulk, setAskBulk] = useState<"mark" | "delete" | null>(null);
+  // pm 视图懒挂载（IA v2.2）：只在切到 pm 时才拉 /messages/staff
+  const pm = useStaffPm(dict.common.networkError, dict.common.loadFailed);
+  const [pmMounted, setPmMounted] = useState(false);
+  useEffect(() => {
+    if (view === "pm" && !pmMounted) {
+      setPmMounted(true);
+      pm.load();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view]);
 
   const load = () => {
     setDeskErr(null);
-    api
-      .get<StaffMsg[]>(`/api/v1/staffmessages?answered=${deskTab}`)
-      .then((r) => { setDeskRows(r); setDeskSel([]); })
-      .catch((e: unknown) => { setDeskErr(e); setDeskRows([]); });
-    api
-      .get<MessageRow[]>("/api/v1/messages/staff")
-      .then(setRows)
-      .catch((e) =>
-        setErr(e instanceof ApiError ? (apiErrorMessage(dict, e)) : dict.common.loadFailed),
-      );
+    pagedGet<StaffMsg>(`/api/v1/staffmessages?answered=${deskTab}`)
+      .then((r) => { setDeskRows(r.items); setDeskTotal(r.total); setDeskSel([]); })
+      .catch((e: unknown) => { setDeskErr(e); setDeskRows([]); setDeskTotal(null); });
   };
 
   useEffect(() => {
@@ -71,8 +75,6 @@ export function StaffBox() {
   useEffect(() => {
     if (view === "ticket") loadTickets();
   }, [view, loadTickets]);
-
-  const updateTicket = (id: number) => updateTicketRaw(id);
 
   async function sendAnswer(id: number) {
     if (!answerText.trim()) return;
@@ -106,26 +108,14 @@ export function StaffBox() {
     }
   }
 
-  async function sendReply() {
-    if (!replyTo || !replyBody.trim()) return;
-    setBusy(true);
-    setMsg(null);
-    try {
-      await api.post("/api/v1/messages", {
-        to: replyTo.counterpart ?? "root",
-        subject: /^re:/i.test(replyTo.subject) ? replyTo.subject : `Re: ${replyTo.subject}`,
-        body: replyBody.trim(),
-      });
-      setReplyTo(null);
-      setReplyBody("");
-      setMsg(dict.messages.sentOk);
-      load();
-    } catch (e) {
-      setMsg(e instanceof ApiError ? e.message : dict.common.networkError);
-    } finally {
-      setBusy(false);
-    }
-  }
+  // 页签数字：desk 只在「未答复」子筛选下显示（已答复数字无待办语义）；
+  // alerts 由子组件自取（它自己持有 total），这里通过回调收上来。
+  const [alertTotal, setAlertTotal] = useState<number | null>(null);
+  const counts: Partial<Record<StaffBoxView, number | null>> = {
+    desk: deskTab === 0 ? deskTotal : null,
+    alerts: alertTotal,
+    ticket: ticketTotal,
+  };
 
   return (
     <section className="flex flex-col gap-3">
@@ -139,71 +129,53 @@ export function StaffBox() {
         </a>
       </div>
 
-      {/* 视图切换 + 工作台批量操作 */}
+      {/* 视图切换 */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-2">
-          {(
-            [
-              ["desk", t.deskTab],
-              ["alerts", t.alertTab],
-              ["ticket", tk.tab],
-              ["pm", t.pmTab],
-            ] as ["desk" | "alerts" | "ticket" | "pm", string][]
-          ).map(([k, label]) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => setView(k)}
-              aria-current={view === k ? "true" : undefined}
-              className={`min-h-[44px] rounded-[10px] border px-4 text-sm font-bold ${
-                view === k
-                  ? "border-[var(--compat-orange)] bg-[linear-gradient(135deg,var(--compat-fill-a),var(--compat-on-fill))] text-[var(--text-on-accent)]"
-                  : "border-[var(--compat-line)] bg-[var(--row-veil-soft)] text-ink"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-          {view === "desk" && (
-            <span className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setDeskTab(0)}
-                className={`min-h-11 rounded-full px-3 text-xs font-bold ${deskTab === 0 ? "text-[var(--compat-orange-dark)] underline" : "text-sub"}`}
-              >
-                {t.pending}
-              </button>
-              <button
-                type="button"
-                onClick={() => setDeskTab(1)}
-                className={`min-h-11 rounded-full px-3 text-xs font-bold ${deskTab === 1 ? "text-[var(--compat-orange-dark)] underline" : "text-sub"}`}
-              >
-                {t.answered}
-              </button>
-            </span>
-          )}
-        </div>
+        <StaffBoxTabs
+          view={view}
+          counts={counts}
+          labels={{ desk: t.deskTab, alerts: t.alertTab, ticket: tk.tab, pm: t.pmTab }}
+          onChange={(v) => setView({ view: v })}
+        />
         {view === "desk" && (
-          <div className="flex gap-2 text-xs">
+          <span className="flex items-center gap-1">
             <button
               type="button"
-              disabled={deskSel.length === 0 || busy}
-              onClick={() => setAskBulk("mark")}
-              className="min-h-11 rounded-full border border-[var(--compat-line)] px-3 font-bold disabled:opacity-40"
+              onClick={() => setView({ answered: "0" })}
+              className={`min-h-11 rounded-full px-3 text-xs font-bold ${deskTab === 0 ? "text-[var(--compat-orange-dark)] underline" : "text-sub"}`}
             >
-              ✓ {t.mark}
+              {t.pending}
             </button>
             <button
               type="button"
-              disabled={deskSel.length === 0 || busy}
-              onClick={() => setAskBulk("delete")}
-              className="min-h-11 rounded-full border border-[var(--danger-border)] px-3 font-bold text-[var(--danger-text)] disabled:opacity-40"
+              onClick={() => setView({ answered: "1" })}
+              className={`min-h-11 rounded-full px-3 text-xs font-bold ${deskTab === 1 ? "text-[var(--compat-orange-dark)] underline" : "text-sub"}`}
             >
-              🗑 {t.del}
+              {t.answered}
             </button>
-          </div>
+          </span>
         )}
       </div>
+      {view === "desk" && (
+        <div className="flex gap-2 text-xs">
+          <button
+            type="button"
+            disabled={deskSel.length === 0 || busy}
+            onClick={() => setAskBulk("mark")}
+            className="min-h-11 rounded-full border border-[var(--compat-line)] px-3 font-bold disabled:opacity-40"
+          >
+            ✓ {t.mark}
+          </button>
+          <button
+            type="button"
+            disabled={deskSel.length === 0 || busy}
+            onClick={() => setAskBulk("delete")}
+            className="min-h-11 rounded-full border border-[var(--danger-border)] px-3 font-bold text-[var(--danger-text)] disabled:opacity-40"
+          >
+            🗑 {t.del}
+          </button>
+        </div>
+      )}
 
       {/* ① 咨询工作台（staffmessages） */}
       {view === "desk" && deskErr !== null && (
@@ -227,7 +199,13 @@ export function StaffBox() {
       )}
 
       {/* ② 系统告警（permission 非空：自动告警留档，与用户咨询分栏） */}
-      {view === "alerts" && <StaffAlerts />}
+      {view === "alerts" && (
+        <StaffAlerts
+          answered={state.answered}
+          onTotal={setAlertTotal}
+          onPick={(k) => setView({ answered: k })}
+        />
+      )}
 
       {/* ③ 工单（stafftickets 四态流转） */}
       {view === "ticket" && ticketErr !== null && (
@@ -236,8 +214,10 @@ export function StaffBox() {
       {view === "ticket" && ticketErr === null && (
         <TicketPanel
           tk={tk}
-          ticketStatus={ticketStatus}
-          setTicketStatus={setTicketStatus}
+          ticketStatus={state.ticketStatus}
+          setTicketStatus={(s) =>
+            setView({ ticketStatus: s as "" | "0" | "1" | "2" | "3" })
+          }
           ticketRows={ticketRows}
           ticketMsg={ticketMsg}
           ticketEdit={ticketEdit}
@@ -252,33 +232,11 @@ export function StaffBox() {
         />
       )}
 
-      {err && <p className="funbox__empty">{err}</p>}
-      {!err && rows === null && <p className="funbox__empty">…</p>}
-      {!err && rows !== null && rows.length === 0 && <p className="funbox__empty">{t.empty}</p>}
       {msg && <p className="funbox__msg">{msg}</p>}
 
-      {view === "pm" && rows !== null && rows.length > 0 && (
-        <PmList
-          rows={rows}
-          openId={openId}
-          onToggleOpen={(id) => setOpenId(openId === id ? null : id)}
-          onReply={(m) => {
-            setReplyTo(m);
-            setReplyBody("");
-          }}
-        />
-      )}
-
-      {/* 回复表单 */}
-      {view === "pm" && replyTo && (
-        <PmReplyForm
-          replyTo={replyTo}
-          replyBody={replyBody}
-          setReplyBody={setReplyBody}
-          busy={busy}
-          onSubmit={() => void sendReply()}
-          onClose={() => setReplyTo(null)}
-        />
+      {/* ④ 管理组私信（懒挂载，状态在 useStaffPm） */}
+      {view === "pm" && pmMounted && (
+        <PmView pm={pm} emptyLabel={t.empty} sentOk={dict.messages.sentOk} />
       )}
       <ConfirmDialog
         open={askBulk !== null}
@@ -294,5 +252,40 @@ export function StaffBox() {
         busy={busy}
       />
     </section>
+  );
+}
+
+/** pm 视图渲染壳（列表 + 回复表单），把 hook 状态映射到既有 PmList / PmReplyForm。 */
+function PmView({
+  pm, emptyLabel, sentOk,
+}: {
+  pm: ReturnType<typeof useStaffPm>;
+  emptyLabel: string;
+  sentOk: string;
+}) {
+  if (pm.err) return <p className="funbox__empty">{pm.err}</p>;
+  if (pm.rows === null) return <p className="funbox__empty">…</p>;
+  if (pm.rows.length === 0) {
+    return <p className="funbox__empty">{emptyLabel}</p>;
+  }
+  return (
+    <>
+      <PmList
+        rows={pm.rows}
+        openId={pm.openId}
+        onToggleOpen={(id) => pm.setOpenId(pm.openId === id ? null : id)}
+        onReply={(m) => { pm.setReplyTo(m); pm.setReplyBody(""); }}
+      />
+      {pm.replyTo && (
+        <PmReplyForm
+          replyTo={pm.replyTo}
+          replyBody={pm.replyBody}
+          setReplyBody={pm.setReplyBody}
+          busy={pm.busy}
+          onSubmit={() => void pm.sendReply(sentOk)}
+          onClose={() => pm.setReplyTo(null)}
+        />
+      )}
+    </>
   );
 }

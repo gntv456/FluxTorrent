@@ -80,20 +80,6 @@ pub(crate) async fn contact_staff(
     Ok(ok(serde_json::json!({ "id": id })))
 }
 
-#[derive(sqlx::FromRow, serde::Serialize)]
-struct StaffMessageRow {
-    id: i64,
-    username: Option<String>,
-    subject: String,
-    body: String,
-    answered: i32,
-    answered_by: Option<String>,
-    answer: Option<String>,
-    answered_at: Option<chrono::DateTime<chrono::Utc>>,
-    permission: Option<String>,
-    created_at: chrono::DateTime<chrono::Utc>,
-}
-
 /// 咨询列表（staffbox.php）：全量给 staff（≥90）；permission 标签按标签名分流——
 /// 与 NP 的权限位映射不同，这里简化为「全员可见普通咨询 + 带 permission 标签的定向分流
 /// 也全员可见」，保留字段供未来按权限位过滤。
@@ -119,6 +105,7 @@ pub(crate) async fn staff_messages(
     )
     .await?;
     // answered 解析：0/1/true/false → Option<i32>（非法值按未过滤处理，不再裸 400）
+    let answered_all = q.answered.as_deref().is_some_and(|v| v == "all");
     let answered_i: Option<i32> = q.answered.as_deref().and_then(|v| match v {
         "0" | "false" => Some(0),
         "1" | "true" => Some(1),
@@ -127,34 +114,60 @@ pub(crate) async fn staff_messages(
     // 2026-12-22 分栏：咨询工作台只列真用户咨询（permission IS NULL）；
     // alerts=1 单列系统告警（permission 非空：staff_alert 自动告警等）。
     // 此前两者混排，8500+ 条自动告警把真实咨询挤出 LIMIT 100。
+    //
+    // IA v2.2（2026-12-22）口径：
+    //   · 咨询面：`answered` 缺省 = 不过滤（前端两子页签各自传 0/1）。
+    //   · 告警面：**缺省只看待处理**（answered=0）；`answered=1` 看归档；
+    //     `answered=all` 看全部。于是 `staff.alerts` 角标 == 缺省 total。
+    //   · 分页：`per_page`(1..=100，缺省 50) / `page`；`X-Total-Count` 头给
+    //     同过滤条件的全表 count——列表仍是数组（既有 4 个脚本/3 个组件
+    //     零改动），角标与页码靠 total，不再拿 rows.length 当总数。
     let alerts = q.alerts.as_deref().is_some_and(|v| v == "1" || v == "true");
-    let rows = sqlx::query_as::<_, StaffMessageRow>(
-        "SELECT s.id, u.username, s.subject, s.body, s.answered, a.username AS answered_by, \
-                s.answer, s.answered_at, s.permission, s.created_at \
-         FROM staffmessages s \
-         LEFT JOIN users u ON u.id = s.user_id \
-         LEFT JOIN users a ON a.id = s.answered_by \
-         WHERE CASE WHEN $2 THEN s.permission IS NOT NULL \
-                    ELSE s.permission IS NULL \
-                         AND ($1::int IS NULL OR s.answered = $1) END \
-         ORDER BY CASE WHEN $2 THEN 0 ELSE s.answered END ASC, \
-                  s.id DESC LIMIT 100",
+    let (offset, limit) = crate::dto::page_window(
+        q.page
+            .as_deref()
+            .and_then(|v| v.parse::<i64>().ok())
+            .unwrap_or(1),
+        q.per_page
+            .as_deref()
+            .and_then(|v| v.parse::<i64>().ok())
+            .unwrap_or(50),
+    );
+    let answered_i = if alerts && !answered_all {
+        Some(answered_i.unwrap_or(0))
+    } else {
+        answered_i
+    };
+    // SQL 住 repo::staff_ticket（FRAME §2：H 层禁 SQL）；total 与 rows 同 WHERE
+    let (rows, total) = crate::repo::staff_ticket_list::list_staffmessages(
+        &state.repo.db,
+        alerts,
+        answered_i,
+        limit,
+        offset,
     )
-    .bind(answered_i)
-    .bind(alerts)
-    .fetch_all(&state.repo.db)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
-    Ok(ok(rows))
+    let mut resp = ok(rows);
+    resp.headers_mut().insert(
+        actix_web::http::header::HeaderName::from_static("x-total-count"),
+        actix_web::http::header::HeaderValue::from_str(&total.to_string())
+            .map_err(|e| DomainError::Internal(e.into()))?,
+    );
+    Ok(resp)
 }
 
 #[derive(Deserialize)]
 struct StaffMsgQuery {
     /// 审计修复（P2 信封）：serde 对 ?answered=false 直接反序列化报裸文本 400（击穿
-    /// JSON 信封）。改为 String 自行解析，支持 0/1/true/false 四种形态。
+    /// JSON 信封）。改为 String 自行解析，支持 0/1/true/false 四种形态；
+    /// 告警面另认 `all`。
     answered: Option<String>,
     /// alerts=1 → 系统告警面（permission 非空）；缺省 = 真用户咨询面。
     alerts: Option<String>,
+    /// 分页（IA v2.2）：per_page 1..=100 缺省 50；page 缺省 1。
+    per_page: Option<String>,
+    page: Option<String>,
 }
 
 /// 我的工单（用户侧，审计修复 P1）：普通用户此前看不到自己提交的咨询进度——
@@ -220,16 +233,13 @@ pub(crate) async fn my_ticket_confirm(
     body: web::Json<TicketConfirmReq>,
 ) -> DomainResult<HttpResponse> {
     let auth = require_auth(&req, &state).await?;
-    let n = sqlx::query(
-        "UPDATE staffmessages SET ticket_status = 3, answered = 1 \
-         WHERE id = $1 AND user_id = $2 AND ticket_status = 2",
+    let n = crate::repo::staff_ticket::confirm_close(
+        &state.repo.db,
+        body.id,
+        auth.id,
     )
-    .bind(body.id)
-    .bind(auth.id)
-    .execute(&state.repo.db)
     .await
-    .map_err(|e| DomainError::Internal(e.into()))?
-    .rows_affected();
+    .map_err(|e| DomainError::Internal(e.into()))?;
     if n == 0 {
         return Err(DomainError::Validation(
             "工单不存在、非本人或尚未答复（仅已答复待确认的工单可确认关闭）"

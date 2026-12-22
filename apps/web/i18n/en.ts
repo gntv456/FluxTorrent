@@ -1750,6 +1750,8 @@ const enBase: Omit<
     del: "Delete",
     emptyDesk: "No messages",
     emptyAlerts: "No system alerts",
+    archived: "Archived",
+    allAlerts: "All",
   },
   usertools: {
     inbox: "Inbox",

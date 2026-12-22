@@ -72,6 +72,9 @@ node scripts/error_registry.mjs --check
 node scripts/view_layout_guard.mjs
 python3 scripts/sql_comment_guard.py apps
 python3 scripts/sql_continuation_guard.py apps
+# staffmessages 工单状态写口门禁（IA v2.2，2026-12-22）：answered/ticket_status
+# 只许 community_http/staff_write.rs 写；系统告警行不进工单状态机。
+node scripts/staffmsg_write_guard.mjs
 # 五问评审门禁（R1~R12）。2026-12-09 补：它是 CI web job 里唯一没被本脚本
 # 镜像的一步——第四轮发版 push 后 CI 才报 R4（裸 toast.error 只减不增），
 # 本地 31 项全绿却漏了它。脚本按自身位置定位仓库根，直接从根跑即可。

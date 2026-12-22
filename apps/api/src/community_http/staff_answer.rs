@@ -44,7 +44,7 @@ pub(crate) async fn staff_answer(
     let orig: Option<(i64, String)> = sqlx::query_as(
         "SELECT user_id, \
          subject FROM staffmessages WHERE id = $1 AND answered = 0 \
-         AND ticket_status < 3",
+         AND ticket_status < 3 AND permission IS NULL",
     )
     .bind(body.id)
     .fetch_optional(&state.repo.db)
@@ -71,20 +71,22 @@ pub(crate) async fn staff_answer(
     .execute(&mut *tx)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
-    // ② 回写答复原文 + 状态。
-    // 审计修复（P1）：旧实现只写 answered=1 不动 ticket_status，"已答复"的单永远停在
-    // "新"并被列表 ORDER BY ticket_status ASC 置顶。答复即推进到 2=已答复待确认。
-    sqlx::query(
-        "UPDATE staffmessages SET answered = 1, answered_by = $2, answer = $3, answered_at = now(), \
-             ticket_status = CASE WHEN ticket_status < 2 THEN 2 ELSE ticket_status END \
-         WHERE id = $1",
+    // ② 回写答复原文 + 状态：走唯一写口（staff_write::advance），答复即
+    // 推进到 2=已答复待确认；answered 由目标状态派生，不再各写各的 CASE。
+    // 事务内若并发已把状态推走（0 行），整笔回滚——PM 不会发给一个已被
+    // 别人答过的单。
+    let n = crate::repo::staff_ticket::advance(
+        &mut tx,
+        body.id,
+        super::staff_write::ANSWERED,
+        auth.id,
+        Some(body.answer.trim()),
     )
-    .bind(body.id)
-    .bind(auth.id)
-    .bind(body.answer.trim())
-    .execute(&mut *tx)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
+    if n == 0 {
+        return Err(DomainError::Validation("来信不存在或已答复".into()));
+    }
     tx.commit()
         .await
         .map_err(|e| DomainError::Internal(e.into()))?;
@@ -124,22 +126,16 @@ pub(crate) async fn staff_mark(
         crate::authz::perm::STAFF_MESSAGE,
     )
     .await?;
-    // 审计修复（P1）：原单行 SQL 的续行反斜杠丢失，"END" 与 "WHERE" 粘连
-    // （ENDWHERE）导致语法错 500。折行展开修复。
-    let n = sqlx::query(
-        "UPDATE staffmessages SET answered = 1, \
-         answered_by = COALESCE(answered_by, $2), \
-         answered_at = COALESCE(answered_at, now()), \
-         ticket_status = CASE WHEN ticket_status < 2 THEN 2 \
-         ELSE ticket_status END \
-         WHERE id = ANY($1) AND answered = 0",
+    // 批量标记 = 推进到 2（已答复待确认）：走唯一写口。告警行 id 混进
+    // ids 时由 WHERE permission IS NULL 静默跳过（不把系统告警当工单推进）。
+    let n = crate::repo::staff_ticket::advance_many(
+        &state.repo.db,
+        &body.ids,
+        super::staff_write::ANSWERED,
+        auth.id,
     )
-    .bind(&body.ids)
-    .bind(auth.id)
-    .execute(&state.repo.db)
     .await
-    .map_err(|e| DomainError::Internal(e.into()))?
-    .rows_affected();
+    .map_err(|e| DomainError::Internal(e.into()))?;
     // 三轮遗留：批量标记/删除是管理动作但零审计（删除是物理 DELETE）
     if n > 0 {
         state.repo.audit(Some(auth.id), "staffmsg_mark", None).await;

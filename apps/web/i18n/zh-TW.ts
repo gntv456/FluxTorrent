@@ -1690,6 +1690,8 @@ const zhTwBase: Omit<
     del: "刪除",
     emptyDesk: "暫無來信",
     emptyAlerts: "暫無系統告警",
+    archived: "已歸檔",
+    allAlerts: "全部",
   },
   usertools: {
     inbox: "收件匣",

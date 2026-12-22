@@ -4,12 +4,19 @@ import { useEffect, useState } from "react";
 import { api, hasSessionCookie } from "@/lib/api-client";
 import { useI18n } from "@/i18n/client";
 
-/** /me/badges 返回口径（me_badges handler） */
+/** /me/badges 返回口径（me_badges handler）。
+ *  IA v2.2：staff.alerts = 待处理系统告警数，只画红点、**不并入** staffbox
+ *  数字（一个数字四种含义已证明对不上）。 */
 interface ToolBadges {
   unread: number;
   tickets: number;
   friend_requests: number;
-  staff: { reports: number; cheaters: number; staffbox: number } | null;
+  staff: {
+    reports: number;
+    cheaters: number;
+    staffbox: number;
+    alerts?: number;
+  } | null;
 }
 
 /** 工具行角标（/me/badges 口径）：UserTools 仅在下拉打开时挂载，
@@ -72,6 +79,16 @@ function Badge({ n }: { n: number }) {
     <span className="userbar-tool__badge num">
       {n > 99 ? "99+" : n}
     </span>
+  );
+}
+
+/** 无数字红点：有不该并入数字的新动态时显示（IA v2.2）。
+ *  读屏口径：它是图标按钮的子元素，按钮本身已有 aria-label；红点只补一个
+ *  visually-hidden 文案说明「有系统告警」，不重复按钮名。 */
+function AlertDot({ on }: { on: boolean }) {
+  if (!on) return null;
+  return (
+    <span className="userbar-tool__dot" aria-hidden="true" data-alerts="1" />
   );
 }
 
@@ -155,6 +172,7 @@ export function UserTools({
         <span className="relative inline-flex">
           <Icon {...ICONS.staff} />
           <Badge n={staffBadge} />
+          <AlertDot on={(staff?.alerts ?? 0) > 0} />
         </span>
       </a>
       )}

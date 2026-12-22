@@ -382,6 +382,19 @@
   text-align: center;
   box-shadow: 0 0 0 2px var(--surface-raised);
 }
+/* 无数字红点（IA v2.2）：「有新动态但不该并入数字」的指示器——管理组信箱
+   的待处理系统告警用它；与数字角标同位同色同描边，只是不带数字。
+   纯指示器非交互目标（点击热区仍是整枚图标按钮），尺寸不进 tap 门禁。 */
+.userbar-tool__dot {
+  position: absolute;
+  top: -4px;
+  right: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--danger-surface);
+  box-shadow: 0 0 0 2px var(--surface-raised);
+}
 .userbar-tool {
   position: relative;
   display: inline-flex;

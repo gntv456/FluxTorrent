@@ -558,6 +558,8 @@ export const jaPart2 = {
     del: "削除",
     emptyDesk: "受信メッセージはありません",
     emptyAlerts: "システムアラートはありません",
+    archived: "アーカイブ済み",
+    allAlerts: "すべて",
   },
   usertools: {
     inbox: "受信箱",
