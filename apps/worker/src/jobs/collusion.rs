@@ -5,8 +5,9 @@
 //!      下（NAT 双方同角色不命中，误伤面小）。
 //!   ② down_under —— 谎报下载量：xreport 佐证 swarm 共传给该 leecher N
 //!      字节而自报 downloaded 远小于 N（压低下载拉高 ratio 画像）。
-//!   ③ bitthief —— 完成后零上传长期挂机：连通端口正常、swarm 一直有人
-//!      等数据，却从未上传过一个字节（乐观解锁机制的纯索取者）。
+//!   ③ bitthief —— 完成后零上传长期挂机：tracker 回连实测可达、swarm
+//!      一直有同样可达的 leecher 等数据，却从未上传过一个字节（乐观
+//!      解锁机制的纯索取者）。双侧可达才成立——NAT 后面连不通不是捂盘。
 //!   ④ near_cap —— 贴边汇报节奏：网盘临时挂载型假做种（0304），间隔
 //!      长期贴着容忍上限是它抹不掉的指纹（正常客户端按 interval 汇报）。
 //! 四者都只落 cheat_events（进管理组待办处置视图），不自动处罚——
@@ -172,9 +173,15 @@ pub async fn down_under_check(db: &PgPool) -> anyhow::Result<u64> {
     Ok(n)
 }
 
-/// ③ BitThief 画像：completed ≥3 天、仍在种、零上传、端口正常，
+/// ③ BitThief 画像：completed ≥3 天、仍在种、零上传、回连可达，
 /// 且该 swarm 近 7 天仍有 leecher 活跃（有人等数据却一毛不拔）。
 /// 「无人下载的冷种做种者零上传」是正常保种，必须排除。
+///
+/// 2026-12-22 误报根治（NAS 做种用户申诉，线上 46 行命中 44 行做种者
+/// 不可连接）：旧判据 `last_port > 0` 是客户端**自报**端口号，与回连
+/// 可达无关——不可连接做种者的零上传率 43.5%，可连接的 4.7%（9 倍）。
+/// 做种者与对端双向不可连接时物理上谁也连不上谁，不是捂盘。改两侧都
+/// 要求 tracker 回连实测可达（`connectable = 1`，周期复测的滑动值）。
 pub async fn bitthief_check(db: &PgPool) -> anyhow::Result<u64> {
     let rows: Vec<i64> = sqlx::query_scalar(
         r#"
@@ -184,14 +191,15 @@ pub async fn bitthief_check(db: &PgPool) -> anyhow::Result<u64> {
         WHERE s.seeding AND s.uploaded = 0
           AND s.completed_at IS NOT NULL
           AND s.completed_at < now() - interval '3 days'
-          AND s.last_port > 0
           AND s.last_seen_at > now() - interval '2 days'
+          AND s.connectable = 1
           AND EXISTS (
               SELECT 1 FROM snatches o
               WHERE o.torrent_id = s.torrent_id
                 AND o.user_id <> s.user_id
                 AND o.leeching
                 AND o.last_seen_at > now() - interval '7 days'
+                AND o.connectable = 1
           )
         "#,
     )

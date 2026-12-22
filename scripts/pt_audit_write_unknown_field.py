@@ -55,7 +55,7 @@ COVERED = [
     # `Ok(None)`，deny 根本不生效）。放在表首是为了不动 V7 的 `COVERED[-4:]`
     # ——那四条是它挑定的正控对象，尾部一漂正控就测在别的口上。
     ("/torrents/{id}/thanks", "ThankBody",
-     "apps/api/src/torrent_http/interact.rs",
+     "apps/api/src/torrent_http/interact_social.rs",
      "components/torrent-social.tsx", "/api/v1/torrents/${torrentId}/thanks",
      ["amount"]),
     ("/gacha/dismantle", "CardReq", "apps/api/src/features/gacha/http/craft.rs",
@@ -72,8 +72,9 @@ COVERED = [
     ("/games/jgg", "DrawReq", "apps/api/src/games_http/pool_games.rs",
      "app/(main)/games/jgg/_inner.tsx", "/api/v1/games/jgg",
      ["idempotency_key"]),
+    # 2026-12-22：前端目录 capsule→slot 改名后登记漂移（API 路径未改）。
     ("/games/capsule", "DrawReq", "apps/api/src/games_http/pool_games.rs",
-     "app/(main)/games/capsule/_inner.tsx", "/api/v1/games/capsule",
+     "app/(main)/games/slot/_inner.tsx", "/api/v1/games/capsule",
      ["idempotency_key"]),
     ("/games/wheel", "DrawReq", "apps/api/src/games_http/pool_games.rs",
      "app/(main)/games/wheel/_inner.tsx", "/api/v1/games/wheel",
@@ -81,10 +82,17 @@ COVERED = [
     ("/games/scratch", "BetReq", "apps/api/src/games_http/helpers.rs",
      "app/(main)/games/scratch/_inner.tsx", "/api/v1/games/scratch",
      ["bet", "idempotency_key"]),
+    # 2026-12-22：旧专注页 games/bigsmall/_inner.tsx 已删（房间制 _room.tsx
+    # 取代，全仓零引用），旧口 /games/bigsmall 站内不再有调用方 → 登记成
+    # None（any_web_caller 机检：新界面接上时逼着补对账）。现行下注口是
+    # /room/bet，紧跟其后登记；不追加到表尾（V7 正控取 COVERED[-4:]）。
     ("/games/bigsmall", "GuessReq",
      "apps/api/src/games_http/casino_bigsmall.rs",
-     "app/(main)/games/bigsmall/_inner.tsx", "/api/v1/games/bigsmall",
-     ["bet", "guess", "props", "idempotency_key"]),
+     None, "", ["bet", "guess", "props", "idempotency_key"]),
+    ("/games/bigsmall/room/bet", "RoomBetReq",
+     "apps/api/src/games_http/bs_room_http.rs",
+     "app/(main)/games/bigsmall/_room.tsx", "/api/v1/games/bigsmall/room/bet",
+     ["bet", "side", "idempotency_key"]),
     ("/games/fishing/cast", "CastReq", "apps/api/src/games_http/fishing.rs",
      "app/(main)/games/fishing/_inner.tsx", "/api/v1/games/fishing/cast",
      ["bet", "idempotency_key"]),
@@ -193,14 +201,25 @@ def any_web_caller(path):
     tail = path.rstrip("/").split("/")[-1]
     hits = []
     for dp, _d, names in os.walk(WEB):
-        if "node_modules" in dp or ".next" in dp:
+        # tests/ 里的 api.post 是打桩，不是界面调用点（排除口径与 e2e 同）
+        segs = dp.replace("/", os.sep).split(os.sep)
+        if ("node_modules" in segs or ".next" in segs or "tests" in segs):
             continue
         for n in names:
             if not n.endswith((".ts", ".tsx")):
                 continue
             t = io.open(os.path.join(dp, n), encoding="utf-8",
                         errors="replace").read()
-            if ("api/v1%s" % path) in t or ('"%s"' % path) in t:
+            # 2026-12-22：子串改「精确终点」——`api/v1/games/bigsmall` 此前
+            # 把 /room、/room/bet、/road 全算成旧口的调用方（同前缀子路径）。
+            # 现在要求路径后面紧跟引号/反引号/?，子路径不再误报。
+            exact = re.compile(r"api/v1%s(?=[\"'`?])" % re.escape(path))
+            # 裸字面量那支只认调用形态（同行有 .post(/.get(/api.）——页面路由
+            # href="/games/bigsmall"、火花事件路由表里的字符串都不是调用方
+            bare_call = re.compile(
+                r"(?:\.post|\.get|\.put|\.delete|api\.)[^\n]*[\"'`]%s[\"'`?]" %
+                re.escape(path))
+            if exact.search(t) or bare_call.search(t):
                 hits.append(os.path.relpath(os.path.join(dp, n),
                                             ROOT).replace("\\", "/"))
             elif path.count("/") >= 2 and ("/api/v1/gacha/${path}" in t

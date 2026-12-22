@@ -22,12 +22,10 @@ pub(crate) async fn tracker_info(
     state: web::Data<std::sync::Arc<AppState>>,
 ) -> DomainResult<impl Responder> {
     let auth = require_auth(&req, &state).await?;
-    let passkey: String =
-        sqlx::query_scalar("SELECT passkey FROM users WHERE id = $1")
-            .bind(auth.id)
-            .fetch_one(&state.repo.db)
-            .await
-            .map_err(|e| DomainError::Internal(e.into()))?;
+    // SQL 走 repo（FRAME §2：H 层禁 sqlx，新文件零容忍）——与磁力链同一取法
+    let passkey = crate::repo::magnet::passkey(&state.repo, auth.id)
+        .await
+        .map_err(|e| DomainError::Internal(e.into()))?;
     let (announce, fallbacks) =
         super::download_tiers::announce_tiers(&state, &passkey).await;
     Ok(crate::openapi_http::no_store(ok(serde_json::json!({
