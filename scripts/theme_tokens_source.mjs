@@ -93,19 +93,33 @@ export const TOKENS = [
   "--__none__",
 ];
 
-/** 源指纹：任何主题源文件变了，令牌表就必须重导 */
+/** 递归列出目录下全部 .css（styles/pages/ 等子目录也是主题源） */
+function cssFiles(dir) {
+  const out = [];
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) out.push(...cssFiles(p));
+    else if (e.name.endsWith(".css")) out.push(p);
+  }
+  return out;
+}
+
+/** 源指纹：任何主题源文件变了，令牌表就必须重导。
+ *  ⚠ 必须先把路径归一成「仓库相对 + POSIX 分隔符」再排序：按绝对路径排序时
+ *  Windows 的 `\`（0x5C）与 POSIX 的 `/`（0x2F）码位不同，同一批文件在两个平台上
+ *  得到的顺序不一样，指纹也就不一样（CI 是 Linux，表在 Windows 上导出即红）。 */
 export function sourceFingerprint() {
   const h = createHash("sha256");
-  const files = [];
-  for (const f of readdirSync(STYLES)) {
-    if (f.endsWith(".css")) files.push(path.join(STYLES, f));
-  }
-  files.push(path.join(ROOT, "apps/web/app/globals.css"));
-  files.push(path.join(ROOT, "apps/web/public/theme-css/manifest.json"));
-  for (const f of files.sort()) {
-    h.update(path.relative(ROOT, f).replace(/\\/g, "/"));
+  const rel = (f) => path.relative(ROOT, f).split(path.sep).join("/");
+  const files = [
+    ...cssFiles(STYLES),
+    path.join(ROOT, "apps/web/app/globals.css"),
+    path.join(ROOT, "apps/web/public/theme-css/manifest.json"),
+  ].map(rel).sort();
+  for (const r of files) {
+    h.update(r);
     // 与 git 一致：行尾归一成 LF 再算，CRLF / LF 检出得到同一个指纹
-    h.update(readFileSync(f, "utf8").replace(/\r\n/g, "\n"));
+    h.update(readFileSync(path.join(ROOT, r), "utf8").replace(/\r\n/g, "\n"));
   }
   return h.digest("hex").slice(0, 16);
 }
