@@ -15,18 +15,33 @@
 
 export type StaffBoxView = "desk" | "alerts" | "ticket" | "pm";
 
+/** 告警分类 chips 的固定顺序与 i18n 键（0577 alert_category）。
+ *  `other` 永远排最后：它是「有未登记 subject」的信号，不该混在中间。 */
+export const ALERT_CATS = [
+  "cheat",
+  "traffic",
+  "infra",
+  "torrent",
+  "security",
+  "other",
+] as const;
+export type AlertCat = (typeof ALERT_CATS)[number];
+
 export interface ViewState {
   view: StaffBoxView;
   /** desk / alerts 子筛选；ticket 不用 */
   answered: "0" | "1" | "all";
   /** ticket 四态；"" = 全部 */
   ticketStatus: "" | "0" | "1" | "2" | "3";
+  /** 告警分类（只 alerts 认）；"" = 全部 */
+  cat: AlertCat | "";
 }
 
 export const DEFAULT_STATE: ViewState = {
   view: "desk",
   answered: "0",
   ticketStatus: "",
+  cat: "",
 };
 
 const VIEWS: readonly StaffBoxView[] = ["desk", "alerts", "ticket", "pm"];
@@ -54,7 +69,14 @@ export function parseViewState(search: string): ViewState {
       : ""
   ) as ViewState["ticketStatus"];
 
-  return { view, answered, ticketStatus };
+  const rawC = q.get("cat");
+  const cat = (
+    view === "alerts" && (ALERT_CATS as readonly string[]).includes(rawC ?? "")
+      ? rawC
+      : ""
+  ) as ViewState["cat"];
+
+  return { view, answered, ticketStatus, cat };
 }
 
 /** 由视图状态生成 href：缺省值不写进 URL（缺省页保持干净地址）。 */
@@ -62,12 +84,12 @@ export function buildViewHref(s: ViewState): string {
   const p = new URLSearchParams();
   if (s.view !== DEFAULT_STATE.view) p.set("view", s.view);
   if (s.view === "desk" || s.view === "alerts") {
-    const def = s.view === "alerts" ? "0" : "0";
-    if (s.answered !== def) p.set("answered", s.answered);
+    if (s.answered !== "0") p.set("answered", s.answered);
   }
   if (s.view === "ticket" && s.ticketStatus !== "") {
     p.set("status", s.ticketStatus);
   }
+  if (s.view === "alerts" && s.cat !== "") p.set("cat", s.cat);
   const qs = p.toString();
   return "/staffbox" + (qs ? `?${qs}` : "");
 }
@@ -87,7 +109,7 @@ export function writeViewState(s: ViewState): void {
   for (const k of [...target.searchParams.keys()]) {
     url.searchParams.set(k, target.searchParams.get(k) ?? "");
   }
-  for (const k of ["view", "answered", "status"]) {
+  for (const k of ["view", "answered", "status", "cat"]) {
     if (!target.searchParams.has(k)) url.searchParams.delete(k);
   }
   const qs = url.searchParams.toString();
@@ -96,4 +118,21 @@ export function writeViewState(s: ViewState): void {
     "",
     url.pathname + (qs ? `?${qs}` : ""),
   );
+}
+
+/** 解析 `X-Facets: cheat:109,infra:57` → {cheat:109, infra:57}。
+ *  坏段跳过、不抛：头是服务端拼的，前端不该因为它坏掉整页。 */
+export function parseFacets(
+  h: string | null | undefined,
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!h) return out;
+  for (const kv of h.split(",")) {
+    const i = kv.lastIndexOf(":");
+    if (i <= 0) continue;
+    const k = kv.slice(0, i).trim();
+    const n = Number(kv.slice(i + 1));
+    if (k && Number.isFinite(n)) out[k] = n;
+  }
+  return out;
 }

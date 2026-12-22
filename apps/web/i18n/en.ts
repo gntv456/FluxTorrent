@@ -1752,6 +1752,16 @@ const enBase: Omit<
     emptyAlerts: "No system alerts",
     archived: "Archived",
     allAlerts: "All",
+    /** 告警分类 chips（0577 alert_category）；other 排最后 = 未登记信号 */
+    allCats: "All",
+    cats: {
+      cheat: "Anti-cheat",
+      traffic: "Traffic",
+      infra: "Infra",
+      torrent: "Review",
+      security: "Security",
+      other: "Other",
+    },
   },
   usertools: {
     inbox: "Inbox",

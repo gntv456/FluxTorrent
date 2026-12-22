@@ -1631,6 +1631,16 @@ const zhCnBase = {
     /** 系统告警子筛选（IA v2.2）：待处理 / 已归档 / 全部 */
     archived: "已归档",
     allAlerts: "全部",
+    /** 告警分类 chips（0577 alert_category）；other 排最后 = 未登记信号 */
+    allCats: "全部",
+    cats: {
+      cheat: "反作弊",
+      traffic: "流量",
+      infra: "运维",
+      torrent: "审核",
+      security: "安全",
+      other: "其他",
+    },
   },
   usertools: {
     inbox: "收件箱",

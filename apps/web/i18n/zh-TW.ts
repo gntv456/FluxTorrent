@@ -1692,6 +1692,16 @@ const zhTwBase: Omit<
     emptyAlerts: "暫無系統告警",
     archived: "已歸檔",
     allAlerts: "全部",
+    /** 告警分类 chips（0577 alert_category）；other 排最后 = 未登记信号 */
+    allCats: "全部",
+    cats: {
+      cheat: "反作弊",
+      traffic: "流量",
+      infra: "維運",
+      torrent: "審核",
+      security: "安全",
+      other: "其他",
+    },
   },
   usertools: {
     inbox: "收件匣",

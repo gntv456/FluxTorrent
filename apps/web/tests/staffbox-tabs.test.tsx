@@ -20,12 +20,17 @@ const ROWS = 50;
 const TOTAL_ALERTS = 137;
 const TOTAL_DESK = 3;
 
-function envelope(data: unknown, total?: number) {
+function envelope(data: unknown, total?: number, facets?: string) {
   const headers: Record<string, string> = {
     "content-type": "application/json",
   };
   if (total !== undefined) headers["x-total-count"] = String(total);
+  if (facets !== undefined) headers["x-facets"] = facets;
   return {
+    // 真实 fetch Response 一定带 ok/status；StaffAlerts 走裸 fetch 读
+    // X-Total-Count / X-Facets 两个头，stub 必须把这两个字段给全
+    ok: true,
+    status: 200,
     headers: { get: (k: string) => headers[k.toLowerCase()] ?? null },
     json: async () => ({ code: 0, message: "ok", data, request_id: "t" }),
   } as unknown as Response;
@@ -50,11 +55,14 @@ function stubApi(opts?: { alertTotalOverride?: number }) {
         answered_at: null,
         created_at: "2026-12-22T00:00:00Z",
       }));
-      // 告警面：故意让 rows.length(50) ≠ total(137)
+      // 告警面：故意让 rows.length(50) ≠ total(137)；facets 两类之和 == total
       const total = alerts
         ? (opts?.alertTotalOverride ?? TOTAL_ALERTS)
         : TOTAL_DESK;
-      return envelope(rows, total);
+      const facets = alerts
+        ? `cheat:${total - 2},traffic:2`
+        : undefined;
+      return envelope(rows, total, facets);
     }
     if (p === "/api/v1/stafftickets") return envelope([], 0);
     throw new Error(`unexpected ${p}`);
@@ -126,6 +134,64 @@ describe("管理组信箱：页签数字 = X-Total-Count（不是 rows.length）
     });
     await waitFor(() => expect(alerts.textContent).toContain("99+"));
     expect(alerts.textContent).not.toMatch(/(^|\D)50(\D|$)/);
+  });
+});
+
+describe("管理组信箱：告警分类 chips（0577 alert_category）", () => {
+  it("chips 来自 X-Facets 带数字；点 chip 写 ?view=alerts&cat=", async () => {
+    stubApi({ alertTotalOverride: 73 });
+    const calls = replaceSpy();
+    mount();
+    fireEvent.click(
+      screen.getByRole("button", { name: new RegExp(zhCN.staffbox.alertTab) }),
+    );
+    const traffic = await screen.findByRole("button", {
+      name: new RegExp(zhCN.staffbox.cats.traffic),
+    });
+    expect(traffic.textContent).toMatch(/\(2\)/);
+    expect(
+      screen.getByRole("button", { name: new RegExp(zhCN.staffbox.cats.cheat) })
+        .textContent,
+    ).toMatch(/\(71\)/);
+    fireEvent.click(traffic);
+    await waitFor(() =>
+      expect(calls.at(-1)).toBe("/staffbox?view=alerts&cat=traffic"),
+    );
+  });
+
+  it("other 没有行时不渲染；有行时排最后", async () => {
+    stubApi(); // facets = cheat:135,traffic:2，无 other
+    mount();
+    fireEvent.click(
+      screen.getByRole("button", { name: new RegExp(zhCN.staffbox.alertTab) }),
+    );
+    await screen.findByRole("button", {
+      name: new RegExp(zhCN.staffbox.cats.cheat),
+    });
+    expect(
+      screen.queryByRole("button", {
+        name: new RegExp(zhCN.staffbox.cats.other),
+      }),
+    ).toBeNull();
+  });
+
+  it("直达 ?view=alerts&cat=cheat：chip 选中且请求带 cat", async () => {
+    const fetchMock = stubApi();
+    window.history.replaceState(null, "", "/staffbox?view=alerts&cat=cheat");
+    mount();
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(
+          (c: unknown[]) =>
+            String(c[0]).includes("alerts=1") &&
+            String(c[0]).includes("cat=cheat"),
+        ),
+      ).toBe(true),
+    );
+    const cheat = screen.getByRole("button", {
+      name: new RegExp(zhCN.staffbox.cats.cheat),
+    });
+    expect(cheat.getAttribute("aria-current")).toBe("true");
   });
 });
 

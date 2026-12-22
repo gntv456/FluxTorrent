@@ -560,6 +560,16 @@ export const jaPart2 = {
     emptyAlerts: "システムアラートはありません",
     archived: "アーカイブ済み",
     allAlerts: "すべて",
+    /** 告警分类 chips（0577 alert_category）；other 排最后 = 未登记信号 */
+    allCats: "すべて",
+    cats: {
+      cheat: "不正対策",
+      traffic: "トラフィック",
+      infra: "運用",
+      torrent: "審査",
+      security: "セキュリティ",
+      other: "その他",
+    },
   },
   usertools: {
     inbox: "受信箱",

@@ -45,15 +45,49 @@ pub async fn list_staffmessages(
     limit: i64,
     offset: i64,
 ) -> Result<(Vec<StaffMessageRow>, i64), sqlx::Error> {
+    let (rows, total, _) =
+        list_staffmessages_faceted(db, alerts, answered, None, limit, offset)
+            .await?;
+    Ok((rows, total))
+}
+
+/// 告警面各类计数（chips 上的数字）。键只含**实际有行**的类；`other`
+/// 桶有行时一定出现——验收断言 Σfacets == total 靠它闭合。
+#[derive(sqlx::FromRow, serde::Serialize)]
+pub struct CatCount {
+    pub cat: String,
+    pub n: i64,
+}
+
+/// 同上，另返回各类 facets。facets 的 WHERE 与 total **完全相同、只少
+/// cat 过滤**，于是 `Σ facets == total(不带 cat)` 是结构性保证而非巧合。
+/// facets 只在告警面算（咨询面没有类别）。
+pub async fn list_staffmessages_faceted(
+    db: &PgPool,
+    alerts: bool,
+    answered: Option<i32>,
+    cat: Option<&str>,
+    limit: i64,
+    offset: i64,
+) -> Result<(Vec<StaffMessageRow>, i64, Vec<CatCount>), sqlx::Error> {
+    // 合法类白名单：防把任意串拼进 LIKE/IN（这里用 = 绑参，白名单是为了
+    // 语义稳定——拼错的 cat 回 0 行而不是 400，与 answered 的口径一致）
+    const CATS: &[&str] =
+        &["cheat", "traffic", "infra", "torrent", "security", "other"];
+    let cat = cat.filter(|c| CATS.contains(&c));
     let filt = "FROM staffmessages s \
          LEFT JOIN users u ON u.id = s.user_id \
          LEFT JOIN users a ON a.id = s.answered_by \
          WHERE CASE WHEN $2 THEN s.permission IS NOT NULL \
                     ELSE s.permission IS NULL END \
-           AND ($1::int IS NULL OR s.answered = $1)";
+           AND ($1::int IS NULL OR s.answered = $1) \
+           AND ($5::text IS NULL OR s.alert_category = $5)";
     let total: i64 = sqlx::query_scalar(&format!("SELECT count(*) {filt}"))
         .bind(answered)
         .bind(alerts)
+        .bind(limit)
+        .bind(offset)
+        .bind(cat)
         .fetch_one(db)
         .await?;
     let rows = sqlx::query_as::<_, StaffMessageRow>(&format!(
@@ -68,9 +102,26 @@ pub async fn list_staffmessages(
     .bind(alerts)
     .bind(limit)
     .bind(offset)
+    .bind(cat)
     .fetch_all(db)
     .await?;
-    Ok((rows, total))
+    // facets：同 WHERE 去掉 cat（$5 置 NULL），按类分组；只在告警面算
+    let facets: Vec<CatCount> = if alerts {
+        sqlx::query_as::<_, CatCount>(&format!(
+            "SELECT s.alert_category AS cat, count(*) AS n {filt} \
+             GROUP BY s.alert_category ORDER BY count(*) DESC, s.alert_category"
+        ))
+        .bind(answered)
+        .bind(alerts)
+        .bind(limit)
+        .bind(offset)
+        .bind::<Option<&str>>(None)
+        .fetch_all(db)
+        .await?
+    } else {
+        Vec::new()
+    };
+    Ok((rows, total, facets))
 }
 
 /// 工单列表 + total（status=None 不过滤）。排序固定

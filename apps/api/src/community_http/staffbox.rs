@@ -138,22 +138,42 @@ pub(crate) async fn staff_messages(
     } else {
         answered_i
     };
-    // SQL 住 repo::staff_ticket（FRAME §2：H 层禁 SQL）；total 与 rows 同 WHERE
-    let (rows, total) = crate::repo::staff_ticket_list::list_staffmessages(
-        &state.repo.db,
-        alerts,
-        answered_i,
-        limit,
-        offset,
-    )
-    .await
-    .map_err(|e| DomainError::Internal(e.into()))?;
+    // SQL 住 repo::staff_ticket_list（FRAME §2：H 层禁 SQL）；total 与 rows
+    // 同 WHERE。`cat` 只对告警面有意义（0577 alert_category）；拼错的 cat
+    // 由 repo 白名单回落为「不过滤」——与 answered 非法值同口径，不 400。
+    let (rows, total, facets) =
+        crate::repo::staff_ticket_list::list_staffmessages_faceted(
+            &state.repo.db,
+            alerts,
+            answered_i,
+            q.cat.as_deref(),
+            limit,
+            offset,
+        )
+        .await
+        .map_err(|e| DomainError::Internal(e.into()))?;
     let mut resp = ok(rows);
     resp.headers_mut().insert(
         actix_web::http::header::HeaderName::from_static("x-total-count"),
         actix_web::http::header::HeaderValue::from_str(&total.to_string())
             .map_err(|e| DomainError::Internal(e.into()))?,
     );
+    // facets 走响应头而非 body（body 仍是数组：既有消费者零改动）。
+    // 形如 `cheat:109,infra:57`；HTTP 头只允许 ASCII，类名全是 ASCII。
+    if !facets.is_empty() {
+        let f: Vec<String> = facets
+            .iter()
+            .map(|c| format!("{}:{}", c.cat, c.n))
+            .collect();
+        if let Ok(v) =
+            actix_web::http::header::HeaderValue::from_str(&f.join(","))
+        {
+            resp.headers_mut().insert(
+                actix_web::http::header::HeaderName::from_static("x-facets"),
+                v,
+            );
+        }
+    }
     Ok(resp)
 }
 
@@ -168,6 +188,9 @@ struct StaffMsgQuery {
     /// 分页（IA v2.2）：per_page 1..=100 缺省 50；page 缺省 1。
     per_page: Option<String>,
     page: Option<String>,
+    /// 告警分类（0577 alert_category）：cheat/traffic/infra/torrent/
+    /// security/other；只对 alerts=1 生效。
+    cat: Option<String>,
 }
 
 /// 我的工单（用户侧，审计修复 P1）：普通用户此前看不到自己提交的咨询进度——

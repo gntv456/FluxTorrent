@@ -202,8 +202,9 @@ export function StaffBox() {
       {view === "alerts" && (
         <StaffAlerts
           answered={state.answered}
+          cat={state.cat}
           onTotal={setAlertTotal}
-          onPick={(k) => setView({ answered: k })}
+          onPick={(patch) => setView(patch)}
         />
       )}
 

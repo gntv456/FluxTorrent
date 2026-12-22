@@ -30,10 +30,11 @@ export function useStaffBoxView() {
   const setView = useCallback((patch: Partial<ViewState>) => {
     setState((cur) => {
       const next: ViewState = { ...cur, ...patch };
-      // 切视图时子筛选回各自缺省：desk/ticket 不继承 alerts 的 all
+      // 切视图时子筛选回各自缺省：desk/ticket 不继承 alerts 的 all / cat
       if (patch.view && patch.view !== cur.view) {
         next.answered = "0";
         next.ticketStatus = "";
+        next.cat = "";
       }
       writeViewState(next);
       return next;
@@ -48,5 +49,6 @@ function sameView(a: ViewState, b: ViewState): boolean {
     a.view === b.view
     && a.answered === b.answered
     && a.ticketStatus === b.ticketStatus
+    && a.cat === b.cat
   );
 }
