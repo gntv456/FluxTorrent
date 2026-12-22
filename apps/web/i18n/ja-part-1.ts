@@ -73,6 +73,7 @@ export const jaPart1 = {
     cpTriggerHint: "Ctrl K",
     cpTriggerHintMac: "⌘ K",
     cpSectionMain: "ナビゲーション",
+    cpSectionUtil: "よく使うページ",
     yes: "はい",
     no: "いいえ",
     timeM: "{n}分",
@@ -155,7 +156,6 @@ export const jaPart1 = {
       "/shop=shop store ショップ 商店 購入 ボーナス;" +
       "/bank=bank 銀行 預金 引き出し;" +
       "/medals=medal メダル バッジ 徽章;" +
-      "/medal=medal メダル バッジ;" +
       "/invites=invite 招待 招待コード;" +
       "/donate=donate donation 寄付 スポンサー;" +
       "/subtitles=subtitle 字幕 サブタイトル;" +
@@ -166,7 +166,7 @@ export const jaPart1 = {
       "/gacha=gacha ガチャ 引き;" +
       "/farm=farm ファーム 農場;" +
       "/dressup=dressup 着せ替え ワードローブ コーデ;" +
-      "/frames=frame アバター枠 枠;" +
+      "/avatar-frames=frame frames アバター枠 アイコンフレーム 枠;" +
       "/contests=contest コンテスト 大会 競争 イベント;" +
       "/gomoku=gomoku 五目並べ 盤;" +
       "/messages=message pm メッセージ チャット;" +
@@ -180,7 +180,7 @@ export const jaPart1 = {
       "/magic-pool=pool プール ボーナスプール free;" +
       "/my-spark=spark bonus ボーナス マイページ 残高 ポイント;" +
       "/me/sparks=spark ledger 明細 履歴 取引;" +
-      "/me/subscriptions=subscription follow 追跡 更新カレンダー ブックマーク;" +
+      "/me/subscriptions=subscription follow 追跡 更新カレンダー ブックマーク お気に入り;" +
       "/me/achievements=achievement 実績 バッジ トロフィー;" +
       "/medal-wall=medal wall メダルウォール 栄誉;" +
       "/resurrections=resurrection rescue 復活 救済 デッド;" +
@@ -190,11 +190,17 @@ export const jaPart1 = {
       "/jixiao=kpi payroll 考核 給与;" +
       "/textbooks=textbook 教科書 教材;" +
       "/preserve=preserve 保持 リセュー;" +
-      "/user=user profile プロフィール マイページ アカウント;" +
-      "/my=me my マイページ アカウント 個人;" +
+      "/users=users user member members profile メンバー 会員一覧 ユーザー 一覧;" +
+      "/my=me my マイページ アカウント 個人 設定 環境設定 オプション;" +
       "/upload=upload アップロード 公開;" +
-      "/settings=settings 設定 環境設定 オプション;" +
-      "/notifications=notification 通知 未読 お知らせ;" +
+      "/notifications=notification 通知 通知センター 未読 お知らせ;" +
+      "/help=help docs guide ヘルプ ヘルプセンター ガイド 使い方;" +
+      "/collections=collection series コレクション シリーズ 合集 作品;" +
+      "/about=about サイトについて 運営情報;" +
+      "/reports=report reports feedback 通報 報告 フィードバック 違反報告;" +
+      "/contactstaff=contact staff 運営 管理者 お問い合わせ 問い合わせ チケット;" +
+      "/getrss=rss 購読 フィード 購読rss;" +
+      "/api-docs=api docs ドキュメント インターフェース apiドキュメント;" +
       "/staffbox=staff 管理者 パネル チケット",
     library: "ライブラリ",
     eduRes: "教育リソース",
@@ -297,6 +303,8 @@ export const jaPart1 = {
     growth: "マイ成長",
     myStuff: "マイアクティビティ",
     help: "ヘルプとサポート",
+    helpCenter: "ヘルプセンター",
+    collections: "コレクションとシリーズ",
     fun: "エンタメ",
     tabbarMessages: "メッセージ",
     gachaDisclosure: "ガチャ公開情報",
@@ -823,6 +831,8 @@ export const jaPart1 = {
     btn: "今すぐアカウントを解除",
     busy: "処理中…",
     closedHint: "セルフ解除が利用できないと表示された場合、このサイトでは機能が有効化されていません。「お問い合わせ」から申し立ててください。",
+    noToken: "このページは停止通知メール内のリンクから開いてください。リンクに一回限りの認証情報が含まれています。",
+    doneLogin: "ログインへ",
   },
   forgot: {
     title: "パスワードを再設定",

@@ -90,6 +90,7 @@ const zhCnBase = {
     cpTriggerHint: "Ctrl K",
     cpTriggerHintMac: "⌘ K",
     cpSectionMain: "导航",
+    cpSectionUtil: "常用页面",
     yes: "是",
     no: "否",
     // 相对时间（求种/字幕列表共用 lib/time-ago.ts；{n}/{m} 为数值槽）
@@ -179,7 +180,6 @@ const zhCnBase = {
       "/shop=shop store 商城 商店 购买 憨豆 魔力;" +
       "/bank=bank 银行 魔力银行 存取;" +
       "/medals=medal 勋章 徽章 我的勋章;" +
-      "/medal=medal 勋章 徽章;" +
       "/invites=invite 邀请 邀请码 发邀请;" +
       "/donate=donate donation 捐赠 赞助 黄星;" +
       "/subtitles=subtitle 字幕 字幕区;" +
@@ -190,7 +190,7 @@ const zhCnBase = {
       "/gacha=gacha 抽卡 抽卡屋 扭蛋;" +
       "/farm=farm 农场 种田;" +
       "/dressup=dressup 装扮 衣柜 时装;" +
-      "/frames=frame 头像挂件 挂件 头像框;" +
+      "/avatar-frames=frame frames 头像挂件 挂件 头像框;" +
       "/contests=contest 大赛 比赛 竞赛;" +
       "/gomoku=gomoku 五子棋 棋;" +
       "/messages=message pm 消息 私信;" +
@@ -204,7 +204,7 @@ const zhCnBase = {
       "/magic-pool=pool 站免池 魔力池 种子池 free;" +
       "/my-spark=spark bonus 火花 我的魔力 我的火花 积分 魔力;" +
       "/me/sparks=spark ledger 明细 流水 魔力明细 火花明细 账单;" +
-      "/me/subscriptions=subscription follow 追更 追剧 追番 订阅 更新日历 书签;" +
+      "/me/subscriptions=subscription follow 追更 追剧 追番 订阅 更新日历 书签 收藏;" +
       "/me/achievements=achievement 成就 成就墙 徽章;" +
       "/medal-wall=medal wall 勋章墙 荣誉墙;" +
       "/resurrections=resurrection rescue 拯救区 复活 死种;" +
@@ -214,11 +214,17 @@ const zhCnBase = {
       "/jixiao=kpi payroll 绩效 考核 薪资;" +
       "/textbooks=textbook 课本 教材;" +
       "/preserve=preserve 保种区 保种;" +
-      "/user=user profile 我的 个人 用户 资料;" +
-      "/my=me my 我的 个人中心 账户;" +
+      "/users=users user member members profile 会员 会员列表 成员 用户 资料;" +
+      "/my=me my 我的 个人中心 账户 设置 偏好 配置;" +
       "/upload=upload 发布 上传 发种;" +
-      "/settings=settings 设置 偏好 配置;" +
-      "/notifications=notification 通知 消息 未读;" +
+      "/notifications=notification 通知 通知中心 消息 未读 提醒;" +
+      "/help=help docs guide 帮助 帮助中心 教程 指南;" +
+      "/collections=collection series 合集 系列 合集与系列 作品;" +
+      "/about=about 关于 关于本站 站点信息;" +
+      "/reports=report reports feedback 举报 举报信箱 反馈 投诉;" +
+      "/contactstaff=contact staff 联系管理组 管理组 工单 客服;" +
+      "/getrss=rss subscribe 订阅 获取rss 种子订阅;" +
+      "/api-docs=api docs 接口 文档 api文档;" +
       "/staffbox=staff 管理 后台 工单",
     library: "资源库",
     eduRes: "教育资源",
@@ -320,6 +326,8 @@ const zhCnBase = {
     growth: "我的成长",
     myStuff: "我的事务",
     help: "帮助与支持",
+    helpCenter: "帮助中心",
+    collections: "合集与系列",
     fun: "娱乐",
     tabbarMessages: "消息",
     gachaDisclosure: "抽卡公示",
@@ -904,6 +912,9 @@ const zhCnBase = {
     busy: "处理中…",
     closedHint:
       "若提示未开放自助解封，说明本站未启用该功能，请通过「联系我们」申诉。",
+    // 0576 令牌口径：解封靠封禁邮件里的一次性链接，不再要求登录
+    noToken: "本页需从封禁通知邮件里的链接进入——链接自带一次性凭证。",
+    doneLogin: "前往登录",
   },
   forgot: {
     title: "找回密码",
@@ -1910,7 +1921,7 @@ const zhCnBase = {
     clearRange: "清空时间",
   },
   users: {
-    eyebrow: "Members",
+    eyebrow: "首页 / 会员列表",
     title: "会员列表",
     sub: "共 {n} 位可浏览的会员",
     searchPh: "搜索用户名…",
@@ -4144,6 +4155,7 @@ const zhCnBase = {
       saved: "宠物档案已更新",
     },
     lb: {
+      eyebrow: "娱乐屋 · 周榜",
       title: "本周龙虎榜",
       sub: "四张只读榜 · 每周一 8:00 重置",
       lucky: "欧皇榜",

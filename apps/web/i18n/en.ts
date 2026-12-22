@@ -120,6 +120,7 @@ const enBase: Omit<
     cpTriggerHint: "Ctrl K",
     cpTriggerHintMac: "⌘ K",
     cpSectionMain: "Navigation",
+    cpSectionUtil: "Shortcuts",
     yes: "Yes",
     no: "No",
     timeM: "{n}m",
@@ -207,7 +208,6 @@ const enBase: Omit<
       "/shop=shop store buy purchase bonus;" +
       "/bank=bank deposit withdraw savings;" +
       "/medals=medal badges my medals;" +
-      "/medal=medal badge;" +
       "/invites=invite invitation invite code;" +
       "/donate=donate donation sponsor vip star;" +
       "/subtitles=subtitle subs captions;" +
@@ -218,7 +218,7 @@ const enBase: Omit<
       "/gacha=gacha draw pull capsule;" +
       "/farm=farm farming;" +
       "/dressup=dressup wardrobe outfit fashion;" +
-      "/frames=frame avatar frame border;" +
+      "/avatar-frames=frame frames avatar frame border;" +
       "/contests=contest competition tournament event;" +
       "/gomoku=gomoku five in a row board;" +
       "/messages=message pm mail inbox;" +
@@ -232,7 +232,7 @@ const enBase: Omit<
       "/magic-pool=pool magic pool bonus pool free;" +
       "/my-spark=spark bonus points my magic wallet balance;" +
       "/me/sparks=spark ledger history statement transactions;" +
-      "/me/subscriptions=subscription follow bookmarks calendar tv shows;" +
+      "/me/subscriptions=subscription follow bookmarks calendar tv shows favorites;" +
       "/me/achievements=achievement badge trophy;" +
       "/medal-wall=medal wall honors;" +
       "/resurrections=resurrection rescue revive dead torrents;" +
@@ -242,11 +242,17 @@ const enBase: Omit<
       "/jixiao=kpi payroll performance salary;" +
       "/textbooks=textbook books materials;" +
       "/preserve=preserve resurrection rescue zone seeding;" +
-      "/user=user profile account my page;" +
-      "/my=me my account personal center;" +
+      "/users=users user member members profile member list;" +
+      "/my=me my account personal center settings preferences config;" +
       "/upload=upload publish share;" +
-      "/settings=settings preferences config options;" +
-      "/notifications=notification notice unread alerts;" +
+      "/notifications=notification notice unread alerts notifications;" +
+      "/help=help docs guide tutorial;" +
+      "/collections=collection series curated works;" +
+      "/about=about site info;" +
+      "/reports=report reports feedback complaint;" +
+      "/contactstaff=contact staff support admin tickets;" +
+      "/getrss=rss subscribe feed;" +
+      "/api-docs=api docs documentation endpoints;" +
       "/staffbox=staff admin panel tickets support",
     library: "Library",
     eduRes: "Education",
@@ -347,6 +353,8 @@ const enBase: Omit<
     growth: "My progress",
     myStuff: "My activity",
     help: "Help & support",
+    helpCenter: "Help Center",
+    collections: "Collections & Series",
     fun: "Fun",
     tabbarMessages: "Messages",
     gachaDisclosure: "Gacha Rates",
@@ -1013,6 +1021,8 @@ const enBase: Omit<
     busy: "Processing…",
     closedHint:
       "If told self-unban is not available, the site has not enabled this feature; please appeal via Contact Us.",
+    noToken: "Open this page from the link in your ban notification — the link carries a one-time credential.",
+    doneLogin: "Go to sign in",
   },
   forgot: {
     title: "Recover password",
@@ -2038,7 +2048,7 @@ const enBase: Omit<
     clearRange: "Clear dates",
   },
   users: {
-    eyebrow: "Members",
+    eyebrow: "Home / Members",
     title: "Member list",
     sub: "{n} browsable members",
     searchPh: "Search username…",
@@ -4260,6 +4270,7 @@ const enBase: Omit<
       saved: "Pet profile updated",
     },
     lb: {
+      eyebrow: "Arcade · Weekly",
       title: "Weekly leaderboard",
       sub: "Four read-only boards · resets Mon 8:00",
       lucky: "Luckiest",

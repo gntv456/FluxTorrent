@@ -117,6 +117,7 @@ const zhTwBase: Omit<
     cpTriggerHint: "Ctrl K",
     cpTriggerHintMac: "⌘ K",
     cpSectionMain: "導覽",
+    cpSectionUtil: "常用頁面",
     yes: "是",
     no: "否",
     timeM: "{n}分鐘",
@@ -199,7 +200,6 @@ const zhTwBase: Omit<
       "/shop=shop store 商城 商店 購買 憨豆 魔力;" +
       "/bank=bank 銀行 魔力銀行 存提;" +
       "/medals=medal 勳章 徽章 我的勳章;" +
-      "/medal=medal 勳章 徽章;" +
       "/invites=invite 邀請 邀請碼 發邀請;" +
       "/donate=donate donation 捐贈 贊助 黃星;" +
       "/subtitles=subtitle 字幕 字幕區;" +
@@ -210,7 +210,7 @@ const zhTwBase: Omit<
       "/gacha=gacha 抽卡 抽卡屋 轉蛋;" +
       "/farm=farm 農場 種田;" +
       "/dressup=dressup 裝扮 衣櫃 時裝;" +
-      "/frames=frame 頭像掛件 掛件 頭像框;" +
+      "/avatar-frames=frame frames 頭像掛件 掛件 頭像框;" +
       "/contests=contest 大賽 比賽 競賽;" +
       "/gomoku=gomoku 五子棋 棋;" +
       "/messages=message pm 訊息 私訊;" +
@@ -224,7 +224,7 @@ const zhTwBase: Omit<
       "/magic-pool=pool 站免池 魔力池 種子池 free;" +
       "/my-spark=spark bonus 火花 我的魔力 我的火花 積分 魔力;" +
       "/me/sparks=spark ledger 明細 流水 魔力明細 火花明細 帳單;" +
-      "/me/subscriptions=subscription follow 追更 追劇 追番 訂閱 更新日曆 書籤;" +
+      "/me/subscriptions=subscription follow 追更 追劇 追番 訂閱 更新日曆 書籤 收藏;" +
       "/me/achievements=achievement 成就 成就牆 徽章;" +
       "/medal-wall=medal wall 勳章牆 榮譽牆;" +
       "/resurrections=resurrection rescue 拯救區 復活 死種;" +
@@ -234,11 +234,17 @@ const zhTwBase: Omit<
       "/jixiao=kpi payroll 績效 考核 薪資;" +
       "/textbooks=textbook 課本 教材;" +
       "/preserve=preserve 保種區 保種;" +
-      "/user=user profile 我的 個人 用戶 資料;" +
-      "/my=me my 我的 個人中心 帳戶;" +
+      "/users=users user member members profile 會員 會員列表 成員 用戶 資料;" +
+      "/my=me my 我的 個人中心 帳戶 設定 偏好 選項;" +
       "/upload=upload 發布 上傳 發種;" +
-      "/settings=settings 設定 偏好 選項;" +
-      "/notifications=notification 通知 訊息 未讀;" +
+      "/notifications=notification 通知 通知中心 訊息 未讀 提醒;" +
+      "/help=help docs guide 幫助 幫助中心 教學 指南;" +
+      "/collections=collection series 合集 系列 合集與系列 作品;" +
+      "/about=about 關於 關於本站 站點資訊;" +
+      "/reports=report reports feedback 檢舉 舉報 舉報信箱 回報 投訴;" +
+      "/contactstaff=contact staff 聯繫管理組 管理組 工單 客服;" +
+      "/getrss=rss subscribe 訂閱 取得rss 種子訂閱;" +
+      "/api-docs=api docs 介面 文件 api文件;" +
       "/staffbox=staff 管理 後台 工單",
     library: "資源庫",
     eduRes: "教育資源",
@@ -339,6 +345,8 @@ const zhTwBase: Omit<
     growth: "我的成長",
     myStuff: "我的事務",
     help: "協助與支援",
+    helpCenter: "幫助中心",
+    collections: "合集與系列",
     fun: "娛樂",
     tabbarMessages: "訊息",
     gachaDisclosure: "抽卡公示",
@@ -968,6 +976,8 @@ const zhTwBase: Omit<
     busy: "處理中…",
     closedHint:
       "若提示未開放自助解封，說明本站未啟用該功能，請透過「聯繫我們」申訴。",
+    noToken: "本頁需從封禁通知郵件裡的連結進入——連結自帶一次性憑證。",
+    doneLogin: "前往登入",
   },
   forgot: {
     title: "找回密碼",
@@ -1970,7 +1980,7 @@ const zhTwBase: Omit<
     clearRange: "清空時間",
   },
   users: {
-    eyebrow: "Members",
+    eyebrow: "首頁 / 會員列表",
     title: "會員列表",
     sub: "共 {n} 位可瀏覽的會員",
     searchPh: "搜尋用戶名…",
@@ -4132,6 +4142,7 @@ const zhTwBase: Omit<
       saved: "寵物檔案已更新",
     },
     lb: {
+      eyebrow: "娛樂屋 · 週榜",
       title: "本週龍虎榜",
       sub: "四張唯讀榜 · 每週一 8:00 重置",
       lucky: "歐皇榜",

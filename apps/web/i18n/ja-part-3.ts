@@ -23,7 +23,7 @@ export const jaPart3 = {
     clearRange: "期間をクリア",
   },
   users: {
-    eyebrow: "メンバー",
+    eyebrow: "ホーム / 会員一覧",
     title: "会員一覧",
     sub: "閲覧可能な会員は {n} 名",
     searchPh: "ユーザー名を検索…",
