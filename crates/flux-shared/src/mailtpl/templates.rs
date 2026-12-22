@@ -886,7 +886,9 @@ pub fn account_status(
         ),
     });
     let cta = match kind {
-        StatusKind::Ban | StatusKind::Mute => c.url("/appeal").map(|u| Cta {
+        // 2026-12-22：原写 /appeal——前端只有 /appeals 路由，被封用户点邮件里
+        // 唯一的出口是 404。解封令牌（如有）由 user_status_notify 放进 extra 行。
+        StatusKind::Ban | StatusKind::Mute => c.url("/appeals").map(|u| Cta {
             label: c.t("提交申诉", "提交申訴", "File an appeal"),
             url: u,
         }),

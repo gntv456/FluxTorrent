@@ -3,9 +3,10 @@
 //! · `/classes`：UNIT3D `/groups/requirements` 口径——等级门槛与特权对全站
 //!   用户公开透明（触点 #2「了解门槛」）。数据单源 class_rules/user_classes，
 //!   只读；登录即可看（不泄敏感，规则页本就该公开）。
-//! · `POST /auth/self-unban`：被禁用户冷却期内一次自助解封（触点 #24，
-//!   对齐 NexusPHP 1.10.2 self-service unsealing）。前提 self_unban_cooldown_hours
-//!   > 0（站长启用）；用掉一次记 users.self_unban_used，audit 留痕。
+//! · `POST /auth/self-unban`：被封用户凭封禁邮件里的一次性令牌匿名解封
+//!   （触点 #24；0576 起改令牌认人——登录态对被封账号不可达，旧写法的
+//!   解封分支从未生效）。前提 self_unban_cooldown_hours > 0（站长启用）；
+//!   用掉一次记 users.self_unban_used，audit 留痕。
 
 use actix_web::{get, post, web, HttpRequest, HttpResponse, Responder};
 use serde_json::json;
@@ -126,62 +127,59 @@ pub(super) async fn classes_public(
     })))
 }
 
-/// 自助解封（首次宽恕）：被禁用户本人调用。
+/// 自助解封（首次宽恕）：凭封禁邮件里的一次性令牌匿名调用（0576）。
+///
+/// 认人靠令牌（邮箱控制权），不靠登录态——被封账号本来就拿不到 token
+/// （登录口过滤 status<2、require_auth 对 status>=2 一律拒），旧写法把
+/// 「status==2 → 解封」放在 require_auth 之后，那个分支从未可达。
+#[derive(serde::Deserialize)]
+pub(super) struct SelfUnbanReq {
+    token: String,
+}
+
 #[post("/auth/self-unban")]
 pub(super) async fn self_unban(
     req: HttpRequest,
     state: web::Data<std::sync::Arc<AppState>>,
+    body: web::Json<SelfUnbanReq>,
 ) -> DomainResult<HttpResponse> {
-    // 注意：require_auth 对被禁用户是否放行取决于闸门口径——被禁(status=2)用户
-    // 的 token 仍有效时走此端点自救；若已被强制登出则需重新登录（登录口对被禁
-    // 账号放行到本端点由 setup_gate/模块门之外的业务闸门决定，此处不重复设卡）。
-    let auth = require_auth(&req, &state).await?;
-    let cooldown: f64 = sqlx::query_scalar(
-        "SELECT COALESCE((SELECT value FROM site_settings \
-         WHERE name = 'self_unban_cooldown_hours')::float8, 0)",
+    use crate::repo::self_unban as repo;
+    // 匿名口必须限流（P-105 同族）：令牌是 24B 随机猜不中，但撞库与
+    // 打库的门槛都在这条口上；与 /auth/password/reset 同档 10 次/分钟/IP。
+    crate::http::rate_window(
+        &state,
+        &format!("selfunban:{}", crate::http::client_ip(&req)),
+        10,
+        60,
     )
-    .fetch_one(&state.repo.db)
-    .await
-    .unwrap_or(0.0);
-    if cooldown <= 0.0 {
+    .await?;
+    if !repo::feature_on(&state.repo).await {
         return Err(DomainError::Validation(
             "本站未开放自助解封，请联系管理组申诉".into(),
         ));
     }
-    let (status, used): (i16, bool) = sqlx::query_as(
-        "SELECT status, self_unban_used FROM users WHERE id = $1",
-    )
-    .bind(auth.id)
-    .fetch_one(&state.repo.db)
-    .await
-    .map_err(|e| DomainError::Internal(e.into()))?;
-    if status != 2 {
-        return Err(DomainError::Validation("账号未被封禁，无需解封".into()));
-    }
-    if used {
+    // 令牌无效 / 过期 / 已焚 / 持有人未被封 / 机会已用——一律同一句：
+    // 错码可分辨就是一台令牌试错预言机（reset.rs P-105 同一口径）。
+    let Some((uid, _status, _used)) =
+        repo::lookup_by_token(&state.repo, &body.token)
+            .await
+            .map_err(|e| DomainError::Internal(e.into()))?
+    else {
         return Err(DomainError::Validation(
-            "自助解封机会已用完（每人一次），请走申诉通道".into(),
+            "链接无效或已过期，请走申诉通道".into(),
+        ));
+    };
+    // 解封：status 2→0（0001 口径 0=正常 1=禁言 2=封号）+ 标记机会已用 +
+    // 焚令牌，单事务；0 行 = 并发重放或状态已变。
+    let n = repo::redeem(&state.repo, uid)
+        .await
+        .map_err(|e| DomainError::Internal(e.into()))?;
+    if n == 0 {
+        return Err(DomainError::Validation(
+            "链接无效或已过期，请走申诉通道".into(),
         ));
     }
-    // 解封：status 2→0（正常，0001 口径 0=正常 1=禁言 2=封号），标记已用；
-    // 留痕走 audit（status 变更与 user.set_status 同口径可查）
-    let n = sqlx::query(
-        "UPDATE users SET status = 0, self_unban_used = true \
-         WHERE id = $1 AND status = 2",
-    )
-    .bind(auth.id)
-    .execute(&state.repo.db)
-    .await
-    .map_err(|e| DomainError::Internal(e.into()))?;
-    if n.rows_affected() == 0 {
-        return Err(DomainError::Validation(
-            "解封失败：账号状态已变化，请刷新重试".into(),
-        ));
-    }
-    state.user_status_cache.invalidate(auth.id);
-    state
-        .repo
-        .audit(Some(auth.id), "self_unban", Some(auth.id))
-        .await;
+    state.user_status_cache.invalidate(uid);
+    state.repo.audit(Some(uid), "self_unban", Some(uid)).await;
     Ok(ok(json!({ "unbanned": true })))
 }

@@ -213,6 +213,7 @@ pub mod reg_quiz;
 pub mod register_gates;
 pub mod rss;
 pub mod seedbox;
+pub mod self_unban;
 pub mod settings;
 pub use crate::features::shop::repo::shop;
 pub mod spark_ledger;

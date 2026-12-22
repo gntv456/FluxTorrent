@@ -444,3 +444,5 @@ sort 需 0~9999	sort 需 0~9999	sort must be 0-9999
 实发额不能为负数（要收回已发工资请走考核收回/人工对账）	實發額不能為負數（要收回已發工資請走考核收回/人工對帳）	Amount cannot be negative (to claw back paid salary use the payroll clawback / manual reconciliation)
 实发额不能超过 10000000（岗位底薪上限同口径）	實發額不能超過 10000000（崗位底薪上限同口徑）	Amount cannot exceed 10000000 (same cap as post base pay)
 当前账号持有管理权限，请先开启两步验证后再操作	目前帳號持有管理權限，請先開啟兩步驟證後再操作	This account holds administrative permissions; enable two-factor authentication before continuing
+链接无效或已过期，请走申诉通道	連結無效或已過期，請走申訴通道	The link is invalid or has expired; please use the appeal channel
+本站未开放自助解封，请联系管理组申诉	本站未開放自助解封，請聯繫管理組申訴	Self-unban is not enabled on this site; please contact staff to appeal
