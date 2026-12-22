@@ -965,5 +965,8 @@ export const jaPart1 = {
     submitFailStatus: "公開に失敗しました：サーバーが {status} を返しました。しばらくしてから再試行するか、管理者に連絡してください",
     metaIds: "豆瓣 / TMDB",
     metaIdsHint: "作品IDまたはリンクを入力してください。作品のまとめ機能により、同じ作品の複数バージョンが一緒にグループ化されます",
+    trackerHintLead: "シード作成のヒント：",
+    trackerHint: "トレント作成時は当サイトの Tracker を入力してください",
+    trackerCopy: "Tracker をコピー",
   },
 };

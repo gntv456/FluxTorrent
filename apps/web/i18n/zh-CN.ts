@@ -1053,6 +1053,9 @@ const zhCnBase = {
     submitFailStatus: "发布失败：服务端返回 {status}，请稍后重试或联系管理员",
     metaIds: "豆瓣 / TMDB",
     metaIdsHint: "填条目 ID 或链接：作品聚合据此把同一部片的多版本归到一起",
+    trackerHintLead: "制种提示：",
+    trackerHint: "制作种子时请填入本站 Tracker",
+    trackerCopy: "复制 Tracker",
   },
   home2: {
     newsTitle: "社区新鲜事",

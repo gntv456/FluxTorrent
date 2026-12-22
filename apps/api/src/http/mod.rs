@@ -203,7 +203,7 @@ pub fn v1_scope() -> actix_web::Scope {
         .service(cheat_events_list)
         .service(cheat_events_resolve);
     let scope = cheat_case::mount_cheat_cases(scope);
-    let scope = risk::mount_risk(scope);
+    let scope = crate::publish_http::mount_tracker(risk::mount_risk(scope));
     scope
         .service(reports_http::report_create)
         .service(rss_info)

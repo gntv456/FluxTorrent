@@ -1177,6 +1177,9 @@ const enBase: Omit<
       "Publish failed: no permission (403). Check that your account may publish, or retry later",
     submitFailStatus:
       "Publish failed: server returned {status}. Retry later or contact an admin",
+    trackerHintLead: "Seeding tip: ",
+    trackerHint: "Use this site's tracker when creating a torrent",
+    trackerCopy: "Copy tracker",
   },
   home2: {
     newsTitle: "Community News",

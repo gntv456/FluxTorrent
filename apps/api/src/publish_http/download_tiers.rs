@@ -6,13 +6,12 @@ use crate::errors::{DomainError, DomainResult};
 use crate::state::AppState;
 use actix_web::web;
 
-/// 组装 announce 首选与 fallback tiers，随后交给 bencode 重编码。
-/// info dict 不动 → info_hash 与上传时一致（M05）。
-pub(super) async fn build_tiers_and_encode(
-    state: &web::Data<std::sync::Arc<AppState>>,
+/// 组装本站 announce（含本人 passkey）与 fallback tiers。
+/// .torrent 下载与发布页「制种提示」共用这一份口径，防止两处拼 URL 漂移。
+pub(crate) async fn announce_tiers(
+    state: &AppState,
     passkey: &str,
-    raw: &[u8],
-) -> DomainResult<Vec<u8>> {
+) -> (String, Vec<String>) {
     let env_host = std::env::var("PUBLIC_TRACKER_URL")
         .unwrap_or_else(|_| "http://127.0.0.1:7070".into())
         .trim_end_matches('/')
@@ -133,6 +132,17 @@ pub(super) async fn build_tiers_and_encode(
             fallbacks.push(full);
         }
     }
+    (announce, fallbacks)
+}
+
+/// 组装 announce 首选与 fallback tiers，随后交给 bencode 重编码。
+/// info dict 不动 → info_hash 与上传时一致（M05）。
+pub(super) async fn build_tiers_and_encode(
+    state: &web::Data<std::sync::Arc<AppState>>,
+    passkey: &str,
+    raw: &[u8],
+) -> DomainResult<Vec<u8>> {
+    let (announce, fallbacks) = announce_tiers(state, passkey).await;
     crate::bencode::build_download_torrent(raw, &announce, &fallbacks)
         .map_err(DomainError::TorrentInvalid)
 }

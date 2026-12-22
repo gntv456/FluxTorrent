@@ -1,0 +1,57 @@
+/* ===== 发布资源页「制种提示」：本人 Tracker 展示 + 一键复制 =====
+   路由级加载（只在 /upload 生效）；只读 var() 令牌，禁止裸色值。 */
+
+.up-tracker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--warning-border);
+  border-radius: var(--r-md);
+  background: var(--warning-soft);
+  color: var(--warning-text);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.up-tracker__text {
+  display: flex;
+  flex: 1 1 240px;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  min-width: 0;
+  margin: 0;
+}
+
+.up-tracker__icon {
+  flex: none;
+  margin-top: 2px;
+}
+
+.up-tracker__url {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--text-strong);
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+.up-tracker__copy {
+  flex: none;
+  margin-left: auto;
+  min-height: 32px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--warning-border);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  color: var(--text-strong);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.up-tracker__copy:hover {
+  border-color: var(--warning);
+}

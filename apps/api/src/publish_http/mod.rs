@@ -20,6 +20,8 @@ mod ptgen_tmdb;
 mod tmdb_client;
 // 作品条目缓存（TMDB details 拉一次存 work_meta，作品页零外呼）
 mod source_stamp;
+// 发布页「制种提示」：本人 Tracker announce（与 .torrent 下载同口径）
+mod tracker_info;
 mod upload;
 mod work_backfill;
 mod work_meta;
@@ -81,5 +83,6 @@ pub use collections::*;
 pub use download::*;
 pub use group::*;
 pub use ptgen::*;
+pub use tracker_info::*;
 pub use upload::*;
 pub use work_backfill::*;

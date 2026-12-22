@@ -1117,6 +1117,9 @@ const zhTwBase: Omit<
     noPermission:
       "發布失敗：沒有發布權限（403）。請確認帳號具備發布資格，或稍後重試",
     submitFailStatus: "發布失敗：服務端回傳 {status}，請稍後重試或聯絡管理員",
+    trackerHintLead: "製種提示：",
+    trackerHint: "製作種子時請填入本站 Tracker",
+    trackerCopy: "複製 Tracker",
   },
   home2: {
     newsTitle: "社區新鮮事",
