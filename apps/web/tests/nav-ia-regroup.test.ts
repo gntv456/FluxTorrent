@@ -35,12 +35,12 @@ describe("IA 收口：签到升一级", () => {
   });
 });
 
-describe("IA 收口：「更多」7 组 36 条，按任务分组", () => {
+describe("IA 收口：「更多」7 组，按任务分组（2026-12-22 补至 38 条）", () => {
   const r = build(() => true);
 
-  it("7 组 36 条，总入口 37（一级 6 + 组内 36 − 维度项不计）", () => {
+  it("7 组 38 条（资源发现 +合集与系列、帮助与支持 +帮助中心）", () => {
     expect(r.groups).toHaveLength(7);
-    expect(r.groups.reduce((n, g) => n + g.items.length, 0)).toBe(36);
+    expect(r.groups.reduce((n, g) => n + g.items.length, 0)).toBe(38);
   });
 
   it("课本自「字幕与保种」迁入「资源发现」", () => {
@@ -68,10 +68,10 @@ describe("IA 收口：「更多」7 组 36 条，按任务分组", () => {
     ]);
   });
 
-  it("帮助与支持组：FAQ · 客户端指南 · Wiki · 捐赠", () => {
+  it("帮助与支持组：帮助中心 · FAQ · 客户端指南 · Wiki · 捐赠", () => {
     const g = r.groups.find((x) => x.group === "帮助与支持")!;
     expect(hrefsOf(g.items)).toEqual(
-      ["/faq", "/clients", "/wiki", "/donate"],
+      ["/help", "/faq", "/clients", "/wiki", "/donate"],
     );
   });
 
@@ -88,7 +88,7 @@ describe("IA 收口：「更多」7 组 36 条，按任务分组", () => {
       ["/myhr", "/contracts", "/me/subscriptions"],
     );
     const help = off.groups.find((g) => g.group === "帮助与支持")!;
-    expect(hrefsOf(help.items)).toEqual(["/faq", "/clients"]);
+    expect(hrefsOf(help.items)).toEqual(["/help", "/faq", "/clients"]);
   });
 });
 

@@ -16,6 +16,7 @@ import { MobileNavShell } from "@/components/mobile-nav-shell";
 import { GlobalSearch } from "@/components/global-search";
 import { CommandPalette } from "@/components/command-palette";
 import { buildPaletteSections, makeNavKeywords } from "@/lib/nav-keywords";
+import { utilityNavItems } from "@/lib/nav-utility";
 import { TabLink } from "@/components/tab-link";
 import { api } from "@/lib/api-client";
 
@@ -65,13 +66,14 @@ export async function Header() {
     libraryCats: libCats,
   });
 
-  // 导航命令面板数据（⌘K）：把已构建的导航扁平化为可检索入口。
-  // 一级菜单 + 二级 sub + 三级 children 全部纳入；每组保留分组显示名。
+  // 导航命令面板数据（⌘K）：导航树 + 「常用页面」工具入口（2026-12-22：
+  // 通知/会员/规则/举报等不在顶栏的页面也要搜得到）。
   const paletteSections = buildPaletteSections(
     primary,
     groups,
     dict.common.cpSectionMain,
     makeNavKeywords(dict.nav.alias),
+    { group: dict.common.cpSectionUtil, items: utilityNavItems(dict) },
   );
 
   return (
@@ -136,7 +138,15 @@ export async function Header() {
                 2026-10-19 平板收敛：768–1023 也收进抽屉（实测该宽度段
                 一级 5 项竖排 5 行、顶栏 259px），lg+ 才恢复桌面平铺。 */}
             <div className="lg:hidden">
-              <MobileNavShell primary={primary} groups={groups} summary={me} />
+              <MobileNavShell
+                primary={primary}
+                groups={groups}
+                summary={me}
+                locale={locale}
+                localeSwitcherEnabled={
+                  profile.locale_switcher_enabled !== "no"
+                }
+              />
             </div>
             {/* 主题切换 <md 收进汉堡抽屉：280px 折叠屏外屏态右工具区
                 （汉堡+主题+头像）会挤出横向滚动 */}
@@ -145,8 +155,9 @@ export async function Header() {
               <DensityToggle />
             </div>
             {/* 语言切换器（0209 P2-17）：site_settings.locale_switcher_enabled=no 隐藏（单语站）。
-                M2：<md 隐藏——右工具区在 375px 超宽 ~39px，
-                语言是低频操作，移入抽屉外的登录页/页脚仍可达。 */}
+                M2：<md 隐藏——右工具区在 375px 超宽 ~39px；2026-12-22 起
+                已移入汉堡抽屉底部与主题切换并列（此前注释称页脚可达，但
+                页脚卡片手机端整块隐藏，实际只能去 /my 设置里改）。 */}
             {profile.locale_switcher_enabled !== "no" && (
               <div className="hidden md:block">
                 <LocaleSwitcher current={locale} />

@@ -495,3 +495,16 @@
 @media (prefers-reduced-motion: reduce) {
   .cp-overlay, .cp-panel { animation: none; }
 }
+
+/* 移动抽屉底部工具区（2026-12-22）：主题切换 + 语言切换并列；语言下拉
+   向上弹——工具区贴抽屉底缘，向下会被滚动容器截掉。规则从 layout.css
+   挪到本表（那份已满 3000 行，本表在全局链里排在 layout.css 之后）。 */
+.navdrawer__foot {
+  gap: 8px;
+}
+.navdrawer__foot .langmenu__drop {
+  top: auto;
+  bottom: calc(100% + 8px);
+  right: auto;
+  left: 0;
+}

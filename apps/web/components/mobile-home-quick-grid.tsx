@@ -21,30 +21,40 @@ interface QuickItem {
   tone: "" | "is-alt" | "is-alt2";
 }
 
-export function MobileQuickGrid({ onChat }: { onChat: () => void }) {
+export function MobileQuickGrid({
+  onChat,
+  mods = {},
+}: {
+  onChat: () => void;
+  /** 模块开关（2026-12-22 IA 优化）：桌面导航与抽屉按 module 闸过滤，这里
+   *  此前恒排 8 项——关闭的模块仍露入口，点进去是模块关闭空态 */
+  mods?: Record<string, boolean>;
+}) {
   const { dict } = useI18n();
   const t = dict.mhome;
+  const mod = (k: string) => mods[k] !== false;
   // 被裁入口露得太少时看不出还能滑（实测第 7 个只露 7px）——打边缘标记配渐隐
   const ref = useRef<HTMLElement>(null);
   const edge = useScrollEdge(ref);
-  const items: QuickItem[] = [
+  const all: (QuickItem & { mod?: string })[] = [
     { key: "chat", label: t.quickChat, icon: "messages",
-      href: "", tone: "" },
+      href: "", tone: "", mod: "shoutbox" },
     { key: "forums", label: t.quickForums, icon: "forums",
-      href: "/forums", tone: "is-alt" },
+      href: "/forums", tone: "is-alt", mod: "forums" },
     { key: "subs", label: t.quickSubs, icon: "subtitle",
-      href: "/subtitles", tone: "is-alt2" },
+      href: "/subtitles", tone: "is-alt2", mod: "subtitles" },
     { key: "top", label: t.quickTop, icon: "ranking",
       href: "/top", tone: "" },
     { key: "bank", label: t.quickBank, icon: "bank",
-      href: "/bank", tone: "is-alt" },
+      href: "/bank", tone: "is-alt", mod: "bank" },
     { key: "req", label: t.quickReq, icon: "request",
-      href: "/requests", tone: "is-alt2" },
+      href: "/requests", tone: "is-alt2", mod: "requests" },
     { key: "invite", label: t.quickInvite, icon: "invite",
-      href: "/invites", tone: "" },
+      href: "/invites", tone: "", mod: "invites" },
     { key: "games", label: t.quickGames, icon: "game",
-      href: "/games", tone: "is-alt" },
+      href: "/games", tone: "is-alt", mod: "games" },
   ];
+  const items = all.filter((it) => !it.mod || mod(it.mod));
   return (
     <nav
       ref={ref}

@@ -6,7 +6,8 @@
  *
  *  分组（按用户任务命名）：资源发现 / 字幕与保种 / 我的魔力 / 我的成长 /
  *  娱乐 / 我的事务 / 帮助与支持。条目按 module / dim 开关过滤，关闭的
- *  模块不得出现入口。文案全部走 dict.nav，本件零字面量。 */
+ *  模块不得出现入口。文案全部走 dict.nav，本件零字面量。
+ *  2026-12-22：资源发现补「合集与系列」、帮助与支持补「帮助中心」（38 条）。 */
 
 import type { NavGroup, NavItem, NavConfigInput } from "./nav-menu";
 
@@ -37,6 +38,8 @@ export function defaultGroups({
       items: [
         { href: "/top", label: nav.top },
         { href: "/torrents?official=1", label: nav.official },
+        // 合集与系列（2026-12-22 IA 优化）：此前零导航入口（仅详情页可达）
+        { href: "/collections", label: nav.collections },
         ...(modules("requests")
           ? [{ href: "/requests", label: nav.requests }]
           : []),
@@ -144,6 +147,9 @@ export function defaultGroups({
     {
       group: nav.help,
       items: [
+        // 帮助中心（2026-12-22 IA 优化）：全局入口此前只挂在首页驾驶舱/
+        // 模块关闭空态，FAQ/手册/API 文档反而在它之下
+        { href: "/help", label: nav.helpCenter },
         { href: "/faq", label: nav.faq },
         // 客户端指南（0423 P0-1）：DHT 泄漏是新人被封头号路径，恒可见
         { href: "/clients", label: nav.clients },

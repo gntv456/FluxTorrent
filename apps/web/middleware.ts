@@ -21,8 +21,17 @@ const PUBLIC_PATHS = [
   "/offline",
   "/appeals",
   "/ban-log",
+  // 自助解封（2026-12-22 IA 路由普查）：目标用户是被封账号——本来就没有
+  // 有效 token，若准入闸门把他弹去 /login，封禁邮件里给的这条自救链接就
+  // 永远走不到（与上方 /email-verify P-108 同一个坑）。解封接口 POST
+  // /auth/self-unban 自带 require_auth，页面匿名可达不等于接口放开。
+  "/self-unban",
   "/rules",
   "/faq",
+  // 帮助中心（2026-12-22 IA 优化）：与 /faq、/rules 同为公开自助页，
+  // 此前漏在表外——匿名访客点帮助入口被弹回登录页，而它底下的 FAQ/站规
+  // 却匿名可达（help-docs 接口本身也匿名 200）
+  "/help",
   "/setup", // 安装向导（U3 §8.3）：冷启动期管理员未登录也要能进入
   // 维护页（0462）：maintenance_mode=yes 时 (main) 布局把非 staff 302 到
   // 这里，它自己必须匿名可达，否则死循环重定向

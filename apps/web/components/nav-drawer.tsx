@@ -6,6 +6,8 @@ import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { useI18n } from "@/i18n/client";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { LocaleSwitcher } from "@/components/locale-switcher";
+import type { Locale } from "@/i18n/config";
 import { useFocusTrap } from "@/lib/use-focus-trap";
 import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 import type { NavItem, NavGroup } from "@/lib/nav-menu";
@@ -135,6 +137,8 @@ export function NavDrawer({
   primary,
   groups,
   summary,
+  locale,
+  localeSwitcherEnabled = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -146,6 +150,10 @@ export function NavDrawer({
     className: string;
     uploaded: string;
   } | null;
+  /** 语言切换器（2026-12-22 IA 优化）：<md 顶栏不渲染、页脚卡片手机端
+   *  整块隐藏，抽屉底部是移动端唯一的语言入口（单语站关闭时不传/为 false） */
+  locale?: Locale;
+  localeSwitcherEnabled?: boolean;
 }) {
   const pathname = usePathname();
   const { dict } = useI18n();
@@ -272,9 +280,13 @@ export function NavDrawer({
             ))}
           </ul>
         </nav>
-        {/* 主题切换 <md 从顶栏收进来（280px 外屏态右工具区挤不下） */}
+        {/* 主题切换 <md 从顶栏收进来（280px 外屏态右工具区挤不下）；
+            语言切换同在底部（下拉向上弹，见 nav-drop.css 的 drawer 规则） */}
         <div className="navdrawer__foot">
           <ThemeToggle label={dict.common.themeToggle} />
+          {locale && localeSwitcherEnabled && (
+            <LocaleSwitcher current={locale} />
+          )}
         </div>
       </div>
     </div>,

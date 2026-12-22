@@ -246,7 +246,7 @@ export function HomeSections({
         checkinBusy={checkinBusy}
         onOpenCalendar={() => setCalOpen(true)}
       />
-      <MobileQuickGrid onChat={() => setChatOpen(true)} />
+      <MobileQuickGrid onChat={() => setChatOpen(true)} mods={mods} />
       {/* 驾驶舱已进排版（cockpit 键）：不再恒渲染，排序/隐藏随站长配置 */}
 
       {/* ==== 排版驱动（0089）：按站长配置顺序/宽度渲染；空配置 = 默认布局 ==== */}

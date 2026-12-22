@@ -60,6 +60,14 @@ export function makeNavKeywords(spec: string): (href: string) => string {
 
 type Kid = { href: string; label: string; hint?: string; keywords?: string };
 
+/** 追加分组（2026-12-22）：⌘K 的「常用页面」——收录不在主导航树里的
+ *  工具页（通知/个人中心/会员/规则/举报/API 文档等），同 href 已在前段
+ *  出现时跳过（由面板 flattenSections 再全局去重）。 */
+export type PaletteExtra = {
+  group: string;
+  items: { href: string; label: string }[];
+};
+
 /**
  * 导航树 → 面板分组。一级菜单 + 二级 sub + 三级 children 全部纳入；
  * 每组保留分组显示名，子级带「父级 · 自身」提示。
@@ -74,6 +82,7 @@ export function buildPaletteSections(
   groups: NavGroup[],
   mainGroup: string,
   navKeywords: (href: string) => string,
+  extra?: PaletteExtra,
 ): PaletteSection[] {
   const main: PaletteSection = {
     group: mainGroup,
@@ -108,11 +117,21 @@ export function buildPaletteSections(
     });
     return { group: g.group, items };
   });
-  return [main, ...rest];
+  const out = [main, ...rest];
+  if (extra && extra.items.length) {
+    const seen = new Set(
+      out.flatMap((sec) => sec.items.map((it) => it.href)),
+    );
+    const items: Kid[] = extra.items
+      .filter((it) => Boolean(it.href) && !seen.has(it.href))
+      .map((it) => ({ ...toItem(navKeywords)(it), hint: "" }));
+    if (items.length) out.push({ group: extra.group, items });
+  }
+  return out;
 }
 
 function toItem(navKeywords: (href: string) => string) {
-  return (it: NavItem): Kid => ({
+  return (it: Pick<NavItem, "href" | "label">): Kid => ({
     href: it.href,
     label: it.label,
     keywords: navKeywords(it.href),

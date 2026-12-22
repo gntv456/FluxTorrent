@@ -33,8 +33,10 @@ export async function Footer() {
   // 模块开关过滤（二审 G2-8 修复）：关闭的站页脚不留死入口；
   // 缺键视为开（与 requireModule 口径一致）。helpLinks/links 共用。
   const mod = (k: string) => profile.modules[k] !== false;
-  // 帮助区链接（0423 补 /clients；0495 补 /wiki）：wiki 同按模块开关过滤
+  // 帮助区链接（0423 补 /clients；0495 补 /wiki；2026-12-22 补 /help）：
+  // wiki 同按模块开关过滤；帮助中心恒可见（自助入口）
   const helpLinks = [
+    { href: "/help", label: dict.help.title },
     { href: "/rules", label: dict.footer.rules },
     { href: "/faq", label: dict.footer.faq },
     ...(mod("wiki") ? [{ href: "/wiki", label: dict.footer.wiki }] : []),
@@ -52,6 +54,8 @@ export async function Footer() {
     { href: "/torrents?official=1", label: dict.nav.official },
     ...(mod("forums") ? [{ href: "/forums", label: dict.nav.forums }] : []),
     { href: "/top", label: dict.nav.top },
+    // 会员列表（2026-12-22 IA 优化）：此前只有 /users/[id] 页脚一条链接可达
+    { href: "/users", label: dict.users.title },
     ...(mod("requests")
       ? [{ href: "/requests", label: dict.nav.requests }]
       : []),
