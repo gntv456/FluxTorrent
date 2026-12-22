@@ -28,7 +28,9 @@ struct TicketRow {
     answer: Option<String>,
 }
 
-/// 工单列表（staff）：按状态过滤，优先级降序 + 新单在前
+/// 工单列表（staff）：按状态过滤，优先级降序 + 新单在前。
+/// 只列真用户咨询（permission IS NULL）——系统告警不进工单流转
+/// （2026-12-22 分栏，见 staffbox.rs staff_messages 的 alerts 面）。
 #[utoipa::path(
     get,
     path = "/api/v1/stafftickets",
@@ -61,6 +63,7 @@ pub(crate) async fn ticket_list(
          LEFT JOIN users u ON u.id = s.user_id \
          LEFT JOIN users a ON a.id = s.assigned_to \
          WHERE ($1::smallint IS NULL OR s.ticket_status = $1) \
+           AND s.permission IS NULL \
          ORDER BY s.ticket_status ASC, s.priority DESC, s.id DESC LIMIT 100",
     )
     .bind(status)

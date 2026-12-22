@@ -18,13 +18,11 @@
 //!     权重调参后的安全网（增量轮 1h 内也会自愈，双保险）。
 //!
 //! 只计入 resolved_at IS NULL 的存活证据（staff 处置即解除）；职员
-//! （class_id ≥ 90）不计分——其测试/运维流量不生成观察名单。已处置/
-//! 过期用户的分数行**不删**（保留 0 分留存），删了会被增量轮的
-//! 「无分数行」分支立刻插回，造成删-插 churn。
+//! （class_id ≥ 90）不计分。已处置/过期用户的分数行**不删**（保留 0 分
+//! 留存）——删了会被增量轮「无分数行」分支立刻插回，造成删-插 churn。
 //!
-//! 写入门禁：upsert 的 WHERE 只挡 score/band 均未变——decay 支点（未变
-//! 则不写 ⇒ updated_at 停留 ⇒ 1h 后落入脏集被重算；去掉门禁则每轮必写、
-//! 分数冻结）。shadow_breakdown 随分数变化时刷新。
+//! 写入门禁：upsert 的 WHERE 只挡 score/band 均未变——decay 支点未变则不写
+//! ⇒ updated_at 停留 ⇒ 1h 后落入脏集被重算；去掉门禁则每轮必写、分数冻结。
 
 use super::cheat_enforce::auto_open_case;
 use super::risk_backtest::drain_pending_backtests;
@@ -32,13 +30,10 @@ use super::staff_alert::{alerted_within_24h, alerted_within_7d, staff_alert};
 use sqlx::PgPool;
 use std::collections::HashMap;
 
-/// 证据窗口：decay(90d, 半衰期 14d) ≈ 0.0116，满配家族（12.5 分）此时
-/// 仅贡献 ≈0.14 分——更早的证据对分数已无实际影响，截窗省全表扫描。
+/// 证据窗口：decay(90d, 14d) ≈ 0.0116，满配家族（12.5 分）仅 ≈0.14 分，
+/// 更早证据无影响，截窗省全表扫描。
 const RECENT_DAYS: i32 = 90;
-/// 规则集版本（0391）。
-///
-/// 读 `cheat_rulesets.active`（曾为硬编码 1——调权后存量行无从判断出处）；
-/// 查不到（0391 迁移未落库）时退回 1，保持旧行为。
+/// 规则集版本（0391）：读 cheat_rulesets.active（曾硬编码 1），缺行退回 1。
 async fn active_ruleset_ver(db: &PgPool) -> i32 {
     sqlx::query_scalar::<_, i32>(
         "SELECT COALESCE(max(version), 1) FROM cheat_rulesets WHERE active",
@@ -274,12 +269,18 @@ pub async fn risk_score(db: &PgPool, full: bool) -> anyhow::Result<u64> {
         .rows_affected();
         written += n;
 
-        // 档位广播：跨观察名单线（进出 watch+）与升入 critical 才打扰
-        // staff——none↔low 太噪且无运营意义，静默。
+        // 档位广播：跨观察名单线与升入 critical 才打扰 staff。跨线加滞回
+        // （±4 分）：分数在 watch 线（40）附近 39↔42 抖动时不发信，
+        // 真升档/真降档仍通知；none↔low 静默。
         let old = old_bands.get(uid).map(|s| s.as_str()).unwrap_or("none");
         let watch = |b: &str| matches!(b, "watch" | "high" | "critical");
         let escalate = band == "critical" && old != "critical";
-        if watch(old) != watch(band) || escalate {
+        let wt = cfg.f("risk_band_watch", 40.0);
+        let join = !watch(old) && watch(band);
+        let leave = watch(old) && !watch(band);
+        let crossed = (join && (band != "watch" || score as f64 >= wt + 4.0))
+            || (leave && score as f64 <= wt - 4.0);
+        if crossed || escalate {
             let prefix = format!("[[risk:{uid}:{band}]]");
             // 每用户每日闸（2026-11-15 洪水纠偏）：前缀含 band，进出 watch+
             // 抖动一个来回就两封，3296 条洪水多由此灌出。24h 内已就风险
@@ -303,13 +304,10 @@ pub async fn risk_score(db: &PgPool, full: bool) -> anyhow::Result<u64> {
             );
         }
 
-        // high/critical 且无进行中案件 → 自动开案（priority 2/1）。
-        // 每轮重算都尝试：ON CONFLICT 挡进行中案件（幂等）；案件被 done
-        // 关闭后新证据/新衰减触发重算时会开新案（同 M1 语义）。
-        //
-        // 【0391 影子模式】risk_shadow_mode=1 时**只记不判**：把「会开案」
-        // 写进 cheat_shadow_scores.would_open 而不真开——改权重可能给一批人
-        // 开案，没有「先看看会多判多少人」这步等于闭眼按扳机。
+        // high/critical 且无进行中案件 → 自动开案（priority 2/1）：每轮
+        // 重算都尝试，ON CONFLICT 挡进行中案件（幂等）；done 后新证据/
+        // 新衰减触发重算会开新案（同 M1 语义）。
+        // 【0391 影子模式】risk_shadow_mode=1 只记不判：写 would_open 不真开。
         let would_open = band == "high" || band == "critical";
         if would_open {
             if shadow {

@@ -1616,6 +1616,7 @@ const zhCnBase = {
     composeHint: "要给管理组留言？",
     composeLink: "去联系管理组",
     deskTab: "咨询工作台",
+    alertTab: "系统告警",
     pmTab: "管理组私信",
     pending: "未答复",
     answered: "已答复",
@@ -1626,6 +1627,7 @@ const zhCnBase = {
     mark: "标记已答复",
     del: "删除",
     emptyDesk: "暂无来信",
+    emptyAlerts: "暂无系统告警",
   },
   usertools: {
     inbox: "收件箱",

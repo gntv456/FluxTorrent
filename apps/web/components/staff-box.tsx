@@ -12,19 +12,21 @@ import {
 import { TicketPanel } from "@/components/staff-box-tickets";
 import { useStaffTickets } from "@/components/staff-box-ticket-hook";
 import { PmList, PmReplyForm } from "@/components/staff-box-pm";
+import { StaffAlerts } from "@/components/staff-box-alerts";
 import { ErrorPanel } from "@/components/ui/error-panel";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { fmt } from "@/i18n/config";
 
 // 管理组信箱（staffbox.php 口径）：与管理组成员的往来短讯+回复。
 // 0078 工单化：工单视图（stafftickets 四态流转+指派+优先级）。
-// 拆件：desk（契约/咨询表格）/tickets/pm 三子模块。
+// 拆件：desk（契约/咨询表格）/alerts（系统告警）/tickets/pm 四子模块。
 
 export function StaffBox() {
   const { dict } = useI18n();
   const t = dict.staffbox;
   const tk = dict.ticket;
-  const [view, setView] = useState<"desk" | "pm" | "ticket">("desk");
+  const [view, setView] =
+    useState<"desk" | "pm" | "ticket" | "alerts">("desk");
   const [deskTab, setDeskTab] = useState<0 | 1>(0);
   const [deskRows, setDeskRows] = useState<StaffMsg[] | null>(null);
   const [deskSel, setDeskSel] = useState<number[]>([]);
@@ -143,9 +145,10 @@ export function StaffBox() {
           {(
             [
               ["desk", t.deskTab],
+              ["alerts", t.alertTab],
               ["ticket", tk.tab],
               ["pm", t.pmTab],
-            ] as ["desk" | "ticket" | "pm", string][]
+            ] as ["desk" | "alerts" | "ticket" | "pm", string][]
           ).map(([k, label]) => (
             <button
               key={k}
@@ -222,6 +225,9 @@ export function StaffBox() {
           onSendAnswer={(id) => void sendAnswer(id)}
         />
       )}
+
+      {/* ② 系统告警（permission 非空：自动告警留档，与用户咨询分栏） */}
+      {view === "alerts" && <StaffAlerts />}
 
       {/* ③ 工单（stafftickets 四态流转） */}
       {view === "ticket" && ticketErr !== null && (

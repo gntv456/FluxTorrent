@@ -546,6 +546,7 @@ export const jaPart2 = {
     composeHint: "運営にメッセージを送りますか？",
     composeLink: "運営に連絡する",
     deskTab: "問い合わせデスク",
+    alertTab: "システムアラート",
     pmTab: "運営からの私信",
     pending: "未回答",
     answered: "回答済み",
@@ -556,6 +557,7 @@ export const jaPart2 = {
     mark: "回答済みにする",
     del: "削除",
     emptyDesk: "受信メッセージはありません",
+    emptyAlerts: "システムアラートはありません",
   },
   usertools: {
     inbox: "受信箱",

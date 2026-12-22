@@ -124,16 +124,24 @@ pub(crate) async fn staff_messages(
         "1" | "true" => Some(1),
         _ => v.parse::<i32>().ok().filter(|n| (0..=1).contains(n)),
     });
+    // 2026-12-22 分栏：咨询工作台只列真用户咨询（permission IS NULL）；
+    // alerts=1 单列系统告警（permission 非空：staff_alert 自动告警等）。
+    // 此前两者混排，8500+ 条自动告警把真实咨询挤出 LIMIT 100。
+    let alerts = q.alerts.as_deref().is_some_and(|v| v == "1" || v == "true");
     let rows = sqlx::query_as::<_, StaffMessageRow>(
         "SELECT s.id, u.username, s.subject, s.body, s.answered, a.username AS answered_by, \
                 s.answer, s.answered_at, s.permission, s.created_at \
          FROM staffmessages s \
          LEFT JOIN users u ON u.id = s.user_id \
          LEFT JOIN users a ON a.id = s.answered_by \
-         WHERE ($1::int IS NULL OR s.answered = $1) \
-         ORDER BY s.answered ASC, s.id DESC LIMIT 100",
+         WHERE CASE WHEN $2 THEN s.permission IS NOT NULL \
+                    ELSE s.permission IS NULL \
+                         AND ($1::int IS NULL OR s.answered = $1) END \
+         ORDER BY CASE WHEN $2 THEN 0 ELSE s.answered END ASC, \
+                  s.id DESC LIMIT 100",
     )
     .bind(answered_i)
+    .bind(alerts)
     .fetch_all(&state.repo.db)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
@@ -145,6 +153,8 @@ struct StaffMsgQuery {
     /// 审计修复（P2 信封）：serde 对 ?answered=false 直接反序列化报裸文本 400（击穿
     /// JSON 信封）。改为 String 自行解析，支持 0/1/true/false 四种形态。
     answered: Option<String>,
+    /// alerts=1 → 系统告警面（permission 非空）；缺省 = 真用户咨询面。
+    alerts: Option<String>,
 }
 
 /// 我的工单（用户侧，审计修复 P1）：普通用户此前看不到自己提交的咨询进度——
@@ -178,7 +188,8 @@ pub(crate) async fn my_staff_messages(
     let auth = require_auth(&req, &state).await?;
     let rows: Vec<MyTicketRow> = sqlx::query_as(
         "SELECT id, subject, body, ticket_status, priority, answer, answered_at, created_at \
-         FROM staffmessages WHERE user_id = $1 ORDER BY id DESC LIMIT 50",
+         FROM staffmessages WHERE user_id = $1 AND permission IS NULL \
+         ORDER BY id DESC LIMIT 50",
     )
     .bind(auth.id)
     .fetch_all(&state.repo.db)

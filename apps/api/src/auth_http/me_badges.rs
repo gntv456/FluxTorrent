@@ -42,7 +42,7 @@ pub async fn me_badges(
     .unwrap_or(0);
     let tickets = sqlx::query_scalar::<_, i64>(
         "SELECT count(*) FROM staffmessages WHERE user_id = $1 \
-         AND ticket_status = 2",
+         AND ticket_status = 2 AND permission IS NULL",
     )
     .bind(auth.id)
     .fetch_one(db)
@@ -82,7 +82,10 @@ pub async fn me_badges(
             .await
             .unwrap_or(0);
             let staffbox = sqlx::query_scalar::<_, i64>(
-                "SELECT count(*) FROM staffmessages WHERE answered = 0",
+                // 2026-12-22 分栏：角标同咨询工作台口径，只数真用户咨询
+                // （permission 非空是系统告警，不算待答复工单）。
+                "SELECT count(*) FROM staffmessages \
+                 WHERE answered = 0 AND permission IS NULL",
             )
             .fetch_one(db)
             .await

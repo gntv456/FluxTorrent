@@ -1737,6 +1737,7 @@ const enBase: Omit<
     composeHint: "Want to message the staff?",
     composeLink: "Contact Staff",
     deskTab: "Help desk",
+    alertTab: "System alerts",
     pmTab: "Staff PM",
     pending: "Pending",
     answered: "Answered",
@@ -1748,6 +1749,7 @@ const enBase: Omit<
     mark: "Mark answered",
     del: "Delete",
     emptyDesk: "No messages",
+    emptyAlerts: "No system alerts",
   },
   usertools: {
     inbox: "Inbox",

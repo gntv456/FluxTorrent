@@ -1678,6 +1678,7 @@ const zhTwBase: Omit<
     composeHint: "要給管理組留言？",
     composeLink: "去聯繫管理組",
     deskTab: "諮詢工作台",
+    alertTab: "系統告警",
     pmTab: "管理組私信",
     pending: "未答覆",
     answered: "已答覆",
@@ -1688,6 +1689,7 @@ const zhTwBase: Omit<
     mark: "標記已答覆",
     del: "刪除",
     emptyDesk: "暫無來信",
+    emptyAlerts: "暫無系統告警",
   },
   usertools: {
     inbox: "收件匣",
