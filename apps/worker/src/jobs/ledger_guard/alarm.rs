@@ -22,6 +22,28 @@ pub(in crate::jobs) fn over_alarm_rate(
         >= (alarm_bps.max(1) as u128).saturating_mul(real_secs.max(1) as u128)
 }
 
+/// reset 留痕判据（纯函数，单测覆盖）：本次 refused 要不要记 `reset:{torrent}`。
+///
+/// 两种 refused 必须分开：
+///   A. `anchor_for` 判的「下降但新值仍很大」（800 GiB→500 GiB）——真搬基线；
+///   B. 频次闸判的「近零重置 24h 内第二次」（`freq_gate`）——客户端累计读数
+///      在 0 与非零之间抖动（qBittorrent 辅种 / recheck 的常态）。主站实测
+///      95 条 reset 待办里 94 条是 B、83 条此刻读数双侧为 0，无一在吃增量。
+/// B 只钉锚点（本笔按 0 入账，防线照常），仅当上报值本身不小（真想借重置
+/// 吃一大口）才留痕——判据与 A 同尺：新值 > `reset_accept_bytes`。
+pub(in crate::jobs) fn reset_worth_noting(
+    refused: bool,
+    freq_gate: bool,
+    ev_up: i64,
+    ev_down: i64,
+    reset_accept_bytes: i64,
+) -> bool {
+    if !refused {
+        return false;
+    }
+    !freq_gate || ev_up > reset_accept_bytes || ev_down > reset_accept_bytes
+}
+
 /// 告警线缺省值：出厂 `speed_alarm_bps`（2 GiB/s）。必须 ≥ 入账钳制线
 /// （128 MiB/s）——两条线一旦倒挂，「被入账扣留」就等于「超告警线」，
 /// 2026-12-23 根治的误报会原样复发。
@@ -134,5 +156,50 @@ mod tests {
             7200,
             2 * 1024 * MIB
         ));
+    }
+
+    /// ---- reset 留痕判据（2026-12-24 误报根治）----
+    const ACCEPT: i64 = 16 * MIB;
+
+    /// 未被拒绝的正常路径不记。
+    #[test]
+    fn reset_not_refused_is_not_noted() {
+        assert!(!reset_worth_noting(
+            false,
+            false,
+            500 * 1024 * MIB,
+            0,
+            ACCEPT
+        ));
+        assert!(!reset_worth_noting(
+            false,
+            true,
+            500 * 1024 * MIB,
+            0,
+            ACCEPT
+        ));
+    }
+
+    /// A：读数下降但新值仍很大 ⇒ 真搬基线，必须记。
+    #[test]
+    fn reset_big_regression_is_noted() {
+        // 800 GiB → 500 GiB
+        assert!(reset_worth_noting(true, false, 500 * 1024 * MIB, 0, ACCEPT));
+    }
+
+    /// B：频次闸拒绝 + 上报近零（客户端读数抖动）⇒ 只钉锚点，不记。
+    /// 这是主站 95 条 reset 待办里 83 条的形态。
+    #[test]
+    fn reset_freq_gate_near_zero_report_is_not_noted() {
+        assert!(!reset_worth_noting(true, true, 0, 0, ACCEPT));
+        assert!(!reset_worth_noting(true, true, 8 * MIB, 3 * MIB, ACCEPT));
+        assert!(!reset_worth_noting(true, true, ACCEPT, 0, ACCEPT));
+    }
+
+    /// B 但上报值不小（真想借「重置」吃一大口）⇒ 记。
+    #[test]
+    fn reset_freq_gate_big_report_is_noted() {
+        assert!(reset_worth_noting(true, true, 400 * 1024 * MIB, 0, ACCEPT));
+        assert!(reset_worth_noting(true, true, 0, 400 * 1024 * MIB, ACCEPT));
     }
 }

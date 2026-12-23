@@ -162,7 +162,8 @@ pub(crate) async fn ledger_guard(
     // P0-1 频次限制（六轮审计）：近零重置在 RESET_WINDOW_SECS 窗内只认可一次。
     // 真实用户一年重启几次；短窗内反复「重置锚点 → 吃增量」每循环可再铸
     // ≤ 速率钳 × 时窗的量（128 MiB/s × 120s ≈ 15.6 GiB，实测复现）。
-    // 窗内第二次起按搬基线处理：锚点钉死 + refused 留痕。
+    // 窗内第二次起按搬基线处理：锚点钉死。留痕与否见下方 `freq_gate`。
+    let mut freq_gate = false;
     if (anchor.reset_up || anchor.reset_down)
         && reset_last_at.is_some_and(|t| {
             chrono::Utc::now() - t
@@ -181,11 +182,21 @@ pub(crate) async fn ledger_guard(
             reset_down: false,
             refused: true,
         };
+        freq_gate = true;
     }
     let (anchor_up, anchor_down) = (anchor.up, anchor.down);
     // 认可了重置 ⇒ 让 upsert 侧把 reset_last_at 置为 now（频次窗的游标）
     let reset_accepted = anchor.reset_up || anchor.reset_down;
-    if anchor.refused {
+    // 留痕条件（2026-12-24 误报根治）：判据与两种 refused 的区分见
+    // alarm::reset_worth_noting（频次闸拒绝 + 上报近零 = 客户端读数抖动，不记）。
+    let should_note_reset = reset_worth_noting(
+        anchor.refused,
+        freq_gate,
+        ev.up,
+        ev.down,
+        reset_accept_bytes,
+    );
+    if should_note_reset {
         // 留痕 24h 去重（2026-11-15 误伤纠偏）：refused 后锚点钉死在旧高位，
         // 客户端每次 announce 都继续低于锚点 → 旧写法每 30 分钟 hits+1 永不
         // 自愈（实测单用户刷出 1197 hits）。同 (user,torrent) 一天只记一笔，
@@ -275,7 +286,7 @@ pub(crate) async fn ledger_guard(
 mod alarm;
 mod outcome;
 use alarm::ceilings;
-pub(in crate::jobs) use alarm::over_alarm_rate;
+pub(in crate::jobs) use alarm::{over_alarm_rate, reset_worth_noting};
 pub(crate) use outcome::GuardOutcome;
 
 #[cfg(test)]

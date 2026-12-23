@@ -47,6 +47,11 @@ pub async fn collusion_check(db: &PgPool) -> anyhow::Result<u64> {
 /// （=cap/2）汇报，抖动/休眠只是偶发贴边。
 /// 画像：计入时长的汇报 ≥20 次且贴边占比 ≥80%。只记录不处罚——
 /// 弱网/移动端用户可能长期高间隔（仍是真实挂种），留人工裁量。
+///
+/// **必要条件：该种零上传**（2026-12-24 误报根治）。「临时挂载型假做种」
+/// 的本质是声称在做种却从不喂人；汇报慢本身不是证据——主站实测命中者
+/// abolande 10 颗在做种 8 颗有真实上传、账号 0.42 GiB，是个手机/休眠
+/// 客户端的小用户，不是挂机盘。有上传的就是真做种，直接排除。
 pub async fn near_cap_check(db: &PgPool) -> anyhow::Result<u64> {
     // 计数列是 integer（INT4）——解码按 i32，防 sqlx 类型协商失败
     let rows: Vec<(i64, i64, i32, i32)> = sqlx::query_as(
@@ -55,6 +60,7 @@ pub async fn near_cap_check(db: &PgPool) -> anyhow::Result<u64> {
                s.near_cap_announces, s.total_announces
         FROM snatches s
         WHERE s.total_announces >= 20
+          AND s.uploaded = 0
           AND s.near_cap_announces * 100 >= s.total_announces * 80
           AND s.last_seen_at > now() - interval '2 days'
         "#,
