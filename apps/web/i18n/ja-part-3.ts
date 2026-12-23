@@ -373,7 +373,6 @@ export const jaPart3 = {
       pmFriends: "フレンドのみ",
       pmStaff: "運営メンバー",
       pmDelete: "返信後にメッセージを削除",
-      pmSave: "送信済みメッセージを保存",
       pmComment: "投稿したトレントに新しいコメントがついたら通知する",
       pmTopicReply: "フォーラムの投稿に新しい返信がついたら通知する",
       pmHr: "H&R を達成したら通知する",

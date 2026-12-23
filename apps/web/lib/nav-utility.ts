@@ -5,6 +5,7 @@
  *  文案全部取自当前字典（四语随语言走），本件零字面量。 */
 
 import type { Dict } from "@/i18n/zh-CN";
+import { reportComposeHref } from "./mail-redirect";
 
 export type UtilityNavItem = { href: string; label: string };
 
@@ -19,7 +20,8 @@ export function utilityNavItems(dict: Dict): UtilityNavItem[] {
     { href: "/rules", label: dict.rules.title },
     { href: "/about", label: dict.about.title },
     { href: "/api-docs", label: dict.apidocs.title },
-    { href: "/reports", label: dict.reportbox.title },
+    // 举报的提交在信箱（IA v2.6）；处理队列在 /cheaterbox 工作台
+    { href: reportComposeHref(null, null), label: dict.reportbox.title },
     { href: "/mail?v=tickets", label: dict.mail.myTickets },
     { href: "/getrss", label: dict.getrss.title },
   ];

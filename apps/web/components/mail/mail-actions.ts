@@ -14,6 +14,7 @@ import { api, ApiError } from "@/lib/api-client";
 import { apiErrorMessage, useI18n } from "@/i18n/client";
 import { toast } from "@/components/ui/toast";
 import type { PmRow } from "./types";
+import type { ReportType } from "./mail-report";
 
 export type ComposeMode =
   | { kind: "new" }
@@ -67,8 +68,20 @@ export function useMailActions({
       .catch(() => undefined);
   };
 
+  /** 全部已读：ids 为空 ⇒ 整个收件箱（会话视图拿不到消息 id，
+   *  列表行是会话不是信） */
   const markAllRead = (ids: number[]) => {
-    if (ids.length === 0) return;
+    if (ids.length === 0) {
+      void api
+        .post("/api/v1/messages/markread", { all: true })
+        .then(() => {
+          toast.success(t.markAllRead);
+          onReload();
+          onBadges();
+        })
+        .catch(toastError);
+      return;
+    }
     void api
       .post("/api/v1/messages/markread", { ids })
       .then(() => {
@@ -194,8 +207,32 @@ export function useMailActions({
     }
   }
 
+  /** 提交举报（IA v2.6：从 /reports 收进信箱）。后端 8 次/分钟、理由
+   *  1–500 字；成功 toast 用 usertools.reportOk（与旧页同口径） */
+  async function submitReport(
+    type: ReportType,
+    id: number,
+    reason: string,
+  ) {
+    setBusy(true);
+    try {
+      await api.post("/api/v1/reports", {
+        ref_type: type,
+        ref_id: id,
+        reason,
+      });
+      toast.success(dict.usertools.reportOk);
+      return true;
+    } catch (e) {
+      toastError(e);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return {
     busy, markRead, markAllRead, remove, move, send, createTicket,
-    staffAction, staffArchive,
+    staffAction, staffArchive, submitReport,
   };
 }

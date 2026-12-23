@@ -199,26 +199,19 @@ pub(crate) async fn message_send(
         }
     }
 
-    // P-448：「保存短讯至发件箱」(users.save_pm，0024，默认 FALSE) 此前全站
-    // 无人读，而发件箱按 `saved = 1` 过滤（message.rs 的 outbox 口）⇒ 关着
-    // 开关的人每封照样留副本。现网账面：2961 人 save_pm=false，其中 30 人
-    // 已背着不该有的发件副本。写值改由本人这一列决定。
-    let keep_copy: bool =
-        sqlx::query_scalar("SELECT save_pm FROM users WHERE id = $1")
-            .bind(auth.id)
-            .fetch_one(&state.repo.db)
-            .await
-            .map_err(|e| DomainError::Internal(e.into()))?;
-
+    // 0579（IA v2.5）：发出的信对发件人**始终可见**（saved=1），除非自己删。
+    // 此前由 users.save_pm 决定（P-448 修成读本人这一列），但该列 0024 起
+    // 默认 FALSE 且现网 99% 用户从没开过 ⇒ 发出的信自己看不到，「已发送」
+    // 对绝大多数人是空的。会话视图里看不到自己说的话，对话就是残缺的。
+    // 历史数据由 0579 回填（发件人 save_pm=false 的 saved=0 → 1）。
     let id: i64 = sqlx::query_scalar(
         "INSERT INTO messages (sender_id, receiver_id, subject, body, location, saved, unread) \
-         VALUES ($1, $2, $3, $4, 1, $5, true) RETURNING id",
+         VALUES ($1, $2, $3, $4, 1, 1, true) RETURNING id",
     )
     .bind(auth.id)
     .bind(to_id)
     .bind(&subject)
     .bind(&text)
-    .bind(if keep_copy { 1 } else { 0 })
     .fetch_one(&state.repo.db)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;

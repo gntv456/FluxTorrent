@@ -1,8 +1,13 @@
 "use client";
 
 /**
- * 「管理组回信」会话窗格（2026-12-23 重设计）：与一位管理组成员的往来
- * 消息按时间线展示 + 回复框。与工单不同：这是双向私信，没有状态机。
+ * 会话阅读窗格（2026-12-23 重设计；IA v2.5 泛化给会员私信）：与某个人的
+ * 往来消息按时间线展示 + 底部内联回复框。
+ *
+ * 两种会话共用同一副骨架，只差接口与动作：
+ * - `kind="staff"`：管理组回信（`/messages/staff?with=`），只有回复；
+ * - `kind="pm"`：会员私信（`/messages/with?other=`），每条消息可转发 /
+ *   删除。与工单不同：这是双向私信，没有状态机。
  */
 
 import { useEffect, useState } from "react";
@@ -17,14 +22,21 @@ export function ThreadRead({
   thread,
   msgs,
   rootName,
+  kind,
   onSent,
+  onForward,
+  onDelete,
 }: {
   thread: ThreadRow;
   /** null = 加载中 */
   msgs: ThreadMsg[] | null;
   rootName: string;
+  /** 管理组回信 / 会员私信 */
+  kind: "staff" | "pm";
   /** 发送成功后刷新会话与列表 */
   onSent: () => void;
+  onForward: (m: ThreadMsg) => void;
+  onDelete: (id: number) => void;
 }) {
   const { dict, locale } = useI18n();
   const t = dict.mail;
@@ -68,14 +80,14 @@ export function ThreadRead({
   return (
     <>
       <header className="mail__read-head">
-        <p className="mail__read-sub">{t.staffReplies}</p>
+        <p className="mail__read-sub">
+          {kind === "staff" ? t.staffReplies : t.pm}
+        </p>
         <h2 className="mail__read-title">
           <a href={`/users/${encodeURIComponent(who)}`}>{who}</a>
         </h2>
         <div className="mail__read-meta">
-          <span>
-            {t.noteCount.replace("{n}", String(thread.n))}
-          </span>
+          <span>{t.threadCount.replace("{n}", String(thread.n))}</span>
         </div>
       </header>
       <div className="mail__read-body">
@@ -92,6 +104,28 @@ export function ThreadRead({
                 <span className="mail__tl-head">
                   {x.from_me ? t.me : x.sender_name ?? who}
                   <time dateTime={x.created_at}>{fmt(x.created_at)}</time>
+                  {/* 转发只给对方发来的（转发自己说的话没意义）；删除两边都给
+                      ——发错了要能撤掉自己那端 */}
+                  {kind === "pm" && (
+                    <span className="mail__tl-act">
+                      {!x.from_me && (
+                        <button
+                          type="button"
+                          className="mail__btn mail__btn--sm"
+                          onClick={() => onForward(x)}
+                        >
+                          {t.forward}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="mail__btn mail__btn--sm mail__btn--danger"
+                        onClick={() => onDelete(x.id)}
+                      >
+                        {t.delete}
+                      </button>
+                    </span>
+                  )}
                 </span>
                 <div className="mail__tl-body">
                   <MarkdownRenderer source={x.body} />
@@ -106,7 +140,7 @@ export function ThreadRead({
           <textarea
             value={body}
             aria-label={m.reply}
-            placeholder={m.replyBodyPh}
+            placeholder={t.replyPh.replace("{name}", who)}
             disabled={busy}
             onChange={(e) => setBody(e.target.value)}
           />

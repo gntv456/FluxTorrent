@@ -27,7 +27,7 @@ interface ReportItem {
 export function StaffReportsPanel({ flash }: { flash: (m: string) => void }) {
   const { dict, locale } = useI18n();
   const t = dict.adminReports;
-  // 举报对象类型 → 人话（与用户侧 report-box 的 typeLabel 同一组键）
+  // 举报对象类型 → 人话（与 report-queue 的 typeLabel 同一组键）
   const TYPE_LABEL: Record<string, string> = {
     torrent: dict.usertools.rtTorrent,
     user: dict.usertools.rtUser,

@@ -11,7 +11,7 @@ import { useI18n } from "@/i18n/client";
 import type { MailView } from "./types";
 import type { InboxFilter } from "./use-mail-state";
 
-/** 列表栏工具钮：写消息 / 新建工单 / 全部已读（私信类有未读时）/ 选择 */
+/** 列表栏工具钮：写消息 / 举报 / 新建工单 / 全部已读（私信类有未读时）/ 选择 */
 export function Toolbar({
   view,
   unreadN,
@@ -21,6 +21,7 @@ export function Toolbar({
   onCompose,
   onMarkAll,
   onNewTicket,
+  onReport,
   onToggleSelect,
 }: {
   view: string;
@@ -31,6 +32,8 @@ export function Toolbar({
   onCompose: () => void;
   onMarkAll: () => void;
   onNewTicket: () => void;
+  /** 举报（IA v2.6：提交入口从 /reports 收进信箱） */
+  onReport: () => void;
   onToggleSelect: () => void;
 }) {
   const { dict } = useI18n();
@@ -46,6 +49,32 @@ export function Toolbar({
         onClick={ticket ? onNewTicket : onCompose}
       >
         <Icon name="edit" size={18} />
+      </button>
+      <button
+        type="button"
+        className="mail__iconbtn"
+        aria-label={t.report}
+        title={t.report}
+        onClick={onReport}
+      >
+        {/* 旗帜：icon-paths.tsx 是存量超限件（676 行 > 上限 300，只许瘦
+            不许胖），不为一个图标往里加；与 user-tools 的内联旗帜同路径 */}
+        <svg
+          viewBox="0 0 24 24"
+          width={18}
+          height={18}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 21V4" />
+          <path d="M5 4c3-1.5 6 1.5 9.5.5C16.5 4 18 3.5 19 4v8.5" />
+          <path d="M19 12.5c-1 .5-2.5 1-4.5 1.5" />
+          <path d="M14.5 14C11 15 8 12 5 13.5" />
+        </svg>
       </button>
       {unreadN > 0 && (
         <button
@@ -214,5 +243,19 @@ export function InboxTabs({
       {tab("2", t.statusAnswered)}
       {tab("3", t.closed)}
     </div>
+  );
+}
+
+/** 「我的工单」空态的下一步动作（空态要给出口，不只一句话） */
+export function NewTicketAction({ onClick }: { onClick: () => void }) {
+  const { dict } = useI18n();
+  return (
+    <button
+      type="button"
+      className="mail__btn mail__btn--pri"
+      onClick={onClick}
+    >
+      {dict.mail.emptyTicketsAction}
+    </button>
   );
 }

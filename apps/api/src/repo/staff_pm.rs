@@ -17,6 +17,12 @@
 //!   我从未发过 ⇒ `last_from_me_at` NULL。裸比较 `NULL > x` 得 NULL，
 //!   **「对方来信、我一条没回」这个最该标待回复的场景反而会漏**（本地
 //!   用夹具实测抓到的）。
+//!
+//! 2026-12-23 IA v2.5：会员私信也要会话视图。`pm_threads` / `pm_with`
+//! 是通用实现（`staff_only` 只多一道「对方须是管理组」），老的 `staff_pm_*`
+//! 委托过去。**可见性**：只聚合我这一端还看得见的信（收到的 `location=1`、
+//! 我发的 `saved=1`）——不加这两道，删掉的信在会话里原样冒出来（staff
+//! 视图之前就漏了）。
 
 use sqlx::PgPool;
 
@@ -31,6 +37,9 @@ pub struct PmThread {
     pub n: i64,
     /// 对方发来、我还没读的条数
     pub unread: i64,
+    /// 我发出去、我这一端还看得见的条数（「已发送」视图按它过滤：
+    /// 0 = 纯收件的会话，不该出现在已发送里）
+    pub n_mine: i64,
     /// 最近一条消息（摘要用）
     pub last_id: i64,
     pub last_subject: String,
@@ -62,76 +71,157 @@ pub struct PmThreadMsg {
 }
 
 /// 我与全部管理组成员的会话列表，待回复在前、其余按最近活动倒序。
+///
+/// 2026-12-23 起委托给 [`pm_threads`]（只多一道「对方须是管理组」）：
+/// 会员私信也要会话视图，两套 SQL 只差一个过滤，别抄两份。
+/// 调用方是员工（`/messages/staff` 要 STAFF 身份），`viewer_staff=true`。
 pub async fn staff_pm_threads(
     db: &PgPool,
     me: i64,
     limit: i64,
 ) -> DomainResult<Vec<PmThread>> {
-    // 每条消息的「对方」= 不是我的那一端。last_* 用 DISTINCT ON 保证来自
-    // **同一条**消息（分别 MAX 会把两个人说的串到一行）。
-    let rows = sqlx::query_as::<_, PmThread>(
-        "SELECT * FROM ( \
-           SELECT DISTINCT ON (o.id) \
-                  o.id AS other_id, o.username AS other_name, \
-                  a.n, a.unread, \
-                  m.id AS last_id, m.subject AS last_subject, \
-                  m.body AS last_body, m.created_at AS last_at, \
-                  (m.sender_id = $1) AS last_from_me, \
-                  COALESCE(a.last_from_them_at > a.last_from_me_at, \
-                           a.last_from_them_at IS NOT NULL) AS needs_reply, \
-                  COALESCE(a.last_from_them_at IS NULL, true) AS i_started \
-           FROM messages m \
-           JOIN users o ON o.id = CASE WHEN m.sender_id = $1 \
-                                       THEN m.receiver_id ELSE m.sender_id END \
-           JOIN LATERAL ( \
-             SELECT count(*) AS n, \
-                    count(*) FILTER (WHERE x.receiver_id = $1 \
-                                      AND x.unread) AS unread, \
-                    max(x.created_at) FILTER (WHERE x.sender_id <> $1) \
-                        AS last_from_them_at, \
-                    max(x.created_at) FILTER (WHERE x.sender_id = $1) \
-                        AS last_from_me_at \
-             FROM messages x \
-             WHERE (x.sender_id = $1 AND x.receiver_id = o.id) \
-                OR (x.receiver_id = $1 AND x.sender_id = o.id) \
-           ) a ON true \
-           WHERE ((m.sender_id = $1 AND m.receiver_id = o.id) \
-               OR (m.receiver_id = $1 AND m.sender_id = o.id)) \
-             AND EXISTS (SELECT 1 FROM users su \
-                         WHERE su.id = o.id AND su.class_id >= 90) \
-           ORDER BY o.id, m.id DESC \
-         ) t \
-         ORDER BY needs_reply DESC, last_at DESC \
-         LIMIT $2",
-    )
-    .bind(me)
-    .bind(limit)
-    .fetch_all(db)
-    .await
-    .map_err(|e| DomainError::Internal(e.into()))?;
-    Ok(rows)
+    pm_threads(db, me, limit, true, true).await
 }
 
-/// 我与某一位管理组成员的往来消息（展开一个会话），最新在前。
+/// 我与某位管理组成员的往来消息（展开一个会话），最新在前。
 pub async fn staff_pm_with(
     db: &PgPool,
     me: i64,
     other: i64,
     limit: i64,
 ) -> DomainResult<Vec<PmThreadMsg>> {
+    pm_with(db, me, other, limit, true).await
+}
+
+/// 会话列表（会员私信 `/messages/threads` 与管理组信箱共用）。
+///
+/// `staff_only=true` ⇒ 对方须是管理组成员（`/messages/staff?view=threads`）。
+///
+/// `viewer_staff`：会员看「管理组 → 我」的私信不算待回复（2026-12-23 走查
+/// 截图抓到：会员私信列表五行全是「待处理」）。管理组发给会员的是工单
+/// 答复 / 举报结果这类**单向通知**——本地 1875 条私信里 1806 条是这种；
+/// 会员要跟进走工单追问，不是回这封信（方案 §51 同一原则，员工侧的
+/// 「管理组回信」一直这么判）。员工之间互发仍是会话，不受影响。
+///
+/// 结构（2026-12-23 性能修正）：先从「我」出发取我参与的消息——两个方向
+/// 各自走自己的部分索引（`idx_messages_sender_saved` / `idx_messages_receiver_live`），
+/// 再**按会话聚合一次**。此前是「对外层每条消息做一次 LATERAL」，LATERAL 里
+/// 又是 OR 两段没法走索引 ⇒ root 本地实测 LATERAL 跑 1820 次、每次全表扫
+/// messages（32 万 buffer 命中），0.77s；现网消息更多、这又是全站用户的私信
+/// 主列表，不修就是数秒。
+pub async fn pm_threads(
+    db: &PgPool,
+    me: i64,
+    limit: i64,
+    staff_only: bool,
+    viewer_staff: bool,
+) -> DomainResult<Vec<PmThread>> {
+    let staff_gate = if staff_only {
+        "AND o.class_id >= 90"
+    } else {
+        ""
+    };
+    let sql = format!(
+        "WITH mine AS ( \
+           SELECT id, sender_id, receiver_id, subject, body, created_at, \
+                  unread, 1 AS from_me \
+             FROM messages WHERE sender_id = $1 AND saved = 1 \
+           UNION ALL \
+           SELECT id, sender_id, receiver_id, subject, body, created_at, \
+                  unread, 0 AS from_me \
+             FROM messages WHERE receiver_id = $1 AND location = 1 \
+         ), per AS ( \
+           SELECT CASE WHEN from_me = 1 THEN receiver_id ELSE sender_id END \
+                      AS other_id, * \
+             FROM mine \
+         ), agg AS ( \
+           SELECT other_id, count(*) AS n, \
+                  count(*) FILTER (WHERE from_me = 0 AND unread) AS unread, \
+                  count(*) FILTER (WHERE from_me = 1) AS n_mine, \
+                  max(created_at) FILTER (WHERE from_me = 0) \
+                      AS last_from_them_at, \
+                  max(created_at) FILTER (WHERE from_me = 1) \
+                      AS last_from_me_at, \
+                  (array_agg(id ORDER BY id DESC))[1] AS last_id \
+             FROM per WHERE other_id IS NOT NULL AND other_id <> $1 \
+             GROUP BY other_id \
+         ) \
+         SELECT o.id AS other_id, o.username AS other_name, \
+                a.n, a.unread, a.n_mine, \
+                m.id AS last_id, m.subject AS last_subject, \
+                m.body AS last_body, m.created_at AS last_at, \
+                (m.sender_id = $1) AS last_from_me, \
+                COALESCE(a.last_from_them_at > a.last_from_me_at, \
+                         a.last_from_them_at IS NOT NULL) \
+                    AND ($3 OR o.class_id < 90) AS needs_reply, \
+                COALESCE(a.last_from_them_at IS NULL, true) AS i_started \
+           FROM agg a \
+           JOIN per m ON m.id = a.last_id \
+           JOIN users o ON o.id = a.other_id \
+          WHERE true {staff_gate} \
+          ORDER BY needs_reply DESC, last_at DESC, last_id DESC \
+          LIMIT $2"
+    );
+    let rows = sqlx::query_as::<_, PmThread>(sql.as_str())
+        .bind(me)
+        .bind(limit)
+        .bind(viewer_staff)
+        .fetch_all(db)
+        .await
+        .map_err(|e| DomainError::Internal(e.into()))?;
+    Ok(rows)
+}
+
+/// 我与某人的往来消息（展开一个会话），最新在前。
+///
+/// `staff_only=true` ⇒ 对方须是管理组成员（`/messages/staff?with=`），
+/// 不是则回空表；否则任意用户（`/messages/with`）。两者都只查「我参与的」，
+/// 看不到他人会话。
+pub async fn pm_with(
+    db: &PgPool,
+    me: i64,
+    other: i64,
+    limit: i64,
+    staff_only: bool,
+) -> DomainResult<Vec<PmThreadMsg>> {
+    // staff 门禁只判「对方这一端」：会话里的每条消息两端都是 me/other，
+    // 查一次 users 够了，不必 EXISTS 进主查询。
+    if staff_only {
+        let ok: bool = sqlx::query_scalar(
+            "SELECT EXISTS(SELECT 1 FROM users \
+                          WHERE id = $1 AND class_id >= 90)",
+        )
+        .bind(other)
+        .fetch_one(db)
+        .await
+        .map_err(|e| DomainError::Internal(e.into()))?;
+        if !ok {
+            return Ok(Vec::new());
+        }
+    }
+    // 两个方向 UNION ALL（不是 OR）：各自走自己的部分索引（sender_saved /
+    // receiver_live），OR 两段优化器只能全表扫（与 pm_threads 同一修正）
     let rows = sqlx::query_as::<_, PmThreadMsg>(
-        "SELECT m.id, m.sender_id, su.username AS sender_name, \
-                m.receiver_id, ru.username AS receiver_name, \
-                m.subject, m.body, m.created_at, m.read_at, m.unread, \
-                (m.sender_id = $1) AS from_me \
-         FROM messages m \
-         LEFT JOIN users su ON su.id = m.sender_id \
-         LEFT JOIN users ru ON ru.id = m.receiver_id \
-         WHERE ((m.sender_id = $1 AND m.receiver_id = $2) \
-             OR (m.receiver_id = $1 AND m.sender_id = $2)) \
-           AND EXISTS (SELECT 1 FROM users su \
-                       WHERE su.id = $2 AND su.class_id >= 90) \
-         ORDER BY m.id DESC LIMIT $3",
+        "SELECT * FROM ( \
+           SELECT m.id, m.sender_id, su.username AS sender_name, \
+                  m.receiver_id, ru.username AS receiver_name, \
+                  m.subject, m.body, m.created_at, m.read_at, m.unread, \
+                  true AS from_me \
+             FROM messages m \
+             LEFT JOIN users su ON su.id = m.sender_id \
+             LEFT JOIN users ru ON ru.id = m.receiver_id \
+            WHERE m.sender_id = $1 AND m.receiver_id = $2 AND m.saved = 1 \
+           UNION ALL \
+           SELECT m.id, m.sender_id, su.username AS sender_name, \
+                  m.receiver_id, ru.username AS receiver_name, \
+                  m.subject, m.body, m.created_at, m.read_at, m.unread, \
+                  false AS from_me \
+             FROM messages m \
+             LEFT JOIN users su ON su.id = m.sender_id \
+             LEFT JOIN users ru ON ru.id = m.receiver_id \
+            WHERE m.receiver_id = $1 AND m.sender_id = $2 \
+              AND m.location = 1 \
+         ) u ORDER BY id DESC LIMIT $3",
     )
     .bind(me)
     .bind(other)

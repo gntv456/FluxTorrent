@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { LocaleProvider } from "@/i18n/client";
 import { zhCN } from "@/i18n/zh-CN";
-import { ReportBox } from "@/components/report-box";
+import { ReportQueue } from "@/components/report-queue";
 import { CheaterBox } from "@/components/cheater-box";
 import { CheatAppealQueue } from "@/components/cheat-appeal-queue";
 
@@ -36,7 +36,7 @@ function mount(node: ReactNode) {
 
 describe("管理队列的无权限态", () => {
   it("举报队列遇到 2003 显示无权限，而不是「暂无」", async () => {
-    mount(<ReportBox />);
+    mount(<ReportQueue />);
     expect(await screen.findByText(zhCN.reportbox.noPerm)).toBeTruthy();
     expect(screen.queryByText(zhCN.reportbox.queueEmpty)).toBeNull();
   });

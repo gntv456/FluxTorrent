@@ -8,6 +8,7 @@ import { CheatEventsTable } from "./cheat-events-table";
 import { CheatAppealQueue } from "./cheat-appeal-queue";
 import { RiskWatchlist } from "./risk-watchlist";
 import { CheatAccuracyPanel } from "./cheat-accuracy-panel";
+import { ReportQueue } from "./report-queue";
 
 interface CheaterRow {
   user_id: number;
@@ -34,7 +35,8 @@ function fmtBytes(n: number): string {
 /** 作弊者信箱（同类站 cheaterbox.php 复刻）：可疑会话 + 五面板标签页。
  *  0491 前五面板平铺整页近 1300 行不可扫读——改页签切换（事件/案件/
  *  观察名单/申诉/准确率），只挂载当前页（其余面板数据不拉取）。 */
-type PanelKey = "events" | "cases" | "risk" | "appeals" | "accuracy";
+type PanelKey =
+  | "events" | "cases" | "risk" | "appeals" | "accuracy" | "reports";
 
 const PANELS: { key: PanelKey; label: keyof typeof LABEL_KEYS }[] = [
   { key: "events", label: "eventsTitle" },
@@ -42,6 +44,8 @@ const PANELS: { key: PanelKey; label: keyof typeof LABEL_KEYS }[] = [
   { key: "risk", label: "riskTitle" },
   { key: "appeals", label: "appealTitle" },
   { key: "accuracy", label: "caTitle" },
+  // IA v2.6：举报处理队列从 /reports 并入工作台（提交入口已收进信箱）
+  { key: "reports", label: "reportsTitle" },
 ] as const;
 const LABEL_KEYS = {
   eventsTitle: 1,
@@ -49,6 +53,7 @@ const LABEL_KEYS = {
   riskTitle: 1,
   appealTitle: 1,
   caTitle: 1,
+  reportsTitle: 1,
 } as const;
 
 export function CheaterBox() {
@@ -128,6 +133,7 @@ export function CheaterBox() {
       {panel === "risk" && <RiskWatchlist />}
       {panel === "appeals" && <CheatAppealQueue />}
       {panel === "accuracy" && <CheatAccuracyPanel />}
+      {panel === "reports" && <ReportQueue />}
       {panel === "events" && (
         <>
           <h3 className="mt-4 text-sm font-bold text-ink">{t.sessionsTitle}</h3>

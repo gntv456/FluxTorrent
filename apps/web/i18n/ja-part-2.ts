@@ -475,6 +475,7 @@ export const jaPart2 = {
     riskFilterAll: "すべて",
     riskNoCompose: "スコア構成はありません（未計算またはゼロクリア済み）",
     caTitle: "ルール精度",
+    reportsTitle: "通報待ち",
     caNote:
       "ファミリ単位の誤判定率と対応結果の分布。精度 = 1 − 誤判定/対応済み；誤判定は異議申し立てで覆された場合のみ反映されるため下限値です。サンプル0件では精度を出しません（「0件=満点」の誤解を避けるため）。",
     caDays: "直近 {n} 日",
@@ -618,6 +619,7 @@ export const jaPart2 = {
     pickPrompt: "左からメッセージを選ぶとここに表示されます",
     sysSender: "システム",
     newTicket: "新しいチケット",
+    report: "通報",
     timeline: "やりとり",
     myLetter: "自分の依頼",
     myNote: "自分の追加質問",
@@ -689,6 +691,10 @@ export const jaPart2 = {
     queueNote: "{n} 件が回答待ち",
     alertArchiveHint: "処理済みの警告はアーカイブ。待機列から外れます",
     noteCount: "追加質問 {n} 件",
+    // 個人メッセージの会話（IA v2.5）
+    threadCount: "やりとり {n} 件",
+    replyPh: "{name} に返信…",
+    emptySent: "まだメッセージを送っていません",
   },
   /** 単位付きデータ量入力（管理設定のアップロード/ダウンロード量、2026-12-23） */
   dataSize: {
@@ -702,6 +708,7 @@ export const jaPart2 = {
     sentbox: "送信箱",
     cheaters: "チーター",
     reportBox: "通報ボックス",
+    cheatersReports: "通報待ち",
     staffBox: "運営メッセージボックス",
     socialList: "ソーシャルリスト",
     getRss: "RSSを取得",

@@ -63,6 +63,18 @@ export function MailRead({
     raw?.kind === "threads"
       ? raw.rows.find((r) => r.other_id === selectedId)
       : null;
+  // 会话窗格：管理组回信（replies）/ 会员私信（pm 主列表、sent）
+  const threadKind: "staff" | "pm" = view === "replies" ? "staff" : "pm";
+
+  /** 会话里的一条消息 → 写弹窗认的 PmRow（转发用；只填会用到的字段） */
+  const toPmRow = (x: ThreadMsg): PmRow => ({
+    id: x.id,
+    counterpart: x.from_me ? null : x.sender_name,
+    subject: x.subject,
+    body: x.body,
+    read_at: null,
+    created_at: x.created_at,
+  });
 
   // 置已读只认 id：同一封信重渲染不重复发 markread
   const pmId = pm?.id ?? null;
@@ -118,7 +130,10 @@ export function MailRead({
           thread={thread}
           msgs={threadMsgs}
           rootName={systemTitle}
+          kind={threadKind}
           onSent={onChanged}
+          onForward={(x) => onForward(toPmRow(x))}
+          onDelete={onDelete}
         />
       )}
     </div>

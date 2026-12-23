@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api, hasSessionCookie } from "@/lib/api-client";
 import { useI18n } from "@/i18n/client";
+import { reportComposeHref } from "@/lib/mail-redirect";
 
 /** /me/badges 返回口径（me_badges handler）。
  *  IA v2.2：staff.alerts = 待处理系统告警数，只画红点、**不并入** staffbox
@@ -150,9 +151,11 @@ export function UserTools({
       </a>
       <a
         className="userbar-tool userbar-tool--icon"
-        href="/reports"
-        title={t.reportBox}
-        aria-label={t.reportBox}
+        // IA v2.6：举报的提交在信箱（弹窗表单）；员工旗帜带的是处理队列
+        // 的角标（staff.reports），点了要去队列——工作台 /cheaterbox
+        href={staff ? "/cheaterbox" : reportComposeHref(null, null)}
+        title={staff ? t.cheatersReports : t.reportBox}
+        aria-label={staff ? t.cheatersReports : t.reportBox}
       >
         <span className="relative inline-flex">
           <Icon {...ICONS.flag} />

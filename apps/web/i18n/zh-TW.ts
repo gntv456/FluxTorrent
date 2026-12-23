@@ -1606,6 +1606,7 @@ const zhTwBase: Omit<
     riskFilterAll: "全部",
     riskNoCompose: "暫無分數構成（未算過或已清零）",
     caTitle: "規則準確率",
+    reportsTitle: "檢舉待辦",
     caNote:
       "家族級誤判率與處置結論分布。準確率 = 1 − 誤判/已處置；誤判只在申訴推翻時回填，故為下界。零樣本不出準確率（避免「零樣本=滿分」誤導）。",
     caDays: "近 {n} 天",
@@ -1750,6 +1751,7 @@ const zhTwBase: Omit<
     pickPrompt: "從左側選一封信開始閱讀",
     sysSender: "系統",
     newTicket: "新建工單",
+    report: "檢舉",
     timeline: "往來",
     myLetter: "我的來信",
     myNote: "我的追問",
@@ -1821,6 +1823,10 @@ const zhTwBase: Omit<
     queueNote: "{n} 則待答",
     alertArchiveHint: "告警處理後封存；封存後不再出現在待辦裡",
     noteCount: "{n} 則追問",
+    // 私訊對話（IA v2.5）
+    threadCount: "{n} 則往來",
+    replyPh: "回覆 {name}…",
+    emptySent: "還沒有發出過私訊",
   },
   /** 帶單位的資料量輸入（管理設定上傳/下載量，2026-12-23） */
   dataSize: {
@@ -1834,6 +1840,7 @@ const zhTwBase: Omit<
     sentbox: "寄件匣",
     cheaters: "作弊者",
     reportBox: "舉報信箱",
+    cheatersReports: "檢舉待辦",
     staffBox: "管理組信箱",
     socialList: "社交名單",
     getRss: "獲取RSS",
@@ -2416,7 +2423,6 @@ const zhTwBase: Omit<
       pmFriends: "僅好友",
       pmStaff: "管理組成員",
       pmDelete: "回復後刪除短訊",
-      pmSave: "保存短訊至發件箱",
       pmComment: "我發布的種子有新評論時通知我",
       pmTopicReply: "論壇帖子有新回復時通知我",
       pmHr: "H&R 達標時通知我",

@@ -211,7 +211,7 @@ describe("pmToList / staffToList / threadsToList：三种源摊成一种行", ()
 
   it("会话：待回复或对方有未读 → 未读态 + 待回复徽标；标题 = 对方", () => {
     const th: ThreadRow = {
-      other_id: 3, other_name: "root", n: 4, unread: 0, last_id: 9,
+      other_id: 3, other_name: "root", n: 4, unread: 0, n_mine: 2, last_id: 9,
       last_subject: "hi", last_body: "yo", last_at: T(1),
       last_from_me: true, needs_reply: true, i_started: false,
     };
@@ -224,6 +224,7 @@ describe("pmToList / staffToList / threadsToList：三种源摊成一种行", ()
     expect(quiet.unread).toBe(false);
     expect(quiet.badge).toBeUndefined();
   });
+  // IA v2.5 会话相关纯函数（sentThreads / unreadOf）见 mail-threads.test.tsx
 });
 
 describe("badgeText / rowTime：字典与时间格式", () => {

@@ -39,6 +39,7 @@ mod message_box;
 mod message_folders;
 mod message_send;
 mod message_stream;
+mod message_thread;
 mod my_tickets;
 mod network_subs;
 mod networks;
@@ -87,6 +88,7 @@ pub use message_box::*;
 pub use message_folders::*;
 pub use message_send::*;
 pub use message_stream::*;
+pub use message_thread::*;
 pub use my_tickets::*;
 pub use network_subs::*;
 pub use networks::*;
@@ -223,6 +225,9 @@ pub fn mount_community(scope: actix_web::Scope) -> actix_web::Scope {
         .service(message_inbox)
         .service(message_sent)
         .service(message_staff)
+        // IA v2.5：会员私信会话（threads / with）
+        .service(message_threads)
+        .service(message_with)
         // 未读数 SSE 流（EventSource 走 Cookie 鉴权，首帧即推 + 15s 轮询）
         .service(message_stream)
         .service(friend_add)

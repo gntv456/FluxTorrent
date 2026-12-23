@@ -1663,6 +1663,7 @@ const enBase: Omit<
     riskFilterAll: "All",
     riskNoCompose: "No breakdown (never scored or reset to zero)",
     caTitle: "Rule accuracy",
+    reportsTitle: "Reports",
     caNote:
       "Per-family false-positive rate and sanction outcome distribution. Accuracy = 1 - FP/resolved; FPs are only backfilled when an appeal overturns a case, so it is a lower bound. No sample means no accuracy shown (no misleading 100%).",
     caDays: "Last {n} days",
@@ -1810,6 +1811,7 @@ const enBase: Omit<
     pickPrompt: "Pick a message on the left to read it",
     sysSender: "System",
     newTicket: "New ticket",
+    report: "Report",
     timeline: "Thread",
     myLetter: "My request",
     myNote: "My follow-up",
@@ -1881,6 +1883,10 @@ const enBase: Omit<
     queueNote: "{n} to answer",
     alertArchiveHint: "Archive handled alerts; archived ones leave the queue",
     noteCount: "{n} follow-up(s)",
+    // PM conversations (IA v2.5)
+    threadCount: "{n} message(s)",
+    replyPh: "Reply to {name}…",
+    emptySent: "No messages sent yet",
   },
   /** Data-size input with unit (admin upload/download adjust, 2026-12-23) */
   dataSize: {
@@ -1894,6 +1900,7 @@ const enBase: Omit<
     sentbox: "Sentbox",
     cheaters: "Cheaters",
     reportBox: "Report",
+    cheatersReports: "Reports queue",
     staffBox: "Staff inbox",
     socialList: "Friends",
     getRss: "Get RSS",
@@ -2491,7 +2498,6 @@ const enBase: Omit<
       pmFriends: "Friends only",
       pmStaff: "Staff only",
       pmDelete: "Delete PM after reply",
-      pmSave: "Save PMs to Sent box",
       pmComment: "Notify me of new comments on my torrents",
       pmTopicReply: "Notify me of replies to my forum posts",
       pmHr: "Notify me when H&R is reached",

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Dict } from "@/i18n/zh-CN";
 import { Badge } from "@/components/ui/badge";
 import { FoldMobile } from "@/components/fold-mobile";
+import { reportComposeHref } from "@/lib/mail-redirect";
 
 /** PM2-1：下载前风险告知。PT 新用户最容易在「不知道 H&R」的情况下
  *  下载后删种而受罚；本卡把 obligations 前置到决策点，并给出求助入口。
@@ -30,7 +31,7 @@ export function TorrentDutyNotice({
         </p>
         <Link
           className="ux-duty__report"
-          href={"/reports?type=torrent&id=" + torrentId}
+          href={reportComposeHref("torrent", torrentId)}
           data-ux-event="report_open"
           data-ux-label="torrent-detail"
         >

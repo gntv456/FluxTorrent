@@ -121,6 +121,8 @@ export interface ThreadRow {
   n: number;
   /** 对方发来、我还没读的条数 */
   unread: number;
+  /** 我发出去、我这一端还看得见的条数（已发送视图按它过滤） */
+  n_mine: number;
   last_id: number;
   last_subject: string;
   last_body: string;

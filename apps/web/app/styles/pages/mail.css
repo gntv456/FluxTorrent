@@ -789,7 +789,8 @@
   font-weight: 600;
 }
 .mail__compose input,
-.mail__compose textarea {
+.mail__compose textarea,
+.mail__compose select {
   width: 100%;
   min-height: 40px;
   padding: 8px 10px;
@@ -806,7 +807,8 @@
   resize: vertical;
 }
 .mail__compose input:focus,
-.mail__compose textarea:focus {
+.mail__compose textarea:focus,
+.mail__compose select:focus {
   border-color: var(--sky);
   outline: 2px solid var(--sky-soft);
 }

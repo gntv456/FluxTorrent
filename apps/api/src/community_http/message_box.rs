@@ -13,7 +13,12 @@ use crate::state::AppState;
 
 #[derive(Deserialize, utoipa::ToSchema)]
 struct MarkReadReq {
+    /// 空 + `all=true` ⇒ 整个收件箱置已读（会话视图的「全部已读」：
+    /// 列表行是会话不是信，前端拿不到消息 id）
+    #[serde(default)]
     ids: Vec<i64>,
+    #[serde(default)]
+    all: bool,
 }
 
 /// 标记已读（单条打开或列表批量 markread）
@@ -33,19 +38,27 @@ pub(crate) async fn message_markread(
     body: web::Json<MarkReadReq>,
 ) -> DomainResult<HttpResponse> {
     let auth = require_auth(&req, &state).await?;
-    if body.ids.is_empty() {
+    if body.ids.is_empty() && !body.all {
         return Err(DomainError::Validation("未选择信件".into()));
     }
-    let n = sqlx::query(
-        "UPDATE messages SET unread = false, read_at = COALESCE(read_at, now()) \
-         WHERE receiver_id = $1 AND id = ANY($2)",
-    )
-    .bind(auth.id)
-    .bind(&body.ids)
-    .execute(&state.repo.db)
-    .await
-    .map_err(|e| DomainError::Internal(e.into()))?
-    .rows_affected();
+    // IA v2.5：`all` 走 repo::message_box::mark_all_pm_read——整个收件箱里
+    // 未读的**私信**（系统通知不碰；会话视图的按钮不该清通知红点）
+    let n = if body.all {
+        crate::repo::message_box::mark_all_pm_read(&state.repo.db, auth.id)
+            .await?
+    } else {
+        sqlx::query(
+            "UPDATE messages SET unread = false, \
+                    read_at = COALESCE(read_at, now()) \
+             WHERE receiver_id = $1 AND id = ANY($2)",
+        )
+        .bind(auth.id)
+        .bind(&body.ids)
+        .execute(&state.repo.db)
+        .await
+        .map_err(|e| DomainError::Internal(e.into()))?
+        .rows_affected()
+    };
     Ok(ok(serde_json::json!({ "updated": n })))
 }
 

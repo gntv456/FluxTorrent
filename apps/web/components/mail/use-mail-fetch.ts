@@ -34,20 +34,29 @@ export function useTicketNotes(
   return notes;
 }
 
-/** 与某位管理组成员的往来消息（展开一个会话） */
-export function useThread(otherId: number | null, refreshKey: number) {
+/** 与某人的往来消息（展开一个会话）。
+ *  staff=true ⇒ 管理组回信（`/messages/staff?with=`）；否则会员私信
+ *  （`/messages/with?other=`，IA v2.5）。 */
+export function useThread(
+  otherId: number | null,
+  refreshKey: number,
+  staff: boolean,
+) {
   const [msgs, setMsgs] = useState<ThreadMsg[] | null>(null);
   useEffect(() => {
     setMsgs(null);
     if (otherId === null) return;
     let alive = true;
+    const path = staff
+      ? `/api/v1/messages/staff?with=${otherId}&limit=200`
+      : `/api/v1/messages/with?other=${otherId}&limit=200`;
     api
-      .get<ThreadMsg[]>(`/api/v1/messages/staff?with=${otherId}&limit=200`)
+      .get<ThreadMsg[]>(path)
       .then((r) => alive && setMsgs(r))
       .catch(() => alive && setMsgs([]));
     return () => {
       alive = false;
     };
-  }, [otherId, refreshKey]);
+  }, [otherId, refreshKey, staff]);
   return msgs;
 }

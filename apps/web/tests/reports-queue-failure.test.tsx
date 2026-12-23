@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 
-import { ReportBox } from "@/components/report-box";
+import { ReportQueue } from "@/components/report-queue";
 import { ApiError } from "@/lib/api-client";
 import { LocaleProvider } from "@/i18n/client";
 import { zhCN } from "@/i18n/zh-CN";
@@ -25,7 +25,7 @@ vi.mock("@/lib/api-client", async (importOriginal) => {
 function mount() {
   render(
     <LocaleProvider dict={zhCN} locale="zh-CN">
-      <ReportBox />
+      <ReportQueue />
     </LocaleProvider>,
   );
 }

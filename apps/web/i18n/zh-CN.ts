@@ -1544,6 +1544,7 @@ const zhCnBase = {
     riskFilterAll: "全部",
     riskNoCompose: "暂无分数构成（未算过或已清零）",
     caTitle: "规则准确率",
+    reportsTitle: "举报待办",
     caNote:
       "家族级误判率与处置结论分布。准确率 = 1 − 误判/已处置；误判只在申诉推翻时回填，故为下界。零样本不出准确率（避免「零样本=满分」误导）。",
     caDays: "近 {n} 天",
@@ -1693,6 +1694,7 @@ const zhCnBase = {
     sysSender: "系统",
     // 我的工单
     newTicket: "新建工单",
+    report: "举报",
     timeline: "往来",
     myLetter: "我的来信",
     myNote: "我的追问",
@@ -1769,6 +1771,10 @@ const zhCnBase = {
     queueNote: "{n} 封待答",
     alertArchiveHint: "告警处理后归档；归档后不再出现在待办里",
     noteCount: "{n} 条追问",
+    // 私信会话（IA v2.5）
+    threadCount: "{n} 条往来",
+    replyPh: "回复 {name}…",
+    emptySent: "还没有发出过私信",
   },
   /** 带单位的数据量输入（管理设置上传/下载量，2026-12-23） */
   dataSize: {
@@ -1782,6 +1788,7 @@ const zhCnBase = {
     sentbox: "发件箱",
     cheaters: "作弊者",
     reportBox: "举报信箱",
+    cheatersReports: "举报待办",
     staffBox: "管理组信箱",
     socialList: "社交名单",
     getRss: "获取RSS",
@@ -2430,7 +2437,6 @@ const zhCnBase = {
       pmFriends: "仅好友",
       pmStaff: "管理组成员",
       pmDelete: "回复后删除短讯",
-      pmSave: "保存短讯至发件箱",
       pmComment: "我发布的种子有新评论时通知我",
       pmTopicReply: "论坛帖子有新回复时通知我",
       pmHr: "H&R 达标时通知我",

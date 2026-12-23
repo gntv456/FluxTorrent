@@ -9,7 +9,6 @@
  */
 
 import { useMemo, useState } from "react";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useI18n } from "@/i18n/client";
 import { useMediaQuery } from "@/lib/hooks/use-media";
 import { MailSidebar } from "./mail-sidebar";
@@ -17,12 +16,26 @@ import { MailList } from "./mail-list";
 import { MailRead } from "./mail-read";
 import { ComposeModal } from "./mail-compose";
 import { NewTicketModal } from "./mail-new-ticket";
+import { MailDeleteConfirms } from "./mail-confirms";
+import { ReportModal, useReportCompose } from "./mail-report";
 import { useMailActions, type ComposeMode } from "./mail-actions";
 import { useMailState } from "./use-mail-state";
 import { useMailSelection } from "./use-mail-selection";
-import { InboxTabs, MailBulkBar, Toolbar } from "./mail-controls";
+import {
+  InboxTabs,
+  MailBulkBar,
+  NewTicketAction,
+  Toolbar,
+} from "./mail-controls";
 import { useTicketNotes, useThread } from "./use-mail-fetch";
-import { pmToList, staffToList, threadsToList, ticketsToList } from "./rows";
+import {
+  countLabelOf,
+  pmToList,
+  staffToList,
+  threadsToList,
+  ticketsToList,
+  unreadOf,
+} from "./rows";
 import type { TextOf } from "./rows";
 import { noticeText } from "@/lib/notice-text";
 import { isPmView, type ListRow, type PmRow } from "./types";
@@ -34,6 +47,7 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
   const t = dict.mail;
   const narrow = useMediaQuery("(max-width: 1023px)", false);
   const st = useMailState(narrow, isStaff);
+  const report = useReportCompose();
   const [tick, setTick] = useState(0);
   const act = useMailActions({
     onReload: st.reload,
@@ -48,8 +62,11 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
     tick,
   );
   const threadMsgs = useThread(
-    st.view === "replies" ? st.selectedId : null,
+    st.view === "replies" || (isPmView(st.view) && st.raw?.kind === "threads")
+      ? st.selectedId
+      : null,
     tick,
+    st.view === "replies",
   );
 
   // 行摊平是纯函数：原始行变了才重算。系统通知按 kind 现取译文
@@ -85,6 +102,12 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
     if (askDelete === null) return;
     const id = askDelete;
     setAskDelete(null);
+    if (st.raw?.kind === "threads") {
+      // 会话里删一条：消息从时间线消失，会话行摘要/计数也要跟上 → 重拉
+      act.remove([id]);
+      changed();
+      return;
+    }
     st.patchRaw((r) =>
       r?.kind === "pm" ? { ...r, rows: r.rows.filter((x) => x.id !== id) } : r,
     );
@@ -92,12 +115,16 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
     void act.remove([id]);
   };
 
+  // 列表行是会话（私信 / 已发送主列表）还是单封（文件夹 / 搜索 / 通知）
+  const threadView = st.raw?.kind === "threads";
+
   // 选择模式（设计样图 d2）：勾选 + 批量动作全在 use-mail-selection
   const sel = useMailSelection({
     view: st.view,
     boxId: st.boxId,
     search: st.search,
     inboxFilter: st.inboxFilter,
+    threadView,
     rowIds: (rows ?? []).map((r) => r.id),
     act,
   });
@@ -122,34 +149,19 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
     return ok;
   };
 
-  const unreadIds =
-    isPmView(st.view) && st.raw?.kind === "pm"
-      ? st.raw.rows.filter((m) => m.unread).map((m) => m.id)
-      : [];
+  // 「全部已读」：单封列表有消息 id；会话视图行是会话不是信，传 []
+  // 让 markAllRead 走 all=true，但按钮可见性仍按「有未读会话」判
+  const { unreadN, unreadIds } = unreadOf(st.raw, st.count, isPmView(st.view));
   const emptyText =
     st.view === "tickets"
       ? t.emptyTickets
       : st.view === "replies"
         ? t.emptyReplies
-        : t.emptyList;
+        : st.view === "sent"
+          ? t.emptySent
+          : t.emptyList;
   // 标题旁的计数带单位（样图「5 待答复」「1 待确认」「3 未读」）
-  const countLabel = (() => {
-    if (st.count === null || st.count === 0) return null;
-    const n = String(st.count);
-    if (st.view === "pm" || st.view === "notices" || st.view === "replies")
-      return t.unreadCount.replace("{n}", n);
-    if (st.view === "tickets") return t.confirmCount.replace("{n}", n);
-    if (st.view === "inbox") {
-      const tpl =
-        st.inboxFilter === "open"
-          ? t.pendingCount
-          : st.inboxFilter === "2"
-            ? t.confirmCount
-            : t.closedCount;
-      return tpl.replace("{n}", n);
-    }
-    return t.unhandledCount.replace("{n}", n);
-  })();
+  const countLabel = countLabelOf(t, st.view, st.count, st.inboxFilter);
   const inboxTabs =
     st.view === "inbox" ? (
       <InboxTabs value={st.inboxFilter} onChange={st.setInboxFilter} />
@@ -206,26 +218,21 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
           actions={
             <Toolbar
               view={st.view}
-              unreadN={unreadIds.length}
+              unreadN={unreadN}
               busy={act.busy}
               canSelect={sel.canSelect}
               selectMode={sel.selectMode}
               onCompose={() => setCompose({ kind: "new" })}
               onMarkAll={() => act.markAllRead(unreadIds)}
               onNewTicket={() => setNewTicket(true)}
+              onReport={() => report.show()}
               onToggleSelect={sel.toggleSelectMode}
             />
           }
           emptyText={emptyText}
           emptyAction={
             st.view === "tickets" ? (
-              <button
-                type="button"
-                className="mail__btn mail__btn--pri"
-                onClick={() => setNewTicket(true)}
-              >
-                {t.emptyTicketsAction}
-              </button>
+              <NewTicketAction onClick={() => setNewTicket(true)} />
             ) : undefined
           }
         />
@@ -257,23 +264,27 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
         onClose={() => setNewTicket(false)}
         onSubmit={createTicket}
       />
-      <ConfirmDialog
-        open={askDelete !== null}
-        onClose={() => setAskDelete(null)}
-        onConfirm={doDelete}
-        tone="danger"
-        title={t.delete}
-        message={t.deleteSelConfirm.replace("{n}", "1")}
+      <ReportModal
+        key={`${report.open}:${report.preset.type}:${report.preset.id}`}
+        open={report.open}
         busy={act.busy}
+        preset={report.preset}
+        onClose={report.close}
+        onSubmit={async (type, id, reason) => {
+          const ok = await act.submitReport(type, id, reason);
+          if (ok) report.close();
+          return ok;
+        }}
       />
-      <ConfirmDialog
-        open={sel.askBulkDelete}
-        onClose={sel.closeAskBulkDelete}
-        onConfirm={sel.doBulkDelete}
-        tone="danger"
-        title={t.deleteSelTitle}
-        message={t.deleteSelConfirm.replace("{n}", String(sel.selected.length))}
+      <MailDeleteConfirms
+        askDelete={askDelete}
+        bulkOpen={sel.askBulkDelete}
+        bulkN={sel.selected.length}
         busy={act.busy}
+        onCancelSingle={() => setAskDelete(null)}
+        onConfirmSingle={doDelete}
+        onCloseBulk={sel.closeAskBulkDelete}
+        onConfirmBulk={sel.doBulkDelete}
       />
     </>
   );

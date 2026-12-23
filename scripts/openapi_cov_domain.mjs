@@ -65,6 +65,7 @@ export const ANNOTATED_FILES = [
   "apps/api/src/community_http/message_folders.rs",
   "apps/api/src/community_http/message_send.rs",
   "apps/api/src/community_http/message_stream.rs",
+  "apps/api/src/community_http/message_thread.rs",
   "apps/api/src/community_http/network_subs.rs",
   "apps/api/src/community_http/networks.rs",
   "apps/api/src/community_http/notice.rs",
@@ -94,7 +95,7 @@ export const ANNOTATED_FILES = [
 
 
 /**
- * 社区 99 条路由 ↔ #[utoipa::path] 注解对拍。
+ * 社区 101 条路由 ↔ #[utoipa::path] 注解对拍。
  *
  * 口径：route-manifest 里 file 落在 apps/api/src/community_http/ 的路由
  * 就是本域事实源；每一条都必须在某个 #[utoipa::path] 注解里出现。这样
@@ -117,6 +118,7 @@ export function checkCommunityCoverage(read, manifest) {
   // 系统告警批量归档（IA v2.3，2026-12-23）新增 1 条：95 → 96。
   // 工单追问（0578，2026-12-23）：note 写 / notes 读 96 → 98；员工侧读口
   // /staffmessages/notes（值班员要看用户追问了什么）98 → 99。
+  // 私信会话（IA v2.5，2026-12-23）：threads 列表 / with 展开 99 → 101。
   // 合计数就是「一条路由没丢」的证据。
   const MEDAL_DIR = "^apps/api/src/features/medals/http/";
   const MEDAL_FRONT = new RegExp(
@@ -136,9 +138,9 @@ export function checkCommunityCoverage(read, manifest) {
       SHOUTBOX_FRONT.test(r.file),
   );
   let fails = 0;
-  if (expected.length !== 99) {
+  if (expected.length !== 101) {
     console.log(
-      `FAIL  route-manifest 社区路由数为 ${expected.length}，预期 99` +
+      `FAIL  route-manifest 社区路由数为 ${expected.length}，预期 101` +
         `（新增社区路由请同步 open_api.rs 聚合并更新本判据）`,
     );
     fails++;

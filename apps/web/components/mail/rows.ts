@@ -8,13 +8,50 @@
 
 import type {
   ListRow,
+  MailView,
   PmRow,
   StaffRow,
   ThreadRow,
   TicketRow,
 } from "./types";
+import type { RawRows } from "./use-mail-state";
+import type { InboxFilter } from "./use-mail-state";
 
 const clip = (s: string, n = 80) => s.replace(/\s+/g, " ").trim().slice(0, n);
+
+/** 标题旁计数要的五个字典键（带 {n} 占位） */
+export interface CountDict {
+  unreadCount: string;
+  confirmCount: string;
+  pendingCount: string;
+  closedCount: string;
+  unhandledCount: string;
+}
+
+/** 标题旁的计数（样图「5 待答复」「1 待确认」「3 未读」）：count 为 null
+ *  或 0 时不显示；文案按视图取，员工「用户来信」再按子筛选分 */
+export function countLabelOf(
+  d: CountDict,
+  view: MailView,
+  count: number | null,
+  inboxFilter: InboxFilter,
+): string | null {
+  if (count === null || count === 0) return null;
+  const n = String(count);
+  if (view === "pm" || view === "notices" || view === "replies")
+    return d.unreadCount.replace("{n}", n);
+  if (view === "tickets") return d.confirmCount.replace("{n}", n);
+  if (view === "inbox") {
+    const tpl =
+      inboxFilter === "open"
+        ? d.pendingCount
+        : inboxFilter === "2"
+          ? d.confirmCount
+          : d.closedCount;
+    return tpl.replace("{n}", n);
+  }
+  return d.unhandledCount.replace("{n}", n);
+}
 
 /** 会话行 → 列表行：标题 = 对方，第二行 = 最后一条主题，摘要 = 最后一条正文 */
 export function threadsToList(rows: ThreadRow[], root: string): ListRow[] {
@@ -28,6 +65,31 @@ export function threadsToList(rows: ThreadRow[], root: string): ListRow[] {
     unread: th.unread > 0 || th.needs_reply,
     badge: th.needs_reply ? { kind: "wait", tone: "wait" } : undefined,
   }));
+}
+
+/** 「已发送」视图的会话：只留我发过至少一条的（IA v2.5）。
+ *  `n_mine` = 我发出去、我这一端还看得见的条数——0 表示纯收件的会话
+ *  （对方发过、我一条没回，或我回的都删了），那属于收件箱不属于已发送。
+ *  ⚠ 别拿 `i_started` 反过来当判据：它是「对方从未发过」，不是我发没发。 */
+export function sentThreads(rows: ThreadRow[]): ThreadRow[] {
+  return rows.filter((t) => t.n_mine > 0);
+}
+
+/** 工具条「全部已读」要的两个数（IA v2.5）：
+ *  - `unreadN`：按钮可见性 = 未读数。单封列表数行；会话视图拿不到消息
+ *    id，用列表计数（有未读的会话数）顶上；
+ *  - `unreadIds`：按 id 置已读的消息 id。会话视图给 []，让 markAllRead
+ *    走 `all=true`（整个收件箱的私信）。 */
+export function unreadOf(
+  raw: RawRows,
+  count: number | null,
+  isPm: boolean,
+): { unreadN: number; unreadIds: number[] } {
+  if (!isPm) return { unreadN: 0, unreadIds: [] };
+  if (raw?.kind === "threads") return { unreadN: count ?? 0, unreadIds: [] };
+  if (raw?.kind !== "pm") return { unreadN: 0, unreadIds: [] };
+  const unread = raw.rows.filter((m) => m.unread);
+  return { unreadN: unread.length, unreadIds: unread.map((m) => m.id) };
 }
 
 /** 工单四态 → 徽标。会员视角：0 待处理 / 1 处理中 / 2 待确认 / 3 已关闭；

@@ -25,6 +25,7 @@ export function useMailSelection({
   boxId,
   search,
   inboxFilter,
+  threadView,
   rowIds,
   act,
 }: {
@@ -32,6 +33,9 @@ export function useMailSelection({
   boxId: number | null;
   search: string;
   inboxFilter: string;
+  /** 列表行是会话而非信件（IA v2.5 私信/已发送主列表）：批量动作按
+   *  消息 id，会话行没有——不给选择；进文件夹 / 搜索后仍是单封列表 */
+  threadView: boolean;
   rowIds: number[];
   act: SelectionAct;
 }) {
@@ -42,14 +46,15 @@ export function useMailSelection({
   useEffect(() => {
     setSelectMode(false);
     setSelected([]);
-  }, [view, boxId, search, inboxFilter]);
+  }, [view, boxId, search, inboxFilter, threadView]);
 
   const canSelect =
-    view === "pm" ||
-    view === "notices" ||
-    view === "sent" ||
-    view === "inbox" ||
-    view === "alerts";
+    !threadView &&
+    (view === "pm" ||
+      view === "notices" ||
+      view === "sent" ||
+      view === "inbox" ||
+      view === "alerts");
   const allSelected = rowIds.length > 0 && selected.length === rowIds.length;
 
   const exitSelect = () => {

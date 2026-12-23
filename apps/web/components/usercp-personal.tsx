@@ -77,15 +77,8 @@ export function PersonalTab({
             {t.pmDelete}
           </label>
           <br />
-          <label>
-            <input
-              type="checkbox"
-              checked={s.save_pm}
-              onChange={(e) => patch({ save_pm: e.target.checked })}
-            />{" "}
-            {t.pmSave}
-          </label>
-          <br />
+          {/* 「保存短讯至发件箱」已移除（0579）：发出的信始终对自己可见，
+              除非自己删——这个开关不再控制任何东西 */}
           <label>
             <input
               type="checkbox"

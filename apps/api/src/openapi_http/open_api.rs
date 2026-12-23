@@ -152,6 +152,8 @@ use utoipa::OpenApi;
         crate::community_http::message_move,
         crate::community_http::message_sent,
         crate::community_http::message_staff,
+        crate::community_http::message_threads,
+        crate::community_http::message_with,
         crate::community_http::networks_list,
         crate::community_http::networks_top,
         crate::community_http::network_detail,
@@ -289,10 +291,10 @@ mod tests {
             .values()
             .map(|v| v.as_object().map(|o| o.len()).unwrap_or(0))
             .sum();
-        // 开放 19 + 种子 41 + 社区 101 操作；沿革见 git（0578 追问 +3 收 161）。
+        // 开放 19 + 种子 41 + 社区 103 操作；沿革见 git（IA v2.5 私信会话 +2 收 163）。
         assert_eq!(
-            ops, 161,
-            "聚合应有 161 个操作（开放 19 + 种子 41 + 社区 101）"
+            ops, 163,
+            "聚合应有 163 个操作（开放 19 + 种子 41 + 社区 103）"
         );
     }
 }

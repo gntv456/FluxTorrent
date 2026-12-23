@@ -25,6 +25,7 @@ import {
   type ThreadRow,
   type TicketRow,
 } from "./types";
+import { sentThreads } from "./rows";
 
 /** 列表每页条数（手机 30 / 桌面 100，沿用旧页口径） */
 const PAGE = { mobile: 30, desktop: 100 };
@@ -148,26 +149,42 @@ export function useMailState(
     const qs = new URLSearchParams({ limit: String(pageSize) });
     let req: Promise<unknown>;
     if (view === "pm" || view === "notices") {
-      if (view === "pm" && boxId !== null) qs.set("box_id", String(boxId));
-      if (view === "pm" && search.trim()) qs.set("search", search.trim());
-      const path = "/api/v1/messages/inbox";
-      req = pagedGet<PmRow>(`${path}?${qs}`).then((r) => {
-        if (seq !== seqRef.current) return;
-        // 通知 = 收件箱里的系统消息（sender_id IS NULL），前端按 is_system 分流
-        const items =
-          view === "notices"
-            ? r.items.filter((m) => m.is_system)
-            : r.items.filter((m) => !m.is_system);
-        setRaw({ kind: "pm", rows: items });
-        setCount(items.filter((m) => m.unread).length);
-      });
+      // 私信主列表 = 会话（按对方聚合，IA v2.5）；进文件夹 / 搜索是信件维度，
+      // 仍走单封列表（一个文件夹里可能有来自多个人的信，按人聚合反而找不到）
+      if (view === "pm" && boxId === null && !search.trim()) {
+        req = api
+          .get<ThreadRow[]>("/api/v1/messages/threads?limit=100")
+          .then((rows) => {
+            if (seq !== seqRef.current) return;
+            setRaw({ kind: "threads", rows });
+            setCount(rows.filter((t) => t.unread > 0).length);
+          });
+      } else {
+        if (view === "pm" && boxId !== null)
+          qs.set("box_id", String(boxId));
+        if (view === "pm" && search.trim()) qs.set("search", search.trim());
+        const path = "/api/v1/messages/inbox";
+        req = pagedGet<PmRow>(`${path}?${qs}`).then((r) => {
+          if (seq !== seqRef.current) return;
+          // 通知 = 收件箱里的系统消息（sender_id IS NULL），前端按 is_system 分流
+          const items =
+            view === "notices"
+              ? r.items.filter((m) => m.is_system)
+              : r.items.filter((m) => !m.is_system);
+          setRaw({ kind: "pm", rows: items });
+          setCount(items.filter((m) => m.unread).length);
+        });
+      }
     } else if (view === "sent") {
-      req = pagedGet<PmRow>(`/api/v1/messages/sent?${qs}`).then(
-        (r) => {
-        if (seq !== seqRef.current) return;
-        setRaw({ kind: "pm", rows: r.items });
-        setCount(null);
-      });
+      // 已发送也是会话：按对方聚合，展开看我发过的和对方回的
+      req = api
+        .get<ThreadRow[]>("/api/v1/messages/threads?limit=100")
+        .then((rows) => {
+          if (seq !== seqRef.current) return;
+          // 「已发送」只留我发过至少一条的会话（纯收件的属于收件箱）
+          setRaw({ kind: "threads", rows: sentThreads(rows) });
+          setCount(null);
+        });
     } else if (view === "tickets") {
       req = api
         .get<TicketRow[]>("/api/v1/me/staffmessages")

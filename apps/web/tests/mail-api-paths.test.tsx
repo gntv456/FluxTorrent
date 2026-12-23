@@ -13,7 +13,7 @@ describe("接口路径前缀守卫（components/mail）", () => {
   const files = readdirSync(dir).filter((f) => /\.(ts|tsx)$/.test(f));
   const API_DOMAIN = new RegExp(
     "([\"'`])(/(?:api/v1/)?(?:messages|me|staffmessages|stafftickets" +
-      "|contactstaff)\\b[^\"'`]*)(?:\\1|`)",
+      "|contactstaff|reports)\\b[^\"'`]*)(?:\\1|`)",
     "g",
   );
   const hits: { file: string; path: string }[] = [];
@@ -34,11 +34,12 @@ describe("接口路径前缀守卫（components/mail）", () => {
     const bad = hits.filter((h) => !h.path.startsWith("/api/v1/"));
     expect(bad.map((b) => `${b.file}: ${b.path}`)).toEqual([]);
   });
-  // 自检：守卫本身要看到全部 26 条（手数过的），少一条就是正则失效的假绿
+  // 自检：守卫本身要看到全部 30 条（手数过的），少一条就是正则失效的假绿
   // （2026-12-23 选择模式给 mail-actions 加了 staffmessages/{action} 与
-  //  alerts/archive 两条，24 → 26）
-  it("守卫自检：抓到全部 26 条路径，分布在 6 个文件", () => {
-    expect(hits.length).toBe(26);
+  //  alerts/archive 两条，24 → 26；IA v2.5 私信会话：+threads×2 +with
+  //  +markread all 分支 −sent，26 → 29；IA v2.6 举报提交 /reports 29 → 30）
+  it("守卫自检：抓到全部 30 条路径，分布在 6 个文件", () => {
+    expect(hits.length).toBe(30);
     expect(new Set(hits.map((h) => h.file)).size).toBe(6);
   });
   it("源码里没有残缺的 /api/v1// 或 post\" 垃圾（sed 事故的残迹）", () => {
