@@ -449,3 +449,7 @@ sort 需 0~9999	sort 需 0~9999	sort must be 0-9999
 
 非法状态流转：工单状态只能单向推进，关闭单仅可重开为处理中	非法狀態流轉：工單狀態只能單向推進，關閉單僅可重開為處理中	Illegal status transition: tickets only move forward; a closed ticket can only be reopened as in-progress
 至少选择清空上传量或下载量	至少選擇清空上傳量或下載量	Select at least one of clear uploaded or clear downloaded
+上一条追问管理组还没有答复，请等待答复后再追问	上一則追問管理組還沒有答覆，請等待答覆後再追問	Staff has not replied to your previous follow-up yet. Please wait for a reply before following up again
+工单状态已变化，请刷新后重试	工單狀態已變化，請重新整理後再試	The ticket status has changed. Please refresh and try again
+当前状态不能追问：新工单请等待管理组接单，已关闭的工单请新建	目前狀態不能追問：新工單請等待管理組接單，已關閉的工單請新建	Follow-ups are not allowed in the current status: new tickets wait for staff to pick up; for closed tickets, please create a new one
+追问内容不能为空	追問內容不能為空	Follow-up content cannot be empty
