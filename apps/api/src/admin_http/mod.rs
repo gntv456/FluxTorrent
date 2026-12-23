@@ -41,6 +41,7 @@ pub fn mount_admin(scope: actix_web::Scope) -> actix_web::Scope {
         .service(user_assign_jixiao)
         .service(user_admin_delete)
         .service(user_adjust)
+        .service(user_traffic_clear)
         .service(admin_passkey_reveal)
         .service(admin_passkey_reset)
         .service(user_flags)
@@ -182,6 +183,7 @@ mod user_passkey;
 mod user_revoke;
 mod user_status;
 mod user_status_notify;
+mod user_traffic_clear;
 
 pub use agent_rules::*;
 pub use audit::*;
@@ -230,6 +232,7 @@ pub use user_passkey::*;
 pub use user_revoke::*;
 pub use user_status::*;
 pub use user_status_notify::*;
+pub use user_traffic_clear::*;
 // 券后台读口：2026-12-18 模块化重组（批四）归位 features/vouchers，旧路径保留壳
 pub use crate::features::vouchers::http::user_vouchers::*;
 pub use webhook_ops::*;

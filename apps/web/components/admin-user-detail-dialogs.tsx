@@ -13,7 +13,12 @@ const ASK_INPUT =
   "min-h-11 rounded-[var(--r-sm)] border border-line " +
   "bg-[var(--surface-card)] px-3 text-sm text-ink";
 
-export type AskAct = "rename" | "resetPass" | "deleteUser";
+export type AskAct =
+  | "rename"
+  | "resetPass"
+  | "deleteUser"
+  | "clearUp"
+  | "clearDown";
 
 export function UserDetailDialogs({
   askStatus,
@@ -73,13 +78,29 @@ export function UserDetailDialogs({
           setAskAct(null);
           if (act !== null) onAct(act);
         }}
-        tone={askAct === "deleteUser" ? "danger" : "neutral"}
+        tone={
+          askAct === "deleteUser" ||
+          askAct === "clearUp" ||
+          askAct === "clearDown"
+            ? "danger"
+            : "neutral"
+        }
+        // 清空流量不是「删除」：确认键写清空，别落到 danger 的默认文案
+        confirmLabel={
+          askAct === "clearUp" || askAct === "clearDown"
+            ? ud.clearTrafficGo
+            : undefined
+        }
         title={
           askAct === "rename"
             ? dict.adminrename.btn
             : askAct === "resetPass"
               ? ud.btnResetPass
-              : ud.btnDeleteUser
+              : askAct === "clearUp"
+                ? ud.btnClearUp
+                : askAct === "clearDown"
+                  ? ud.btnClearDown
+                  : ud.btnDeleteUser
         }
         message={
           askAct === "rename"
@@ -88,7 +109,9 @@ export function UserDetailDialogs({
                 .replace("{new}", newName.trim())
             : askAct === "resetPass"
               ? fmt(ud.resetPwdConfirm, { name: username })
-              : fmt(ud.delUserConfirm, { name: username, id: uid })
+              : askAct === "clearUp" || askAct === "clearDown"
+                ? fmt(ud.clearTrafficConfirm, { name: username })
+                : fmt(ud.delUserConfirm, { name: username, id: uid })
         }
         // 删号是约 50 张表的物理清理，且名字撞车时 uid 才是唯一身份——
         // 要求把用户名原样打一遍，确认钮才解禁。

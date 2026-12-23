@@ -206,6 +206,9 @@ export function AdminUserDetailPage() {
               } else actions.changeStatus(0);
             }}
             onDeleteUser={() => setAskAct("deleteUser")}
+            onClearTraffic={(w) =>
+              setAskAct(w === "up" ? "clearUp" : "clearDown")
+            }
           />
         </>
       )}
@@ -225,6 +228,8 @@ export function AdminUserDetailPage() {
         onAct={(act) => {
           if (act === "rename") actions.submitRename();
           else if (act === "resetPass") actions.resetPass();
+          else if (act === "clearUp") actions.clearTraffic("up");
+          else if (act === "clearDown") actions.clearTraffic("down");
           else actions.deleteUser();
         }}
       />

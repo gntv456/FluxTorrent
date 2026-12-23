@@ -225,6 +225,7 @@ pub mod twofa;
 pub mod user_prefs;
 pub mod user_privacy;
 pub mod user_stats;
+pub mod user_traffic;
 pub mod webhook;
 pub mod works_meta;
 pub mod xseed;

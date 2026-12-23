@@ -2872,10 +2872,7 @@
   "h1": [],
   "h1First": null,
   "palette": [
-   21,
-   30,
-   36,
-   38
+   22
   ],
   "color": []
  },
@@ -6598,6 +6595,16 @@
   "h1": [],
   "h1First": null,
   "palette": [],
+  "color": []
+ },
+ "components/admin-user-detail-punitive.tsx": {
+  "h1": [],
+  "h1First": null,
+  "palette": [
+   16,
+   24,
+   25
+  ],
   "color": []
  }
 }
