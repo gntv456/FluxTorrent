@@ -414,6 +414,9 @@ export const jaPart2 = {
     eventsNote:
       "未対応のゴーストシード/レート超過/ベースライン後退イベントは警告が累積し続け、自動的に案件が開かれます。シード収益は未対応イベントの影響を受けず、案件で権限停止の対応がされるまで支払いが続きます。",
     eventsEmpty: "対応待ちのイベントはありません",
+    groupCount: "{n} 件のイベント",
+    groupExpand: "明細を表示",
+    groupCollapse: "折りたたむ",
     colEventUser: "ユーザー",
     colEventKind: "種類",
     colEventHits: "回数",

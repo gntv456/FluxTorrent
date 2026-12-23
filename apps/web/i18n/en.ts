@@ -1602,6 +1602,9 @@ const enBase: Omit<
     eventsNote:
       "Unresolved ghost-seed / speed-cap / counter-reset events keep escalating alerts and auto-open cases; seeding income is NOT affected by unresolved events and only stops after a case sanction.",
     eventsEmpty: "No pending events",
+    groupCount: "{n} events",
+    groupExpand: "Show details",
+    groupCollapse: "Collapse",
     colEventUser: "User",
     colEventKind: "Kind",
     colEventHits: "Hits",

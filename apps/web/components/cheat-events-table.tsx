@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { api } from "@/lib/api-client";
 import { useI18n } from "@/i18n/client";
 import { ErrorPanel } from "@/components/ui/error-panel";
+import { groupByUser } from "./cheat-events-group";
 
 /** cheat_events 行（/admin/cheat-events，2026-10-07 保种组审计处置待办） */
 export interface CheatEventRow {
@@ -41,6 +42,8 @@ export function CheatEventsTable() {
   const [showDone, setShowDone] = useState(false);
   const [acting, setActing] = useState<number | null>(null);
   const [err, setErr] = useState<unknown>(null);
+  // 2026-12-23 按用户折叠：展开的用户 id 集合，默认全部收起
+  const [open, setOpen] = useState<Set<number>>(new Set());
 
   const loadEvents = (done: boolean) => {
     setEvents(null);
@@ -119,87 +122,176 @@ export function CheatEventsTable() {
               </tr>
             </thead>
             <tbody>
-              {events.map((e) => (
-                <tr
-                  key={e.id}
-                  className={
-                    "border-b border-dashed " +
-                    "border-[var(--border-soft)]"
-                  }
-                >
-                  <td className={td}>
-                    <a
+              {groupByUser(events).map((g) => {
+                const isOpen = open.has(g.user_id);
+                const kindsText = Object.entries(g.kinds)
+                  .map(([k, n]) => `${k} ×${n}`)
+                  .join(" · ");
+                return (
+                  <Fragment key={g.user_id}>
+                    {/* 用户组行：一行一个用户，类型 ×行数汇总 */}
+                    <tr
                       className={
-                        "font-bold text-[var(--compat-orange-dark)] " +
-                        "hover:underline"
+                        "border-b border-dashed " +
+                        "border-[var(--border-soft)]"
                       }
-                      href={`/users/${e.user_id}`}
                     >
-                      {e.username ?? `#${e.user_id}`}
-                    </a>
-                  </td>
-                  <td className={td}>
-                    <code className="rounded bg-[var(--bg-soft)] px-1 text-xs">
-                      {kindLabel(e.agent)}
-                    </code>
-                  </td>
-                  <td className={td}>{e.hits}</td>
-                  <td className={`${td} max-w-[320px] truncate`}>
-                    {e.reason}
-                  </td>
-                  <td
-                    className={
-                      `${td} whitespace-nowrap text-xs ` +
-                      "text-[var(--text-faint)]"
-                    }
-                  >
-                    {new Date(e.last_seen).toLocaleString(locale)}
-                  </td>
-                  <td className={`${td} whitespace-nowrap`}>
-                    {e.resolved_at ? (
-                      <button
-                        type="button"
-                        className="text-xs text-sub hover:underline"
-                        disabled={acting === e.id}
-                        onClick={() => resolveEvent(e.id, false)}
+                      <td className={td}>
+                        <a
+                          className={
+                            "font-bold text-[var(--compat-orange-dark)] " +
+                            "hover:underline"
+                          }
+                          href={`/users/${g.user_id}`}
+                        >
+                          {g.username ?? `#${g.user_id}`}
+                        </a>
+                      </td>
+                      <td className={td}>
+                        <code
+                          className="rounded bg-[var(--bg-soft)] px-1 text-xs"
+                        >
+                          {kindsText}
+                        </code>
+                      </td>
+                      <td className={td}>{g.hits}</td>
+                      <td className={`${td} max-w-[320px] text-xs text-sub`}>
+                        {t.groupCount.replace("{n}", String(g.events.length))}
+                      </td>
+                      <td
+                        className={
+                          `${td} whitespace-nowrap text-xs ` +
+                          "text-[var(--text-faint)]"
+                        }
                       >
-                        {acting === e.id ? t.resolving : t.viewPending}
-                      </button>
-                    ) : (
-                      <>
+                        {new Date(g.last_seen).toLocaleString(locale)}
+                      </td>
+                      <td className={`${td} whitespace-nowrap`}>
                         <button
                           type="button"
                           className={
                             "text-xs font-bold " +
-                            "text-[var(--compat-orange-dark)] " +
-                            "hover:underline"
+                            "text-[var(--compat-orange-dark)] hover:underline"
                           }
-                          disabled={acting === e.id}
-                          onClick={() => resolveEvent(e.id, true)}
-                        >
-                          {acting === e.id ? t.resolving : t.resolve}
-                        </button>
-                        <button
-                          type="button"
-                          className={
-                            "ml-2 text-xs font-bold " +
-                            "text-[var(--compat-orange-dark)] " +
-                            "hover:underline"
+                          aria-expanded={isOpen}
+                          onClick={() =>
+                            setOpen((prev) => {
+                              const next = new Set(prev);
+                              if (next.has(g.user_id)) {
+                                next.delete(g.user_id);
+                              } else {
+                                next.add(g.user_id);
+                              }
+                              return next;
+                            })
                           }
-                          disabled={acting === e.id}
-                          onClick={() => openCase(e.id)}
                         >
-                          {acting === e.id ? t.opening : t.openCase}
+                          {isOpen ? t.groupCollapse : t.groupExpand}
                         </button>
-                      </>
-                    )}
-                  </td>
-                </tr>
-              ))}
+                      </td>
+                    </tr>
+                    {/* 明细行：仅展开时渲染 */}
+                    {isOpen &&
+                      g.events.map((e) => (
+                        <EventDetailRow
+                          key={e.id}
+                          e={e}
+                          acting={acting}
+                          t={t}
+                          locale={locale}
+                          onResolve={resolveEvent}
+                          onOpenCase={openCase}
+                        />
+                      ))}
+                  </Fragment>
+                );
+              })}
             </tbody>
           </table>
         </div>
       )}
     </>
+  );
+}
+
+/** 明细行：展开后每个 (user, torrent) 事件一行，处置/开案在这里操作。 */
+function EventDetailRow({
+  e,
+  acting,
+  t,
+  locale,
+  onResolve,
+  onOpenCase,
+}: {
+  e: CheatEventRow;
+  acting: number | null;
+  t: Record<string, string>;
+  locale: string;
+  onResolve: (id: number, resolved: boolean) => void;
+  onOpenCase: (id: number) => void;
+}) {
+  const td = "px-3 py-2 text-sm align-middle";
+  return (
+    <tr
+      className={
+        "border-b border-dashed border-[var(--bg-soft)] bg-[var(--bg-soft)]"
+      }
+    >
+      <td className={`${td} pl-8 text-xs text-sub`} colSpan={2}>
+        <code className="rounded bg-[var(--bg)] px-1">
+          {kindLabel(e.agent)}
+        </code>
+        {" #"}
+        {e.agent.split(":")[1] ?? ""}
+      </td>
+      <td className={td}>{e.hits}</td>
+      <td className={`${td} max-w-[320px] truncate text-xs`}>{e.reason}</td>
+      <td
+        className={
+          `${td} whitespace-nowrap text-xs ` + "text-[var(--text-faint)]"
+        }
+      >
+        {new Date(e.last_seen).toLocaleString(locale)}
+      </td>
+      <td className={`${td} whitespace-nowrap`}>
+        {e.resolved_at ? (
+          <button
+            type="button"
+            className="text-xs text-sub hover:underline"
+            disabled={acting === e.id}
+            onClick={() => onResolve(e.id, false)}
+          >
+            {acting === e.id ? t.resolving : t.viewPending}
+          </button>
+        ) : (
+          <>
+            <button
+              type="button"
+              className={
+                "text-xs font-bold " +
+                "text-[var(--compat-orange-dark)] " +
+                "hover:underline"
+              }
+              disabled={acting === e.id}
+              onClick={() => onResolve(e.id, true)}
+            >
+              {acting === e.id ? t.resolving : t.resolve}
+            </button>
+            <button
+              type="button"
+              className={
+                "ml-2 text-xs font-bold " +
+                "text-[var(--compat-orange-dark)] " +
+                "hover:underline"
+              }
+              disabled={acting === e.id}
+              onClick={() => onOpenCase(e.id)}
+            >
+              {acting === e.id ? t.opening : t.openCase}
+            </button>
+          </>
+        )}
+      </td>
+    </tr>
   );
 }

@@ -122,3 +122,56 @@ fn reboot_then_resume_keeps_accruing() {
     total += (g.up - last.0).max(0);
     assert_eq!(total, 13 * GIB - 8 * 1024 * 1024, "追平后照常入账");
 }
+
+/// ---- 留痕判据 over_alarm_rate（2026-12-23 speed 误报根治）----
+///
+/// 背景：旧写法「入账钳制 held>0 即记 speed」。入账额度 = credit_ceiling ×
+/// min(间隔, secs_cap)，secs_cap = 2×interval；主站 interval=3600 ⇒ 额度只有
+/// 2h。24h 汇报一次的高带宽用户每笔都超额度 ⇒ 每笔被记超速（站长本人
+/// 9 颗种全中，折算速率却只有 0.6 MB/s）。
+
+/// 站长案：24h 间隔的稀疏汇报，增量折算后远低于告警线 ⇒ 不记。
+/// （旧写法下 2h 额度 = 128 MiB/s × 7200s = 921 GiB，24h 内传 3 TiB 会超额度
+/// 被钳制扣留 ⇒ 被记超速；但 3 TiB / 24h = 35.6 MB/s，根本不是超速。）
+#[test]
+fn sparse_high_bandwidth_announce_is_not_over_alarm() {
+    let alarm = 2 * GIB; // speed_alarm_bps = 2 GiB/s
+    assert!(!over_alarm_rate(3 * 1024 * GIB, 0, 86_400, alarm));
+    // 贴着告警线下方：172_000 GiB / 86400s = 1.98 GiB/s < 2 ⇒ 不记
+    assert!(!over_alarm_rate(172_000 * GIB, 0, 86_400, alarm));
+}
+
+/// 真超告警线必须记：2h 内报 5 TiB ⇒ 711 MiB/s < 2 GiB/s 不记；
+/// 2h 内报 20 TiB ⇒ 2.84 GiB/s ≥ 告警线 ⇒ 记；下载侧同样适用。
+#[test]
+fn truly_over_alarm_is_flagged() {
+    let alarm = 2 * GIB;
+    assert!(!over_alarm_rate(5 * 1024 * GIB, 0, 7200, alarm));
+    assert!(over_alarm_rate(20 * 1024 * GIB, 0, 7200, alarm));
+    assert!(over_alarm_rate(0, 20 * 1024 * GIB, 7200, alarm));
+}
+
+/// 边界：折算速率恰好等于告警线 ⇒ 记（≥）。
+#[test]
+fn exactly_at_alarm_is_flagged() {
+    let alarm = 2 * GIB;
+    assert!(over_alarm_rate(2 * GIB * 3600, 0, 3600, alarm));
+}
+
+/// 防溢出与负值：TiB 级增量 × 10^6 秒级间隔，u128 不溢出；负增量不记。
+#[test]
+fn no_overflow_and_negative_is_not_flagged() {
+    let alarm = 2 * GIB;
+    // i64 上界 / 4 在 1s 内 ⇒ 折算 2.3e18 B/s 远超告警线 ⇒ 该记（且不溢出）
+    assert!(over_alarm_rate(i64::MAX / 4, 0, 1, alarm));
+    // 负增量不记
+    assert!(!over_alarm_rate(-5 * GIB, 0, 86_400, alarm));
+    // 极长间隔 × 极大告警线不溢出（u128）：1.1e12 × 1e6 = 1.1e18 < 2.3e18 ⇒ 仍判超，
+    // 若用 i64 乘法这里早已溢出成负数而误判「不超」
+    assert!(over_alarm_rate(
+        i64::MAX / 4,
+        0,
+        1_000_000,
+        1_099_511_627_776
+    ));
+}

@@ -223,10 +223,11 @@ pub(crate) async fn ledger_guard(
     } else {
         (0, 0)
     };
-    let secs = last
+    let real_secs = last
         .and_then(|(_, _, s, _, _, _, _)| s)
         .unwrap_or(120)
-        .clamp(1, secs_cap.max(1));
+        .max(1);
+    let secs = real_secs.min(secs_cap.max(1));
     let ceiling_bps = credit_ceiling(tx).await;
     let allowance = ceiling_bps.saturating_mul(secs);
     let credit_up = raw_up.min(allowance);
@@ -251,6 +252,7 @@ pub(crate) async fn ledger_guard(
         credit_down,
         held_up,
         held_down,
+        real_secs,
         had_baseline,
         // 原始累计读数（未经倍率/守卫裁剪）：只用于留痕时描述现场。
         // 审计 10-07 P0 实测：全新账号一次 announce 把 downloaded 报成种子
@@ -284,6 +286,9 @@ pub(crate) struct GuardOutcome {
     /// 因超上限被扣留的量（留痕用）
     pub(crate) held_up: i64,
     pub(crate) held_down: i64,
+    /// 本笔距上次上报的真实秒数（不按 secs_cap 封顶）：留痕折算速率用，
+    /// 「被入账额度扣留」≠「超物理速率」，见 `alarm::over_alarm_rate`。
+    pub(crate) real_secs: i64,
     /// 此前是否已有基线（首报无基线，首报留痕不记作弊）
     pub(crate) had_baseline: bool,
     /// 客户端上报的原始累计上传/下载（未裁剪，仅供留痕描述）
@@ -295,38 +300,10 @@ pub(crate) struct GuardOutcome {
     pub(crate) announce_count: i32,
 }
 
-/// 单次 announce 可入账的速率上限（字节/秒）：`traffic_credit_max_bps`（0285）优先，
-/// 回落 `speed_alarm_bps`（告警线），都缺省/非法时回落 128 MiB/s。
-/// 夹在 [1 MiB/s, 1 TiB/s]：填 0 或非数字不得把全站流量清零，也不得放开成无上限。
-///
-/// 2026-10-07 二轮：旧硬回落 2 GiB/s（≈17 Gbps）远超任何家用宽带
-/// （千兆满载约 125 MiB/s），等于默许 ~16× 注水——伪造者把每轮增量贴着
-/// 上限报就能轻松做高 ratio。128 MiB/s 已是千兆级上限的合理上界，
-/// 真需要放开（机房/数据中心做种）由后台显式配置，不靠缺省值。
-pub(super) async fn credit_ceiling(
-    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
-) -> i64 {
-    const DEFAULT_BPS: i64 = 134_217_728; // 128 MiB/s
-    let r = sqlx::query_scalar::<_, i64>(
-        "SELECT COALESCE( \
-           MAX(CASE WHEN name = 'traffic_credit_max_bps' \
-                    THEN NULLIF(value, '')::bigint END), \
-           MAX(CASE WHEN name = 'speed_alarm_bps' \
-                    THEN NULLIF(value, '')::bigint END), \
-           134217728) \
-         FROM site_settings \
-         WHERE name IN ('traffic_credit_max_bps', 'speed_alarm_bps')",
-    )
-    .fetch_optional(&mut **tx)
-    .await;
-    match r {
-        Ok(v) => v.unwrap_or(DEFAULT_BPS).clamp(1_048_576, 1_099_511_627_776),
-        Err(e) => {
-            tracing::warn!(?e, "速率上限设定读取失败，回落 128 MiB/s");
-            DEFAULT_BPS
-        }
-    }
-}
+// 速率上限/告警线读取 + 留痕判据（2026-12-23 拆出，主文件守 300 行门禁）
+mod alarm;
+use alarm::credit_ceiling;
+pub(in crate::jobs) use alarm::{alarm_ceiling, over_alarm_rate};
 
 #[cfg(test)]
 mod tests;

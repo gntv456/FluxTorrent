@@ -1545,6 +1545,9 @@ const zhTwBase: Omit<
     eventsNote:
       "未處置的幽靈做種/速率超限/基準回退事件會持續累進告警並自動開案；做種收益不受未處置事件影響，僅在案件停權處置後停發。",
     eventsEmpty: "暫無待處置事件",
+    groupCount: "{n} 條事件",
+    groupExpand: "展開明細",
+    groupCollapse: "收起",
     colEventUser: "用戶",
     colEventKind: "類型",
     colEventHits: "次數",

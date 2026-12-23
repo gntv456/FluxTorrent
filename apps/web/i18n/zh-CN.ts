@@ -1483,6 +1483,9 @@ const zhCnBase = {
     eventsNote:
       "未处置的幽灵做种/速率超限/基线回退事件会持续累进告警并自动开案；做种收益不受未处置事件影响，仅在案件停权处置后停发。",
     eventsEmpty: "暂无待处置事件",
+    groupCount: "{n} 条事件",
+    groupExpand: "展开明细",
+    groupCollapse: "收起",
     colEventUser: "用户",
     colEventKind: "类型",
     colEventHits: "次数",
