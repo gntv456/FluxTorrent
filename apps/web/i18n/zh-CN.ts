@@ -1652,7 +1652,14 @@ const zhCnBase = {
       security: "安全",
       other: "其他",
     },
-  },  usertools: {
+  },
+  /** 带单位的数据量输入（管理设置上传/下载量，2026-12-23） */
+  dataSize: {
+    unitLabel: "单位",
+    equals: "≈",
+    invalid: "只能是数字（可带小数、负数）",
+  },
+  usertools: {
     inbox: "收件箱",
     sentbox: "发件箱",
     cheaters: "作弊者",
@@ -6519,8 +6526,10 @@ const zhCnBase = {
     jixiaoPeriodTitle: "考核期间（默认当月）",
     register: "登记",
     adjustHint: "正数增加、负数减少（下限 0）；邀请正数增发、负数回收。",
-    adjUp: "上传量增量（字节）",
-    adjDown: "下载量增量（字节）",
+    /** 2026-12-23：输入框改带单位（MB/GB/TB），不再要求站长换算字节 */
+    adjUp: "上传量增量",
+    adjDown: "下载量增量",
+    adjustInvalidSize: "上传/下载量填得不对：只能是数字（可带小数、负数）",
     adjSpark: "{magic}增量",
     adjInvite: "邀请增发/回收",
     adjNote: "备注（入审计）",

@@ -93,10 +93,18 @@ export function useAdminUserActions({
     () =>
       run(async () => {
         const adj = values.adj;
+        // 上传/下载量来自带单位的输入（字节回写）。非法输入是 NaN——此前
+        // `Number(x) || 0` 会把它悄悄当 0 发出去，站长以为改了其实没改。
+        const up = Number(adj.up);
+        const down = Number(adj.down);
+        if (!Number.isFinite(up) || !Number.isFinite(down)) {
+          toast.error(t.adjustInvalidSize);
+          return;
+        }
         await api.post("/api/v1/admin/users/adjust", {
           user_id: uid,
-          uploaded_delta: Number(adj.up) || 0,
-          downloaded_delta: Number(adj.down) || 0,
+          uploaded_delta: Math.round(up),
+          downloaded_delta: Math.round(down),
           spark_delta: Number(adj.spark) || 0,
           invite_grant: Number(adj.invite) || 0,
           note: adj.note || undefined,

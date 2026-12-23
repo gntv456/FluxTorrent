@@ -5,6 +5,7 @@ import {
   FIELD_CLS, PANEL_BOX_CLS, PLAIN_BTN_CLS, PLAIN_FIELD_CLS,
 } from "./admin-user-detail-actions-forms";
 import { ItemGroupSelect } from "./admin-user-detail-item-select";
+import { DataSizeField } from "@/components/data-size-field";
 import { categoryLabels, itemKindLabels } from "./admin-user-detail-shared";
 import { useI18n } from "@/i18n/client";
 import { fmt } from "@/i18n/config";
@@ -207,28 +208,26 @@ export function AdminActionPanelsMore(props: AdminPanelsProps) {
         <div className={PANEL_BOX_CLS}>
           <p className="mb-2 text-xs text-sub">{u.adjustHint}</p>
           <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-            <label className="flex flex-col gap-1 text-xs">
-              {u.adjUp}
-              <input
-                type="number"
-                value={props.adj.up}
-                onChange={(e) =>
-                  props.setAdj({ ...props.adj, up: e.target.value })
-                }
-                className={PLAIN_FIELD_CLS}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-xs">
-              {u.adjDown}
-              <input
-                type="number"
-                value={props.adj.down}
-                onChange={(e) =>
-                  props.setAdj({ ...props.adj, down: e.target.value })
-                }
-                className={PLAIN_FIELD_CLS}
-              />
-            </label>
+            {/* 上传/下载量：数字 + 单位（MB/GB/TB），回写字节——此前只能填
+                字节，给 50 GB 得自己算 53687091200（2026-12-23 站长反馈）。
+                「数字 + 单位」要占整行：手机单格只有 144px，输入框会被挤到
+                76px（col-span-2 在所有宽度都占满两格） */}
+            <DataSizeField
+              className="col-span-2 md:col-span-2"
+              label={u.adjUp}
+              bytes={Number(props.adj.up)}
+              onChange={(b) => props.setAdj({ ...props.adj, up: String(b) })}
+              dict={i18nDict}
+              invalidLabel={i18nDict.dataSize.invalid}
+            />
+            <DataSizeField
+              className="col-span-2 md:col-span-2"
+              label={u.adjDown}
+              bytes={Number(props.adj.down)}
+              onChange={(b) => props.setAdj({ ...props.adj, down: String(b) })}
+              dict={i18nDict}
+              invalidLabel={i18nDict.dataSize.invalid}
+            />
             <label className="flex flex-col gap-1 text-xs">
               {fmt(u.adjSpark, { magic: currency })}
               <input
@@ -276,7 +275,11 @@ export function AdminActionPanelsMore(props: AdminPanelsProps) {
           <div className="mt-2 flex gap-2">
             <button
               className="brand-button"
-              disabled={busy}
+              disabled={
+                busy ||
+                Number.isNaN(Number(props.adj.up)) ||
+                Number.isNaN(Number(props.adj.down))
+              }
               onClick={props.onSubmitAdjust}
             >
               {u.adjustSubmit}

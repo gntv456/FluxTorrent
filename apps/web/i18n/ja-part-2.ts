@@ -580,7 +580,14 @@ export const jaPart2 = {
       security: "セキュリティ",
       other: "その他",
     },
-  },  usertools: {
+  },
+  /** 単位付きデータ量入力（管理設定のアップロード/ダウンロード量、2026-12-23） */
+  dataSize: {
+    unitLabel: "単位",
+    equals: "≈",
+    invalid: "数値のみ（小数・負数可）",
+  },
+  usertools: {
     inbox: "受信箱",
     sentbox: "送信箱",
     cheaters: "チーター",

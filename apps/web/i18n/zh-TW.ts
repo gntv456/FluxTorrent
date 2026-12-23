@@ -1712,7 +1712,14 @@ const zhTwBase: Omit<
       security: "安全",
       other: "其他",
     },
-  },  usertools: {
+  },
+  /** 帶單位的資料量輸入（管理設定上傳/下載量，2026-12-23） */
+  dataSize: {
+    unitLabel: "單位",
+    equals: "≈",
+    invalid: "只能是數字（可帶小數、負數）",
+  },
+  usertools: {
     inbox: "收件匣",
     sentbox: "寄件匣",
     cheaters: "作弊者",
@@ -6487,8 +6494,10 @@ const zhTwBase: Omit<
     jixiaoPeriodTitle: "考核期間（預設當月）",
     register: "登記",
     adjustHint: "正數增加、負數減少（下限 0）；邀請正數增發、負數回收。",
-    adjUp: "上傳量增量（位元組）",
-    adjDown: "下載量增量（位元組）",
+    /** 2026-12-23：輸入框改帶單位（MB/GB/TB），不再要求站長換算位元組 */
+    adjUp: "上傳量增量",
+    adjDown: "下載量增量",
+    adjustInvalidSize: "上傳/下載量填得不對：只能是數字（可帶小數、負數）",
     adjSpark: "{magic}增量",
     adjInvite: "邀請增發/回收",
     adjNote: "備註（入審計）",

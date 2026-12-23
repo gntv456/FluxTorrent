@@ -293,8 +293,10 @@ export const jaPart6 = {
     jixiaoPeriodTitle: "評価期間（デフォルト：当月）",
     register: "登録",
     adjustHint: "正数で増加、負数で減少（下限 0）。招待は正数で追加発行、負数で回収します。",
-    adjUp: "アップロード量の増減（バイト）",
-    adjDown: "ダウンロード量の増減（バイト）",
+    /** 2026-12-23: 単位付き入力（MB/GB/TB）になり、バイト換算は不要 */
+    adjUp: "アップロード量の増減",
+    adjDown: "ダウンロード量の増減",
+    adjustInvalidSize: "アップロード/ダウンロード量が不正です：数値のみ（小数・負数可）",
     adjSpark: "{magic}の増減",
     adjInvite: "招待の追加発行/回収",
     adjNote: "備考（監査に記録されます）",

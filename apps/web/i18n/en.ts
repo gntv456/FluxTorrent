@@ -1772,7 +1772,14 @@ const enBase: Omit<
       security: "Security",
       other: "Other",
     },
-  },  usertools: {
+  },
+  /** Data-size input with unit (admin upload/download adjust, 2026-12-23) */
+  dataSize: {
+    unitLabel: "Unit",
+    equals: "≈",
+    invalid: "Numbers only (decimals and negatives allowed)",
+  },
+  usertools: {
     inbox: "Inbox",
     sentbox: "Sentbox",
     cheaters: "Cheaters",
@@ -6720,8 +6727,10 @@ const enBase: Omit<
     register: "Register",
     adjustHint:
       "Positive adds, negative subtracts (floor 0); positive invites issue, negative recalls.",
-    adjUp: "Upload delta (bytes)",
-    adjDown: "Download delta (bytes)",
+    /** 2026-12-23: input now carries a unit (MB/GB/TB); no byte math needed */
+    adjUp: "Upload delta",
+    adjDown: "Download delta",
+    adjustInvalidSize: "Upload/download amount is invalid: numbers only (decimals and negatives allowed)",
     adjSpark: "{magic} delta",
     adjInvite: "Invite issue/recall",
     adjNote: "Note (audited)",
