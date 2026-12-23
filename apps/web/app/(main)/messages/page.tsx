@@ -1,20 +1,15 @@
-import { MessageCenter } from "@/components/message-center";
-import { getDict } from "@/i18n/server";
-import { requireModule } from "@/components/module-gate";
+import { redirect } from "next/navigation";
+import { legacyMailHref } from "@/lib/mail-redirect";
 
 export const dynamic = "force-dynamic";
 
-/** 站内消息中心（M17，旧站 messages.php）：收件/已发/写信 */
-export default async function MessagesPage() {
-  // U1 模块页守卫：关闭时渲染统一空态
-  const gate = await requireModule("messages");
-  if (gate) return gate;
-
-  const { dict } = await getDict();
-  return (
-    <div className="flex flex-col gap-4">
-      <h1 className="font-display text-2xl">{dict.messages.title}</h1>
-      <MessageCenter />
-    </div>
-  );
+/** 旧「站内消息中心」→ 信箱（2026-12-23 重设计收编四页为一）。
+ *  用页面级 redirect 而非 next.config：查询串方言（?box=sent 等）要映射。
+ *  模块关闭的守卫由 /mail 自己承担，这里不再判。 */
+export default async function MessagesRedirect({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  redirect(legacyMailHref("/messages", await searchParams));
 }

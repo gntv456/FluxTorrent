@@ -204,8 +204,8 @@ export function TwoFactorSetup() {
           </p>
           <p className="text-xs text-sub">
             {dict.review.twofaBackupLost}{" "}
-            <a href="/contactstaff" className="text-link underline">
-              /contactstaff
+            <a href="/mail?v=tickets" className="text-link underline">
+              {dict.mail.title} · {dict.mail.myTickets}
             </a>
           </p>
           <div className="mt-1 flex flex-wrap items-center gap-2">

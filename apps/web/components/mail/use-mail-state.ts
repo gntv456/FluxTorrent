@@ -1,0 +1,240 @@
+"use client";
+
+/**
+ * 信箱状态（2026-12-23 重设计）：URL `?v=` 是视图唯一事实源，选中行
+ * `?id=`。一个 hook 管七种视图的加载——侧栏 / 列表 / 阅读窗格三块都从
+ * 它取数据，不各写一套请求。
+ *
+ * 并发守卫沿用 message-center 的 seqRef 手法：慢响应后到不覆盖新响应。
+ * 写操作后只改内存里那一行（patchRaw），不重拉——重拉会让整表塌成骨架。
+ */
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { api, pagedGet } from "@/lib/api-client";
+import {
+  isPmView,
+  isStaffFromBadges,
+  resolveView,
+  toMailView,
+  type Badges,
+  type MailView,
+  type PmBox,
+  type PmRow,
+  type StaffRow,
+  type ThreadRow,
+  type TicketRow,
+} from "./types";
+
+/** 列表每页条数（手机 30 / 桌面 100，沿用旧页口径） */
+const PAGE = { mobile: 30, desktop: 100 };
+
+/** 列表当前页的原始行（阅读窗格按 id 从这里取，不另发请求） */
+export type RawRows =
+  | { kind: "pm"; rows: PmRow[] }
+  | { kind: "tickets"; rows: TicketRow[] }
+  | { kind: "staff"; rows: StaffRow[] }
+  | { kind: "threads"; rows: ThreadRow[] }
+  | null;
+
+/** 一次只改若干 URL 参数，其余保留（返回/分享链接不丢上下文） */
+function patchParams(
+  current: URLSearchParams,
+  patch: Record<string, string | null>,
+): string {
+  const next = new URLSearchParams(current);
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === null || v === "") next.delete(k);
+    else next.set(k, v);
+  }
+  const s = next.toString();
+  return s ? `?${s}` : "?";
+}
+
+/** 员工「用户来信」的子筛选：待答复(0+1) / 待确认(2) / 已关闭(3) */
+export type InboxFilter = "open" | "2" | "3";
+
+export interface MailState {
+  view: MailView;
+  /** 员工视角（class_id ≥ 90 ⇔ badges.staff !== null，与头像工具行同一枚开关） */
+  isStaff: boolean;
+  badges: Badges | null;
+  boxes: PmBox[];
+  boxId: number | null;
+  search: string;
+  selectedId: number | null;
+  raw: RawRows;
+  /** 列表标题旁的计数（未读 / 待答复 / 待确认，按视图取） */
+  count: number | null;
+  /** 员工「用户来信」子筛选（URL `?f=`，缺省 open=待答复） */
+  inboxFilter: InboxFilter;
+  setInboxFilter: (f: InboxFilter) => void;
+  loading: boolean;
+  error: string | null;
+  selectView: (v: MailView) => void;
+  selectBox: (id: number | null) => void;
+  setSearch: (q: string) => void;
+  selectRow: (id: number | null) => void;
+  reload: () => void;
+  refreshBadges: () => void;
+  /** 本地改行（置已读 / 删一行），不发请求不重拉 */
+  patchRaw: (fn: (r: RawRows) => RawRows) => void;
+}
+
+export function useMailState(
+  compact: boolean,
+  staffProp: boolean | null,
+): MailState {
+  const router = useRouter();
+  const pathname = usePathname();
+  const sp = useSearchParams();
+  const [boxes, setBoxes] = useState<PmBox[]>([]);
+  const [badges, setBadges] = useState<Badges | null>(null);
+  const [raw, setRaw] = useState<RawRows>(null);
+  const [count, setCount] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const seqRef = useRef(0);
+  const pageSize = compact ? PAGE.mobile : PAGE.desktop;
+
+  const rawView = toMailView(sp.get("v"));
+  const boxId = sp.get("box") ? Number(sp.get("box")) : null;
+  const search = sp.get("q") ?? "";
+  const selectedId = sp.get("id") ? Number(sp.get("id")) : null;
+  const fRaw = sp.get("f");
+  const inboxFilter: InboxFilter =
+    fRaw === "2" ? "2" : fRaw === "3" ? "3" : "open";
+  // 身份：RSC 传入的为准（首帧就有，来自 /me 的 class_id）；没传时才从
+  // badges 推（多一次往返）。两者同口径：class_id ≥ 90 ⇔ badges.staff !== null
+  const isStaff = staffProp ?? isStaffFromBadges(badges) ?? false;
+  // 员工专属视图对会员回落（见 types.ts resolveView）
+  const view = resolveView(rawView, staffProp ?? isStaffFromBadges(badges));
+
+  const go = useCallback(
+    (patch: Record<string, string | null>) => {
+      router.replace(`${pathname}${patchParams(sp, patch)}`, { scroll: false });
+    },
+    [pathname, router, sp],
+  );
+  const selectView = useCallback(
+    (v: MailView) => go({ v, id: null, box: null, q: null, f: null }),
+    [go],
+  );
+  const setInboxFilter = useCallback(
+    (f: InboxFilter) => go({ f: f === "open" ? null : f, id: null }),
+    [go],
+  );
+  const selectBox = useCallback(
+    (id: number | null) =>
+      go({ box: id === null ? null : String(id), id: null }),
+    [go],
+  );
+  const setSearch = useCallback((q: string) => go({ q, id: null }), [go]);
+  const selectRow = useCallback(
+    (id: number | null) => go({ id: id === null ? null : String(id) }),
+    [go],
+  );
+
+  const refreshBadges = useCallback(() => {
+    api
+      .get<Badges>("/api/v1/me/badges")
+      .then(setBadges)
+      .catch(() => setBadges((b) => b ?? { unread: 0 }));
+  }, []);
+
+  const load = useCallback(() => {
+    const seq = ++seqRef.current;
+    setRaw(null);
+    setError(null);
+    const qs = new URLSearchParams({ limit: String(pageSize) });
+    let req: Promise<unknown>;
+    if (view === "pm" || view === "notices") {
+      if (view === "pm" && boxId !== null) qs.set("box_id", String(boxId));
+      if (view === "pm" && search.trim()) qs.set("search", search.trim());
+      const path = "/api/v1/messages/inbox";
+      req = pagedGet<PmRow>(`${path}?${qs}`).then((r) => {
+        if (seq !== seqRef.current) return;
+        // 通知 = 收件箱里的系统消息（sender_id IS NULL），前端按 is_system 分流
+        const items =
+          view === "notices"
+            ? r.items.filter((m) => m.is_system)
+            : r.items.filter((m) => !m.is_system);
+        setRaw({ kind: "pm", rows: items });
+        setCount(items.filter((m) => m.unread).length);
+      });
+    } else if (view === "sent") {
+      req = pagedGet<PmRow>(`/api/v1/messages/sent?${qs}`).then(
+        (r) => {
+        if (seq !== seqRef.current) return;
+        setRaw({ kind: "pm", rows: r.items });
+        setCount(null);
+      });
+    } else if (view === "tickets") {
+      req = api
+        .get<TicketRow[]>("/api/v1/me/staffmessages")
+        .then((rows) => {
+          if (seq !== seqRef.current) return;
+          setRaw({ kind: "tickets", rows });
+          setCount(rows.filter((r) => r.ticket_status === 2).length);
+        });
+    } else if (view === "replies") {
+      req = api
+        .get<ThreadRow[]>("/api/v1/messages/staff?view=threads&limit=100")
+        .then((rows) => {
+          if (seq !== seqRef.current) return;
+          setRaw({ kind: "threads", rows });
+          setCount(rows.filter((t) => t.needs_reply).length);
+        });
+    } else if (view === "alerts") {
+      req = api
+        .get<StaffRow[]>("/api/v1/staffmessages?alerts=1&per_page=100")
+        .then((rows) => {
+          if (seq !== seqRef.current) return;
+          setRaw({ kind: "staff", rows });
+          setCount(rows.filter((r) => r.answered === 0).length);
+        });
+    } else {
+      // 员工「用户来信」：按子筛选走 open(=0+1) / status=2 / status=3；
+      // 缺省 open=待答复（与旧 staffbox 的「待答」缺省同口径）
+      const sq = new URLSearchParams({ per_page: "100" });
+      if (inboxFilter === "open") sq.set("open", "1");
+      else sq.set("status", inboxFilter);
+      req = api
+        .get<StaffRow[]>(`/api/v1/staffmessages?${sq}`)
+        .then((rows) => {
+          if (seq !== seqRef.current) return;
+          setRaw({ kind: "staff", rows });
+          setCount(rows.length);
+        });
+    }
+    req.catch((e: unknown) => {
+      if (seq !== seqRef.current) return;
+      setError(e instanceof Error ? e.message : String(e));
+    });
+  }, [view, boxId, search, pageSize, inboxFilter]);
+
+  // 角标 / 文件夹：进页面与每次列表刷新后刷一次（写操作后计数要跟上）
+  useEffect(() => {
+    refreshBadges();
+    if (isPmView(view)) {
+      api
+        .get<PmBox[]>("/api/v1/messages/boxes")
+        .then(setBoxes)
+        .catch(() => setBoxes([]));
+    }
+  }, [view, raw, refreshBadges]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  return {
+    view, isStaff, badges, boxes, boxId, search, selectedId, raw, count,
+    inboxFilter, setInboxFilter,
+    loading: raw === null && error === null,
+    error,
+    selectView, selectBox, setSearch, selectRow,
+    reload: load,
+    refreshBadges,
+    patchRaw: setRaw,
+  };
+}

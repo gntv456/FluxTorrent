@@ -216,6 +216,7 @@ pub mod seedbox;
 pub mod self_unban;
 pub mod settings;
 pub mod staff_pm;
+pub mod staff_note;
 pub mod staff_ticket;
 pub mod staff_ticket_list;
 pub use crate::features::shop::repo::shop;

@@ -53,7 +53,15 @@ describe("⌘K 常用页面分组（2026-12-22）", () => {
     expect(new Set(allHrefs).size).toBe(allHrefs.length);
     expect(last.items.some((i) => i.href === "/help")).toBe(false);
     expect(last.items.some((i) => i.href === "/collections")).toBe(false);
-    expect(last.items.some((i) => i.href === "/notifications")).toBe(true);
+    // 信箱重设计（2026-12-23）：通知中心并入信箱，入口带视图参数
+    expect(last.items.some((i) => i.href === "/mail?v=notices")).toBe(true);
+    // 旧四路由已收编，不能再作为导航目标出现
+    const legacy = [
+      "/messages", "/notifications", "/staffbox", "/contactstaff",
+    ];
+    for (const old of legacy) {
+      expect(last.items.some((i) => i.href === old)).toBe(false);
+    }
   });
 
   it("实用页按中文/英文别名可搜到", () => {
@@ -61,13 +69,13 @@ describe("⌘K 常用页面分组（2026-12-22）", () => {
       ["帮助中心", "/help"],
       ["合集", "/collections"],
       ["会员", "/users"],
-      ["通知", "/notifications"],
+      ["信箱", "/mail?v=notices"],
       ["个人中心", "/my"],
       ["设置", "/my"],
       ["规则", "/rules"],
       ["关于", "/about"],
       ["举报", "/reports"],
-      ["管理组", "/contactstaff"],
+      ["我的工单", "/mail?v=tickets"],
       ["订阅", "/getrss"],
       ["收藏", "/me/subscriptions"],
       ["作品", "/collections"],

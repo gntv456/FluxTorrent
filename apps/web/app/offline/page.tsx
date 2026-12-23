@@ -32,7 +32,7 @@ export default async function OfflinePage() {
 
       <p className="text-xs text-sub">{t.needNet}</p>
       <div className="flex flex-wrap items-center justify-center gap-4 text-sm">
-        <Link href="/contactstaff" className={TEXT_LINK}>
+        <Link href="/mail?v=tickets" className={TEXT_LINK}>
           {t.contact}
         </Link>
         <Link href="/faq" className={TEXT_LINK}>

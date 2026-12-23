@@ -169,6 +169,8 @@ pub(crate) async fn staff_messages(
         )
         .await
         .map_err(|e| DomainError::Internal(e.into()))?;
+    // 0578 追问数随行体走（note_n / note_pending 两列，告警面恒 0）——
+    // 不走响应头：前端行内徽标读的是行数据，藏进头里要再解一次。
     let mut resp = ok(rows);
     resp.headers_mut().insert(
         actix_web::http::header::HeaderName::from_static("x-total-count"),
@@ -213,83 +215,4 @@ struct StaffMsgQuery {
     /// IA v2.3：用户来信面只看「待答复」（ticket_status IN (0,1)）；
     /// 与 status 互斥，open 优先。
     open: Option<String>,
-}
-
-/// 我的工单（用户侧，审计修复 P1）：普通用户此前看不到自己提交的咨询进度——
-/// contactstaff 提交后只能等 PM，状态 2（已答复待确认）也无法自行确认关闭。
-/// 仅返回本人提交的记录（staff 视角走 /stafftickets）。
-#[derive(sqlx::FromRow, serde::Serialize)]
-struct MyTicketRow {
-    id: i64,
-    subject: String,
-    body: String,
-    ticket_status: i16,
-    priority: i16,
-    answer: Option<String>,
-    answered_at: Option<chrono::DateTime<chrono::Utc>>,
-    created_at: chrono::DateTime<chrono::Utc>,
-}
-
-#[utoipa::path(
-    get,
-    path = "/api/v1/me/staffmessages",
-    tag = "社区/联络",
-    description = "我发给管理组的消息。",
-    responses(
-        (status = 200, description = "ok"),
-        (status = 401, description = "会话未登录（code 2001）")))]
-#[get("/me/staffmessages")]
-pub(crate) async fn my_staff_messages(
-    req: HttpRequest,
-    state: web::Data<std::sync::Arc<AppState>>,
-) -> DomainResult<HttpResponse> {
-    let auth = require_auth(&req, &state).await?;
-    let rows: Vec<MyTicketRow> = sqlx::query_as(
-        "SELECT id, subject, body, ticket_status, priority, answer, answered_at, created_at \
-         FROM staffmessages WHERE user_id = $1 AND permission IS NULL \
-         ORDER BY id DESC LIMIT 50",
-    )
-    .bind(auth.id)
-    .fetch_all(&state.repo.db)
-    .await
-    .map_err(|e| DomainError::Internal(e.into()))?;
-    Ok(ok(rows))
-}
-
-/// 用户确认关闭工单（2 已答复待确认 → 3 关闭，闭环补全）：仅来信人本人可关。
-#[derive(Deserialize, utoipa::ToSchema)]
-struct TicketConfirmReq {
-    id: i64,
-}
-
-#[utoipa::path(
-    post,
-    path = "/api/v1/me/staffmessages/confirm",
-    tag = "社区/联络",
-    description = "确认管理组消息已读。",
-    responses(
-        (status = 200, description = "ok"),
-        (status = 401, description = "会话未登录（code 2001）"),
-        (status = 422, description = "参数校验失败（code 1002）")))]
-#[post("/me/staffmessages/confirm")]
-pub(crate) async fn my_ticket_confirm(
-    req: HttpRequest,
-    state: web::Data<std::sync::Arc<AppState>>,
-    body: web::Json<TicketConfirmReq>,
-) -> DomainResult<HttpResponse> {
-    let auth = require_auth(&req, &state).await?;
-    let n = crate::repo::staff_ticket::confirm_close(
-        &state.repo.db,
-        body.id,
-        auth.id,
-    )
-    .await
-    .map_err(|e| DomainError::Internal(e.into()))?;
-    if n == 0 {
-        return Err(DomainError::Validation(
-            "工单不存在、非本人或尚未答复（仅已答复待确认的工单可确认关闭）"
-                .into(),
-        ));
-    }
-    Ok(ok(serde_json::json!({ "id": body.id, "ticket_status": 3 })))
 }

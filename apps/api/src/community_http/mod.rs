@@ -39,6 +39,7 @@ mod message_box;
 mod message_folders;
 mod message_send;
 mod message_stream;
+mod my_tickets;
 mod network_subs;
 mod networks;
 mod notice;
@@ -51,6 +52,7 @@ mod staff_write;
 mod staffbox;
 mod subs_calendar;
 mod ticket;
+mod ticket_note;
 
 // 浏览器装站链（安装闸门 × CSRF 双提交）的回归测试，拆件见该文件头注释。
 #[cfg(test)]
@@ -85,6 +87,7 @@ pub use message_box::*;
 pub use message_folders::*;
 pub use message_send::*;
 pub use message_stream::*;
+pub use my_tickets::*;
 pub use network_subs::*;
 pub use networks::*;
 pub use notice::*;
@@ -102,6 +105,7 @@ pub use staff_answer::*;
 pub use staffbox::*;
 pub use subs_calendar::*;
 pub use ticket::*;
+pub use ticket_note::*;
 
 pub fn mount_community(scope: actix_web::Scope) -> actix_web::Scope {
     scope
@@ -198,6 +202,9 @@ pub fn mount_community(scope: actix_web::Scope) -> actix_web::Scope {
         .service(staff_messages)
         .service(my_staff_messages)
         .service(my_ticket_confirm)
+        .service(my_ticket_note)
+        .service(my_ticket_notes)
+        .service(staff_ticket_notes)
         .service(staff_answer)
         .service(staff_mark)
         .service(staff_delete)

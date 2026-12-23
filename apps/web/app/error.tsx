@@ -97,7 +97,7 @@ export default function GlobalRouteError({
           {dict.common.errorRefId}:{" "}
           <code className="font-mono">{error.digest ?? "-"}</code>
           {" · "}
-          <Link href="/contactstaff" className="text-link">
+          <Link href="/mail?v=tickets" className="text-link">
             {dict.common.errorReport}
           </Link>
         </p>

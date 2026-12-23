@@ -2,7 +2,7 @@
  "note": "actix 路由宏静态提取：get/post/put/patch/delete/route 六种方法宏，含 #[actix_web::get] 全限定形态；handler 关联自宏后首条 fn；注释内的宏不计（被注释掉的路由是死代码）",
  "path_scope": "path=宏原始字面量（scope 相对路径）；/api/v1 等挂载前缀由 mount 侧拼接，清单不还原 mount 链",
  "grep_baseline_note": "口径对齐 grep -rE '#\\[(actix_web::)?(get|post|put|patch|delete|route)\\(' apps/api/src --include=*.rs；grep 会数到注释里的宏，total 若比 grep 少，差额即被注释掉的死宏",
- "total": 921,
+ "total": 924,
  "routes": [
   {
    "method": "POST",
@@ -1613,6 +1613,18 @@
    "file": "apps/api/src/community_http/message_stream.rs"
   },
   {
+   "method": "GET",
+   "path": "/me/staffmessages",
+   "handler": "my_staff_messages",
+   "file": "apps/api/src/community_http/my_tickets.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/me/staffmessages/confirm",
+   "handler": "my_ticket_confirm",
+   "file": "apps/api/src/community_http/my_tickets.rs"
+  },
+  {
    "method": "POST",
    "path": "/networks/{id}/subscribe",
    "handler": "network_subscribe",
@@ -1740,18 +1752,6 @@
   },
   {
    "method": "GET",
-   "path": "/me/staffmessages",
-   "handler": "my_staff_messages",
-   "file": "apps/api/src/community_http/staffbox.rs"
-  },
-  {
-   "method": "POST",
-   "path": "/me/staffmessages/confirm",
-   "handler": "my_ticket_confirm",
-   "file": "apps/api/src/community_http/staffbox.rs"
-  },
-  {
-   "method": "GET",
    "path": "/me/subscriptions/groups",
    "handler": "my_group_subscriptions",
    "file": "apps/api/src/community_http/subs_calendar.rs"
@@ -1773,6 +1773,24 @@
    "path": "/stafftickets/update",
    "handler": "ticket_update",
    "file": "apps/api/src/community_http/ticket.rs"
+  },
+  {
+   "method": "POST",
+   "path": "/me/staffmessages/note",
+   "handler": "my_ticket_note",
+   "file": "apps/api/src/community_http/ticket_note.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/me/staffmessages/notes",
+   "handler": "my_ticket_notes",
+   "file": "apps/api/src/community_http/ticket_note.rs"
+  },
+  {
+   "method": "GET",
+   "path": "/staffmessages/notes",
+   "handler": "staff_ticket_notes",
+   "file": "apps/api/src/community_http/ticket_note.rs"
   },
   {
    "method": "GET",

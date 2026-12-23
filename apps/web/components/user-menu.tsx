@@ -299,7 +299,7 @@ export function UserMenu({
 
           {/* ── 快捷链接行（一行收纳高频入口） ── */}
           <nav className="usermenu__links" aria-label={t.center}>
-            <a href="/notifications">{dict.notifications.title}</a>
+            <a href="/mail?v=notices">{dict.mail.title}</a>
             <a href="/my">{t.center}</a>
             <a href="/me/subscriptions?tab=bookmarks">{t.bookmarksCount}</a>
             <a href="/my/torrentlist">{dict.mytl.title}</a>

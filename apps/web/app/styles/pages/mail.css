@@ -1,0 +1,931 @@
+/* pages/mail.css —— 信箱（2026-12-23 重设计，HIG 三栏分栏视图）
+ *
+ * 一个路由 /mail、一种行、三块：侧栏(232) + 列表(372) + 阅读窗格(弹性)。
+ * 窄屏侧栏变成顶部横向胶囊，阅读窗格整页推入。
+ * 颜色只读 TIDE 令牌，不写 hex。 */
+
+/* ===== 壳：三栏 ===== */
+.mail {
+  display: grid;
+  grid-template-columns: 232px 372px minmax(0, 1fr);
+  height: calc(100dvh - 190px);
+  min-height: 420px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-card);
+}
+.mail__side {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  padding: 10px 8px;
+  overflow-y: auto;
+  border-right: 1px solid var(--line);
+  background: var(--surface-cream);
+  scrollbar-width: thin;
+}
+.mail__list {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+}
+.mail__read {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* ===== 侧栏 ===== */
+.mail__side-title {
+  padding: 6px 10px 8px;
+  color: var(--sub);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.mail__nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.mail__nav:hover {
+  background: color-mix(in srgb, var(--sky-soft) 55%, transparent);
+}
+.mail__nav[aria-current="page"],
+.mail__nav[aria-pressed="true"] {
+  background: var(--sky-soft);
+  color: var(--sky-text);
+  font-weight: 700;
+}
+.mail__nav-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--sub);
+}
+.mail__nav[aria-current="page"] .mail__nav-icon,
+.mail__nav[aria-pressed="true"] .mail__nav-icon {
+  color: var(--sky-text);
+}
+.mail__nav-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mail__nav-n {
+  flex: none;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--sky-soft);
+  color: var(--sky-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+}
+/* 有待办时实底（HIG：侧栏徽标只在需要动手时用强调色） */
+.mail__nav-n--hot {
+  background: var(--accent-surface);
+  color: var(--text-on-accent);
+}
+.mail__nav--sub {
+  padding-left: 34px;
+  font-size: 0.8125rem;
+}
+.mail__folder-toggle {
+  margin-top: 6px;
+}
+.mail__folder-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--sub);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.mail__folder-btn svg:first-child {
+  transition: transform 0.18s var(--tide-ease, ease);
+}
+.mail__folder-btn[aria-expanded="false"] svg:first-child {
+  transform: rotate(-90deg);
+}
+.mail__folder-add {
+  display: inline-flex;
+  flex: none;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--sub);
+  cursor: pointer;
+}
+.mail__folder-add:hover {
+  background: var(--sky-soft);
+  color: var(--sky-text);
+}
+.mail__folder-row {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  border-radius: var(--r-md);
+}
+.mail__folder-row:hover {
+  background: color-mix(in srgb, var(--sky-soft) 55%, transparent);
+}
+.mail__folder-row .mail__nav {
+  flex: 1;
+  min-width: 0;
+}
+.mail__folder-row:hover .mail__nav,
+.mail__folder-row .mail__nav[aria-pressed="true"] {
+  background: transparent;
+}
+.mail__folder-row .mail__nav[aria-pressed="true"] {
+  color: var(--sky-text);
+  font-weight: 700;
+}
+.mail__folder-del {
+  display: none;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--sub);
+  cursor: pointer;
+}
+.mail__folder-row:hover .mail__folder-del,
+.mail__folder-row:focus-within .mail__folder-del {
+  display: inline-flex;
+}
+.mail__folder-del:hover {
+  color: var(--danger);
+}
+
+/* ===== 列表栏：工具条 + 搜索 + 行 ===== */
+.mail__toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 52px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.mail__toolbar-title {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  margin-right: auto;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mail__toolbar-n {
+  flex: none;
+  color: var(--sub);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+/* 子筛选：列表栏顶部一行文字页签（待答复 / 待确认 / 已关闭） */
+.mail__tabs {
+  display: flex;
+  flex: none;
+  gap: 14px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.8125rem;
+}
+.mail__tab {
+  min-height: 34px;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--sub);
+  font: inherit;
+  cursor: pointer;
+}
+.mail__tab:hover {
+  color: var(--ink);
+}
+.mail__tab[aria-pressed="true"] {
+  border-bottom-color: var(--sky);
+  color: var(--sky-text);
+  font-weight: 700;
+}
+.mail__iconbtn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--sub);
+  cursor: pointer;
+}
+.mail__iconbtn:hover,
+.mail__iconbtn[aria-pressed="true"] {
+  background: var(--sky-soft);
+  color: var(--sky-text);
+}
+.mail__search-wrap {
+  position: relative;
+  display: flex;
+  flex: none;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.mail__search {
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 34px 4px 34px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.875rem;
+}
+.mail__search:focus {
+  border-color: var(--sky);
+  outline: 2px solid var(--sky-soft);
+  outline-offset: 1px;
+}
+.mail__search-icon {
+  position: absolute;
+  left: 20px;
+  top: 50%;
+  color: var(--sub);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+.mail__search-clear {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  width: 28px;
+  height: 28px;
+  transform: translateY(-50%);
+}
+/* 选择模式下的批量条（勾选后出现）：372px 窄栏放不下时换行，按钮不折字 */
+.mail__bulk {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--sky-soft);
+  font-size: 0.8125rem;
+}
+.mail__bulk .mail__btn,
+.mail__bulk .mail__sel {
+  flex: none;
+  white-space: nowrap;
+}
+.mail__bulk-n {
+  margin-right: auto;
+  color: var(--sky-text);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mail__rows {
+  flex: 1;
+  min-height: 0;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+/* ===== 行：一种行型 =====
+ * 两行结构（设计样图 d2/d3）：第一行 标题 + 副标题 + 徽标 + 时间（时间靠右），
+ * 第二行 摘要。⚠ 2026-12-23 目视抓到：此前是两列 grid，自动布局把第二个
+ * 子元素（副标题/摘要）排到右列与标题并排，摘要被挤成 31px 宽。 */
+.mail__row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 10px 10px 10px 16px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* 未读 = 左侧 3px 竖条（HIG mail 口径） */
+.mail__row::before {
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 4px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--sky);
+  content: "";
+  opacity: 0;
+}
+.mail__row[data-unread="true"]::before {
+  opacity: 1;
+}
+.mail__row:hover {
+  background: color-mix(in srgb, var(--sky-soft) 45%, transparent);
+}
+.mail__row[aria-current="true"] {
+  background: var(--sky-soft);
+}
+.mail__row-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  min-width: 0;
+}
+.mail__row-title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mail__row[data-unread="true"] .mail__row-title {
+  font-weight: 700;
+}
+.mail__row-time {
+  flex: none;
+  margin-left: auto;
+  color: var(--sub);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mail__row-sub {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mail__row-snippet {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--sub);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 被追问行的「追问：」前缀（摘要换成追问内容） */
+.mail__btn--sm {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 0.75rem;
+}
+/* 选择模式的勾选框（行首）：aria-pressed 控制勾选态 */
+.mail__check {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface-card);
+  color: var(--text-on-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.mail__row[aria-pressed="true"] .mail__check {
+  border-color: var(--accent-surface);
+  background: var(--accent-surface);
+}
+.mail__row[aria-pressed="true"] {
+  background: var(--sky-soft);
+}
+.mail__row-note {
+  margin-right: 2px;
+  color: var(--sky-text);
+  font-weight: 600;
+}
+
+/* ===== 徽标 ===== */
+.mail__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.mail__badge--wait {
+  background: var(--sun-soft);
+  color: var(--sun-text);
+}
+.mail__badge--done {
+  background: var(--sky-soft);
+  color: var(--sky-text);
+}
+.mail__badge--muted {
+  background: color-mix(in srgb, var(--line) 55%, transparent);
+  color: var(--sub);
+  font-weight: 500;
+}
+.mail__badge--note {
+  background: transparent;
+  color: var(--sky-text);
+  padding: 1px 0;
+}
+/* 高优先级（员工队列）：红字 */
+.mail__prio {
+  color: var(--danger);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* ===== 空态 ===== */
+.mail__empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 32px 20px;
+  color: var(--sub);
+  font-size: 0.875rem;
+  text-align: center;
+}
+.mail__empty svg {
+  color: var(--sub);
+  opacity: 0.6;
+}
+
+/* ===== 阅读窗格 ===== */
+.mail__read-head {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.mail__read-sub {
+  color: var(--sub);
+  font-size: 0.8125rem;
+}
+.mail__read-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.mail__read-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  color: var(--sub);
+  font-size: 0.8125rem;
+}
+.mail__read-meta a {
+  color: var(--sky-text);
+  text-decoration: none;
+}
+.mail__read-meta a:hover {
+  text-decoration: underline;
+}
+.mail__read-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: auto;
+}
+.mail__read-body {
+  flex: 1;
+  min-height: 0;
+  padding: 20px;
+  overflow-y: auto;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  scrollbar-width: thin;
+}
+.mail__read-body--flat {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.mail__read-footer {
+  flex: none;
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--line);
+}
+
+/* ===== 按钮 ===== */
+.mail__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+.mail__btn:hover {
+  border-color: var(--sky);
+  color: var(--sky-text);
+}
+.mail__btn--pri {
+  border-color: var(--accent-surface);
+  background: var(--accent-surface);
+  color: var(--text-on-accent);
+}
+.mail__btn--pri:hover {
+  background: var(--accent-surface-strong);
+  color: var(--text-on-accent);
+}
+.mail__btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.mail__btn--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--sky-text);
+}
+.mail__btn--danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+/* ===== 追问时间线 ===== */
+.mail__tl {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0 0 0 18px;
+  list-style: none;
+}
+.mail__tl::before {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 5px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--line);
+  content: "";
+}
+.mail__tl-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mail__tl-item::before {
+  position: absolute;
+  top: 5px;
+  left: -18px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--surface-card);
+  border-radius: 50%;
+  background: var(--sub);
+  box-shadow: 0 0 0 1px var(--line);
+  content: "";
+}
+.mail__tl-item--user::before {
+  background: var(--sky);
+}
+.mail__tl-item--staff::before {
+  background: var(--mint);
+}
+/* 会话里我说的：中性点 */
+.mail__tl-item--me::before {
+  background: var(--sub);
+}
+.mail__tl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.mail__tl-head time {
+  color: var(--sub);
+  font-weight: 400;
+}
+.mail__tl-body {
+  color: var(--ink);
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+/* 追问卡片：圆角面 + 时间线并排 */
+.mail__tl-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-cream);
+}
+.mail__tl-card h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+/* ===== 追问输入框 ===== */
+.mail__note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mail__note textarea {
+  width: 100%;
+  min-height: 84px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  resize: vertical;
+}
+.mail__note textarea:focus {
+  border-color: var(--sky);
+  outline: 2px solid var(--sky-soft);
+}
+.mail__note-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.mail__note-hint {
+  color: var(--sub);
+  font-size: 0.75rem;
+}
+.mail__note-hint--warn {
+  color: var(--sun-text);
+  font-weight: 600;
+}
+.mail__note-count {
+  margin-left: auto;
+  color: var(--sub);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.mail__note-hint--gap {
+  margin-top: 16px;
+}
+/* 员工：优先级 / 指派的小号控件 */
+.mail__sel {
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8125rem;
+}
+.mail__sel--text {
+  width: 160px;
+}
+.mail__btn--end {
+  margin-left: auto;
+}
+.mail__tl-head--gap {
+  margin-top: 16px;
+}
+
+/* ===== 写信弹窗 ===== */
+.mail__compose {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mail__compose label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.mail__compose input,
+.mail__compose textarea {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.875rem;
+}
+.mail__compose textarea {
+  min-height: 160px;
+  line-height: 1.6;
+  resize: vertical;
+}
+.mail__compose input:focus,
+.mail__compose textarea:focus {
+  border-color: var(--sky);
+  outline: 2px solid var(--sky-soft);
+}
+.mail__compose-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.mail__field-error {
+  color: var(--danger);
+  font-size: 0.75rem;
+}
+
+/* ===== 窄屏（<1024）：胶囊条 + 推入式阅读 ===== */
+/* 返回钮：桌面三栏常驻不需要 */
+.mail__read-back {
+  display: none;
+}
+.mail__back-icon {
+  transform: scaleX(-1);
+}
+@media (max-width: 1023px) {
+  .mail {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .mail__side {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 0 0 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-right: 0;
+    background: transparent;
+    scrollbar-width: none;
+  }
+  .mail__side-title,
+  .mail__folder-toggle,
+  .mail__folder-row {
+    display: none;
+  }
+  .mail__nav {
+    flex: none;
+    min-height: 36px;
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    background: var(--surface-card);
+    white-space: nowrap;
+  }
+  /* 管理组子项在手机同为一枚胶囊（样图 m1 的芯片含「我的工单」）；
+   * 不能隐藏——否则会员在手机上没有入口进我的工单 */
+  .mail__nav--sub {
+    padding: 6px 12px;
+    font-size: 0.8125rem;
+  }
+  .mail__nav[aria-current="page"] {
+    border-color: var(--sky-soft);
+  }
+  .mail__nav-icon {
+    color: var(--sky-text);
+  }
+  .mail__list {
+    border-right: 0;
+  }
+  /* 推入阅读：列表隐藏，阅读窗格占满 */
+  .mail--reading .mail__side,
+  .mail--reading .mail__list {
+    display: none;
+  }
+  .mail__read {
+    display: none;
+  }
+  .mail--reading .mail__read {
+    display: flex;
+  }
+  .mail__read-head {
+    padding: 12px 14px 10px;
+  }
+  .mail__read-back {
+    display: flex;
+    flex: none;
+    padding: 8px 10px 0;
+  }
+  .mail__back {
+    display: inline-flex;
+  }
+  .mail__read-body {
+    padding: 14px;
+  }
+  .mail__read-footer {
+    padding: 10px 14px 14px;
+  }
+  .mail__btn {
+    min-height: 44px;
+  }
+  .mail__iconbtn {
+    width: 44px;
+    height: 44px;
+  }
+  .mail__search {
+    min-height: 44px;
+  }
+}
+/* 手机（<768）：返回钮出现、行更紧凑 */
+@media (max-width: 767px) {
+  .mail__back {
+    display: inline-flex;
+  }
+  .mail__row {
+    padding: 10px 8px 10px 14px;
+  }
+  .mail__row::before {
+    left: 3px;
+  }
+}

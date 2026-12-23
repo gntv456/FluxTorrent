@@ -75,7 +75,7 @@ export default function GlobalError({
             <Link href="/" className="ge-btn ge-btn--ghost">
               {w.geHome}
             </Link>
-            <Link href="/contactstaff" className="ge-link">
+            <Link href="/mail?v=tickets" className="ge-link">
               {w.geContact}
             </Link>
           </div>

@@ -591,7 +591,7 @@
  },
  "app/(main)/staffbox/page.tsx": {
   "h1": [],
-  "h1First": 25,
+  "h1First": null,
   "palette": [],
   "color": []
  },
@@ -710,10 +710,8 @@
   "color": []
  },
  "app/(main)/notifications/page.tsx": {
-  "h1": [
-   159
-  ],
-  "h1First": 76,
+  "h1": [],
+  "h1First": null,
   "palette": [],
   "color": []
  },
@@ -847,7 +845,7 @@
  },
  "app/(main)/messages/page.tsx": {
   "h1": [],
-  "h1First": 16,
+  "h1First": null,
   "palette": [],
   "color": []
  },
@@ -1703,7 +1701,7 @@
  },
  "app/(main)/contactstaff/page.tsx": {
   "h1": [],
-  "h1First": 14,
+  "h1First": null,
   "palette": [],
   "color": []
  },

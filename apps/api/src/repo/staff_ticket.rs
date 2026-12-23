@@ -49,6 +49,8 @@ pub async fn advance(
                 THEN COALESCE(answered_by, $3) ELSE answered_by END, \
             answered_at = CASE WHEN $2::smallint >= 2 \
                 THEN COALESCE(answered_at, now()) ELSE answered_at END, \
+            last_answer_at = CASE WHEN $2::smallint >= 2 \
+                THEN now() ELSE last_answer_at END, \
             answer = COALESCE($4, answer) \
          WHERE id = $1 AND permission IS NULL \
            AND (ticket_status <= $2 OR (ticket_status = 3 AND $2 = 1))",
@@ -132,6 +134,37 @@ pub async fn confirm_close(
     .bind(id)
     .bind(uid)
     .execute(db)
+    .await?
+    .rows_affected();
+    Ok(n)
+}
+
+/// 用户追问后的状态回退（0578）：**仅** 2 已答复待确认 → 1 处理中。
+///
+/// 这是状态机里唯一一条「用户侧回退」边——用户追问等于说「没解决」，
+/// 「待确认」这个状态不再成立。与 staff 侧重开（3 → 1，走 `advance`）
+/// 是两条独立的边：本函数的 WHERE 钉死 `ticket_status = 2`，拿它去推
+/// 其它任何状态都返回 0 行。`answered` 随之派生回 0，于是这张单重新进
+/// `/staffmessages?open=1` 的待答复队列，且现有 `staff_answer` 入口
+/// （`answered = 0 AND ticket_status < 3`）无需改动即可答第二轮。
+///
+/// `answered_at` / `answered_by` / `answer` 不动：它们继续表示「上一轮
+/// 答复」，时间线由 staffmessage_notes 重建。
+pub async fn reopen_on_note(
+    conn: &mut PgConnection,
+    id: i64,
+    uid: i64,
+) -> Result<u64, sqlx::Error> {
+    let n = sqlx::query(
+        "UPDATE staffmessages SET \
+            ticket_status = 1, \
+            answered = 0 \
+         WHERE id = $1 AND user_id = $2 AND permission IS NULL \
+           AND ticket_status = 2",
+    )
+    .bind(id)
+    .bind(uid)
+    .execute(conn)
     .await?
     .rows_affected();
     Ok(n)

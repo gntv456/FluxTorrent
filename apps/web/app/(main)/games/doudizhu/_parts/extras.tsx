@@ -33,7 +33,7 @@ export function DzExtras() {
     { icon: "👥", label: t.extraFriends, href: "/friends" },
     { icon: "🏆", label: t.extraContests, href: "/contests" },
     { icon: "📊", label: t.extraTop, href: "/top" },
-    { icon: "✉️", label: t.extraMessages, href: "/messages" },
+    { icon: "✉️", label: t.extraMessages, href: "/mail" },
   ];
   const blocked = [
     { icon: "🎙️", label: t.blockedVoice },

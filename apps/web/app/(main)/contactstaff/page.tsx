@@ -1,18 +1,14 @@
-import { ContactStaff } from "@/components/contact-staff";
-import { getDict } from "@/i18n/server";
-import { requireModule } from "@/components/module-gate";
+import { redirect } from "next/navigation";
+import { legacyMailHref } from "@/lib/mail-redirect";
 
 export const dynamic = "force-dynamic";
 
-/** PM 管理组（参考站 contactstaff.php 复刻） */
-export default async function ContactStaffPage() {
-  const gate = await requireModule("messages");
-  if (gate) return gate;
-  const { dict } = await getDict();
-  return (
-    <div className="flex flex-col gap-4">
-      <h1 className="sr-only">{dict.contactstaff.title}</h1>
-      <ContactStaff />
-    </div>
-  );
+/** 旧「PM 管理组」→ 信箱·我的工单（2026-12-23 重设计）。
+ *  会员点「我的工单」直接看工单列表，追问在阅读窗格里。 */
+export default async function ContactStaffRedirect({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  redirect(legacyMailHref("/contactstaff", await searchParams));
 }

@@ -209,7 +209,7 @@ export async function MobileTabBar() {
     ...(mod("messages")
       ? [
           {
-            href: "/messages",
+            href: "/mail",
             label: dict.nav.tabbarMessages,
             icon: <Icon name="messages" size={23} />,
           },

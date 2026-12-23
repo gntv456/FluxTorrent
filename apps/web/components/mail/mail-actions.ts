@@ -1,0 +1,201 @@
+"use client";
+
+/**
+ * 信箱写操作（2026-12-23 重设计）：私信的标已读 / 删除 / 移动 / 全部已读，
+ * 写信 / 回复 / 转发，新建工单。全部 toast 反馈；批量删除的二次确认
+ * 留在渲染区（ConfirmDialog danger），这里只执行。
+ *
+ * 置已读只改内存里那一行、不重拉列表——旧消息中心的教训：重拉会让
+ * 整表塌成骨架，展开的正文闪断。删除/移动后要重拉（行序会变）。
+ */
+
+import { useState } from "react";
+import { api, ApiError } from "@/lib/api-client";
+import { apiErrorMessage, useI18n } from "@/i18n/client";
+import { toast } from "@/components/ui/toast";
+import type { PmRow } from "./types";
+
+export type ComposeMode =
+  | { kind: "new" }
+  | { kind: "reply"; of: PmRow }
+  | { kind: "forward"; of: PmRow };
+
+/** 回复 / 转发时的收件人与主题前缀（Re:/Fw: 不重复叠加） */
+export function prefill(mode: ComposeMode): { to: string; subject: string } {
+  if (mode.kind === "new") return { to: "", subject: "" };
+  const pfx = mode.kind === "reply" ? "Re" : "Fw";
+  const dup = new RegExp(`^${pfx}:`, "i").test(mode.of.subject);
+  return {
+    to: mode.kind === "reply" ? (mode.of.counterpart ?? "") : "",
+    subject: dup ? mode.of.subject : `${pfx}: ${mode.of.subject}`,
+  };
+}
+
+/** 写操作失败统一出口：字典文案 + request_id 芯片。
+ *  三处阅读窗格与 useMailActions 共用这一支（R4：不裸调 toast.error）。 */
+export function toastMailError(
+  dict: ReturnType<typeof useI18n>["dict"],
+  e: unknown,
+): void {
+  const ae = e instanceof ApiError ? e : undefined;
+  toast.error(
+    ae ? apiErrorMessage(dict, ae) : dict.common.networkError,
+    { requestId: ae?.requestId },
+  );
+}
+
+export function useMailActions({
+  onReload,
+  onBadges,
+}: {
+  /** 删除 / 移动 / 发信后重拉列表 */
+  onReload: () => void;
+  /** 角标刷新（置已读后未读数要跟上） */
+  onBadges: () => void;
+}) {
+  const { dict } = useI18n();
+  const t = dict.mail;
+  const [busy, setBusy] = useState(false);
+
+  const toastError = (e: unknown) => toastMailError(dict, e);
+
+  /** 打开即置已读：失败静默（读信是主任务，标记是副作用） */
+  const markRead = (id: number) => {
+    api
+      .post("/api/v1/messages/markread", { ids: [id] })
+      .then(onBadges)
+      .catch(() => undefined);
+  };
+
+  const markAllRead = (ids: number[]) => {
+    if (ids.length === 0) return;
+    void api
+      .post("/api/v1/messages/markread", { ids })
+      .then(() => {
+        toast.success(t.markAllRead);
+        onReload();
+        onBadges();
+      })
+      .catch(toastError);
+  };
+
+  async function bulk(
+    action: "delete" | "move",
+    ids: number[],
+    folder?: number | null,
+  ) {
+    if (ids.length === 0) return;
+    setBusy(true);
+    try {
+      await api.post(`/api/v1/messages/${action}`, {
+        ids,
+        ...(action === "move" ? { folder: folder ?? null } : {}),
+      });
+      toast.success(
+        action === "delete"
+          ? t.deleteOk.replace("{n}", String(ids.length))
+          : t.moveTo,
+      );
+      onReload();
+      onBadges();
+    } catch (e) {
+      toastError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const remove = (ids: number[]) => void bulk("delete", ids);
+  const move = (ids: number[], folder: number | null) =>
+    void bulk("move", ids, folder);
+
+  /** 员工批量动作：mark（推进到已答复待确认）/ delete（物理删除） */
+  async function staffAction(action: "mark" | "delete", ids: number[]) {
+    if (ids.length === 0) return;
+    setBusy(true);
+    try {
+      const r = await api.post<Record<string, number>>(
+        `/api/v1/staffmessages/${action}`,
+        { ids },
+      );
+      const n = r?.marked ?? r?.deleted ?? ids.length;
+      toast.success(
+        action === "mark"
+          ? t.markedOk.replace("{n}", String(n))
+          : t.deleteOk.replace("{n}", String(n)),
+      );
+      onReload();
+      onBadges();
+    } catch (e) {
+      toastError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** 系统告警批量归档（看过了 = answered→1，不删记录） */
+  async function staffArchive(ids: number[]) {
+    if (ids.length === 0) return;
+    setBusy(true);
+    try {
+      const r = await api.post<{ archived: number }>(
+        "/api/v1/staffmessages/alerts/archive",
+        { ids },
+      );
+      const n = r?.archived ?? ids.length;
+      toast.success(t.archiveOk.replace("{n}", String(n)));
+      onReload();
+      onBadges();
+    } catch (e) {
+      toastError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function send(
+    to: string,
+    subject: string,
+    body: string,
+    mode: ComposeMode,
+  ) {
+    setBusy(true);
+    try {
+      await api.post("/api/v1/messages", {
+        to: to.trim(),
+        subject: subject.trim(),
+        body: body.trim(),
+        ...(mode.kind === "reply" ? { reply_to: mode.of.id } : {}),
+        ...(mode.kind === "forward" ? { forward_of: mode.of.id } : {}),
+      });
+      toast.success(dict.messages.sentOk);
+      return true;
+    } catch (e) {
+      toastError(e);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function createTicket(subject: string, body: string) {
+    setBusy(true);
+    try {
+      await api.post("/api/v1/contactstaff", { subject, body });
+      toast.success(t.createOk);
+      onReload();
+      onBadges();
+      return true;
+    } catch (e) {
+      toastError(e);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return {
+    busy, markRead, markAllRead, remove, move, send, createTicket,
+    staffAction, staffArchive,
+  };
+}

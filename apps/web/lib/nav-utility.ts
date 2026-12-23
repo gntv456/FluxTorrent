@@ -11,7 +11,7 @@ export type UtilityNavItem = { href: string; label: string };
 export function utilityNavItems(dict: Dict): UtilityNavItem[] {
   return [
     { href: "/help", label: dict.help.title },
-    { href: "/notifications", label: dict.notifications.title },
+    { href: "/mail?v=notices", label: dict.mail.title },
     { href: "/my", label: dict.my.center },
     { href: "/users", label: dict.users.title },
     { href: "/collections", label: dict.collections.title },
@@ -20,7 +20,7 @@ export function utilityNavItems(dict: Dict): UtilityNavItem[] {
     { href: "/about", label: dict.about.title },
     { href: "/api-docs", label: dict.apidocs.title },
     { href: "/reports", label: dict.reportbox.title },
-    { href: "/contactstaff", label: dict.contactstaff.title },
+    { href: "/mail?v=tickets", label: dict.mail.myTickets },
     { href: "/getrss", label: dict.getrss.title },
   ];
 }

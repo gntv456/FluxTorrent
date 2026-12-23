@@ -131,7 +131,7 @@ export function defaultGroups({
       group: nav.myStuff,
       items: [
         ...(modules("messages")
-          ? [{ href: "/messages", label: nav.messages }]
+          ? [{ href: "/mail", label: nav.messages }]
           : []),
         // H&R 入口恒可见：hr_enforce 执法独立于 exams 模块，入口随 exams
         // 关闭会形成「执法在跑、记录不可见」断链（见 /me/hr 网关注释）

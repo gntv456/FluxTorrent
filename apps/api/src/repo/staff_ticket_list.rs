@@ -19,11 +19,22 @@ pub struct StaffMessageRow {
     pub answered_by: Option<String>,
     pub answer: Option<String>,
     pub answered_at: Option<chrono::DateTime<chrono::Utc>>,
+    /// 最近一次答复时间（每次答复刷新）。员工侧时间线用它把追问分到最新
+    /// 答复两侧——`answered_at` 是首次答复时间，第二轮答复不动它。
+    pub last_answer_at: Option<chrono::DateTime<chrono::Utc>>,
     pub permission: Option<String>,
     pub ticket_status: i16,
     pub priority: i16,
     pub assigned_to: Option<String>,
     pub created_at: chrono::DateTime<chrono::Utc>,
+    /// 追问总条数（行内「追问 N」）；告警面恒 0
+    pub note_n: i64,
+    /// 未答复的追问数（>0 = 用户在等；与 staff_note::unanswered_n 同口径）
+    pub note_pending: i64,
+    /// 最后一条追问的正文（被追问的单：列表摘要换成它，值班员不用点开）
+    pub note_last_body: Option<String>,
+    /// 最后一条追问的时间（等待时长从它起算，不是首次来信）
+    pub last_note_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 
 /// 工单列表行（/stafftickets）。`answer` 随行携带：工单视图此前整条
@@ -88,10 +99,23 @@ pub async fn list_staffmessages_faceted(
     const CATS: &[&str] =
         &["cheat", "traffic", "infra", "torrent", "security", "other"];
     let cat = cat.filter(|c| CATS.contains(&c));
+    // 0578 追问：用户来信面按「最后活动时间」排——被追问的老单回到队列
+    // 顶部，而不是按首次来信时间沉底。LATERAL 一次取齐每张单的追问数 /
+    // 最后追问时间 / 未答复数（未答复 = 晚于最近一次答复，见
+    // staff_note::unanswered_n）；告警面没有追问，三列恒 0 / NULL，排序不变。
     let filt = "FROM staffmessages s \
          LEFT JOIN users u ON u.id = s.user_id \
          LEFT JOIN users a ON a.id = s.answered_by \
          LEFT JOIN users n ON n.id = s.assigned_to \
+         LEFT JOIN LATERAL ( \
+             SELECT count(*) AS note_n, max(m.created_at) AS note_at, \
+                    count(*) FILTER ( \
+                        WHERE s.last_answer_at IS NULL \
+                           OR m.created_at > s.last_answer_at \
+                    ) AS note_pending, \
+                    (array_agg(m.body ORDER BY m.id DESC))[1] AS last_body \
+             FROM staffmessage_notes m \
+             WHERE m.staffmessage_id = s.id) q ON TRUE \
          WHERE CASE WHEN $2 THEN s.permission IS NOT NULL \
                     ELSE s.permission IS NULL END \
            AND ($1::int IS NULL OR s.answered = $1) \
@@ -111,10 +135,16 @@ pub async fn list_staffmessages_faceted(
     let rows = sqlx::query_as::<_, StaffMessageRow>(&format!(
         "SELECT s.id, u.username, s.subject, s.body, s.answered, \
                 a.username AS answered_by, s.answer, s.answered_at, \
-                s.permission, s.ticket_status, s.priority, \
-                n.username AS assigned_to, s.created_at \
+                s.last_answer_at, s.permission, s.ticket_status, s.priority, \
+                n.username AS assigned_to, s.created_at, \
+                COALESCE(q.note_n, 0) AS note_n, \
+                COALESCE(q.note_pending, 0) AS note_pending, \
+                q.last_body AS note_last_body, \
+                q.note_at AS last_note_at \
          {filt} \
          ORDER BY CASE WHEN $2 THEN 0 ELSE s.answered END ASC, \
+                  CASE WHEN $2 THEN NULL \
+                       ELSE COALESCE(q.note_at, s.created_at) END DESC, \
                   s.id DESC LIMIT $3 OFFSET $4"
     ))
     .bind(answered)

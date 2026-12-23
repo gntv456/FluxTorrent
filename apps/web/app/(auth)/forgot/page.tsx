@@ -89,7 +89,7 @@ export default function ForgotPage() {
             直接把人引到管理组工单（后台 /admin?tool=resetpass 可代改密）。 */}
         <span>
           {dict.forgot.noEmail}{" "}
-          <Link href="/contactstaff">{dict.contactstaff.title}</Link>
+          <Link href="/mail?v=tickets">{dict.mail.myTickets}</Link>
         </span>
       </div>
     </AuthCanvas>

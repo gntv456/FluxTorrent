@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>FluxTorrent · 信箱重设计方案 · 2026-12-23</title>
+<style>
+:root{--fg:#101722;--muted:#5b6675;--line:#e7ebf1;--card:#fff;--page:#f6f8fc;--accent:#0f62c4;--deep:#0a3d6b;--soft:#e3edf9;--coral:#c0392b;--coral-soft:#fbeae7;--sun:#b4790a;--sun-soft:#fbf0da;--mint:#13785c;--mint-soft:#dff1eb;--candy:#0091a8;--candy-soft:#ddf2f5}
+@media (prefers-color-scheme:dark){:root{--fg:#e8edf5;--muted:#a3aec1;--line:#2a3444;--card:#151a23;--page:#0f1319;--accent:#5aa6f2;--deep:#8cc2f7;--soft:#1c2f47;--coral:#f08a7e;--coral-soft:#3a1f1c;--sun:#e6b45a;--sun-soft:#3a2e14;--mint:#6fd0b2;--mint-soft:#163329;--candy:#62d3e3;--candy-soft:#12353b}}
+*{box-sizing:border-box}
+body{margin:0;padding:28px 20px 96px;background:var(--page);color:var(--fg);font:14px/1.65 "Noto Sans SC","Segoe UI",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1040px;margin:0 auto}
+h1,h2,h3,h4,p{margin:0}
+h1{font-size:26px;font-weight:700;letter-spacing:-.01em;line-height:1.3}
+h2{font-size:19px;font-weight:700;margin-bottom:6px;display:flex;align-items:baseline;gap:10px}
+h2 small{font:12px/1 "IBM Plex Mono",Consolas,monospace;color:var(--accent);font-weight:600;letter-spacing:.06em}
+h3{font-size:14.5px;font-weight:700;margin:22px 0 8px}
+p,li{color:var(--muted)}
+p b,li b{color:var(--fg);font-weight:600}
+code{font:12px/1.5 "Cascadia Code",Consolas,monospace;background:var(--soft);color:var(--deep);padding:1px 6px;border-radius:5px;white-space:nowrap}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px 26px 20px;margin-top:20px}
+.lede{margin-top:10px;max-width:76ch}
+.tag{display:inline-flex;align-items:center;gap:4px;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.t-crit{background:var(--coral-soft);color:var(--coral)}
+.t-high{background:var(--sun-soft);color:var(--sun)}
+.t-med{background:var(--soft);color:var(--accent)}
+.t-low{background:var(--mint-soft);color:var(--mint)}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
+td:first-child{color:var(--fg)}
+.tbl-wrap{overflow-x:auto;margin:0 -8px;padding:0 8px}
+ul{margin:6px 0 0;padding-left:20px}
+li{margin:3px 0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:12px}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--page)}
+.card h4{font-size:13.5px;font-weight:700;color:var(--fg);margin-bottom:4px}
+.card p{font-size:12.5px}
+pre{margin:10px 0 0;padding:14px 16px;background:var(--page);border:1px solid var(--line);border-radius:12px;overflow-x:auto;font:12px/1.55 "Cascadia Code",Consolas,"Microsoft YaHei",monospace;color:var(--fg)}
+pre b{color:var(--accent);font-weight:700}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin-top:8px;font-size:13px}
+.kv dt{color:var(--muted);white-space:nowrap}
+.kv dd{margin:0;color:var(--fg)}
+.decide{display:grid;grid-template-columns:28px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.decide:first-of-type{border-top:0}
+.decide .no{font:600 12px/1.6 "IBM Plex Mono",Consolas,monospace;color:var(--accent)}
+.decide .q{font-weight:600;color:var(--fg)}
+.decide .r{font-size:13px;color:var(--muted);margin-top:2px}
+.decide .r em{font-style:normal;color:var(--fg)}
+.callout{margin-top:14px;padding:12px 16px;border-radius:12px;background:var(--soft);color:var(--fg);font-size:13px;border:1px solid color-mix(in srgb,var(--accent) 24%,transparent)}
+.callout--warn{background:var(--sun-soft);border-color:color-mix(in srgb,var(--sun) 30%,transparent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p style="font:600 12px/1 "IBM Plex Mono",Consolas,monospace;color:var(--accent);letter-spacing:.08em">FLUXTORRENT / MAILBOX REDESIGN · 2026-12-23</p>
+<h1>信箱重设计方案</h1>
+<p class="lede">把散在四个路由（站内消息、通知中心、管理组信箱、联系管理组）的邮件类界面，收拢成<b>一个入口、一套分栏、一种列表行</b>。按 Apple HIG 的分栏视图 + 侧栏 + 工具条三条规范搭建，视觉沿用本站 TIDE 令牌，不另起一套皮肤。</p>
+
+<div class="sec">
+<h2>一、现状审查 <small>REVIEW</small></h2>
+<p>按 Apple HIG 五个视角（无障碍 → 平台习惯 → 视觉 → 交互 → 文案）过一遍现有四个页面，只列会出问题的。</p>
+<div class="tbl-wrap"><table>
+<thead><tr><th style="width:64px">级别</th><th>问题</th><th style="width:30%">依据</th></tr></thead>
+<tbody>
+<tr><td><span class="tag t-crit">Critical</span></td><td><b>四个页面是四套导航。</b>站内消息用橙色渐变大按钮切换「收件箱/文件夹/已发送」，管理组信箱用同款按钮切三个页签，通知中心是三张大数字卡，联系管理组是独立页。同一件事（切换邮件类别）有三种做法，用户每换一个信箱就要重新学一遍。</td><td>Familiarity（一致性）；<code>tab-views.md › Best practices</code></td></tr>
+<tr><td><span class="tag t-crit">Critical</span></td><td><b>「未读」在列表里几乎看不出来。</b>桌面表格只靠加粗 + 一枚 emoji（📬/📭），手机卡片靠 4px 色条。已读和未读同时满足不了「一眼区分」。</td><td>Responsibility；<code>lists-and-tables.md › Style</code></td></tr>
+<tr><td><span class="tag t-high">High</span></td><td><b>阅读是「在行里展开」。</b>点主题在表格行下方撑开一段虚线框，再点别处不收起；回复/转发按钮在展开区右下。对比四家参考站（野马/Cola）的阅读窗格，这种读法正文宽度受表格列宽限制，长信读起来割裂。</td><td><code>split-views.md › Best practices</code></td></tr>
+<tr><td><span class="tag t-high">High</span></td><td><b>入口分散。</b>头像下拉里「通知中心」是一枚链接；头像旁 7 枚图标工具条里「收件箱/已发送/管理组信箱」占三枚；页内又各有一套切换。想看全部消息要去三个地方。</td><td><code>sidebars.md › Best practices</code>（侧栏 ≤2 级）</td></tr>
+<tr><td><span class="tag t-high">High</span></td><td><b>工具条拥挤且无主次。</b>站内消息工具条同时有 5 类控件：信箱切换、管理文件夹、搜索框、只看未读、写消息、⋯。没有主操作，「写消息」和切换按钮用同一种橙色渐变。</td><td><code>toolbars.md › Best practices</code>（≤3 组、主操作唯一且靠右）</td></tr>
+<tr><td><span class="tag t-high">High</span></td><td><b>表格承载了不适合表格的内容。</b>站内消息六列表格把主题/发件人/时间拆到三列，行高被撑到 ~40px；管理组来信是八列表格（含指派/优先级/等待时长），窄屏横滚。</td><td><code>lists-and-tables.md › Content</code></td></tr>
+<tr><td><span class="tag t-med">Medium</span></td><td><b>页面标题与页签重复。</b>管理组信箱页里有 <code>h2 ✉️ 管理组信箱</code> 标题，页面上方还有面包屑级的页标题；通知中心同样。工具条已经说明了位置，不需要再写一遍。</td><td><code>toolbars.md › Titles</code></td></tr>
+<tr><td><span class="tag t-med">Medium</span></td><td><b>批量操作常驻占位。</b>桌面批量条（全选/已读/移动/删除）常驻在列表上方，哪怕一条没选也是一整行禁用态按钮。</td><td>Progressive disclosure</td></tr>
+<tr><td><span class="tag t-med">Medium</span></td><td><b>空态只有一句话。</b>「暂无消息」没有下一步动作；野马/Cola 的空态都给了「写私信」按钮。</td><td><code>writing.md</code>（Empty states invite the next action）</td></tr>
+<tr><td><span class="tag t-low">Low</span></td><td><b>图标混用。</b>页面里 emoji（🔔 📬 📭 🗑 ✓ ↩ ↪ ✉️）与线性 SVG 图标（folder / more）并存，视觉重量不一致。</td><td><code>icons.md</code>（one visual language）</td></tr>
+</tbody></table></div>
+<p style="margin-top:10px;font-size:12.5px">注：对比度与尺寸类问题不在此表——样图阶段用令牌表里已过 4.5:1 的颜色，落地时走本站既有对比度门禁复验。</p>
+</div>
+
+<div class="sec">
+<h2>二、参考站核查 <small>BENCHMARK</small></h2>
+<p>四家拿到真实页面（登录态），一家（piggo）连接超时未取到。</p>
+<div class="tbl-wrap"><table>
+<thead><tr><th>站点</th><th>入口</th><th>结构</th><th>可借鉴</th><th>不借鉴</th></tr></thead>
+<tbody>
+<tr><td><b>野马</b><br><code>#/user/message</code></td><td>顶栏两枚图标：收件箱、系统提示（各带独立角标）</td><td>三页签（收件箱/系统提示/发件箱）+ 左卡片列表 + 右阅读窗格</td><td>列表行「标题 / 来源 / 时间」两行结构；未读 = 淡色底 + 左竖条 + 圆点；阅读窗格头部「标题 + 删除 + 来源 + 时间」</td><td>收件箱与系统提示是两个信箱（我们合并为一个侧栏项）；左侧栏在这页渲染成了黑块（它自己的 bug）</td></tr>
+<tr><td><b>Cola</b><br><code>/account/messages</code></td><td>顶栏信封图标</td><td>顶部分类页签（私信/系统通知/论坛通知/写给管理组）+ 左对话列表 + 右阅读窗格</td><td>「写给管理组」和私信同级并列，是一个独立类别而不是另一个页面</td><td>对话列表是空的，看不到行样式；分类用页签而不是侧栏，窄屏会换行</td></tr>
+<tr><td><b>朱雀</b><br><code>/message/inbox</code></td><td>全站左侧栏底部 6 枚小图标</td><td>居中文字页签（管理组信箱/系统收件箱/收件箱/发件箱）+ 一张表格</td><td>「管理组信箱 / 系统收件箱 / 收件箱 / 发件箱」这个四分法清楚</td><td>纯表格，没有阅读窗格；两条红色公告横幅压在页签上方</td></tr>
+<tr><td><b>HHanClub</b><br><code>/notifications</code></td><td>顶栏单枚铃铛</td><td>单页通知流：标题 + 右上「全部已读 / 清空已读」+ 胶囊页签（全部/未读）</td><td>「全部已读」放在页标题同一行的右侧，是一个明确的次操作</td><td>只有通知，没有私信，不适用</td></tr>
+</tbody></table></div>
+<div class="callout">四家的共同点：<b>切换邮件类别是「页签或侧栏」而不是「大按钮」；读信是「右侧窗格」而不是「行内展开」；未读靠「底色 + 竖条/圆点」而不是「emoji」。</b>这三条就是本方案的地基。</div>
+</div>
+
+<div class="sec">
+<h2>三、新架构 <small>INFORMATION ARCHITECTURE</small></h2>
+<p>一个路由 <code>/mail</code>（旧路由 301 到新地址），侧栏五项，会员与员工看到的是同一副骨架、只多或少了项。</p>
+<pre><b>侧栏</b>                          <b>列表</b>                 <b>阅读窗格</b>
+┌──────────┬────────────────────────┬──────────────────────────────┐
+│ ✉ 私信     3 │ ● 星野                 │ 发布权限已开通                  │
+│ 🔔 通知     1 │   Re: 关于保种…   14:02│ ─────────────────────────── │
+│ ✎ 已发送     │   星野 · 保种组        │ 星野 · 2026-12-23 14:02        │
+│ ────────── │ ○ 管理组               │                               │
+│ 📁 交易往来  │   促销月活动…    昨天   │ 正文……                        │
+│ 📁 保种组    │ ○ 系统                 │                               │
+│ ────────── │   你的种子通过审核 昨天  │                               │
+│ ✉ 管理组    │                        │                               │
+│   （来信 2） │                        │                    [回复] [⋯] │
+└──────────┴────────────────────────┴──────────────────────────────┘</pre>
+<h3>侧栏项定义</h3>
+<div class="tbl-wrap"><table>
+<thead><tr><th style="width:120px">项</th><th>内容</th><th>谁看到</th><th>数字口径</th></tr></thead>
+<tbody>
+<tr><td><b>私信</b></td><td>会员之间的一对一消息（现 <code>/messages</code> 收件箱主文件夹）</td><td>所有人</td><td><code>/me/badges</code> → <code>unread</code></td></tr>
+<tr><td><b>通知</b></td><td>系统消息（审核结果、评论回复、好友通过、奖励等 <code>is_system</code>）+ 全站动态</td><td>所有人</td><td>其中未读数</td></tr>
+<tr><td><b>已发送</b></td><td>我发出的私信</td><td>所有人</td><td>无</td></tr>
+<tr><td><b>文件夹</b></td><td>用户自建文件夹（现「管理文件夹」）</td><td>所有人</td><td>各自条数</td></tr>
+<tr><td><b>管理组</b></td><td>与官方的所有往来，按身份展开为 2–4 个子项（见下表）</td><td>所有人（子项按身份）</td><td>子项各自计数，父项显示待处理合计</td></tr>
+</tbody></table></div>
+<h3>「管理组」按身份展开</h3>
+<p>以 11 个等级各一个真实账号逐个打接口核过（下表「能访问」列都是实测状态码，不是推断）。会员 13 级（Peasant 0 → Immortal 12，贵宾 20，养老组 21）在这一项上<b>行为完全一致</b>；管理组 7 级（发布员 91 → 站长 99）也完全一致——所以只有两种形态，不需要按等级再做区分。</p>
+<div class="tbl-wrap"><table>
+<thead><tr><th style="width:120px">子项</th><th>内容</th><th style="width:150px">接口</th><th style="width:80px">会员 0–21</th><th style="width:80px">管理组 91–99</th><th>计数口径</th></tr></thead>
+<tbody>
+<tr><td><b>我的工单</b></td><td>我提交给管理组的工单：新 / 处理中 / 已答复待确认 / 已关闭；待确认的可「确认关闭」</td><td><code>/me/staffmessages</code></td><td>200</td><td>200</td><td><code>badges.tickets</code>（已答复待确认数）</td></tr>
+<tr><td><b>管理组回信</b></td><td>管理组成员以账号身份发给我的私信（举报结果、申诉结论等）。<b>不是对话</b>——实测样例全是单向通知，会员不能在这里回复。要在工单里接着问，用「追问」（见下）</td><td><code>/messages/staff</code></td><td>200</td><td>200（同事间私信）</td><td>其中未读数</td></tr>
+<tr><td><b>用户来信</b></td><td>待值班员处理的队列：答复 + 状态 / 优先级 / 指派</td><td><code>/staffmessages?open=1</code></td><td><span class="tag t-crit">403</span></td><td>200</td><td><code>badges.staff.staffbox</code></td></tr>
+<tr><td><b>系统告警</b></td><td>自动告警留档，只处理不答复</td><td><code>/staffmessages?alerts=1</code></td><td><span class="tag t-crit">403</span></td><td>200</td><td><code>badges.staff.alerts</code>（只画红点）</td></tr>
+</tbody></table></div>
+<div class="callout"><b>走查改掉的两处：</b>① 原稿把员工的「管理组」整个换成工作台——但员工同时是会员，自己提的工单（接口对站长返回 50 条）就没地方看了。现在员工比会员<b>多</b>两项，不是换掉。② 原稿会员侧只有「我的工单」，漏了「管理组回信」——这个接口对全体会员开放（User 级账号实测有 1 条），现在被 <code>/staffbox</code> 的 302 挡在界面外。</div>
+<h3>员工工作台</h3>
+<p>员工点「管理组」后，侧栏下方展开四个子项（仍 ≤ 2 级）：<b>我的工单 · 管理组回信 · 用户来信 · 系统告警</b>，前两项与会员相同。队列类两项的列表行换成和私信同一种行，右侧阅读窗格承载「答复输入框 + 状态/优先级/指派」。把现在那张八列表格的三列（状态、指派、优先级）收进阅读窗格的元信息区。</p>
+<div class="callout"><b>已定（2026-12-23）：</b>会员点「我的工单」直接进<b>工单列表</b>，写信收进右上角「新建工单」；并且会员可以<b>在工单里直接追问管理组</b>——这是新功能，规则见下节。</div>
+<h3>追问：会员在工单里继续提问</h3>
+<p>现在的工单是一行一单：用户来信一个字段、管理组答复一个字段，没有往来。追问要补的是「一轮问答之后还能接着问」。规则全部从现有状态机推出来：</p>
+<div class="tbl-wrap"><table>
+<thead><tr><th style="width:130px">项</th><th>规则</th><th style="width:34%">依据</th></tr></thead>
+<tbody>
+<tr><td><b>什么时候能追问</b></td><td><b>处理中(1)</b> 和 <b>已答复待确认(2)</b> 两态显示追问框。新(0)还没人接——追问等于重复提交，隐藏；已关闭(3) 不能追问，提示「此工单已关闭，如有新问题请新建」。</td><td>状态机四态；新单追问与 <code>/contactstaff</code> 的 60 秒防刷语义冲突</td></tr>
+<tr><td><b>追问后状态</b></td><td><b>2 → 1</b>（回到处理中，重新进待答复队列）。「已答复待确认」的意思是「等你确认」，你一追问就等于说了「没解决」。</td><td>现在 <code>legal_transition</code> 只允许 <b>3 → 1</b> 重开，<b>2 → 1</b> 被拒。要给会员追问接口单开这条边，<b>员工侧的回退规则不变</b>（员工仍不能把 2 改回 1）。</td></tr>
+<tr><td><b>数据怎么存</b></td><td>新表 <code>staffmessage_notes</code>（id / staffmessage_id / sender_user_id / body / created_at）。<b>不</b>往 <code>body</code> 字段追加文本——那会破坏现有读侧和 <code>/staffmessages</code> 列表的摘要。</td><td><code>staffmessages</code> 只有一对 body/answer 字段；系统告警行共用这张表</td></tr>
+<tr><td><b>员工侧看到什么</b></td><td>被追问的工单回到「待答复」队列，等待时长从<b>追问时间</b>起算（不是从首次来信）；阅读窗格按时间线显示：来信 → 追问 → 答复。</td><td>「等待」列 = <code>created_at</code> 起算；追问后应改读 <code>GREATEST(created_at, 最后一条 note)</code></td></tr>
+<tr><td><b>限流</b></td><td>一张工单<b>未答复时只能追问 1 条</b>；管理组答复后可再追问。每条 ≤ 2000 字（新建工单正文上限的一半）。</td><td>防止用追问绕过新工单的 60 秒防刷；本地库实测有用户一天提 5 张</td></tr>
+<tr><td><b>通知</b></td><td>追问不另发私信——它只在工单内流转；员工侧靠 <code>badges.staff.staffbox</code> 的队列数字感知。</td><td>与「答复会私信来信人」对称：答复是对外的结果，追问是对内的补充</td></tr>
+</tbody></table></div>
+<div class="callout callout--warn"><b>一个要你知道的取舍：</b>追问做成「工单内的追加」而不是「会员↔管理组私聊」。两者的区别是——追问<b>挂在工单上</b>，有状态、会关闭、员工按队列处理；私聊<b>挂在人上</b>，没有状态、永不关闭、谁在岗谁回。按你说的「在这里直接追问」，我按前者设计。如果其实想要的是「能跟管理组随便聊」，那是另一个功能（需要给会员开 <code>/messages</code> 发给管理组账号的口），说一声我改。</div>
+
+<div class="sec">
+<h2>四、设计令牌 <small>TOKENS</small></h2>
+<p>全部取自本站 <code>theme-tide.css</code> 的现有令牌，不新造颜色。对比度按日间档实算。</p>
+<div class="tbl-wrap"><table>
+<thead><tr><th style="width:150px">角色</th><th>令牌</th><th>值</th><th style="width:90px">对比度</th><th>用在哪</th></tr></thead>
+<tbody>
+<tr><td>页面底 / 侧栏底</td><td><code>--surface-page</code></td><td>#f6f8fc</td><td>—</td><td>三栏的底色；侧栏与页面同色，靠 1px 分隔线区分，不另铺灰</td></tr>
+<tr><td>内容面（列表 / 阅读窗格）</td><td><code>--surface-card</code></td><td>#fff</td><td>—</td><td>列表与阅读窗格是两张浮在页面底上的白卡</td></tr>
+<tr><td>主文字</td><td><code>--ink</code></td><td>#0e1b2a</td><td>17.3:1</td><td>主题、发件人、阅读窗格标题</td></tr>
+<tr><td>次文字</td><td><code>--text-muted</code></td><td>#4d5c78</td><td>6.7:1</td><td>摘要、时间、侧栏分组标题</td></tr>
+<tr><td>主操作 / 选中 / 未读点</td><td><code>--sky</code></td><td>#0f62c4</td><td>5.6:1（对白）</td><td>「写消息」按钮、选中行底 <code>--sky-soft</code>、未读圆点</td></tr>
+<tr><td>按钮上的字</td><td><code>--text-on-accent</code></td><td>#fff</td><td>5.9:1</td><td>主按钮文字</td></tr>
+<tr><td><b>夜间的填充色</b></td><td><code>--sky-fill</code></td><td>日 #0f62c4 / 夜 #266ebb</td><td>夜 5.2:1（白字）</td><td><b>夜间按钮底不能用 <code>--sky</code></b>：夜间 <code>--sky</code> 是给文字用的亮蓝 (#5aa6f2)，白字压上去只有 2.57:1。填充走本站 <code>--sky-surface</code> 同口径的压深蓝，文字/图标才用亮蓝</td></tr>
+<tr><td>分隔线</td><td><code>--line</code></td><td>#e1e8f2</td><td>—</td><td>三栏之间的 1px 竖线、行与行之间</td></tr>
+<tr><td>危险操作</td><td><code>--coral</code></td><td>#c0392b</td><td>5.4:1</td><td>删除的文字与图标（不做实底红按钮）</td></tr>
+<tr><td>等待 / 待答复</td><td><code>--sun-text</code></td><td>#7f5604</td><td>5.7:1（对琥珀底）</td><td>「待回复」「等待 3h」徽标的字。<b>不要用 <code>--sun</code> (#b4790a)</b>：压琥珀底只有 3.27:1，只够做色条和图标</td></tr>
+<tr><td>已答复 / 已关闭</td><td><code>--mint</code></td><td>#13785c</td><td>5.0:1</td><td>「已答复待确认」徽标</td></tr>
+</tbody></table></div>
+<p style="margin-top:8px;font-size:12.5px">字号（桌面，macOS 口径 13pt 正文）：侧栏 13px / 列表主题 14px·600 / 摘要 13px / 时间 12px / 阅读标题 20px / 正文 14px·1.65。手机档正文 17px 起，行高 44px。</p>
+<h3>布局尺寸</h3>
+<dl class="kv">
+<dt>侧栏</dt><dd>232px，可折叠为 56px 图标栏</dd>
+<dt>列表栏</dt><dd>340–400px，默认 372px</dd>
+<dt>阅读窗格</dt><dd>占剩余宽度，正文限宽 640px 左对齐</dd>
+<dt>行高</dt><dd>桌面 64px（两行：主题 + 摘要）；手机 64px</dd>
+<dt>圆角</dt><dd>卡片 <code>--r-lg</code> 14px；按钮 <code>--r-md</code> 10px；徽标 999px</dd>
+<dt>断点</dt><dd>≥ 1024px 三栏；768–1023px 两栏（侧栏收成图标栏）；&lt; 768px 单栏推入</dd>
+</dl>
+</div>
+
+<div class="sec">
+<h2>五、分端行为 <small>BEHAVIOR</small></h2>
+<div class="grid2">
+<div class="card"><h4>桌面 · 三栏分栏</h4><p>侧栏 → 列表 → 阅读窗格同屏。点行即在右侧读，选中行持续高亮（<code>split-views.md</code>：persistently highlight）。工具条只放三组：<b>左</b>=折叠侧栏 + 标题；<b>中</b>=搜索；<b>右</b>=「全部已读」+ 主按钮「写消息」。<b>批量操作只在勾选后出现</b>，替换工具条右侧。</p></div>
+<div class="card"><h4>平板 · 两栏</h4><p>侧栏收成 56px 图标栏，列表 + 阅读窗格仍是两栏。折叠遵循 <code>sidebars.md</code>：可隐藏、不默认隐藏、不把关键操作放底部。</p></div>
+<div class="card"><h4>手机 · 单栏推入</h4><p>侧栏变成顶部一行可横滑的胶囊（私信 3 / 通知 1 / …）；列表占满；点行<b>推入</b>阅读页，左上返回。<b>不</b>用底部弹层（bottom sheet）读信——正文长，弹层盖不住；写信才用弹层。</p></div>
+<div class="card"><h4>选择模式</h4><p>桌面 hover 行左侧浮现 44px 勾选框；手机长按或工具条「选择」进入选择模式，行首出现勾选圈，底部浮出操作条（已读 / 移动 / 删除）。</p></div>
+<div class="card"><h4>按身份的差异只有一处</h4><p>会员与管理组的侧栏、列表行、阅读窗格、工具条<b>完全相同</b>，唯一差别是「管理组」下面多两项（用户来信 / 系统告警）。11 个等级实测下来没有第三种形态。</p></div>
+</div>
+<h3>模块开关（所有等级共有）</h3>
+<p>现在四个信箱页都挂在 <code>messages</code> 模块开关下，站长关闭后整页变成「模块已关闭」空态。合并后要保持这条：<b>开关关的是整个信箱</b>，不是某几个侧栏项——头像工具条的入口图标、头像下拉的「信箱」链接、<code>/me/badges</code> 的角标也要一起消失，否则会出现「有红点但点进去是空态」。</p>
+<h3>交互细则</h3>
+<ul>
+<li><b>读即已读</b>：选中行 300ms 后标已读（防快速连点误标）；行底色渐退。</li>
+<li><b>回复</b>：阅读窗格底部内联展开回复框，不跳页、不开弹窗（写完「发送」后折叠，新消息插入列表顶部）。</li>
+<li><b>写消息</b>：模态表单（桌面居中 560px，手机底部弹层）。</li>
+<li><b>删除</b>：不弹确认框，直接删 + 5 秒撤销 toast（<code>alerts.md</code>：可撤销的操作不用 alert）。带 Undo 的删除比「确认删除？」对话框更接近 Apple 的做法；批量删除（&gt; 5 条）仍走 ConfirmDialog。</li>
+<li><b>空态</b>：图标 + 一句话 + 一个按钮（「写消息」/「去我的 H&amp;R」）。</li>
+<li><b>未读三重信号</b>：左侧 3px 色条 + 主题加粗 + 蓝色圆点，已读行三者全无。</li>
+<li><b>图标</b>：全部走本站 <code>Icon</code> 线性集，不再出现 emoji。</li>
+</ul>
+</div>
+
+<div class="sec">
+<h2>六、落地路径 <small>ROLLOUT</small></h2>
+<div class="decide"><span class="no">01</span><div><div class="q">先只读壳：新 <code>/mail</code> 路由 + 三栏骨架</div><div class="r">复用现有 API（<code>/messages/inbox</code>、<code>/me/staffmessages</code>、<code>/site-activity</code>、<code>/me/badges</code>），不动后端。<em>验收：四个旧路由的每一条数据在新页面都能找到。</em></div></div></div>
+<div class="decide"><span class="no">02</span><div><div class="q">写操作迁入：回复 / 已读 / 移动 / 删除 / 工单答复</div><div class="r">把 <code>message-center-actions</code>、<code>staff-box-ticket-hook</code>、<code>staff-box-pm-hook</code> 的动作接到新组件上。<em>验收：动作结果与旧页一致，toast 口径不变。</em></div></div></div>
+<div class="decide"><span class="no">02b</span><div><div class="q">追问（唯一的新后端）</div><div class="r">迁移 <code>staffmessage_notes</code> 表；新接口 <code>POST /me/staffmessages/{id}/notes</code>（鉴权 = 本人 + 状态 ∈ {1,2} + 未答复时仅 1 条）；<code>legal_transition</code> 加一条只给这个接口用的 <b>2 → 1</b>；<code>/staffmessages</code> 列表的等待时长改从最后一条 note 起算；读侧 <code>/me/staffmessages/{id}</code> 带 notes。<em>验收：追问后工单回到员工待答复队列顶部；员工侧回退规则的单测不变。</em></div></div></div>
+<div class="decide"><span class="no">03</span><div><div class="q">入口收口</div><div class="r">头像工具条 3 枚图标 → 1 枚；头像下拉「通知中心」→「信箱」；旧路由 301。<em>验收：<code>git grep</code> 旧路由零引用。</em></div></div></div>
+<div class="decide"><span class="no">04</span><div><div class="q">旧页下线 + 视觉回归基线更新</div><div class="r">删 <code>messages/ notifications/ staffbox/ contactstaff/</code> 四个路由目录；更新 e2e 视觉回归快照。<em>验收：ci_local 全绿。</em></div></div></div>
+</div>
+<p style="margin-top:12px;font-size:12.5px">样图文件：<code>design/信箱-重设计样图-2026-12-23.html</code>（桌面三栏 × 3 + 手机单栏 × 2，日/夜两档）。</p>
+</div>
+</div>
+
+</body>
+</html>

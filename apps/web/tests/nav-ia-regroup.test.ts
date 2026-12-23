@@ -60,10 +60,10 @@ describe("IA 收口：「更多」7 组，按任务分组（2026-12-22 补至 38
     ]);
   });
 
-  it("我的事务组：消息 · H&R · 契约 · 追更 · 邀请 · 绩效", () => {
+  it("我的事务组：信箱 · H&R · 契约 · 追更 · 邀请 · 绩效", () => {
     const g = r.groups.find((x) => x.group === "我的事务")!;
     expect(hrefsOf(g.items)).toEqual([
-      "/messages", "/myhr", "/contracts", "/me/subscriptions",
+      "/mail", "/myhr", "/contracts", "/me/subscriptions",
       "/invites", "/jixiao",
     ]);
   });

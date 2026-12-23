@@ -86,6 +86,10 @@ fn exact_route_module(path: &str) -> Option<&'static str> {
         ("/api/v1/me/notice-prefs", key::MEDALS),
         ("/api/v1/me/staffmessages", key::MESSAGES), // 三审 C-1：用户端管理组信件
         ("/api/v1/me/staffmessages/confirm", key::MESSAGES),
+        // 0578 工单追问：/me 下无前缀规则，两条新路由逐条登记——漏登会让
+        // 站长关掉 messages 模块后追问口仍然敞开（单测钉住）
+        ("/api/v1/me/staffmessages/note", key::MESSAGES),
+        ("/api/v1/me/staffmessages/notes", key::MESSAGES),
         ("/api/v1/pool/honor", key::MAGIC_POOL),
         ("/api/v1/medal-rarities", key::MEDALS), // 三审 C-1：稀有度字典
         // 四审 S2：/open/me/messages 与 /api/v1/messages 同数据域——此前它挂在
@@ -154,8 +158,22 @@ mod tests {
             "/api/v1/medal-wall",
             "/api/v1/sticky-promos",
             "/api/v1/staff/leaks",
+            // 0578 工单追问：两条新路由靠 /me/staffmessages 前缀归 messages，
+            // 关模块时随信箱一起被挡（信箱重设计：开关关的是整个信箱）
+            "/api/v1/me/staffmessages/note",
+            "/api/v1/me/staffmessages/notes",
         ] {
             assert!(route_module(p).is_some(), "gateway missing {p}");
+        }
+        for p in [
+            "/api/v1/me/staffmessages/note",
+            "/api/v1/me/staffmessages/notes",
+        ] {
+            assert_eq!(
+                exact_route_module(p),
+                Some(key::MESSAGES),
+                "追问路由必须归 messages 模块：{p}"
+            );
         }
         for p in [
             "/api/v1/open/me/messages",

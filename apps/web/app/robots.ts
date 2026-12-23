@@ -16,7 +16,17 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
         userAgent: "*",
         allow: "/",
         // 即便放开收录，也不让爬虫碰到需要登录态与会动账的路径
-        disallow: ["/admin/", "/me/", "/api/", "/checkout/", "/messages/"],
+        // （messages/staffbox/contactstaff 是信箱重设计后保留的转发入口）
+        disallow: [
+          "/admin/",
+          "/me/",
+          "/api/",
+          "/checkout/",
+          "/mail",
+          "/messages",
+          "/staffbox",
+          "/contactstaff",
+        ],
       },
     ],
   };

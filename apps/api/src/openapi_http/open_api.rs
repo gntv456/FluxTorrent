@@ -131,6 +131,9 @@ use utoipa::OpenApi;
         crate::auth_http::me_rename,
         crate::community_http::my_staff_messages,
         crate::community_http::my_ticket_confirm,
+        crate::community_http::my_ticket_note,
+        crate::community_http::my_ticket_notes,
+        crate::community_http::staff_ticket_notes,
         crate::community_http::my_subscription_calendar,
         crate::community_http::my_group_subscriptions,
         crate::community_http::my_network_subscriptions,
@@ -205,10 +208,7 @@ pub(super) fn paths() -> serde_json::Value {
 #[cfg(test)]
 mod tests {
     /// 路径集合锁定：注解被误删/改路径时此处先红（openapi_cov_guard 再兜底）。
-    /// M36：crossseed 三端点（lookup / dl / iyuu）入列。
-    /// F4（2026-10-16）：种子域 38 条 + 社区域 85 条路由注解化后并入本聚合，
-    /// 合计 17 + 38 + 87 = **142 个操作**；C1（2026-10-16）+1
-    /// download-link = **143**。
+    /// 操作数随各批入列递增，见 CHANGELOG（M36 crossseed / F4 种子+社区 / C1 download-link…）。
     #[test]
     fn open_api_domain_covers_core_paths() {
         let paths = super::paths();
@@ -289,12 +289,10 @@ mod tests {
             .values()
             .map(|v| v.as_object().map(|o| o.len()).unwrap_or(0))
             .sum();
-        // 开放 19 + 种子 41 + 社区 98 操作（同键多方法故键数少于操作数）；
-        // 沿革见 git（0542 +POST+DELETE /forums/posts/{id}/pin 收 157；
-        // IA v2.3 2026-12-23 +POST /staffmessages/alerts/archive 收 158）。
+        // 开放 19 + 种子 41 + 社区 101 操作；沿革见 git（0578 追问 +3 收 161）。
         assert_eq!(
-            ops, 158,
-            "聚合应有 158 个操作（开放 19 + 种子 41 + 社区 98）"
+            ops, 161,
+            "聚合应有 161 个操作（开放 19 + 种子 41 + 社区 101）"
         );
     }
 }

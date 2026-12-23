@@ -9,7 +9,8 @@
 //! ticket_status，已答复的单永远停在『新』被置顶」。现在规则只在一处。
 //!
 //! 边界：只管 **用户来信**（`permission IS NULL`）；系统告警行不进工单
-//! 状态机（`answered` 对告警行的含义是「已归档」，等 0578 拆 alert_state）。
+//! 状态机（`answered` 对告警行的含义是「已归档」；alert_state 拆分仍未做，
+//! 0578 这个号已被工单追问表 staffmessage_notes 用掉）。
 
 pub(crate) use crate::repo::staff_ticket::{ANSWERED, CLOSED, NEW, PROGRESS};
 
@@ -17,6 +18,22 @@ pub(crate) use crate::repo::staff_ticket::{ANSWERED, CLOSED, NEW, PROGRESS};
 /// 处理轨迹）。相等视为 no-op（合法）。
 pub(crate) fn legal_transition(cur: i16, next: i16) -> bool {
     next == cur || next > cur || (cur == CLOSED && next == PROGRESS)
+}
+
+/// **用户追问**能否把工单从 `cur` 拉回「处理中」（0578）。
+///
+/// 与 `legal_transition` 是两套规则、各管一边：那套是 staff 侧的推进
+/// 规则（2 → 1 在那边**仍然被拒**，`transition_table` 钉着）；这套只给
+///来信人自己的追问接口用。用户追问 = 「你答的没解决」，所以只认
+/// 「已答复待确认」这一态回退；新单(0)还没人接（追问=重复提交，应去
+/// 新建）、已关闭(3) 不再流转（应新建）。
+pub(crate) fn note_can_reopen(cur: i16) -> bool {
+    cur == ANSWERED
+}
+
+/// 追问接口接受哪些状态下的追加（含不触发回退的「处理中」）。
+pub(crate) fn note_allowed_states(cur: i16) -> bool {
+    cur == PROGRESS || cur == ANSWERED
 }
 
 #[cfg(test)]
@@ -44,5 +61,33 @@ mod tests {
         assert_eq!(derived(PROGRESS), 0);
         assert_eq!(derived(ANSWERED), 1);
         assert_eq!(derived(CLOSED), 1);
+    }
+
+    /// 0578 追问：用户侧回退只认「已答复待确认」一态；且**不**松动 staff
+    /// 侧规则——2→1 在 legal_transition 里依旧被拒（上面 transition_table
+    /// 已钉，这里再钉一次两者的边界，防止日后有人把两套规则合并）。
+    #[test]
+    fn note_reopen_only_from_answered_and_staff_rules_untouched() {
+        assert!(note_can_reopen(ANSWERED), "待确认态追问应回退到处理中");
+        for s in [NEW, PROGRESS, CLOSED] {
+            assert!(!note_can_reopen(s), "{s} 不应被追问回退");
+        }
+        assert!(!legal_transition(ANSWERED, PROGRESS), "staff 侧 2→1 必须仍被拒");
+        assert!(!legal_transition(PROGRESS, NEW), "staff 侧 1→0 必须仍被拒");
+        // 用户侧回退边 2→1 **不**出现在 staff 规则里：两张表各自完整
+        assert_eq!(
+            (0..=3).filter(|&s| note_can_reopen(s)).collect::<Vec<_>>(),
+            vec![ANSWERED],
+            "用户侧回退只认待确认一态"
+        );
+    }
+
+    /// 追问接口接受的态 = 处理中 + 待确认；新单与已关闭不在内。
+    #[test]
+    fn note_allowed_only_in_progress_or_answered() {
+        assert!(note_allowed_states(PROGRESS));
+        assert!(note_allowed_states(ANSWERED));
+        assert!(!note_allowed_states(NEW));
+        assert!(!note_allowed_states(CLOSED));
     }
 }
