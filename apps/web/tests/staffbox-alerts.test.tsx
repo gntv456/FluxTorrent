@@ -2,7 +2,13 @@ import { describe, it, expect, vi } from "vitest";
 import { screen, waitFor, fireEvent } from "@testing-library/react";
 
 import { zhCN } from "@/i18n/zh-CN";
-import { stubApi, replaceSpy, resetUrl, mount } from "./staffbox-fixture";
+import {
+  stubApi,
+  replaceSpy,
+  resetUrl,
+  mount,
+  bodyOf,
+} from "./staffbox-fixture";
 
 /**
  * IA v2.2：管理组信箱的「URL 是唯一事实源」与「告警分类 chips」。
@@ -97,21 +103,17 @@ describe("管理组信箱：URL 是唯一事实源", () => {
     });
   });
 
-  it("工单：切到状态 2 写 ?view=ticket&status=2（不与 answered 混用）", async () => {
+  it("用户来信：切到「待确认」写 ?status=2（不与 answered 混用、不带 view）", async () => {
     stubApi();
     const calls = replaceSpy();
     mount();
+    await screen.findByText("下载链接失效");
     fireEvent.click(
-      screen.getByRole("button", { name: new RegExp(zhCN.ticket.tab) }),
+      screen.getByRole("button", { name: zhCN.ticket.stAnswered }),
     );
-    await waitFor(() => expect(calls.at(-1)).toBe("/staffbox?view=ticket"));
-    fireEvent.click(
-      await screen.findByRole("button", { name: zhCN.ticket.stAnswered }),
-    );
-    await waitFor(() =>
-      expect(calls.at(-1)).toBe("/staffbox?view=ticket&status=2"),
-    );
+    await waitFor(() => expect(calls.at(-1)).toBe("/staffbox?status=2"));
     expect(calls.at(-1)).not.toContain("answered");
+    expect(calls.at(-1)).not.toContain("view=");
   });
 
   it("缺省状态不写任何参数：挂载不写 URL，切回咨询工作台 → /staffbox", async () => {
@@ -133,5 +135,85 @@ describe("管理组信箱：URL 是唯一事实源", () => {
       screen.getByRole("button", { name: new RegExp(zhCN.staffbox.deskTab) }),
     );
     await waitFor(() => expect(calls.at(-1)).toBe("/staffbox"));
+  });
+});
+
+describe("系统告警批量归档（IA v2.3）", () => {
+  const T = zhCN.staffbox;
+  const btn = (name: string | RegExp) =>
+    screen.getByRole("button", { name });
+  const qbtn = (name: string | RegExp) =>
+    screen.queryByRole("button", { name });
+  const archiveCalls = (m: ReturnType<typeof stubApi>) =>
+    m.mock.calls.filter(
+      (c: unknown[]) =>
+        String(c[0]).includes("/staffmessages/alerts/archive"),
+    );
+  const listCalls = (m: ReturnType<typeof stubApi>) =>
+    m.mock.calls.filter((c: unknown[]) =>
+      String(c[0]).includes("alerts=1"),
+    ).length;
+
+  /** 告警面：挂载后切到 ?view=alerts（缺省待处理） */
+  async function openAlerts(m: ReturnType<typeof stubApi>) {
+    const calls = replaceSpy();
+    mount();
+    fireEvent.click(btn(new RegExp(T.alertTab)));
+    await waitFor(() =>
+      expect(calls.at(-1)).toBe("/staffbox?view=alerts"),
+    );
+    // 夹具告警面恒回 50 行；total 只影响页签数字
+    await screen.findByText("s1");
+  }
+
+  it("待处理口径下有勾选框与「归档本页全部」；提交本页全部 id", async () => {
+    const m = stubApi({ alertTotalOverride: 4 });
+    await openAlerts(m);
+    expect(screen.getAllByRole("checkbox").length).toBeGreaterThan(0);
+    fireEvent.click(btn(new RegExp(T.archiveAll)));
+    await waitFor(() => expect(archiveCalls(m).length).toBe(1));
+    const body = bodyOf(archiveCalls(m)[0] as unknown[]);
+    expect((body.ids as number[]).length).toBeGreaterThan(0);
+    await screen.findByText(/已归档 \d+ 条告警/);
+  });
+
+  it("勾选 2 条后按钮变「归档所选」，只提交这 2 条", async () => {
+    const m = stubApi({ alertTotalOverride: 4 });
+    await openAlerts(m);
+    const boxes = screen.getAllByRole("checkbox");
+    fireEvent.click(boxes[0]);
+    fireEvent.click(boxes[1]);
+    fireEvent.click(btn(new RegExp(T.archiveSel)));
+    await waitFor(() => expect(archiveCalls(m).length).toBe(1));
+    const body = bodyOf(archiveCalls(m)[0] as unknown[]);
+    expect(body.ids as number[]).toHaveLength(2);
+  });
+
+  it("已归档口径下没有勾选框与归档按钮", async () => {
+    const m = stubApi({ alertTotalOverride: 4 });
+    await openAlerts(m);
+    fireEvent.click(btn(T.archived));
+    await waitFor(() =>
+      expect(btn(T.archived).getAttribute("aria-current")).toBe("true"),
+    );
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    // 只查归档动作钮（「已归档」子筛选按钮名字里也带「归档」，别误伤）
+    expect(qbtn(new RegExp(T.archiveAll))).not.toBeInTheDocument();
+    expect(qbtn(new RegExp(T.archiveSel))).not.toBeInTheDocument();
+  });
+
+  it("写口网络层挂：提示网络错误、不重拉列表", async () => {
+    const m = stubApi({ alertTotalOverride: 4 });
+    const impl = m.getMockImplementation()!;
+    m.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (String(url).includes("/alerts/archive")) throw new Error("down");
+      return impl(url, init);
+    });
+    await openAlerts(m);
+    const before = listCalls(m);
+    fireEvent.click(btn(new RegExp(T.archiveAll)));
+    // 裸 fetch 抛错不是 ApiError → 组件回落 common.networkError
+    await screen.findByText(zhCN.common.networkError);
+    expect(listCalls(m)).toBe(before);
   });
 });

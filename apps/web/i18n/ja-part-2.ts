@@ -545,12 +545,16 @@ export const jaPart2 = {
     empty: "運営とのやり取りはまだありません",
     composeHint: "運営にメッセージを送りますか？",
     composeLink: "運営に連絡する",
-    deskTab: "問い合わせデスク",
+    /** IA v2.3 統合タブ：問い合わせデスク + チケット → ユーザー問い合わせ */
+    deskTab: "ユーザー問い合わせ",
     alertTab: "システムアラート",
     pmTab: "運営からの私信",
-    pending: "未回答",
+    /** 未回答 = 新着 + 対応中（/me/badges.staff.staffbox と同口径） */
+    pending: "要回答",
     answered: "回答済み",
     from: "差出人",
+    /** ユーザー問い合わせ表「経過」列ヘッダー（受信からの経過時間） */
+    waiting: "経過",
     answeredBy: "回答者",
     answerPh: "回答を入力すると差出人に私信が送られ、チケットにも記録されます",
     sendBtn: "回答を送信",
@@ -558,10 +562,16 @@ export const jaPart2 = {
     del: "削除",
     emptyDesk: "受信メッセージはありません",
     emptyAlerts: "システムアラートはありません",
+    alertsPending: "要対応",
     archived: "アーカイブ済み",
     allAlerts: "すべて",
     /** 告警分类 chips（0577 alert_category）；other 排最后 = 未登记信号 */
     allCats: "すべて",
+    /** IA v2.3 システムアラート一括アーカイブ（アラート行のみ、削除しない） */
+    archiveAll: "このページをすべてアーカイブ",
+    archiveSel: "選択項目をアーカイブ",
+    archiveHint: "アーカイブ = 確認済み。レコードは「アーカイブ済み」に残ります",
+    archivedOk: "{n} 件のアラートをアーカイブしました",
     cats: {
       cheat: "不正対策",
       traffic: "トラフィック",
@@ -570,8 +580,7 @@ export const jaPart2 = {
       security: "セキュリティ",
       other: "その他",
     },
-  },
-  usertools: {
+  },  usertools: {
     inbox: "受信箱",
     sentbox: "送信箱",
     cheaters: "チーター",
@@ -830,6 +839,8 @@ export const jaPart2 = {
     allClear: "すべて処理済みです。未処理のメッセージはありません",
     pmCard: "未読の私信",
     staffCard: "運営メッセージボックス",
+    /** IA v2.3: 会員側（確認待ちチケット → /contactstaff） */
+    ticketCard: "自分のチケット",
     hrCard: "H&R 考察中",
     hrUrgent: "{n} 件がまもなく期限切れ",
     errorDesc: "通知サービスが一時的に利用できません。しばらくしてからもう一度お試しください。",

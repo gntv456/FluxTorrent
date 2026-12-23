@@ -90,7 +90,7 @@ export const ANNOTATED_FILES = [
 
 
 /**
- * 社区 95 条路由 ↔ #[utoipa::path] 注解对拍。
+ * 社区 96 条路由 ↔ #[utoipa::path] 注解对拍。
  *
  * 口径：route-manifest 里 file 落在 apps/api/src/community_http/ 的路由
  * 就是本域事实源；每一条都必须在某个 #[utoipa::path] 注解里出现。这样
@@ -109,8 +109,9 @@ export function checkCommunityCoverage(read, manifest) {
   // 同理：仍在社区聚合里，只是文件搬了家。
   // 聊天室（2026-12-18 批四归位 features/shoutbox/http/shoutbox.rs）同理。
   // 论坛簇 29 件（2026-12-19 批五归位 features/forums/http/）同理：仍在社区
-  // 聚合里，route_manifest 的 @file 换成新路径。合计仍须 95——数字不变
-  // 就是「一条路由没丢」的证据。
+  // 聚合里，route_manifest 的 @file 换成新路径。
+  // 系统告警批量归档（IA v2.3，2026-12-23）新增 1 条：95 → 96。
+  // 合计数就是「一条路由没丢」的证据。
   const MEDAL_DIR = "^apps/api/src/features/medals/http/";
   const MEDAL_FRONT = new RegExp(
     MEDAL_DIR + "medal(_buy|_gift|_progress)?\\.rs$",
@@ -129,9 +130,9 @@ export function checkCommunityCoverage(read, manifest) {
       SHOUTBOX_FRONT.test(r.file),
   );
   let fails = 0;
-  if (expected.length !== 95) {
+  if (expected.length !== 96) {
     console.log(
-      `FAIL  route-manifest 社区路由数为 ${expected.length}，预期 95` +
+      `FAIL  route-manifest 社区路由数为 ${expected.length}，预期 96` +
         `（新增社区路由请同步 open_api.rs 聚合并更新本判据）`,
     );
     fails++;

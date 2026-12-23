@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { rawFetchHelpers } from "@/lib/api-client";
+import { api, ApiError, rawFetchHelpers } from "@/lib/api-client";
 import { useI18n } from "@/i18n/client";
 import { dateLocale } from "@/i18n/config";
+import { fmt } from "@/i18n/config";
 import { ErrorPanel } from "@/components/ui/error-panel";
-import type { StaffMsg } from "@/components/staff-box-desk";
+import type { StaffMsg } from "@/components/staff-box-shared";
 import { ALERT_CATS, parseFacets, type AlertCat } from "@/lib/staffbox-view";
 
 /** 系统告警面板（2026-12-22 分栏）：permission 非空的自动告警
@@ -15,6 +16,9 @@ import { ALERT_CATS, parseFacets, type AlertCat } from "@/lib/staffbox-view";
  *  头（服务端与 total 同 WHERE 算出，Σchips == total 是结构性保证）；
  *  `other` 永远排最后——它是「有未登记 subject」的信号。
  *  页签数字：缺省「待处理」下回传 total（与 /me/badges.staff.alerts 同口径）。 */
+const NOTE_BAR =
+  "rounded-[var(--r-md)] bg-[var(--sky-soft)] p-2 text-xs text-ink";
+
 export function StaffAlerts({
   answered,
   cat,
@@ -36,9 +40,15 @@ export function StaffAlerts({
   const [rows, setRows] = useState<StaffMsg[] | null>(null);
   const [facets, setFacets] = useState<Record<string, number>>({});
   const [err, setErr] = useState<unknown>(null);
+  // IA v2.3 批量归档：勾选 + 待处理行的「归档」；只在待处理口径下可用
+  const [sel, setSel] = useState<number[]>([]);
+  const [archBusy, setArchBusy] = useState(false);
+  const [archMsg, setArchMsg] = useState<string | null>(null);
+  const canArchive = answered === "0" && rows !== null && rows.length > 0;
 
   const load = useCallback(() => {
     setErr(null);
+    setSel([]);
     const p = new URLSearchParams({ alerts: "1" });
     if (answered !== "0") p.set("answered", answered);
     if (cat) p.set("cat", cat);
@@ -73,11 +83,38 @@ export function StaffAlerts({
     load();
   }, [load]);
 
+  /** 归档所选（空选 = 归档当前页全部）。只动告警行（后端 WHERE 守卫），
+   *  成功后重拉——页签数字随 onTotal 精确值同步。 */
+  async function archive(ids?: number[]) {
+    const all = (rows ?? []).map((r) => r.id);
+    const targets = ids ?? (sel.length > 0 ? sel : all);
+    if (targets.length === 0) return;
+    setArchBusy(true);
+    setArchMsg(null);
+    try {
+      const r = await api.post<{ archived: number }>(
+        "/api/v1/staffmessages/alerts/archive",
+        { ids: targets },
+      );
+      setArchMsg(fmt(t.archivedOk, { n: r.archived }));
+      load();
+    } catch (e) {
+      setArchMsg(
+        e instanceof ApiError ? e.message : dict.common.networkError,
+      );
+    } finally {
+      setArchBusy(false);
+    }
+  }
+
   if (err !== null) return <ErrorPanel error={err} onRetry={load} />;
   const chip = (on: boolean) =>
     `min-h-11 rounded-full px-3 text-xs font-bold ${
       on ? "text-[var(--compat-orange-dark)] underline" : "text-sub"
     }`;
+  const bulkBtn =
+    "min-h-11 rounded-full border border-[var(--compat-line)] px-3 font-bold " +
+    "disabled:opacity-40";
   return (
     <section className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-1">
@@ -89,7 +126,7 @@ export function StaffAlerts({
             aria-current={answered === k ? "true" : undefined}
             className={chip(answered === k)}
           >
-            {k === "0" ? t.pending : k === "1" ? t.archived : t.allAlerts}
+            {k === "0" ? t.alertsPending : k === "1" ? t.archived : t.allAlerts}
           </button>
         ))}
       </div>
@@ -123,10 +160,32 @@ export function StaffAlerts({
           );
         })}
       </div>
+      {canArchive && (
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <button
+            type="button"
+            disabled={archBusy}
+            onClick={() => void archive()}
+            className={bulkBtn}
+          >
+            ✓ {sel.length > 0 ? t.archiveSel : t.archiveAll}
+          </button>
+          <span className="text-sub">{t.archiveHint}</span>
+        </div>
+      )}
+      {archMsg && (
+        <p
+          className={NOTE_BAR}
+          role="status"
+        >
+          {archMsg}
+        </p>
+      )}
       <div className="brand-wide-table-scroll">
         <table className="nexus-table">
           <thead>
             <tr>
+              {canArchive && <th className="w-10" />}
               <th>{dict.messages.subject}</th>
               <th className="w-24">{t.from}</th>
               <th className="hidden w-40 md:table-cell">
@@ -137,6 +196,23 @@ export function StaffAlerts({
           <tbody>
             {(rows ?? []).map((m) => (
               <tr key={m.id}>
+                {canArchive && (
+                  <td>
+                    <label className="pick">
+                      <input
+                        type="checkbox"
+                        checked={sel.includes(m.id)}
+                        onChange={(e) =>
+                          setSel((s) =>
+                            e.target.checked
+                              ? [...s, m.id]
+                              : s.filter((x) => x !== m.id),
+                          )
+                        }
+                      />
+                    </label>
+                  </td>
+                )}
                 <td>
                   <details>
                     <summary className="cursor-pointer font-bold">
@@ -161,7 +237,10 @@ export function StaffAlerts({
             ))}
             {rows !== null && rows.length === 0 && (
               <tr>
-                <td colSpan={3} className="py-6 text-center text-sub">
+                <td
+                  colSpan={canArchive ? 4 : 3}
+                  className="py-6 text-center text-sub"
+                >
                   {t.emptyAlerts}
                 </td>
               </tr>

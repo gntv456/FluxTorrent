@@ -3,7 +3,7 @@
  *  自带加载：只在 pm 视图挂载时才拉 /messages/staff（此前四个视图都拉）。 */
 import { useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
-import type { MessageRow } from "@/components/staff-box-desk";
+import type { MessageRow } from "@/components/staff-box-shared";
 
 export function useStaffPm(netErr: string, loadFail: string) {
   const [rows, setRows] = useState<MessageRow[] | null>(null);

@@ -94,6 +94,28 @@ pub async fn advance_many(
     Ok(n)
 }
 
+/// 批量归档系统告警（IA v2.3：告警面此前只读，积压后只能逐条点）。
+/// 只碰告警行（`permission IS NOT NULL`）：用户来信 id 混进 ids 时静默
+/// 跳过——归档告警是「看过了」，不是「答复了」，绝不能把来信推成已答复。
+/// 已归档的（answered=1）不动；返回实际归档条数。
+pub async fn archive_alerts_many(
+    db: &sqlx::PgPool,
+    ids: &[i64],
+) -> Result<u64, sqlx::Error> {
+    if ids.is_empty() {
+        return Ok(0);
+    }
+    let n = sqlx::query(
+        "UPDATE staffmessages SET answered = 1 \
+         WHERE id = ANY($1) AND permission IS NOT NULL AND answered = 0",
+    )
+    .bind(ids)
+    .execute(db)
+    .await?
+    .rows_affected();
+    Ok(n)
+}
+
 /// 用户确认关闭（2 已答复待确认 → 3）：仅来信人本人可关。
 pub async fn confirm_close(
     db: &sqlx::PgPool,

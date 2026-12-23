@@ -711,9 +711,9 @@
  },
  "app/(main)/notifications/page.tsx": {
   "h1": [
-   135
+   159
   ],
-  "h1First": 65,
+  "h1First": 76,
   "palette": [],
   "color": []
  },
@@ -4216,8 +4216,7 @@
   "h1": [],
   "h1First": null,
   "palette": [
-   136,
-   144
+   237
   ],
   "color": []
  },
@@ -6579,6 +6578,24 @@
   "color": []
  },
  "components/attendance/user-checkin.tsx": {
+  "h1": [],
+  "h1First": null,
+  "palette": [],
+  "color": []
+ },
+ "components/staff-box-desk-edit.tsx": {
+  "h1": [],
+  "h1First": null,
+  "palette": [],
+  "color": []
+ },
+ "components/staff-box-desk-bar.tsx": {
+  "h1": [],
+  "h1First": null,
+  "palette": [],
+  "color": []
+ },
+ "components/staff-box-shared.ts": {
   "h1": [],
   "h1First": null,
   "palette": [],

@@ -141,12 +141,29 @@ pub(crate) async fn staff_messages(
     // SQL 住 repo::staff_ticket_list（FRAME §2：H 层禁 SQL）；total 与 rows
     // 同 WHERE。`cat` 只对告警面有意义（0577 alert_category）；拼错的 cat
     // 由 repo 白名单回落为「不过滤」——与 answered 非法值同口径，不 400。
+    // IA v2.3（合并页签）：用户来信面按工单状态过滤 `status=0..3`
+    // （与 /stafftickets 的 status 同义）。前端「用户来信」的子筛选是
+    // 「待答复(0+1) / 待确认(2) / 已关闭(3)」，其中「待答复」是两态
+    // 合集——单值参数表达不了，所以另给 `open=1`（ticket_status IN (0,1)）。
+    // 两者互斥：open 优先。告警面忽略两者。
+    let open =
+        !alerts && q.open.as_deref().is_some_and(|v| v == "1" || v == "true");
+    let status: Option<i16> = if alerts || open {
+        None
+    } else {
+        q.status
+            .as_deref()
+            .and_then(|v| v.parse::<i16>().ok())
+            .filter(|n| (0..=3).contains(n))
+    };
     let (rows, total, facets) =
         crate::repo::staff_ticket_list::list_staffmessages_faceted(
             &state.repo.db,
             alerts,
             answered_i,
             q.cat.as_deref(),
+            status,
+            open,
             limit,
             offset,
         )
@@ -191,6 +208,11 @@ struct StaffMsgQuery {
     /// 告警分类（0577 alert_category）：cheat/traffic/infra/torrent/
     /// security/other；只对 alerts=1 生效。
     cat: Option<String>,
+    /// IA v2.3：用户来信面按工单状态过滤（0..3，与 /stafftickets 同义）。
+    status: Option<String>,
+    /// IA v2.3：用户来信面只看「待答复」（ticket_status IN (0,1)）；
+    /// 与 status 互斥，open 优先。
+    open: Option<String>,
 }
 
 /// 我的工单（用户侧，审计修复 P1）：普通用户此前看不到自己提交的咨询进度——

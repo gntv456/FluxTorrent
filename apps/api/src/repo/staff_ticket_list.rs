@@ -6,6 +6,9 @@
 use sqlx::PgPool;
 
 /// 咨询工作台 / 系统告警列表行（/staffmessages）。
+/// IA v2.3（合并页签）：用户来信面随行带工单三列（状态/优先级/指派）
+/// ——同一批行此前要在「咨询工作台」「工单」两个页签之间切换才能
+/// 既答复又改状态；告警面这三列恒为缺省（告警行不进工单状态机）。
 #[derive(sqlx::FromRow, serde::Serialize)]
 pub struct StaffMessageRow {
     pub id: i64,
@@ -17,6 +20,9 @@ pub struct StaffMessageRow {
     pub answer: Option<String>,
     pub answered_at: Option<chrono::DateTime<chrono::Utc>>,
     pub permission: Option<String>,
+    pub ticket_status: i16,
+    pub priority: i16,
+    pub assigned_to: Option<String>,
     pub created_at: chrono::DateTime<chrono::Utc>,
 }
 
@@ -45,9 +51,10 @@ pub async fn list_staffmessages(
     limit: i64,
     offset: i64,
 ) -> Result<(Vec<StaffMessageRow>, i64), sqlx::Error> {
-    let (rows, total, _) =
-        list_staffmessages_faceted(db, alerts, answered, None, limit, offset)
-            .await?;
+    let (rows, total, _) = list_staffmessages_faceted(
+        db, alerts, answered, None, None, false, limit, offset,
+    )
+    .await?;
     Ok((rows, total))
 }
 
@@ -62,11 +69,17 @@ pub struct CatCount {
 /// 同上，另返回各类 facets。facets 的 WHERE 与 total **完全相同、只少
 /// cat 过滤**，于是 `Σ facets == total(不带 cat)` 是结构性保证而非巧合。
 /// facets 只在告警面算（咨询面没有类别）。
+/// `status`：IA v2.3 合并页签——用户来信面按工单状态过滤（与
+/// /stafftickets 的 status 同义）；告警面忽略它（告警行不进状态机）。
+/// `open`：只看「待答复」（ticket_status IN (0,1)）；调用方保证与 status
+/// 互斥（open 优先，status 传 None）。
 pub async fn list_staffmessages_faceted(
     db: &PgPool,
     alerts: bool,
     answered: Option<i32>,
     cat: Option<&str>,
+    status: Option<i16>,
+    open: bool,
     limit: i64,
     offset: i64,
 ) -> Result<(Vec<StaffMessageRow>, i64, Vec<CatCount>), sqlx::Error> {
@@ -78,22 +91,28 @@ pub async fn list_staffmessages_faceted(
     let filt = "FROM staffmessages s \
          LEFT JOIN users u ON u.id = s.user_id \
          LEFT JOIN users a ON a.id = s.answered_by \
+         LEFT JOIN users n ON n.id = s.assigned_to \
          WHERE CASE WHEN $2 THEN s.permission IS NOT NULL \
                     ELSE s.permission IS NULL END \
            AND ($1::int IS NULL OR s.answered = $1) \
-           AND ($5::text IS NULL OR s.alert_category = $5)";
+           AND ($5::text IS NULL OR s.alert_category = $5) \
+           AND ($6::smallint IS NULL OR s.ticket_status = $6) \
+           AND (NOT $7::bool OR s.ticket_status IN (0, 1))";
     let total: i64 = sqlx::query_scalar(&format!("SELECT count(*) {filt}"))
         .bind(answered)
         .bind(alerts)
         .bind(limit)
         .bind(offset)
         .bind(cat)
+        .bind(status)
+        .bind(open)
         .fetch_one(db)
         .await?;
     let rows = sqlx::query_as::<_, StaffMessageRow>(&format!(
         "SELECT s.id, u.username, s.subject, s.body, s.answered, \
                 a.username AS answered_by, s.answer, s.answered_at, \
-                s.permission, s.created_at \
+                s.permission, s.ticket_status, s.priority, \
+                n.username AS assigned_to, s.created_at \
          {filt} \
          ORDER BY CASE WHEN $2 THEN 0 ELSE s.answered END ASC, \
                   s.id DESC LIMIT $3 OFFSET $4"
@@ -103,6 +122,8 @@ pub async fn list_staffmessages_faceted(
     .bind(limit)
     .bind(offset)
     .bind(cat)
+    .bind(status)
+    .bind(open)
     .fetch_all(db)
     .await?;
     // facets：同 WHERE 去掉 cat（$5 置 NULL），按类分组；只在告警面算
@@ -116,6 +137,8 @@ pub async fn list_staffmessages_faceted(
         .bind(limit)
         .bind(offset)
         .bind::<Option<&str>>(None)
+        .bind::<Option<i16>>(None)
+        .bind(false)
         .fetch_all(db)
         .await?
     } else {

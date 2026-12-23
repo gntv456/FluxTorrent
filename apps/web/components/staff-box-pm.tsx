@@ -4,7 +4,7 @@ import { BTN_XS_GHOST } from "@/lib/ui-classes";
 
 import { useI18n } from "@/i18n/client";
 import { dateLocale } from "@/i18n/config";
-import type { MessageRow } from "@/components/staff-box-desk";
+import type { MessageRow } from "@/components/staff-box-shared";
 
 /** 管理组私信视图（从 components/staff-box.tsx 按域拆出）：
  *  往来短讯手风琴列表（展开看原文 + 回复按钮）与回复表单。

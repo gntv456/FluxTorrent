@@ -1615,12 +1615,16 @@ const zhCnBase = {
     empty: "暂无与管理组的往来短讯",
     composeHint: "要给管理组留言？",
     composeLink: "去联系管理组",
-    deskTab: "咨询工作台",
+    /** IA v2.3 合并页签：咨询工作台 + 工单 → 用户来信（一张表办答复与流转） */
+    deskTab: "用户来信",
     alertTab: "系统告警",
     pmTab: "管理组私信",
-    pending: "未答复",
+    /** 待答复 = 新 + 处理中（与顶栏角标 /me/badges.staff.staffbox 同口径） */
+    pending: "待答复",
     answered: "已答复",
     from: "来信人",
+    /** 用户来信表「等待」列头（来信至今时长，复用 timeAgo） */
+    waiting: "等待",
     answeredBy: "答复人",
     answerPh: "输入答复，将私信发给来信人并回写工单",
     sendBtn: "发送答复",
@@ -1628,11 +1632,18 @@ const zhCnBase = {
     del: "删除",
     emptyDesk: "暂无来信",
     emptyAlerts: "暂无系统告警",
-    /** 系统告警子筛选（IA v2.2）：待处理 / 已归档 / 全部 */
+    /** 系统告警子筛选（IA v2.2）：待处理 / 已归档 / 全部。告警是「处理」
+     *  不是「答复」——pending 改成「待答复」后告警面必须用独立键 */
+    alertsPending: "待处理",
     archived: "已归档",
     allAlerts: "全部",
     /** 告警分类 chips（0577 alert_category）；other 排最后 = 未登记信号 */
     allCats: "全部",
+    /** IA v2.3 系统告警批量归档（只动告警行，不删记录） */
+    archiveAll: "归档本页全部",
+    archiveSel: "归档所选",
+    archiveHint: "归档 = 看过了；记录保留在「已归档」",
+    archivedOk: "已归档 {n} 条告警",
     cats: {
       cheat: "反作弊",
       traffic: "流量",
@@ -1641,8 +1652,7 @@ const zhCnBase = {
       security: "安全",
       other: "其他",
     },
-  },
-  usertools: {
+  },  usertools: {
     inbox: "收件箱",
     sentbox: "发件箱",
     cheaters: "作弊者",
@@ -1902,6 +1912,8 @@ const zhCnBase = {
     allClear: "全部处理完毕，没有待办消息",
     pmCard: "未读私信",
     staffCard: "管理组信箱",
+    /** IA v2.3：会员侧的管理组来信卡（工单待确认 → /contactstaff） */
+    ticketCard: "我的工单",
     hrCard: "H&R 考察中",
     hrUrgent: "{n} 个即将到期",
     // 四态（W-28）：三路全挂（含未登录）时的 ErrorPanel 说明

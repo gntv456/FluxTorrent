@@ -169,6 +169,7 @@ use utoipa::OpenApi;
         crate::community_http::staff_answer,
         crate::community_http::staff_delete,
         crate::community_http::staff_mark,
+        crate::community_http::staff_alerts_archive,
         crate::community_http::ticket_list,
         crate::community_http::ticket_update,
     ),
@@ -288,11 +289,12 @@ mod tests {
             .values()
             .map(|v| v.as_object().map(|o| o.len()).unwrap_or(0))
             .sum();
-        // 开放 19 + 种子 41 + 社区 97 操作（同键多方法故键数少于操作数）；
-        // 沿革见 git（0542 +POST+DELETE /forums/posts/{id}/pin 收 157）。
+        // 开放 19 + 种子 41 + 社区 98 操作（同键多方法故键数少于操作数）；
+        // 沿革见 git（0542 +POST+DELETE /forums/posts/{id}/pin 收 157；
+        // IA v2.3 2026-12-23 +POST /staffmessages/alerts/archive 收 158）。
         assert_eq!(
-            ops, 157,
-            "聚合应有 157 个操作（开放 19 + 种子 41 + 社区 97）"
+            ops, 158,
+            "聚合应有 158 个操作（开放 19 + 种子 41 + 社区 98）"
         );
     }
 }

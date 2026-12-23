@@ -1736,12 +1736,16 @@ const enBase: Omit<
     empty: "No messages with staff yet",
     composeHint: "Want to message the staff?",
     composeLink: "Contact Staff",
-    deskTab: "Help desk",
+    /** IA v2.3 merged tab: Help desk + Tickets → User mail (reply + workflow in one table) */
+    deskTab: "User mail",
     alertTab: "System alerts",
     pmTab: "Staff PM",
-    pending: "Pending",
+    /** Pending = new + in progress (same caliber as /me/badges.staff.staffbox) */
+    pending: "To answer",
     answered: "Answered",
     from: "From",
+    /** User mail table "Waiting" column header (age since received, via timeAgo) */
+    waiting: "Waiting",
     answeredBy: "Answered by",
     answerPh:
       "Type a reply — sent as PM to the sender and written back to the ticket",
@@ -1750,10 +1754,16 @@ const enBase: Omit<
     del: "Delete",
     emptyDesk: "No messages",
     emptyAlerts: "No system alerts",
+    alertsPending: "To handle",
     archived: "Archived",
     allAlerts: "All",
     /** 告警分类 chips（0577 alert_category）；other 排最后 = 未登记信号 */
     allCats: "All",
+    /** IA v2.3 bulk-archive system alerts (alert rows only, nothing deleted) */
+    archiveAll: "Archive this page",
+    archiveSel: "Archive selected",
+    archiveHint: "Archive = seen; rows stay under “Archived”",
+    archivedOk: "Archived {n} alerts",
     cats: {
       cheat: "Anti-cheat",
       traffic: "Traffic",
@@ -1762,8 +1772,7 @@ const enBase: Omit<
       security: "Security",
       other: "Other",
     },
-  },
-  usertools: {
+  },  usertools: {
     inbox: "Inbox",
     sentbox: "Sentbox",
     cheaters: "Cheaters",
@@ -2027,6 +2036,8 @@ const enBase: Omit<
     allClear: "All caught up — nothing pending",
     pmCard: "Unread messages",
     staffCard: "Staff inbox",
+    /** IA v2.3: member-side counterpart (tickets awaiting confirm → /contactstaff) */
+    ticketCard: "My tickets",
     hrCard: "H&R under review",
     hrUrgent: "{n} due soon",
     // Four states (W-28): ErrorPanel hint when all three feeds fail

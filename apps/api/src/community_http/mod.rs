@@ -201,6 +201,7 @@ pub fn mount_community(scope: actix_web::Scope) -> actix_web::Scope {
         .service(staff_answer)
         .service(staff_mark)
         .service(staff_delete)
+        .service(staff_alerts_archive)
         .service(shoutbox_list)
         .service(shoutbox_send)
         .service(shoutbox_delete)

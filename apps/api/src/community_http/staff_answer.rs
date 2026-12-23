@@ -182,3 +182,45 @@ pub(crate) async fn staff_delete(
     }
     Ok(ok(serde_json::json!({ "deleted": n })))
 }
+
+/// 批量归档系统告警（IA v2.3）：`/staffmessages/mark` 对告警行按设计
+/// 静默跳过（WHERE permission IS NULL，不把告警当工单推进），告警面
+/// 此前因此没有任何批量动作。归档 = 看过了（answered → 1），不删记录。
+/// 只碰告警行：来信 id 混进来时静默跳过（写口 WHERE 守卫）。
+#[utoipa::path(
+    post,
+    path = "/api/v1/staffmessages/alerts/archive",
+    tag = "社区/联络",
+    description = "批量归档系统告警（需 staff 权；只动告警行，不删记录）。",
+    responses(
+        (status = 200, description = "ok"),
+        (status = 401, description = "会话未登录（code 2001）"),
+        (status = 403, description = "非 staff（code 2003）"),
+        (status = 422, description = "参数校验失败（code 1002）")))]
+#[post("/staffmessages/alerts/archive")]
+pub(crate) async fn staff_alerts_archive(
+    req: HttpRequest,
+    state: web::Data<std::sync::Arc<AppState>>,
+    body: web::Json<StaffMsgActionReq>,
+) -> DomainResult<HttpResponse> {
+    let auth = require_auth(&req, &state).await?;
+    crate::authz::require_perm(
+        &state,
+        &auth,
+        crate::authz::perm::STAFF_MESSAGE,
+    )
+    .await?;
+    let n = crate::repo::staff_ticket::archive_alerts_many(
+        &state.repo.db,
+        &body.ids,
+    )
+    .await
+    .map_err(|e| DomainError::Internal(e.into()))?;
+    if n > 0 {
+        state
+            .repo
+            .audit(Some(auth.id), "staffmsg.alerts.archive", None)
+            .await;
+    }
+    Ok(ok(serde_json::json!({ "archived": n })))
+}

@@ -16,8 +16,13 @@ export const dynamic = "force-dynamic";
  *
  * 四态（W-28）：三路全挂（含未登录 401）→ ErrorPanel 整页错误（原实现
  * 恒显三张 0 卡，对着游客演「一切安好」）；任一路成功即正常渲染，
- * 单路失败按原口径静默降级（staff 403 = 卡片不渲染）。加载态由
+ * 单路失败按原口径静默降级。加载态由
  * loading.tsx 承担；「全部清零」是成功态文案（allClear），空态不适用。
+ *
+ * IA v2.3（2026-12-23）：管理组来信卡改按身份——员工 = 未答队列 →
+ * /staffbox，会员 = 工单待确认 → /contactstaff；数字与头像工具行角标
+ * 同源（/me/badges），不再数 /messages/staff 的往来封数（那对普通
+ * 用户是 root 群发公告，且已计入「未读私信」卡）。
  */
 
 interface OverviewResp {
@@ -39,24 +44,30 @@ interface ActivityRow {
   text: string;
   created_at: string;
 }
+/** /me/badges（与头像工具行同源）：tickets = 我的工单「已答复待确认」；
+ *  staff.staffbox = 员工未答队列（无 staff.message 权时整个 staff 为 null）。 */
+interface BadgesResp {
+  tickets?: number;
+  staff?: { staffbox?: number } | null;
+}
 
 export default async function NotificationsPage() {
   const { dict } = await getDict();
   const results = await Promise.allSettled([
     api.get<OverviewResp>("/api/v1/me/overview"),
     api.get<HrResp>("/api/v1/me/hr"),
-    api.get<unknown[]>("/api/v1/messages/staff"),
+    api.get<BadgesResp>("/api/v1/me/badges"),
     // 全站动态（0407）：独立时间线（字幕上架/评选揭晓等系统事件）
     api.get<ActivityRow[]>("/api/v1/site-activity"),
   ]);
   const ov = results[0].status === "fulfilled" ? results[0].value : null;
   const hr = results[1].status === "fulfilled" ? results[1].value : null;
-  const staff = results[2].status === "fulfilled" ? results[2].value : null;
+  const badges = results[2].status === "fulfilled" ? results[2].value : null;
   const activity = results[3].status === "fulfilled" ? results[3].value : null;
   const t = dict.notifications;
 
   // 三路全挂 = 会话失效或 API 整体故障：数字全是演的，不如诚实报错
-  if (ov === null && hr === null && staff === null) {
+  if (ov === null && hr === null && badges === null) {
     const firstErr = results.find(
       (r) => r.status === "rejected",
     ) as PromiseRejectedResult | undefined;
@@ -73,19 +84,42 @@ export default async function NotificationsPage() {
   }
 
   const unread = ov?.unread_messages ?? 0;
-  // 该端点也回数组，原代码按 {data} 取，管理组信箱卡同样恒 0。
-  // 这里数的是往来封数（含已读/已发），不是未读——staffbox 没有已读
-  // 标记，且员工回信若未读已计入上面的私信卡，不能再算一次待办。
-  const staffRows = Array.isArray(staff) ? staff : [];
-  const staffCount = staffRows.length;
-  // 该端点回的是数组（api.get 已拆信封），原代码按 {data: []} 取，
-  // 于是这张卡无论有多少动态都不出现。
   const activities = Array.isArray(activity) ? activity : [];
   const week = Date.now() + 7 * 86400_000;
   const hrOpen = (hr?.rows ?? []).filter((r) => r.status === "open");
   const hrUrgent = hrOpen.filter(
     (r) => new Date(r.deadline).getTime() < week,
   ).length;
+
+  // 管理组来信卡（IA v2.3）：按身份给去处与数字，同源于头像工具行角标。
+  // 此前这张卡数的是 /messages/staff 往来封数——对普通用户那是 root 群发
+  // 公告（主站 3713 条「发布权限下调」），既不是信箱、又已计入上面的
+  // 「未读私信」卡（同一批信数两次），点进去还是会被 /staffbox 弹回
+  // /contactstaff。现在：员工 = 未答队列 → /staffbox；会员 = 工单待确认
+  // → /contactstaff。badges 取不到时不演 0。
+  //
+  // 身份判据 = `badges.staff !== null`：后端按 staff.message 权限给
+  // staff 分支（无权为 null），这是与头像工具行完全同一枚开关。
+  // ⚠ 别用 /me/overview 的 class_id——它**不返回** class_id（那是 /me
+  // 的字段）；2026-12-23 本地浏览器实测：root 在通知中心被当成会员、
+  // 卡片指向 /contactstaff。单测 mock 喂了 class_id 所以当时是绿的。
+  const isStaff = badges?.staff !== null && badges?.staff !== undefined;
+  const staffBadge = badges
+    ? isStaff
+      ? (badges.staff?.staffbox ?? null)
+      : (badges.tickets ?? null)
+    : null;
+  const staffCard =
+    staffBadge !== null
+      ? [
+          {
+            href: isStaff ? "/staffbox" : "/contactstaff",
+            title: isStaff ? t.staffCard : t.ticketCard,
+            count: staffBadge,
+            tone: staffBadge > 0 ? ("warm" as const) : ("idle" as const),
+          },
+        ]
+      : [];
 
   const cards = [
     {
@@ -94,18 +128,8 @@ export default async function NotificationsPage() {
       count: unread,
       tone: unread > 0 ? "hot" : "idle",
     },
-    // 管理组信箱只对进得去 /staffbox 的人存在：成员那边接口 403 → staff=null，
-    // 这张卡此前照样渲染一个恒 0 的数字，等于对着成员演「信箱是空的」。
-    ...(staff !== null
-      ? [
-          {
-            href: "/staffbox",
-            title: t.staffCard,
-            count: staffCount,
-            tone: staffCount > 0 ? ("warm" as const) : ("idle" as const),
-          },
-        ]
-      : []),
+    // 管理组来信卡：员工 = 未答队列，会员 = 工单待确认（见上 staffCard）
+    ...staffCard,
     // 全站动态（0407）：独立流最近条数；无动态不渲染（不演空卡）
     ...(activities.length > 0
       ? [
@@ -126,9 +150,9 @@ export default async function NotificationsPage() {
       tone: hrUrgent > 0 ? "hot" : hrOpen.length > 0 ? "warm" : "idle",
     },
   ];
-  // 待办只数真正未处理的：私信未读 + 临期 H&R。管理组信箱卡是往来
-  // 封数（含已读/已发），计进「待处理」会让旧信永远清不掉。
-  const total = unread + hrUrgent;
+  // 待办只数真正未处理的：私信未读 + 临期 H&R + 管理组来信待办。
+  // 后者现在是真待办（员工未答队列 / 会员待确认工单），不再是往来封数。
+  const total = unread + hrUrgent + (staffBadge ?? 0);
 
   return (
     <div className="flex flex-col gap-4">

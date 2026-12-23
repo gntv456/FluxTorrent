@@ -1677,12 +1677,16 @@ const zhTwBase: Omit<
     empty: "暫無與管理組的往來短訊",
     composeHint: "要給管理組留言？",
     composeLink: "去聯繫管理組",
-    deskTab: "諮詢工作台",
+    /** IA v2.3 合併頁籤：諮詢工作台 + 工單 → 用戶來信（一張表辦答覆與流轉） */
+    deskTab: "用戶來信",
     alertTab: "系統告警",
     pmTab: "管理組私信",
-    pending: "未答覆",
+    /** 待答覆 = 新 + 處理中（與頂欄角標 /me/badges.staff.staffbox 同口徑） */
+    pending: "待答覆",
     answered: "已答覆",
     from: "來信人",
+    /** 用戶來信表「等待」列頭（來信至今時長，複用 timeAgo） */
+    waiting: "等待",
     answeredBy: "答覆人",
     answerPh: "輸入答覆，將私信發給來信人並回寫工單",
     sendBtn: "發送答覆",
@@ -1690,10 +1694,16 @@ const zhTwBase: Omit<
     del: "刪除",
     emptyDesk: "暫無來信",
     emptyAlerts: "暫無系統告警",
+    alertsPending: "待處理",
     archived: "已歸檔",
     allAlerts: "全部",
     /** 告警分类 chips（0577 alert_category）；other 排最后 = 未登记信号 */
     allCats: "全部",
+    /** IA v2.3 系統告警批量歸檔（只動告警行，不刪記錄） */
+    archiveAll: "歸檔本頁全部",
+    archiveSel: "歸檔所選",
+    archiveHint: "歸檔 = 看過了；記錄保留在「已歸檔」",
+    archivedOk: "已歸檔 {n} 條告警",
     cats: {
       cheat: "反作弊",
       traffic: "流量",
@@ -1702,8 +1712,7 @@ const zhTwBase: Omit<
       security: "安全",
       other: "其他",
     },
-  },
-  usertools: {
+  },  usertools: {
     inbox: "收件匣",
     sentbox: "寄件匣",
     cheaters: "作弊者",
@@ -1960,6 +1969,8 @@ const zhTwBase: Omit<
     allClear: "全部處理完畢，沒有待辦訊息",
     pmCard: "未讀私信",
     staffCard: "管理組信箱",
+    /** IA v2.3：會員側的管理組來信卡（工單待確認 → /contactstaff） */
+    ticketCard: "我的工單",
     hrCard: "H&R 考察中",
     hrUrgent: "{n} 個即將到期",
     // 四態（W-28）：三路全掛（含未登入）時的 ErrorPanel 說明
