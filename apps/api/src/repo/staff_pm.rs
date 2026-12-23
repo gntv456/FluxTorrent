@@ -121,15 +121,20 @@ pub async fn pm_threads(
     } else {
         ""
     };
+    // 会话只收**私信**（kind IS NULL，本站私信的 kind 为空）：mass_pm / system /
+    // report_resolved 是员工触发的单向通知，不是对话——放进会话会把发群发的
+    // 员工的列表淹成自己的广播副本，也会给每个会员凭空多出一个「root 会话」。
     let sql = format!(
         "WITH mine AS ( \
            SELECT id, sender_id, receiver_id, subject, body, created_at, \
                   unread, 1 AS from_me \
              FROM messages WHERE sender_id = $1 AND saved = 1 \
+                  AND kind IS NULL AND receiver_id <> sender_id \
            UNION ALL \
            SELECT id, sender_id, receiver_id, subject, body, created_at, \
                   unread, 0 AS from_me \
              FROM messages WHERE receiver_id = $1 AND location = 1 \
+                  AND kind IS NULL AND receiver_id <> sender_id \
          ), per AS ( \
            SELECT CASE WHEN from_me = 1 THEN receiver_id ELSE sender_id END \
                       AS other_id, * \
@@ -211,6 +216,7 @@ pub async fn pm_with(
              LEFT JOIN users su ON su.id = m.sender_id \
              LEFT JOIN users ru ON ru.id = m.receiver_id \
             WHERE m.sender_id = $1 AND m.receiver_id = $2 AND m.saved = 1 \
+              AND m.kind IS NULL \
            UNION ALL \
            SELECT m.id, m.sender_id, su.username AS sender_name, \
                   m.receiver_id, ru.username AS receiver_name, \
@@ -220,7 +226,7 @@ pub async fn pm_with(
              LEFT JOIN users su ON su.id = m.sender_id \
              LEFT JOIN users ru ON ru.id = m.receiver_id \
             WHERE m.receiver_id = $1 AND m.sender_id = $2 \
-              AND m.location = 1 \
+              AND m.location = 1 AND m.kind IS NULL \
          ) u ORDER BY id DESC LIMIT $3",
     )
     .bind(me)

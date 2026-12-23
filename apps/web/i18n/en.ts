@@ -1801,7 +1801,7 @@ const enBase: Omit<
     confirmCount: "{n} to confirm",
     today: "Today",
     earlier: "Earlier",
-    markAllRead: "Mark all read",
+    markAllRead: "Mark all PMs read",
     select: "Select",
     cancelSelect: "Cancel",
     selected: "{n} selected",

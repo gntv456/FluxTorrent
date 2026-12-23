@@ -32,7 +32,7 @@ function fmtBytes(n: number): string {
   return `${(n / (1024 * 1024)).toFixed(0)} MB`;
 }
 
-/** 作弊者信箱（同类站 cheaterbox.php 复刻）：可疑会话 + 五面板标签页。
+/** 作弊者信箱（同类站 cheaterbox.php 复刻）：可疑会话 + 六面板标签页。
  *  0491 前五面板平铺整页近 1300 行不可扫读——改页签切换（事件/案件/
  *  观察名单/申诉/准确率），只挂载当前页（其余面板数据不拉取）。 */
 type PanelKey =
@@ -60,6 +60,21 @@ export function CheaterBox() {
   const { dict, locale } = useI18n();
   const t = dict.cheaterbox;
   const [panel, setPanel] = useState<PanelKey>("events");
+  // 深链（2026-12-24）：员工举报旗帜 / /reports 转发带 ?panel=reports 进来，
+  // 不读 URL 就落在「事件」页签，带角标点进来对不上。客户端 effect 里读，
+  // 首帧与 SSR 一致（events），不产生 hydration 分叉。
+  useEffect(() => {
+    const want = new URLSearchParams(window.location.search).get("panel");
+    if (PANELS.some((p) => p.key === want)) setPanel(want as PanelKey);
+  }, []);
+  const pick = (k: PanelKey) => {
+    setPanel(k);
+    // 写回 URL 用 replaceState：router.replace 会真导航重建 DOM
+    const url = new URL(window.location.href);
+    if (k === "events") url.searchParams.delete("panel");
+    else url.searchParams.set("panel", k);
+    window.history.replaceState(window.history.state, "", url);
+  };
   const [rows, setRows] = useState<CheaterRow[] | null>(null);
   // P-615：取数失败曾被演成「0 条 + 本页为空」——复核人员会以为没有可疑会话
   const [failed, setFailed] = useState(false);
@@ -102,7 +117,7 @@ export function CheaterBox() {
         {rows !== null && !failed && <small>{rows.length}</small>}
       </header>
 
-      {/* 五面板页签（只挂载当前页：切到才拉数据，未选面板零请求） */}
+      {/* 六面板页签（只挂载当前页：切到才拉数据，未选面板零请求） */}
       <div
         className="mb-2 flex flex-wrap gap-2"
         role="tablist"
@@ -121,7 +136,7 @@ export function CheaterBox() {
                   "text-[var(--compat-orange-dark)]"
                 : "border-[var(--border-soft)] text-sub")
             }
-            onClick={() => setPanel(p.key)}
+            onClick={() => pick(p.key)}
           >
             {t[p.label] as string}
           </button>

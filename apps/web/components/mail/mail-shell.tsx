@@ -103,9 +103,9 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
     const id = askDelete;
     setAskDelete(null);
     if (st.raw?.kind === "threads") {
-      // 会话里删一条：消息从时间线消失，会话行摘要/计数也要跟上 → 重拉
-      act.remove([id]);
-      changed();
+      // 会话里删一条：等删除落库后再刷时间线（useThread 靠 tick），列表由
+      // bulk 自己的 onReload 刷；同步 changed() 会让时间线拉到删除前的数据。
+      void act.remove([id]).then(() => setTick((x) => x + 1));
       return;
     }
     st.patchRaw((r) =>

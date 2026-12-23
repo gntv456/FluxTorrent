@@ -72,7 +72,7 @@ export function reportComposeHref(
 }
 
 /** 旧 /reports 的目标：带 type/id 的深链 → 信箱举报弹窗（预填）；否则
- *  员工 → 工作台 /cheaterbox（举报处理与它是同类：带状态的处置队列），
+ *  员工 → 工作台的举报页签（举报处理与它是同类：带状态的处置队列），
  *  会员 → 信箱举报弹窗（空表单）。 */
 export function legacyReportsHref(
   q: Record<string, string | string[] | undefined>,
@@ -83,5 +83,5 @@ export function legacyReportsHref(
     return Array.isArray(v) ? v[0] : v;
   };
   if (s("type") || s("id")) return reportComposeHref(s("type"), s("id"));
-  return isStaff ? "/cheaterbox" : reportComposeHref(null, null);
+  return isStaff ? "/cheaterbox?panel=reports" : reportComposeHref(null, null);
 }

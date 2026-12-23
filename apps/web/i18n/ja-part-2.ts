@@ -609,7 +609,7 @@ export const jaPart2 = {
     confirmCount: "要確認 {n} 件",
     today: "今日",
     earlier: "それ以前",
-    markAllRead: "すべて既読にする",
+    markAllRead: "すべてのPMを既読にする",
     select: "選択",
     cancelSelect: "キャンセル",
     selected: "{n} 件選択中",

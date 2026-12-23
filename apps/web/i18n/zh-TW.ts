@@ -1741,7 +1741,7 @@ const zhTwBase: Omit<
     confirmCount: "{n} 待確認",
     today: "今天",
     earlier: "更早",
-    markAllRead: "全部已讀",
+    markAllRead: "全部私信已讀",
     select: "選取",
     cancelSelect: "取消選取",
     selected: "已選 {n} 封",

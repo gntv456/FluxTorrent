@@ -12,8 +12,13 @@
 -- 只是从此不再有实际作用——见 me_settings_kv 的注释）。
 --
 -- 回填规则：
---   · 发件人 save_pm=false 的 saved=0 私信 → saved=1。这些人从未有过
+--   · 发件人 save_pm=false 的 saved=0 **私信** → saved=1。这些人从未有过
 --     「保存到发件箱」这回事，他们的 saved=0 只可能是「没保存」。
+--   · 只回填私信：`kind IS NULL`（本站私信的 kind 为空；`user_pm` / `mass_pm`
+--     / `system` / `report_resolved` 等是员工触发的通知与广播，它们的 saved=0
+--     可能是发件人在发件箱里真删的——主站实测 3234 条 12-07 的 system
+--     广播若被回填，发群发的员工的会话列表会被自己的广播副本淹没）。
+--   · 排除自发自收（sender_id = receiver_id，早期脏数据，发送侧现已禁止）。
 --   · 发件人 save_pm=true 的不动：他们的 saved=0 是真删（发件箱里删过）。
 --   · 系统通知（sender_id IS NULL）不碰：saved 对它们没有意义。
 --
@@ -22,6 +27,8 @@
 UPDATE messages m
    SET saved = 1
  WHERE m.sender_id IS NOT NULL
+   AND m.kind IS NULL
+   AND m.receiver_id <> m.sender_id
    AND m.saved = 0
    AND EXISTS (
      SELECT 1 FROM users u

@@ -1682,7 +1682,7 @@ const zhCnBase = {
     confirmCount: "{n} 待确认",
     today: "今天",
     earlier: "更早",
-    markAllRead: "全部已读",
+    markAllRead: "全部私信已读",
     select: "选择",
     cancelSelect: "取消选择",
     selected: "已选 {n} 封",

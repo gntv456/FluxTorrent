@@ -67,8 +67,9 @@ describe("旧 /reports 的去向", () => {
     expect(legacyReportsHref({ id: ["3", "4"] }, false)).toContain("rid=3");
   });
 
-  it("裸 /reports：员工 → 工作台，会员 → 信箱空表单", () => {
-    expect(legacyReportsHref({}, true)).toBe("/cheaterbox");
+  it("裸 /reports：员工 → 工作台举报页签，会员 → 信箱空表单", () => {
+    // ?panel=reports：工作台不读 URL 会落在「事件」页签，带角标点进来对不上
+    expect(legacyReportsHref({}, true)).toBe("/cheaterbox?panel=reports");
     expect(legacyReportsHref({}, false)).toBe(
       "/mail?compose=report&report=torrent",
     );

@@ -152,8 +152,10 @@ export function UserTools({
       <a
         className="userbar-tool userbar-tool--icon"
         // IA v2.6：举报的提交在信箱（弹窗表单）；员工旗帜带的是处理队列
-        // 的角标（staff.reports），点了要去队列——工作台 /cheaterbox
-        href={staff ? "/cheaterbox" : reportComposeHref(null, null)}
+        // 的角标（staff.reports），点了要去队列——工作台的举报页签
+        href={
+          staff ? "/cheaterbox?panel=reports" : reportComposeHref(null, null)
+        }
         title={staff ? t.cheatersReports : t.reportBox}
         aria-label={staff ? t.cheatersReports : t.reportBox}
       >

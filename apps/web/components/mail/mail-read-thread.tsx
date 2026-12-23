@@ -84,7 +84,8 @@ export function ThreadRead({
           {kind === "staff" ? t.staffReplies : t.pm}
         </p>
         <h2 className="mail__read-title">
-          <a href={`/users/${encodeURIComponent(who)}`}>{who}</a>
+          {/* /users/[id] 只认数字 id（用户名会 404），用 other_id 不用 who */}
+          <a href={`/users/${thread.other_id}`}>{who}</a>
         </h2>
         <div className="mail__read-meta">
           <span>{t.threadCount.replace("{n}", String(thread.n))}</span>

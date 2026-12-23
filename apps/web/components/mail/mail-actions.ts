@@ -118,7 +118,9 @@ export function useMailActions({
     }
   }
 
-  const remove = (ids: number[]) => void bulk("delete", ids);
+  /** 返回 Promise：会话视图删一条后要等删除落库再刷时间线（useThread），
+   *  否则时间线重拉抢在 DELETE 前、被删的消息还在。 */
+  const remove = (ids: number[]) => bulk("delete", ids);
   const move = (ids: number[], folder: number | null) =>
     void bulk("move", ids, folder);
 
