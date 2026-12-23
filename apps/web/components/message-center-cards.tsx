@@ -17,8 +17,16 @@ const MarkdownRenderer = dynamic(
 const CARD_CLS =
   "rounded-[var(--r-md)] border border-[var(--compat-line)] " +
   "bg-[var(--compat-paper)] p-3";
-const DOT_CLS =
-  "mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[var(--compat-orange)]";
+/** 已读/未读的差距要一眼可见（2026-12-23 站长反馈「看不出来」）：此前
+ *  只差一个 font-bold + 一个 8px 小点。现在未读 = 左侧橙色竖条 + 加粗；
+ *  已读 = 整卡文字淡化。 */
+const UNREAD_BAR = "border-l-4 border-l-[var(--compat-orange)]";
+const READ_DIM = "text-[var(--text-faint)]";
+/** 勾选中的卡片铺浅底（与桌面表格的未读行同一枚浅底令牌；--accent-surface
+ *  是按钮用的深色实底，铺在整卡上会把深色字压没） */
+const SELECTED_CLS = "bg-[var(--sky-soft)]";
+const PICK_LABEL =
+  "flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center";
 const BODY_CLS =
   "mt-2 rounded-[var(--r-sm)] border border-dashed " +
   "border-[var(--compat-line)] bg-[var(--compat-cream)] p-2";
@@ -39,6 +47,8 @@ const BTN_FWD =
 export function MessageCards({
   box,
   rows,
+  selected,
+  onToggle,
   openId,
   onOpen,
   onReply,
@@ -46,6 +56,9 @@ export function MessageCards({
 }: {
   box: "inbox" | "sent";
   rows: MessageRow[];
+  /** 已勾选的消息 id（批量删除/已读/移动用） */
+  selected: number[];
+  onToggle: (id: number, on: boolean) => void;
   openId: number | null;
   onOpen: (m: MessageRow) => void;
   onReply: (m: MessageRow) => void;
@@ -65,21 +78,30 @@ export function MessageCards({
         });
         const unread = box === "inbox" && (m.unread ?? !m.read_at);
         return (
-          <li key={m.id} className={CARD_CLS}>
-            <div className="flex items-start gap-2">
-              {unread ? (
-                <span aria-hidden className={DOT_CLS} />
-              ) : (
-                <span aria-hidden className="mt-1.5 w-2 shrink-0" />
-              )}
+          <li
+            key={m.id}
+            className={`${CARD_CLS} ${unread ? UNREAD_BAR : READ_DIM} ${
+              selected.includes(m.id) ? SELECTED_CLS : ""
+            }`}
+          >
+            <div className="flex items-start gap-1">
+              {/* 手机卡片此前没有勾选框 ⇒ 「⋯」里的批量删除只能靠「全选」
+                  一刀切，没法挑着删（2026-12-23 站长反馈） */}
+              <label className={PICK_LABEL}>
+                <input
+                  type="checkbox"
+                  aria-label={m.subject || `${m.id}`}
+                  checked={selected.includes(m.id)}
+                  onChange={(e) => onToggle(m.id, e.target.checked)}
+                />
+              </label>
               <button
                 type="button"
                 onClick={() => onOpen(m)}
                 className={
-                  "min-w-0 flex-1 text-left text-[0.8125rem] leading-snug " +
-                  (unread
-                    ? "font-bold text-[var(--compat-orange-dark)]"
-                    : "text-ink")
+                  "min-w-0 flex-1 pt-2.5 text-left text-[0.8125rem] " +
+                  "leading-snug text-ink " +
+                  (unread ? "font-bold" : "")
                 }
               >
                 {box === "inbox" && m.is_system && (
@@ -90,7 +112,7 @@ export function MessageCards({
                 {noticeText(t, m, "s", m.subject)}
               </button>
             </div>
-            <p className="mt-1 pl-4 text-xs text-sub">
+            <p className="mt-1 pl-11 text-xs text-sub">
               {cp}
               {" · "}
               {time}

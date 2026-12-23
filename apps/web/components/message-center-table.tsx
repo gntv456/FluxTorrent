@@ -13,6 +13,12 @@ const MarkdownRenderer = dynamic(
   { loading: () => <span className="text-xs text-sub">…</span> },
 );
 
+/** 未读行底色（2026-12-23 站长反馈「已读没读看不出来」：此前只差主题
+ *  加粗 + 一个 emoji，扫列表时几乎分辨不出；整行铺浅底一眼可见）。
+ *  ⚠ 必须用浅底令牌 --sky-soft：--accent-surface 在 brand 主题是深藏青实底
+ *  （按钮用的），铺满整行后发件人/时间列的深色字压上去只有 1.1:1。 */
+const UNREAD_ROW_CLS = "bg-[var(--sky-soft)]";
+
 /** 消息中心共享契约（从 components/message-center.tsx 按域拆出） */
 
 export interface MessageRow {
@@ -96,7 +102,7 @@ export function MessageTable({
           const status =
             box === "inbox" ? (unread ? t.unreadTag : t.readTag) : t.sentTag;
           return (
-            <tr key={m.id}>
+            <tr key={m.id} className={unread ? UNREAD_ROW_CLS : ""}>
               <td className="hidden sm:table-cell">
                 {/* 可达名用消息主题：62 个行选择框此前全部无可达名
                     （axe label 规则 critical），读屏无法区分选中谁 */}

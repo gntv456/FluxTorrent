@@ -120,7 +120,6 @@
  "apps/web/components/message-center-compose.tsx::wide": 5,
  "apps/web/components/message-center-table.tsx::wide": 7,
  "apps/web/components/message-center-toolbar.tsx::wide": 11,
- "apps/web/components/message-center.tsx::wide": 2,
  "apps/web/components/motion.tsx::wide": 1,
  "apps/web/components/my-hr.tsx::wide": 1,
  "apps/web/components/notice-prefs.tsx::wide": 3,
