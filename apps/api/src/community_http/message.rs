@@ -152,6 +152,19 @@ struct ListQuery {
     offset: Option<i64>,
 }
 
+/// `/messages/staff` 的视图参数（IA v2.4，2026-12-23）：
+/// - 不带：老的**单条消息平铺**（兼容既有消费方）；
+/// - `view=threads`：按对方聚合成会话（待回复在前）；
+/// - `with=<uid>`：与某位管理组成员的往来消息（展开一个会话）。
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct StaffQuery {
+    limit: Option<i64>,
+    offset: Option<i64>,
+    view: Option<String>,
+    with: Option<i64>,
+}
+
 #[derive(Deserialize, Default)]
 #[serde(default)]
 struct InboxQuery {
@@ -203,7 +216,14 @@ pub(crate) async fn message_sent(
     Ok(page_envelope(rows, total, limit))
 }
 
-/// 管理组信箱（staffbox.php 口径）：与管理组成员（class_id >= 90）互发的短讯
+/// 管理组信箱（staffbox.php 口径）：与管理组成员（class_id >= 90）互发的短讯。
+///
+/// IA v2.4（2026-12-23 站长反馈「有没有回复也不知道」）：
+/// - `view=threads` ⇒ 会话列表（SQL 在 `repo::staff_pm`，按对方聚合，
+///   `needs_reply` = 对方最后发言晚于我）；待回复在前。
+/// - `with=<uid>` ⇒ 与该成员的往来消息（含 `unread` / `from_me`）。
+/// - 不带参数 ⇒ 老的单条平铺，形状不变（既有消费方无感）；这次顺带
+///   把 `unread` 列查出来（此前漏了，前端无从区分已读未读）。
 #[utoipa::path(
     get,
     path = "/api/v1/messages/staff",
@@ -216,32 +236,58 @@ pub(crate) async fn message_sent(
 pub(crate) async fn message_staff(
     req: HttpRequest,
     state: web::Data<std::sync::Arc<AppState>>,
-    q: crate::http::Q<ListQuery>,
+    q: crate::http::Q<StaffQuery>,
 ) -> DomainResult<impl Responder> {
     let auth = require_auth(&req, &state).await?;
     let limit = page_limit(q.limit).min(MSG_PAGE_DEFAULT);
-    let rows = sqlx::query_as::<_, MessageRow>(
-        "SELECT m.id, u.username AS counterpart, m.subject, m.body, m.read_at, m.created_at \
-         FROM messages m \
-         LEFT JOIN users u ON u.id = CASE WHEN m.sender_id = $1 THEN m.receiver_id ELSE m.sender_id END \
-         WHERE (m.sender_id = $1 AND EXISTS (SELECT 1 FROM users su WHERE su.id = m.receiver_id AND su.class_id >= 90)) \
-            OR (m.receiver_id = $1 AND EXISTS (SELECT 1 FROM users su WHERE su.id = m.sender_id AND su.class_id >= 90)) \
-         ORDER BY m.id DESC LIMIT $2 OFFSET $3",
-    )
-    .bind(auth.id)
-    .bind(limit)
-    .bind(q.offset.unwrap_or(0).max(0))
-    .fetch_all(&state.repo.db)
-    .await
-    .map_err(|e| DomainError::Internal(e.into()))?;
-    let total: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM messages m \
-         WHERE (m.sender_id = $1 AND EXISTS (SELECT 1 FROM users su WHERE su.id = m.receiver_id AND su.class_id >= 90)) \
-            OR (m.receiver_id = $1 AND EXISTS (SELECT 1 FROM users su WHERE su.id = m.sender_id AND su.class_id >= 90))",
-    )
-    .bind(auth.id)
-    .fetch_one(&state.repo.db)
-    .await
-    .map_err(|e| DomainError::Internal(e.into()))?;
-    Ok(page_envelope(rows, total, limit))
+    let offset = q.offset.unwrap_or(0).max(0);
+    match (q.view.as_deref(), q.with) {
+        // 两个新视图都是「一次取齐、不分页」（会话数 / 单个会话的消息数都
+        // 远小于 limit 上限），不走 page_envelope——别让 X-Total-Count 撒谎。
+        (Some("threads"), _) => {
+            let rows = crate::repo::staff_pm::staff_pm_threads(
+                &state.repo.db,
+                auth.id,
+                limit,
+            )
+            .await?;
+            Ok(ok(rows))
+        }
+        (_, Some(other)) => {
+            let rows = crate::repo::staff_pm::staff_pm_with(
+                &state.repo.db,
+                auth.id,
+                other,
+                limit,
+            )
+            .await?;
+            Ok(ok(rows))
+        }
+        _ => {
+            let rows = sqlx::query_as::<_, MessageRow>(
+            "SELECT m.id, u.username AS counterpart, m.subject, m.body, m.read_at, m.created_at, m.unread \
+             FROM messages m \
+             LEFT JOIN users u ON u.id = CASE WHEN m.sender_id = $1 THEN m.receiver_id ELSE m.sender_id END \
+             WHERE (m.sender_id = $1 AND EXISTS (SELECT 1 FROM users su WHERE su.id = m.receiver_id AND su.class_id >= 90)) \
+                OR (m.receiver_id = $1 AND EXISTS (SELECT 1 FROM users su WHERE su.id = m.sender_id AND su.class_id >= 90)) \
+             ORDER BY m.id DESC LIMIT $2 OFFSET $3",
+        )
+        .bind(auth.id)
+        .bind(limit)
+        .bind(offset)
+        .fetch_all(&state.repo.db)
+        .await
+        .map_err(|e| DomainError::Internal(e.into()))?;
+            let total: i64 = sqlx::query_scalar(
+                "SELECT count(*) FROM messages m \
+             WHERE (m.sender_id = $1 AND EXISTS (SELECT 1 FROM users su WHERE su.id = m.receiver_id AND su.class_id >= 90)) \
+                OR (m.receiver_id = $1 AND EXISTS (SELECT 1 FROM users su WHERE su.id = m.sender_id AND su.class_id >= 90))",
+            )
+            .bind(auth.id)
+            .fetch_one(&state.repo.db)
+            .await
+            .map_err(|e| DomainError::Internal(e.into()))?;
+            Ok(page_envelope(rows, total, limit))
+        }
+    }
 }

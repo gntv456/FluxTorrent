@@ -10,6 +10,42 @@ export interface MessageRow {
   created_at: string;
 }
 
+/** 管理组私信·一个会话（IA v2.4，GET /messages/staff?view=threads）：
+ *  我与某位管理组成员的往来聚合成一行。`needs_reply` = 对方最后发言晚于
+ *  我（对方在等我回）；`i_started` = 全是我发的（群发通知，对方没回过）。 */
+export interface PmThread {
+  other_id: number;
+  other_name: string | null;
+  /** 消息总数（双向） */
+  n: number;
+  /** 对方发来、我还没读的条数 */
+  unread: number;
+  last_id: number;
+  last_subject: string;
+  last_body: string;
+  last_at: string;
+  /** 最近一条是我发的 */
+  last_from_me: boolean;
+  needs_reply: boolean;
+  i_started: boolean;
+}
+
+/** 会话里的一条消息（GET /messages/staff?with=uid） */
+export interface PmThreadMsg {
+  id: number;
+  sender_id: number;
+  sender_name: string | null;
+  receiver_id: number;
+  receiver_name: string | null;
+  subject: string;
+  body: string;
+  created_at: string;
+  read_at: string | null;
+  unread: boolean | null;
+  /** 这条是我发的 */
+  from_me: boolean;
+}
+
 /** 用户来信 / 系统告警列表行（GET /staffmessages）。
  *  IA v2.3：随行带工单三列（状态/优先级/指派）——合并页签后一张表
  *  既答复又改状态；告警行这三列恒为缺省值（不进工单状态机）。 */

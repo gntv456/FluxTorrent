@@ -1,118 +1,202 @@
 "use client";
 
-import { BTN_XS_GHOST } from "@/lib/ui-classes";
+import { useState } from "react";
+import { Badge } from "@/components/ui/badge";
 
 import { useI18n } from "@/i18n/client";
 import { dateLocale } from "@/i18n/config";
-import type { MessageRow } from "@/components/staff-box-shared";
+import type {
+  PmThread,
+  PmThreadMsg,
+} from "@/components/staff-box-shared";
+import { PmThreadMsgs } from "@/components/staff-box-pm-thread";
 
-/** 管理组私信视图（从 components/staff-box.tsx 按域拆出）：
- *  往来短讯手风琴列表（展开看原文 + 回复按钮）与回复表单。
- *  数据与动作由 StaffBox 注入。 */
+/** 管理组私信视图（从 components/staff-box.tsx 按域拆出）。
+ *
+ *  IA v2.4（2026-12-23 站长反馈「查看了信件也没什么变化，有没有回复也不
+ *  知道」）：此前是单条消息平铺——root 自己群发的广播（主站「发布权限下调」
+ *  38 人）和真人来信混排，已读没读、回没回都看不出来。现在：
+ *  - 按**会话**聚合，一行一位成员；
+ *  - 「待回复」= 对方最后发言晚于我，单独一区排最前；
+ *  - 未读圆点 + 加粗；展开才看往来；我发出的群发折叠在最下。
+ *
+ *  ⚠ 浅底/标签色一律走 var(--…) 令牌：语义色类（bg-sun-soft 等）会被
+ *  design 门禁按 palette 直写拦下。 */
+
+const ROW_CLS =
+  "flex w-full items-center gap-3 px-4 py-3 text-left min-h-11";
+
+/** 会话行容器：自建边框（不用 .brand-panel——它自带 1px border，会把
+ *  未读色条的 border-l-4 按样式表顺序盖掉；本地实测色条宽度=1px）。 */
+const ROW_BOX =
+  "overflow-hidden rounded-[var(--r-md)] border bg-[var(--compat-paper)] " +
+  "shadow-[var(--shadow-card)]";
+/** 未读：左侧 4px 色条（与站内信卡片同一枚令牌） */
+const UNREAD_BAR = "border-l-4 border-l-[var(--compat-orange)]";
+const READ_BOX = "border-[var(--compat-line)]";
+/** 展开区：与会话行头部用虚线分隔 */
+const OPEN_BOX_CLS =
+  "border-t border-dashed border-[var(--border-soft)] px-4 py-3";
+const SECTION_TITLE = "mb-2 text-sm font-bold text-[var(--tone-warn)]";
+
+/** 「谁说的：主题 — 摘要」 */
+function snippetOf(
+  t: PmThread,
+  mePrefix: string,
+): string {
+  const body = t.last_body.replace(/\s+/g, " ").slice(0, 60);
+  const who = t.last_from_me ? mePrefix : `${t.other_name ?? "Staff"}: `;
+  return `${who}${t.last_subject}${body ? ` — ${body}` : ""}`;
+}
 
 export function PmList({
   rows,
   openId,
+  msgs,
   onToggleOpen,
   onReply,
+  emptyLabel,
 }: {
-  rows: MessageRow[];
+  rows: PmThread[];
+  /** 展开中的会话（对方 uid） */
   openId: number | null;
-  onToggleOpen: (id: number) => void;
-  onReply: (m: MessageRow) => void;
+  /** 展开会话的消息（null = 还在拉） */
+  msgs: PmThreadMsg[] | null;
+  onToggleOpen: (otherId: number) => void;
+  onReply: (otherId: number, otherName: string | null, m: PmThreadMsg) => void;
+  emptyLabel: string;
 }) {
   const { dict, locale } = useI18n();
-  return (
-    <ul className="flex flex-col gap-2">
-      {rows.map((m) => (
-        <li key={m.id} className="brand-panel">
-          <button
-            type="button"
-            className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
-            onClick={() => onToggleOpen(m.id)}
-          >
-            <span className="min-w-0 flex-1">
-              <b className="text-[var(--compat-orange-dark)]">
-                {m.counterpart ?? "Staff"}
-              </b>
-              <span className="ml-2 text-sm font-bold">{m.subject}</span>
-            </span>
-            <time className="shrink-0 text-xs text-[var(--text-faint)]">
-              {new Date(m.created_at).toLocaleString(dateLocale(locale))}
-            </time>
-          </button>
-          {openId === m.id && (
-            <div className="border-t border-dashed border-[var(--border-soft)] px-4 py-3">
-              <p className="whitespace-pre-wrap text-sm text-ink">{m.body}</p>
-              <div className="mt-2 flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => onReply(m)}
-                  className="min-h-11 rounded-full border border-[var(--compat-orange-dark)] px-3 text-xs font-bold text-[var(--compat-orange-dark)] hover:bg-[var(--accent-surface)]\n                  hover:text-[var(--text-on-accent)]"
-                >
-                  ↩ {dict.messages.reply}
-                </button>
-              </div>
-            </div>
-          )}
-        </li>
-      ))}
-    </ul>
-  );
-}
+  const s = dict.staffbox;
+  const [showMine, setShowMine] = useState(false);
+  const needs = rows.filter((t) => t.needs_reply);
+  const mine = rows.filter((t) => t.i_started);
+  const rest = rows.filter((t) => !t.needs_reply && !t.i_started);
 
-export function PmReplyForm({
-  replyTo,
-  replyBody,
-  setReplyBody,
-  busy,
-  onSubmit,
-  onClose,
-}: {
-  replyTo: MessageRow;
-  replyBody: string;
-  setReplyBody: (v: string) => void;
-  busy: boolean;
-  onSubmit: (e: React.FormEvent) => void;
-  onClose: () => void;
-}) {
-  const { dict } = useI18n();
-  return (
-    <section className="brand-panel">
-      <header className="brand-panel__head">
-        <h2>
-          ↩ {dict.messages.reply} · {replyTo.counterpart ?? "Staff"} —{" "}
-          {replyTo.subject}
-        </h2>
+  const Row = ({ t }: { t: PmThread }) => {
+    const unread = t.unread > 0;
+    const open = openId === t.other_id;
+    return (
+      <li
+        className={`${ROW_BOX} ${unread ? UNREAD_BAR : READ_BOX}`}
+        data-needs-reply={t.needs_reply ? "1" : "0"}
+        data-unread={unread ? "1" : "0"}
+        data-other={t.other_id}
+      >
         <button
           type="button"
-          className={BTN_XS_GHOST}
-          onClick={onClose}
+          aria-expanded={open}
+          className={ROW_CLS}
+          onClick={() => onToggleOpen(t.other_id)}
         >
-          ✕
+          <span className="min-w-0 flex-1">
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <b
+                className={
+                  unread ? "text-[var(--compat-orange-dark)]" : "text-ink"
+                }
+              >
+                {t.other_name ?? "Staff"}
+              </b>
+              {t.needs_reply && (
+                <Badge tone="warn" data-pm-pill="needs">
+                  {s.pmNeedsReply}
+                </Badge>
+              )}
+              {unread && (
+                <Badge tone="brand" data-pm-pill="unread">
+                  {s.pmUnread.replace("{n}", String(t.unread))}
+                </Badge>
+              )}
+              <span className="text-xs text-[var(--text-faint)]">
+                {s.pmCount.replace("{n}", String(t.n))}
+              </span>
+            </span>
+            <span
+              className={`mt-0.5 block truncate text-sm ${
+                unread ? "font-bold" : "text-[var(--text-faint)]"
+              }`}
+            >
+              {snippetOf(t, s.pmMePrefix)}
+            </span>
+          </span>
+          <time className="shrink-0 text-xs text-[var(--text-faint)]">
+            {new Date(t.last_at).toLocaleString(dateLocale(locale), {
+              month: "numeric",
+              day: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
+          </time>
         </button>
-      </header>
-      <form
-        className="flex flex-col gap-3 px-4 pb-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          onSubmit(e);
-        }}
-      >
-        <textarea
-          rows={4}
-          value={replyBody}
-          onChange={(e) => setReplyBody(e.target.value)}
-          className="min-h-[44px] w-full rounded-[var(--r-sm)] border border-[var(--compat-line)] bg-[var(--compat-paper)] px-3 py-2 text-sm text-ink outline-none focus:border-[var(--compat-orange)]"
-        />
-        <button
-          type="submit"
-          className="brand-button self-start disabled:opacity-50"
-          disabled={busy || !replyBody.trim()}
-        >
-          {dict.messages.send}
-        </button>
-      </form>
-    </section>
+        {open && (
+          <div
+            className={OPEN_BOX_CLS}
+            data-pm-open={t.other_id}
+          >
+            <PmThreadMsgs
+              msgs={msgs}
+              otherId={t.other_id}
+              otherName={t.other_name}
+              onReply={onReply}
+            />
+          </div>
+        )}
+      </li>
+    );
+  };
+
+  if (rows.length === 0) {
+    return <p className="text-sm text-sub">{emptyLabel}</p>;
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      {needs.length > 0 && (
+        <section data-pm-section="needs">
+          <h3 className={SECTION_TITLE}>
+            {s.pmNeedsSection.replace("{n}", String(needs.length))}
+          </h3>
+          <ul className="flex flex-col gap-2">
+            {needs.map((t) => (
+              <Row key={t.other_id} t={t} />
+            ))}
+          </ul>
+        </section>
+      )}
+      {rest.length > 0 && (
+        <section data-pm-section="rest">
+          {needs.length > 0 && (
+            <h3 className="mb-2 text-sm font-bold text-sub">
+              {s.pmRestSection}
+            </h3>
+          )}
+          <ul className="flex flex-col gap-2">
+            {rest.map((t) => (
+              <Row key={t.other_id} t={t} />
+            ))}
+          </ul>
+        </section>
+      )}
+      {mine.length > 0 && (
+        <section data-pm-section="mine">
+          <button
+            type="button"
+            aria-expanded={showMine}
+            onClick={() => setShowMine((v) => !v)}
+            className="mb-2 text-sm font-bold text-sub"
+          >
+            {showMine ? "▾" : "▸"}{" "}
+            {s.pmMineSection.replace("{n}", String(mine.length))}
+          </button>
+          {showMine && (
+            <ul className="flex flex-col gap-2">
+              {mine.map((t) => (
+                <Row key={t.other_id} t={t} />
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+    </div>
   );
 }

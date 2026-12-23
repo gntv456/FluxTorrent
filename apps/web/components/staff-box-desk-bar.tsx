@@ -2,8 +2,8 @@
 
 import { useI18n } from "@/i18n/client";
 import type { DeskFilter } from "@/lib/staffbox-view";
-import { PmList, PmReplyForm } from "@/components/staff-box-pm";
-import type { MessageRow } from "@/components/staff-box-shared";
+import { PmList } from "@/components/staff-box-pm";
+import { PmReplyForm } from "@/components/staff-box-pm-thread";
 import type { useStaffPm } from "@/components/staff-box-pm-hook";
 
 /** 用户来信·子筛选 chips、批量操作条、pm 视图壳（IA v2.3 从 staff-box.tsx
@@ -89,8 +89,8 @@ export function DeskBulkBar({
   );
 }
 
-/** pm 视图渲染壳（列表 + 回复表单），把 hook 状态映射到 PmList /
- *  PmReplyForm。 */
+/** pm 视图渲染壳（会话列表 + 回复表单），把 hook 状态映射到 PmList /
+ *  PmReplyForm。IA v2.4：列表是会话（`rows` → `threads`），展开走 `toggle`。 */
 export function PmView({
   pm,
   emptyLabel,
@@ -101,20 +101,19 @@ export function PmView({
   sentOk: string;
 }) {
   if (pm.err) return <p className="funbox__empty">{pm.err}</p>;
-  if (pm.rows === null) return <p className="funbox__empty">…</p>;
-  if (pm.rows.length === 0) {
-    return <p className="funbox__empty">{emptyLabel}</p>;
-  }
+  if (pm.threads === null) return <p className="funbox__empty">…</p>;
   return (
     <>
       <PmList
-        rows={pm.rows}
-        openId={pm.openId}
-        onToggleOpen={(id) => pm.setOpenId(pm.openId === id ? null : id)}
-        onReply={(m: MessageRow) => {
-          pm.setReplyTo(m);
+        rows={pm.threads}
+        openId={pm.openWith}
+        msgs={pm.msgs}
+        onToggleOpen={pm.toggle}
+        onReply={(otherId, otherName, m) => {
+          pm.startReply(otherId, otherName, m);
           pm.setReplyBody("");
         }}
+        emptyLabel={emptyLabel}
       />
       {pm.replyTo && (
         <PmReplyForm
@@ -123,7 +122,7 @@ export function PmView({
           setReplyBody={pm.setReplyBody}
           busy={pm.busy}
           onSubmit={() => void pm.sendReply(sentOk)}
-          onClose={() => pm.setReplyTo(null)}
+          onClose={pm.cancelReply}
         />
       )}
     </>
