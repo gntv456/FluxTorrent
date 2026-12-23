@@ -14,28 +14,28 @@
 use crate::jobs::announce_main::AnnounceEvent;
 
 /// 速率留痕入口（2026-12-23 误报根治）：只有**折算速率 ≥ 告警线**
-/// （`speed_alarm_bps`）才记 `speed:{torrent}`。
+/// （`speed_alarm_bps`，已随入账线同一次查询读进 `GuardOutcome`）才记
+/// `speed:{torrent}`。
 ///
 /// 入账钳制线（`traffic_credit_max_bps × secs_cap`）是防「沉默铸币」的
 /// **入账**防线，被它扣留一截是防线正常工作——24h 汇报一次的高带宽用户
 /// 每笔都会超 2h 额度，旧写法「held>0 即记」把他整批记成超速（主站 236 条
 /// speed 事件流水反推最高 128 MB/s，无一到 2 GiB/s 告警线）。钳制照常生效，
-/// 这里只收紧留痕口径。
-pub(super) async fn note_speed_if_over_alarm(
-    conn: &mut sqlx::PgConnection,
+/// 这里只收紧留痕口径。本函数不再查 site_settings。
+pub(super) async fn note_speed_if_over_alarm<'c>(
+    exec: impl sqlx::Executor<'c, Database = sqlx::Postgres>,
     ev: &AnnounceEvent,
     torrent_id: i64,
     g: &super::super::ledger_guard::GuardOutcome,
 ) {
     // 本笔真实增量 = 守卫认可的入账量 + 被扣留量（倍率前、佐证削减前）
-    let alarm_bps = crate::jobs::ledger_guard::alarm_ceiling(&mut *conn).await;
-    if crate::jobs::ledger_guard::over_alarm_rate(
+    if super::super::ledger_guard::over_alarm_rate(
         g.credit_up + g.held_up,
         g.credit_down + g.held_down,
         g.real_secs,
-        alarm_bps,
+        g.alarm_bps,
     ) {
-        note_speed(&mut *conn, ev, torrent_id, g.held_up, g.held_down).await;
+        note_speed(exec, ev, torrent_id, g.held_up, g.held_down).await;
     }
 }
 

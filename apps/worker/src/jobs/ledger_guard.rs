@@ -228,7 +228,7 @@ pub(crate) async fn ledger_guard(
         .unwrap_or(120)
         .max(1);
     let secs = real_secs.min(secs_cap.max(1));
-    let ceiling_bps = credit_ceiling(tx).await;
+    let (ceiling_bps, alarm_bps) = ceilings(&mut **tx).await;
     let allowance = ceiling_bps.saturating_mul(secs);
     let credit_up = raw_up.min(allowance);
     let credit_down = raw_down.min(allowance);
@@ -253,6 +253,7 @@ pub(crate) async fn ledger_guard(
         held_up,
         held_down,
         real_secs,
+        alarm_bps,
         had_baseline,
         // 原始累计读数（未经倍率/守卫裁剪）：只用于留痕时描述现场。
         // 审计 10-07 P0 实测：全新账号一次 announce 把 downloaded 报成种子
@@ -270,40 +271,12 @@ pub(crate) async fn ledger_guard(
     })
 }
 
-/// 计账守卫结论（字段化替代 10 元组：调用方按名取，可读性优先）。
-pub(crate) struct GuardOutcome {
-    /// 写库锚点（近零重置时允许下调，其余只进不退）
-    pub(crate) anchor_up: i64,
-    pub(crate) anchor_down: i64,
-    /// 本次认可了 up/down 侧的重置（SQL 侧 GREATEST 要据此让路）
-    pub(crate) reset_up: bool,
-    pub(crate) reset_down: bool,
-    /// 本次认可了近零重置（upsert 侧据此置 reset_last_at = now，做 24h 频次窗游标）
-    pub(crate) reset_accepted: bool,
-    /// 本笔可入账量（已过速率钳 + 终身上限）
-    pub(crate) credit_up: i64,
-    pub(crate) credit_down: i64,
-    /// 因超上限被扣留的量（留痕用）
-    pub(crate) held_up: i64,
-    pub(crate) held_down: i64,
-    /// 本笔距上次上报的真实秒数（不按 secs_cap 封顶）：留痕折算速率用，
-    /// 「被入账额度扣留」≠「超物理速率」，见 `alarm::over_alarm_rate`。
-    pub(crate) real_secs: i64,
-    /// 此前是否已有基线（首报无基线，首报留痕不记作弊）
-    pub(crate) had_baseline: bool,
-    /// 客户端上报的原始累计上传/下载（未裁剪，仅供留痕描述）
-    pub(crate) raw_up: i64,
-    pub(crate) raw_down: i64,
-    /// 下载侧物理量：本笔 credited 与历史 credited 的较大值
-    pub(crate) phys_down: i64,
-    /// 稳定汇报次数（snatches.total_announces，INT4）：ghost 成熟期门槛原料
-    pub(crate) announce_count: i32,
-}
-
-// 速率上限/告警线读取 + 留痕判据（2026-12-23 拆出，主文件守 300 行门禁）
+// 守卫结论 / 速率上限·告警线读取 + 留痕判据（拆出，主文件守 300 行门禁）
 mod alarm;
-use alarm::credit_ceiling;
-pub(in crate::jobs) use alarm::{alarm_ceiling, over_alarm_rate};
+mod outcome;
+use alarm::ceilings;
+pub(in crate::jobs) use alarm::over_alarm_rate;
+pub(crate) use outcome::GuardOutcome;
 
 #[cfg(test)]
 mod tests;

@@ -104,7 +104,7 @@ pub(crate) async fn process_event(
     .fetch_optional(&mut *tx)
     .await?
     .unwrap_or(false);
-    if had_baseline && !speed_relax {
+    if had_baseline && (held_up > 0 || held_down > 0) && !speed_relax {
         audit_hold::note_speed_if_over_alarm(&mut *tx, ev, torrent_id, &g)
             .await;
     }
