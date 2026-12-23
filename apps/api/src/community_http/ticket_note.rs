@@ -90,21 +90,19 @@ pub(crate) async fn my_ticket_note(
         ));
     }
     // ② 未答复追问必须为 0
-    let pending =
-        crate::repo::staff_note::unanswered_n(&mut tx, body.id)
-            .await
-            .map_err(|e| DomainError::Internal(e.into()))?;
+    let pending = crate::repo::staff_note::unanswered_n(&mut tx, body.id)
+        .await
+        .map_err(|e| DomainError::Internal(e.into()))?;
     if pending > 0 {
         return Err(DomainError::Validation(
             "上一条追问管理组还没有答复，请等待答复后再追问".into(),
         ));
     }
     // ③ 写追问
-    let note_id = crate::repo::staff_note::insert(
-        &mut tx, body.id, auth.id, text,
-    )
-    .await
-    .map_err(|e| DomainError::Internal(e.into()))?;
+    let note_id =
+        crate::repo::staff_note::insert(&mut tx, body.id, auth.id, text)
+            .await
+            .map_err(|e| DomainError::Internal(e.into()))?;
     // ④ 待确认 → 处理中（处理中的单不动）
     let new_status = if super::staff_write::note_can_reopen(status) {
         let n = crate::repo::staff_ticket::reopen_on_note(
@@ -160,11 +158,9 @@ pub(crate) async fn my_ticket_notes(
     {
         return Err(DomainError::NotFound(q.id));
     }
-    let rows = crate::repo::staff_note::list_for_ticket(
-        &state.repo.db, q.id,
-    )
-    .await
-    .map_err(|e| DomainError::Internal(e.into()))?;
+    let rows = crate::repo::staff_note::list_for_ticket(&state.repo.db, q.id)
+        .await
+        .map_err(|e| DomainError::Internal(e.into()))?;
     Ok(ok(rows))
 }
 
@@ -201,11 +197,9 @@ pub(crate) async fn staff_ticket_notes(
     {
         return Err(DomainError::NotFound(q.id));
     }
-    let rows = crate::repo::staff_note::list_for_ticket(
-        &state.repo.db, q.id,
-    )
-    .await
-    .map_err(|e| DomainError::Internal(e.into()))?;
+    let rows = crate::repo::staff_note::list_for_ticket(&state.repo.db, q.id)
+        .await
+        .map_err(|e| DomainError::Internal(e.into()))?;
     Ok(ok(rows))
 }
 

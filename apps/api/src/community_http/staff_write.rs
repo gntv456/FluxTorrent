@@ -72,7 +72,10 @@ mod tests {
         for s in [NEW, PROGRESS, CLOSED] {
             assert!(!note_can_reopen(s), "{s} 不应被追问回退");
         }
-        assert!(!legal_transition(ANSWERED, PROGRESS), "staff 侧 2→1 必须仍被拒");
+        assert!(
+            !legal_transition(ANSWERED, PROGRESS),
+            "staff 侧 2→1 必须仍被拒"
+        );
         assert!(!legal_transition(PROGRESS, NEW), "staff 侧 1→0 必须仍被拒");
         // 用户侧回退边 2→1 **不**出现在 staff 规则里：两张表各自完整
         assert_eq!(
