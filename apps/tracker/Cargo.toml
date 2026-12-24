@@ -1,6 +1,6 @@
 [package]
 name = "flux-tracker"
-version = "0.5.25-dev.28"
+version = "0.5.25-dev.29"
 edition.workspace = true
 
 [dependencies]

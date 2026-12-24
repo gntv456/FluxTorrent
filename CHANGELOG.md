@@ -1,5 +1,81 @@
 # 更新日志（Changelog）
 
+## [0.5.25-dev.29] - 2026-12-24
+
+定位：两批合发——**信箱（/mail）分页与未读口径修复**、**保种区页面改版**。
+改 api + web；worker / tracker 无改动，**无新迁移**（水位线仍为 0580）。
+api + web 两端必升。
+
+### 信箱：分页与未读口径
+
+- **列表分页**：私信 / 会话 / 通知 / 工单 / 员工队列改为服务端分页，列表与
+  计数同口径。跨页批量操作（全选、全部已读）由前端 `fetch-all.ts` 续拉，
+  有页数上限（50 页）与「本页零新增即停」两道闸。
+- **未读判据统一**为 `unread AND location = 1 AND folder IS NULL`，并排除
+  自发自收的行（`sender_id IS DISTINCT FROM receiver_id`，系统通知的
+  `sender_id` 为空、靠 `kind IS NOT NULL` 保留）。此前各入口各写一套：
+  有的看 `unread`、有的看 `read_at IS NULL`，红点与列表对不上。
+  `read_at` 只是展示用的已读时间——生产库里有 2,331 行 `unread = true`
+  但 `read_at` 已写，两列并不等价。
+- **开放 API 同步修正**：`/open/me/overview` 的未读数与
+  `/open/me/messages?unread=1` 原先按 `read_at IS NULL` 判，与站内不一致，
+  影响 2,875 个用户。
+- **文件夹语义**：自定义文件夹里的私信不再混入会话视图。会话按对方聚合，
+  文件夹是按封归档，两者混排会让同一个人的对话被拆散。
+  （主站现有 0 行在自定义文件夹里，无存量影响。）
+- **并发**：置已读 / 删除 / 移动改用 `FOR UPDATE` 行锁 + `clock_timestamp()`，
+  批量操作与单条操作并发时不再丢更新。
+- **工单**：`answered_by` 落库（谁答复的）；指派「未改不发」——后端把空串
+  当清指派，只改优先级时不能把指派悄悄清掉。
+- **发信限流**改为原子占位（`message_flood.rs`），并发写信不再超发。
+- **删除计数**：后端对不存在 / 已删的 id 只回 `{deleted: 0}`，前端不再把
+  「已删除 0 封」当成功提示。
+- 论坛帖子被编辑后的通知落 `kind = 'system'`（此前落成私信，混进会话）。
+- 拆件：发信入库逻辑独立为 `community_http/message_compose.rs`。
+
+### 信箱：发版前审查修掉的 4 处前端缺陷
+
+- 写操作（删除 / 移动 / 标已读）后重拉列表会清空数据源，**阅读窗格随之
+  卸载，正在写的回复草稿丢失**。改为静默重拉，窗格不卸载。
+- 员工侧工单的追问（`staffmessage_notes`）拉取失败时被写成空数组，
+  **「加载失败」显示成「没有追问」**。改为复用会员侧同一个 hook，失败
+  给重试按钮。
+- 单条删除失败时阅读窗格仍然被关掉。改为删除成功后才关。
+- `mail-read-staff.tsx` 改为复用 `useTicketNotes`（313 → 300 行）。
+
+### 保种区页面改版
+
+- 新增英雄区（`preserve-hero.tsx`）：在区 / 保种中 / 今日进出四个数字 +
+  三步流程说明 + 可折叠的完整规则；样式独立为 `preserve-stage.css`。
+- 筛选器抽成 `_parts/preserve-filter.tsx`（`page.tsx` 330 → 249 行）。
+- 两处写死的中文（接力卡标签、`N 项条件已生效`）补进四语字典
+  （`preserve.rescueTag` / `preserve.filtersActive`）——此前日 / 英 / 繁
+  用户看到的是中文。
+- 5 处 11px / 10px 字号对齐到 12px：都是手机断点把桌面态 12px 再缩小的
+  规则（步骤编号、eyebrow 标签、接力卡副标），手机上反而比桌面小。
+- `theme_tokens.json` 重导：新增样式文件改变了源指纹，**3,060 个令牌值
+  零变化**（仅指纹更新）。
+
+### 迁移冻结基线补登记
+
+- `0578_staffmessage_notes.sql`、`0579_pm_sender_visibility.sql` 随 dev.27
+  上线时未登记冻结值（合并时只登记了 0580）。本次补上；登记值与两个生产站
+  `_sqlx_migrations.checksum` 及 git blob 逐字符一致。
+- 0579 的回填**已随 dev.27 执行**：主站 933 行真私信 `saved` 0 → 1
+  （百灵站无私信，0 行）。回填条件此刻命中 0 行。是否撤回这批回填仍待
+  产品决策，本次未改动。
+
+### 测试 / 门禁
+
+- cargo test --workspace：1127 passed / 0 failed（api 815、worker 142、
+  tracker 123 等）；web vitest 1151 passed / 1 failed（既有的
+  `ia-nav-optimize` ⌘K「举报」用例，与本批无关）；tsc 通过。
+- 行数 / 行宽 / 小字 / i18n / design / layer / wallpaper-contrast /
+  migrations-frozen 门禁全部通过。小字门禁回到基线（css 159），
+  冻结门禁未登记数 2 → 0。
+- `audit_migration_checksums.py` 本机因 Docker 未启动未执行；替代核验：
+  两站库内 checksum 与 git blob 对拍（见上）。
+
 ## [0.5.25-dev.28] - 2026-12-24
 
 定位：**反作弊风险评分「退出评分即冻结」缺陷修复**。只改 worker；
