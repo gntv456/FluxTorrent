@@ -16,6 +16,15 @@ use super::{require_scope, require_token, with_rl, SCOPE_READ};
 /// 单次返回上限
 pub(super) const MAX_ROWS: i64 = 100;
 
+/// 「主收件箱未读」的唯一谓词（列别名固定为 `m`）。/open/me/overview 的
+/// unread_messages 与 /open/me/messages?unread=1 必须同口径 ——
+/// 2026-12-24 线上实测两处各写一套时：概览 22、列表 140，差的 118 封
+/// 全是已删的（location=0）。排除自发自收的私信、保留通知。
+pub(super) const UNREAD_PRED: &str = "m.unread AND m.location = 1 \
+     AND m.folder IS NULL \
+     AND (m.sender_id IS DISTINCT FROM m.receiver_id \
+          OR m.kind IS NOT NULL)";
+
 /// GET /open/me/overview —— 一张面板聚合（自动化工具轮询这一条就够）。
 #[utoipa::path(
     get,
@@ -39,23 +48,23 @@ pub(super) async fn me_overview(
     require_scope(&tk, SCOPE_READ)?;
     let uid = tk.uid;
     // 注意 class_id 是 i32，其余为 bigint —— 元组类型必须逐位对齐，否则 sqlx 报 500
-    let row: Option<(i64, i64, i64, i64, i64, i64, i64, i32)> = sqlx::query_as(
+    let sql = format!(
         "SELECT u.uploaded, u.downloaded, COALESCE(u.spark_balance,0), \
          (SELECT count(*) FROM snatches s WHERE s.user_id=u.id AND s.seeding), \
          (SELECT count(*) FROM snatches s WHERE s.user_id=u.id AND s.leeching), \
-         (SELECT count(*) FROM messages m WHERE m.receiver_id=u.id \
-             AND m.unread AND m.location = 1 AND m.folder IS NULL \
-             AND (m.sender_id IS DISTINCT FROM m.receiver_id \
-                  OR m.kind IS NOT NULL)), \
+         (SELECT count(*) FROM messages m WHERE m.receiver_id=u.id AND {}), \
          (SELECT count(*) FROM hr_violations h WHERE h.user_id=u.id \
              AND h.resolved_at IS NULL), \
          u.class_id \
          FROM users u WHERE u.id = $1 AND u.status < 2",
-    )
-    .bind(uid)
-    .fetch_optional(&state.repo.db)
-    .await
-    .map_err(|e| DomainError::Internal(e.into()))?;
+        UNREAD_PRED
+    );
+    let row: Option<(i64, i64, i64, i64, i64, i64, i64, i32)> =
+        sqlx::query_as(&sql)
+            .bind(uid)
+            .fetch_optional(&state.repo.db)
+            .await
+            .map_err(|e| DomainError::Internal(e.into()))?;
     let Some((up, down, bonus, seeding, leeching, unread, hr_open, class_id)) =
         row
     else {
@@ -204,10 +213,14 @@ pub(super) async fn me_messages(
         Some("1") | Some("true")
     );
     let (limit, offset) = page_params(&q);
-    // 未读看 unread 列。read_at 只是展示用的已读时间，不能当未读判据：
-    // 它既不看 location（已删的信也算未读），生产上还有 2,331 行 unread=true
-    // 但 read_at 已写（历史回填只改了部分列），两列并不等价。
-    let cond = if unread_only { " AND m.unread" } else { "" };
+    // 未读 = 主收件箱未读，与 /open/me/overview 的 unread_messages 同一个谓词
+    // （UNREAD_PRED）。只看 unread 列不够：已删（location=0）和自定义文件夹
+    // 里的信也是 unread=true，会被列进「未读」却永远不会消失。
+    let cond = if unread_only {
+        format!(" AND {UNREAD_PRED}")
+    } else {
+        String::new()
+    };
     let fw = format!(
         "messages m LEFT JOIN users su ON su.id = m.sender_id \
                       WHERE m.receiver_id = $1{}",
@@ -216,11 +229,13 @@ pub(super) async fn me_messages(
     let sql = format!(
         "SELECT m.id, COALESCE(su.username, '系统'), m.subject, m.body, \
          EXTRACT(EPOCH FROM m.created_at)::bigint, \
-         EXTRACT(EPOCH FROM m.read_at)::bigint \
+         EXTRACT(EPOCH FROM m.read_at)::bigint, m.unread \
          FROM {} ORDER BY m.id DESC LIMIT $2 OFFSET $3",
         fw
     );
-    let rows: Vec<(i64, String, String, String, i64, Option<i64>)> =
+    // 末列 m.unread 是「是否未读」的唯一判据；read_at 只作展示用的时间
+    // （生产上有 unread=true 但 read_at 已写的行，两者不等价）。
+    let rows: Vec<(i64, String, String, String, i64, Option<i64>, bool)> =
         sqlx::query_as(&sql)
             .bind(tk.uid)
             .bind(limit)
@@ -231,10 +246,10 @@ pub(super) async fn me_messages(
     let total = count_with(&state, tk.uid, &fw).await?;
     let items: Vec<_> = rows
         .into_iter()
-        .map(|(id, from, subject, body, at, read_at)| {
+        .map(|(id, from, subject, body, at, read_at, unread)| {
             serde_json::json!({
                 "id": id, "from": from, "subject": subject, "body": body,
-                "created_at": at, "read_at": read_at, "unread": read_at.is_none(),
+                "created_at": at, "read_at": read_at, "unread": unread,
             })
         })
         .collect();
@@ -252,4 +267,34 @@ pub(super) async fn me_messages(
         })),
         &tk,
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::UNREAD_PRED;
+
+    /// 谓词的四个要件缺一不可。2026-12-24 线上实测：只留 `m.unread` 时
+    /// /open/me/messages?unread=1 把 118 封已删的信当未读返回，
+    /// 与 /open/me/overview 的 22 对不上。
+    #[test]
+    fn unread_pred_has_all_four_parts() {
+        let p = UNREAD_PRED;
+        assert!(p.contains("m.unread"), "须看 unread 列");
+        assert!(p.contains("m.location = 1"), "须排除已删（location=0）");
+        assert!(p.contains("m.folder IS NULL"), "须排除自定义文件夹里的信");
+        assert!(
+            p.contains("m.sender_id IS DISTINCT FROM m.receiver_id"),
+            "须排除自发自收的私信"
+        );
+        assert!(
+            p.contains("OR m.kind IS NOT NULL"),
+            "须保留通知（含自发自收的系统通知）"
+        );
+    }
+
+    /// read_at 不是未读判据：生产上有 unread=true 但 read_at 已写的行
+    #[test]
+    fn unread_pred_never_uses_read_at() {
+        assert!(!UNREAD_PRED.contains("read_at"));
+    }
 }

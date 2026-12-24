@@ -360,7 +360,7 @@
  "apps/api/src/ops_http/jixiao_compute.rs::wide": 8,
  "apps/api/src/features/tasks/http/tasks.rs::wide": 3,
  "apps/api/src/openapi_http/detail_open.rs::wide": 1,
- "apps/api/src/openapi_http/me.rs::wide": 4,
+ "apps/api/src/openapi_http/me.rs::wide": 3,
  "apps/api/src/openapi_http/open.rs": 313,
  "apps/api/src/openapi_http/open.rs::wide": 3,
  "apps/api/src/openapi_http/spec_schemas.rs::wide": 2,
