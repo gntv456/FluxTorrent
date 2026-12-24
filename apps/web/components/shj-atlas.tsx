@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "@/i18n/client";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -27,9 +27,7 @@ import { ShjAtlasFoot } from "@/components/shj-atlas-foot";
  *    ≥1180px 展开（236px，分组可折叠）；768–1179px 图标轨（64px，title 提示）；
  *    <768px 隐藏（导航由既有抽屉 + 底部 TabBar 承担，与生产 M2 一致）。
  *
- *  选中态与 MainMenu 同口径（裸路径给带参条目让位），但不消费
- *  useSearchParams——它会要求调用方包 Suspense；改用挂载后读
- *  window.location.search，结果一致且对路由组零侵入。 */
+ *  选中态与 MainMenu 同口径（裸路径给带参条目让位）。 */
 
 
 
@@ -50,6 +48,7 @@ export function ShjAtlas({
   brand: string;
 }) {
   const pathname = usePathname();
+  const sp = useSearchParams();
   const { dict } = useI18n();
   // 境界签真头像（0480）：/me/overview 的 avatar_url 有图就渲染，加载失败
   // 回落首字母印章（与 user-menu 同一套 onError 语义）；换号（URL 变化）重置
@@ -141,12 +140,6 @@ export function ShjAtlas({
       document.removeEventListener("pointerdown", onDown);
     };
   }, [flyout]);
-  // 选中态的 query 部分：挂载后从真实地址读（避开 useSearchParams 的 Suspense 要求）
-  const [search, setSearch] = useState("");
-  useEffect(() => {
-    setSearch(window.location.search);
-  }, [pathname]);
-  const sp = useMemo(() => new URLSearchParams(search), [search]);
   // 与顶栏/抽屉完全同源：同一棵树、同一「键值全等」口径
   const tree = useMemo(
     () => buildNavTree(primary, groups, dict.nav.more),
@@ -202,7 +195,7 @@ export function ShjAtlas({
             {primary.map((n) => (
               <li key={n.href}>
                 <ItemLink {...n} />
-                {n.edu && (
+                {n.edu && !!n.sub?.length && (
                   <button
                     type="button"
                     className="shj-atlas__eduedit"

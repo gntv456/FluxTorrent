@@ -9,20 +9,16 @@ import { reportComposeHref } from "@/lib/mail-redirect";
  *  IA v2.2：staff.alerts = 待处理系统告警数，只画红点、**不并入** staffbox
  *  数字（一个数字四种含义已证明对不上）。 */
 interface ToolBadges {
-  unread: number;
-  tickets: number;
   friend_requests: number;
   staff: {
     reports: number;
     cheaters: number;
-    staffbox: number;
     alerts?: number;
   } | null;
 }
 
 /** 工具行角标（/me/badges 口径）：UserTools 仅在下拉打开时挂载，
- *  mount 即取一次——其余计数只在打开瞬间有意义，不值得常驻轮询；
- *  null=未登录/取数失败，此时收件箱回落 /me 的 unread prop。 */
+ *  mount 即取一次；信箱数字由顶栏统一维护。 */
 function useToolBadges(): ToolBadges | null {
   const [badges, setBadges] = useState<ToolBadges | null>(null);
   useEffect(() => {
@@ -89,23 +85,10 @@ function AlertDot({ on }: { on: boolean }) {
   );
 }
 
-/** 信箱入口的角标数（信箱重设计 2026-12-23：收件箱/发件箱/管理组信箱三枚
- *  合成一枚 /mail）。= 未读私信 + 管理组待办（员工 = 未答队列，会员 = 工单
- *  待确认）。badges 未到时用 /me 的 unread prop 兜底，不演 0。 */
-export function mailBadgeN(
-  badges: ToolBadges | null,
-  unread: number,
-): number {
-  if (!badges) return unread;
-  const staff = badges.staff;
-  const pending = staff ? staff.staffbox : badges.tickets;
-  return (badges.unread ?? 0) + (pending ?? 0);
-}
-
 /** 快捷工具条（同类站 userbar 口径）：信箱/作弊者/举报信箱/社交/RSS。
  *  仅图标按钮；RSS 直达获取RSS页（getrss.php 同款）。
  *  角标口径（/me/badges，0491）：每个工具渲染自己的可操作计数：
- *  信箱=未读私信 + 管理组待办（见 mailBadgeN）；
+ *  信箱数字 = 未读私信和通知；工单待办只计入对应栏目。
  *  举报信箱=待处理举报（员工）；作弊者=嫌疑会话（员工）；社交=好友申请。
  *  RSS 无待办语义不设角标。staff=null（无权限）时员工侧数字
  *  整组不渲染，不演「队列清零」。 */
@@ -133,7 +116,7 @@ export function UserTools({
       >
         <span className="relative inline-flex">
           <Icon {...ICONS.inbox} />
-          <Badge n={mailBadgeN(badges, unread)} />
+          <Badge n={unread} />
           <AlertDot on={(staff?.alerts ?? 0) > 0} />
         </span>
       </a>

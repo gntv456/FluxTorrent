@@ -34,7 +34,7 @@ export type RowCardItem = {
   sec_names?: string[];
 };
 
-/** 种子行卡片（M3，移动端方案 §3）：<640 且 URL 未显式指定 view 时，
+/** 种子行卡片（M3，移动端方案 §3）：<md 且 URL 未显式指定 view 时，
  *  table 自动落到行卡片（封面 + 两行标题 + 促销徽标 + 单行 mono 数字）。
  *  与桌面表格共用同一份 items（RSC 取数）；本组件只做展示分支，
  *  不动服务端分页、keyset 游标、count 采样与共享缓存键。
@@ -127,11 +127,13 @@ export function TorrentRowCard({
   t,
   colors,
   hiddenCols,
+  action,
 }: {
   t: RowCardItem;
   colors?: Record<number, string>;
   /** E6：站点级列隐藏（数字条对应列隐藏即不渲染该 span） */
   hiddenCols?: Set<string>;
+  action?: React.ReactNode;
 }) {
   const { dict, locale } = useI18n();
   const hd = hiddenCols ?? new Set<string>();
@@ -201,21 +203,24 @@ export function TorrentRowCard({
         </span>
       </span>
     </Link>
+    {action && <div className="px-3 pb-2">{action}</div>}
     </SwipeRow>
   );
 }
 
 /** 紧凑态行卡片列表：SSR 首帧渲染表格（useIsCompact fallback=桌面），
- *  挂载后 <640 切行卡片——与全站 use-media 纪律一致。 */
+ *  挂载后 <md 切行卡片——与全站 use-media 纪律一致。 */
 export function TorrentRowList({
   items,
   colors,
   hiddenCols,
+  itemActions,
 }: {
   items: RowCardItem[];
   colors?: Record<number, string>;
   /** E6 视图布局：站点级列隐藏（空集=全显示；行卡片消费数字/封面位） */
   hiddenCols?: Set<string>;
+  itemActions?: Record<number, React.ReactNode>;
 }) {
   const compact = useIsCompact();
   if (!compact) return null;
@@ -227,6 +232,7 @@ export function TorrentRowList({
           t={t}
           colors={colors}
           hiddenCols={hiddenCols}
+          action={itemActions?.[t.id]}
         />
       ))}
     </div>

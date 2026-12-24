@@ -38,8 +38,9 @@ export function countLabelOf(
 ): string | null {
   if (count === null || count === 0) return null;
   const n = String(count);
-  if (view === "pm" || view === "notices" || view === "replies")
+  if (view === "pm" || view === "notices")
     return d.unreadCount.replace("{n}", n);
+  if (view === "replies") return d.pendingCount.replace("{n}", n);
   if (view === "tickets") return d.confirmCount.replace("{n}", n);
   if (view === "inbox") {
     const tpl =
@@ -53,18 +54,33 @@ export function countLabelOf(
   return d.unhandledCount.replace("{n}", n);
 }
 
-/** 会话行 → 列表行：标题 = 对方，第二行 = 最后一条主题，摘要 = 最后一条正文 */
-export function threadsToList(rows: ThreadRow[], root: string): ListRow[] {
-  return rows.map((th) => ({
-    id: th.other_id,
-    title: th.other_name ?? root,
-    subtitle: clip(th.last_subject, 60),
-    snippet: clip(th.last_body),
-    time: th.last_at,
-    // 未读 = 对方发来没读的；「待回复」也用未读态提醒（它更需要动手）
-    unread: th.unread > 0 || th.needs_reply,
-    badge: th.needs_reply ? { kind: "wait", tone: "wait" } : undefined,
-  }));
+/** 私信只按实际未读提醒；已发送展示最新消息方向。
+ *  只有管理组回信视图保留待回复提示（不是工单处理状态）。 */
+export function threadsToList(
+  rows: ThreadRow[],
+  root: string,
+  view: MailView,
+): ListRow[] {
+  return rows.map((th) => {
+    const needsReply = view === "replies" && th.needs_reply;
+    const unread = th.unread > 0;
+    const badge: ListRow["badge"] =
+      view === "sent"
+        ? { kind: th.last_from_me ? "sent" : "received", tone: "muted" }
+        : needsReply
+          ? { kind: "reply", tone: "wait" }
+          : undefined;
+    return {
+      id: th.other_id,
+      title: th.other_name ?? root,
+      subtitle: clip(th.last_subject, 60),
+      snippet: clip(th.last_body),
+      time: th.last_at,
+      unread,
+      readState: th.n > th.n_mine ? (unread ? "unread" : "read") : undefined,
+      badge,
+    };
+  });
 }
 
 /** 「已发送」视图的会话：只留我发过至少一条的（IA v2.5）。
@@ -119,6 +135,8 @@ export function pmToList(
     snippet: clip(textOf(m, "b")),
     time: m.created_at,
     unread: !!m.unread,
+    readState: m.unread === true ? "unread"
+      : m.unread === false ? "read" : undefined,
     isSystem: !!m.is_system,
   }));
 }

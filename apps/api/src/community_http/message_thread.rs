@@ -4,7 +4,7 @@
 //! 组回信（已是会话 + 时间线）口径不一。这里把 `repo::staff_pm` 的会话聚合
 //! 开给所有用户：列表按对方聚合，展开看完整往来。
 //!
-//! 与 `/messages/staff?view=threads` 的区别只有「对方不限于管理组」。
+//! 私信按最近活动排序；已发送只取我发过消息的会话。
 //! SQL 在 `repo::staff_pm::pm_threads` / `pm_with`（FRAME §2：H 层禁 sqlx）。
 
 use actix_web::{get, web, HttpRequest, Responder};
@@ -23,6 +23,8 @@ const THREADS_MAX: i64 = 100;
 #[serde(default)]
 struct ThreadsQuery {
     limit: Option<i64>,
+    /// 发件箱视图：在 LIMIT 之前过滤掉纯收件会话。
+    sent_only: bool,
 }
 
 #[derive(Deserialize)]
@@ -32,12 +34,12 @@ struct WithQuery {
     limit: Option<i64>,
 }
 
-/// 我的私信会话列表（按对方聚合，待回复在前）。
+/// 我的私信会话列表（按对方聚合，最近活动在前）。
 #[utoipa::path(
     get,
     path = "/api/v1/messages/threads",
     tag = "社区/消息",
-    description = "私信会话列表（按对方聚合；待回复在前；只含我这一端可见的消息）。",
+    description = "私信会话列表（按对方聚合；只含我这一端可见的消息）。",
     responses(
         (status = 200, description = "ok"),
         (status = 401, description = "会话未登录（code 2001）"),
@@ -56,6 +58,7 @@ pub(crate) async fn message_threads(
         limit,
         false,
         auth.class_id >= 90,
+        q.sent_only,
     )
     .await?;
     Ok(ok(rows))

@@ -9,7 +9,7 @@ use crate::http::require_auth;
 use crate::state::AppState;
 
 /// 工具行角标聚合（user-tools 口径，一次请求取回四个计数）：
-/// - unread：收件箱未读（与 /me 同口径 `location=1 AND folder IS NULL`）
+/// - unread：主收件箱未读总数（含通知）；notices_unread：其中的通知
 /// - tickets：我的工单「已答复待确认」（ticket_status=2）——用户可确认的待办
 /// - friend_requests：收到的好友申请（incoming pending）
 /// - staff：员工视角队列（无 staff.message 权时为 null 不硬 403）——
@@ -35,14 +35,16 @@ pub async fn me_badges(
 ) -> DomainResult<impl Responder> {
     let auth = require_auth(&req, &state).await?;
     let db = &state.repo.db;
-    let unread = sqlx::query_scalar::<_, i64>(
-        "SELECT count(*) FROM messages WHERE receiver_id = $1 AND \
-         unread = true AND location = 1 AND folder IS NULL",
+    let (unread, notices_unread) = sqlx::query_as::<_, (i64, i64)>(
+        "SELECT count(*), \
+         count(*) FILTER (WHERE sender_id IS NULL OR kind IS NOT NULL) \
+         FROM messages WHERE receiver_id = $1 AND unread = true \
+           AND location = 1 AND folder IS NULL",
     )
     .bind(auth.id)
     .fetch_one(db)
     .await
-    .unwrap_or(0);
+    .unwrap_or_default();
     let tickets = sqlx::query_scalar::<_, i64>(
         "SELECT count(*) FROM staffmessages WHERE user_id = $1 \
          AND ticket_status = 2 AND permission IS NULL",
@@ -110,6 +112,7 @@ pub async fn me_badges(
         };
     Ok(ok(serde_json::json!({
         "unread": unread,
+        "notices_unread": notices_unread,
         "tickets": tickets,
         "friend_requests": friend_requests,
         "staff": staff,

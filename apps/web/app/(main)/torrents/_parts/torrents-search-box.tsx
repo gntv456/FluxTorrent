@@ -12,12 +12,18 @@ import type {
   TorrentsSP,
 } from "./torrents-utils";
 import type { TorrentChip } from "./torrents-chips";
+import { emptyClearHref } from "./torrents-empty-context";
 import { TorrentsAdvGroups } from "./torrents-adv-groups";
 import { TorrentsAdvGroupsTail } from "./torrents-adv-groups-tail";
 import { AdvGear } from "./torrents-adv-gear";
 import { SearchSuggest } from "./search-suggest";
 import { AdvCollapseButton } from "./adv-collapse-button";
 import { AdvDetails } from "./adv-details";
+
+const SEARCH_FORM_FIELDS = new Set([
+  "group", "view", "limit", "search", "search_area", "search_mode",
+  "p", "cursor", "dir", "adv",
+]);
 
 export interface TorrentsSearchBoxProps {
   dict: Dict;
@@ -62,14 +68,14 @@ export function TorrentsSearchBox(props: TorrentsSearchBoxProps) {
     withParam,
   } = props;
   const t2 = dict.torrents2;
-  // 清空筛选不是清空展示态：保留编排/视图/条数，避免「重置」掉回默认视图
-  const resetParams = new URLSearchParams();
-  for (const key of ["group", "view", "limit"]) {
-    const value = sp[key];
-    if (value) resetParams.set(key, value);
-  }
-  const resetQs = resetParams.toString();
-  const resetHref = resetQs ? `/torrents?${resetQs}` : "/torrents";
+  const resetHref = emptyClearHref(sp);
+  // 折叠态没有筛选控件，提交关键词时仍须带回当前筛选。展开后
+  // 同名参数由实际控件提交；旧年级链接没有控件，继续保留。
+  const hiddenFilters = Object.entries(sp).filter(([key, value]) =>
+    value && (
+      advLazy ? !SEARCH_FORM_FIELDS.has(key) : key === "grade_id"
+    ),
+  );
 
   return (
     <form action="/torrents" method="get" className="torrent-search-box">
@@ -82,6 +88,9 @@ export function TorrentsSearchBox(props: TorrentsSearchBoxProps) {
       {sp.limit && (
         <input type="hidden" name="limit" value={sp.limit} />
       )}
+      {hiddenFilters.map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
       {/* ── 常驻搜索行 ── */}
       <div className="tsb-bar">
         <label className="tsb-field tsb-field--scope">

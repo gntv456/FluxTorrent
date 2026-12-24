@@ -1,8 +1,12 @@
+import { Suspense } from "react";
 import { SiteNewsBanner } from "@/components/site-news-banner";
 import { Header, MobileTabBar } from "@/components/layout";
 import { buildNav } from "@/lib/nav-menu";
 import { getMenuItems } from "@/lib/data";
-import { getSiteProfile, getSiteDims } from "@/lib/site-profile";
+import {
+  educationGradeOptions,
+  getEducationSubjects, getSiteProfile, getSiteDims,
+} from "@/lib/site-profile";
 import { backgroundOpacity, cssBackgroundImage } from "@/lib/site-background";
 import { Footer } from "@/components/footer";
 import { MotionShell } from "@/components/motion";
@@ -27,12 +31,14 @@ export default async function MainLayout({
   // 布局四路并发（2026-10-18 主菜单切换提速）：此前 dict→profile→dims→menu
   // 四连串行，每个导航 RSC 都白等 3 个 API RTT。getSiteProfile/getSiteDims
   // 是 React cache 同请求去重，页面侧同名调用不产生第二次请求。
-  const [{ dict, currency }, profile, dims, customItems] = await Promise.all([
-    getDict(),
-    getSiteProfile().catch(() => null),
-    getSiteDims(),
-    getMenuItems("topbar").catch(() => []),
-  ]);
+  const [{ dict, currency }, profile, dims, subjects, customItems] =
+    await Promise.all([
+      getDict(),
+      getSiteProfile().catch(() => null),
+      getSiteDims(),
+      getEducationSubjects(),
+      getMenuItems("topbar").catch(() => []),
+    ]);
   // 山海经图鉴侧栏（乙）与 Header 共用同一份 buildNav 产物；
   // getSiteProfile/getDict 是 React cache 同请求去重，无二次请求。
   const shjNav = buildNav({
@@ -44,6 +50,9 @@ export default async function MainLayout({
     modules: (k) => (profile?.modules?.[k] ?? true) !== false,
     dims: (k) => dims.includes(k),
     customItems,
+    educationCats: profile?.categories,
+    educationGrades: educationGradeOptions(profile),
+    educationSubjects: subjects,
     libraryCats: (profile?.categories ?? [])
       .filter((c) => !c.parent_id)
       .map((c) => ({ id: c.id, name: c.name, icon_key: c.icon_key })),
@@ -86,12 +95,14 @@ export default async function MainLayout({
       {/* 山海经图鉴侧栏：仅 [data-theme="shanhaijing"] 下显示（其余主题
           display:none 零影响）；fixed 定位，DOM 序在内容前保证 Tab 先导航。
           默认渲染不增请求（nav 数据与本布局同源、摘要与 Header 请求记忆化去重） */}
-      <ShjAtlas
-        primary={shjNav.primary}
-        groups={shjNav.groups}
-        summary={shjMe}
-        brand={profile?.brand || dict.common.brand}
-      />
+      <Suspense fallback={null}>
+        <ShjAtlas
+          primary={shjNav.primary}
+          groups={shjNav.groups}
+          summary={shjMe}
+          brand={profile?.brand || dict.common.brand}
+        />
+      </Suspense>
       {/* --bg-w = 壁纸透明度（0~1）；没有壁纸时为 0，壳垫为 0、壳保持透明 */}
       <div
         className="site-shell"

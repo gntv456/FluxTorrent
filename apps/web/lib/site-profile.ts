@@ -42,6 +42,7 @@ export interface SiteProfile {
   categories: {
     id: number;
     name: string;
+    key?: string | null;
     icon_key?: string;
     /** 分类色（0183）：#rrggbb，由 categories 表下发 */
     bg_color?: string | null;
@@ -52,6 +53,7 @@ export interface SiteProfile {
    *  与新模型的 section_dict.id 不是同一套编号，不可互换。 */
   torrent_dicts?: {
     grades?: DictEntry[];
+    education_grades?: DictEntry[] | null;
     media?: DictEntry[];
     editions?: DictEntry[];
   };
@@ -71,6 +73,7 @@ export interface SiteProfile {
   view_hidden?: {
     columns?: string[];
     sections?: string[];
+    works?: string[];
   };
   /** 背景图（0445）：url 为空 = 不启用；opacity 0~100（越大越清晰） */
   backgrounds?: {
@@ -139,19 +142,39 @@ export const getSiteProfile = cache(async (): Promise<SiteProfile> => {
  *  本就无词条，按「词表非空」过滤会把它们全漏掉（0330 首版即此坑，
  *  艺人入口在音乐站不出现）。以 `enabled` 为准。
  *  失败返回空数组（宁可少一个入口，不可给死链）。 */
-export const getSiteDims = cache(async (): Promise<string[]> => {
+type NavSectionDict = {
+  kinds?: { kind: string; enabled?: boolean }[];
+  subject?: DictEntry[];
+};
+
+export const getNavSectionDict = cache(async (): Promise<NavSectionDict> => {
   try {
-    const d = await api.get<{ kinds?: { kind: string; enabled?: boolean }[] }>(
+    return await api.get<NavSectionDict>(
       "/api/v1/section-dict",
       PROFILE_REVALIDATE,
     );
-    return (d.kinds ?? [])
-      .filter((k) => k.enabled !== false && Boolean(k.kind))
-      .map((k) => k.kind);
   } catch {
-    return [];
+    return {};
   }
 });
+
+export const getSiteDims = cache(async (): Promise<string[]> => {
+  const d = await getNavSectionDict();
+  return (d.kinds ?? [])
+    .filter((k) => k.enabled !== false && Boolean(k.kind))
+    .map((k) => k.kind);
+});
+
+export const getEducationSubjects = cache(async (): Promise<DictEntry[]> => {
+  const d = await getNavSectionDict();
+  if (d.kinds?.find((k) => k.kind === "subject")?.enabled === false) return [];
+  return d.subject ?? [];
+});
+
+export function educationGradeOptions(profile: SiteProfile | null) {
+  const dicts = profile?.torrent_dicts;
+  return dicts?.education_grades ?? dicts?.grades ?? [];
+}
 
 /** 站型字典（分类 + 旧三列）的唯一真值源：一律来自后端，前端不持有词表。
  *  取不到就是空表——显示侧回落 `#id`，筛选侧只剩「全部」，

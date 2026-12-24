@@ -27,6 +27,7 @@ import type { WorkPage, WorkWithSeeds } from "@fluxtorrent/domain-types";
 import type { Dict } from "@/i18n/zh-CN";
 import type { Locale } from "@/i18n/config";
 import type { TorrentsSP, TorrentView } from "./torrents-utils";
+import { emptyClearHref, inferEmptyContext } from "./torrents-empty-context";
 
 /** 作品聚合与种子列表共用同一套筛选参数；approval 不在此列——
  *  作品层只展示过审资源（后端会拒绝 approval 视图）。 */
@@ -114,13 +115,8 @@ export async function TorrentWorks({
   if (!data || data.items.length === 0) {
     // 0503 空态引导补齐：聚合视图空结果不再一行灰字——区分
     // 「筛选致空」（给清筛选出口，与非聚合四态对齐）与全站空。
-    const ks = Object.keys(sp);
-    const filtered = Boolean(
-      sp.search || sp.promo || sp.alive ||
-        ks.some((k) => k === "category_id" || k === "cat" ||
-          k.startsWith("sec_") || k.startsWith("tag") ||
-          k.startsWith("min") || k.startsWith("max")),
-    );
+    const context = inferEmptyContext(sp);
+    const filtered = context === "filter" || context === "search";
     return (
       <div className="flex flex-col items-center gap-3 py-10">
         <p className="text-sm text-sub">
@@ -128,19 +124,8 @@ export async function TorrentWorks({
         </p>
         {filtered && (
           <a
-            href={withParam(sp, "p", undefined)}
+            href={emptyClearHref(sp)}
             className="text-link text-xs"
-            onClick={(e) => {
-              // 清筛选回到聚合首页（丢全部筛选参数只留 group/view）
-              e.preventDefault();
-              const u = new URL(window.location.href);
-              ["search", "cat", "category_id", "tag_ids", "tag_id",
-               "tag_mode", "sort", "alive", "promo", "p",
-               ...ks.filter((k) => k.startsWith("sec_") ||
-                 k.startsWith("min") || k.startsWith("max"))].forEach((k) =>
-                u.searchParams.delete(k));
-              window.location.href = u.toString();
-            }}
           >
             {dict.works.emptyClear} →
           </a>

@@ -80,6 +80,8 @@ export interface MailState {
   refreshBadges: () => void;
   /** 本地改行（置已读 / 删一行），不发请求不重拉 */
   patchRaw: (fn: (r: RawRows) => RawRows) => void;
+  /** 会话消息置已读成功后，同步列表与角标 */
+  markThreadRead: (thread: ThreadRow, readN: number) => void;
 }
 
 export function useMailState(
@@ -95,6 +97,7 @@ export function useMailState(
   const [count, setCount] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const seqRef = useRef(0);
+  const badgeSeq = useRef(0);
   const pageSize = compact ? PAGE.mobile : PAGE.desktop;
 
   const rawView = toMailView(sp.get("v"));
@@ -136,11 +139,24 @@ export function useMailState(
   );
 
   const refreshBadges = useCallback(() => {
-    api
-      .get<Badges>("/api/v1/me/badges")
-      .then(setBadges)
-      .catch(() => setBadges((b) => b ?? { unread: 0 }));
+    const seq = ++badgeSeq.current;
+    void api.get<Badges>("/api/v1/me/badges").then((b) => {
+      if (seq === badgeSeq.current) setBadges(b);
+    }).catch(() => {});
   }, []);
+
+  const markThreadRead = useCallback((thread: ThreadRow, readN: number) => {
+    const remaining = Math.max(0, thread.unread - readN);
+    setRaw((r) => r?.kind === "threads" ? {
+      ...r,
+      rows: r.rows.map((t) =>
+        t.other_id === thread.other_id && t.last_id === thread.last_id
+          ? { ...t, unread: Math.min(t.unread, remaining) }
+          : t,
+      ),
+    } : r);
+    refreshBadges();
+  }, [refreshBadges]);
 
   const load = useCallback(() => {
     const seq = ++seqRef.current;
@@ -160,28 +176,23 @@ export function useMailState(
             setCount(rows.filter((t) => t.unread > 0).length);
           });
       } else {
-        if (view === "pm" && boxId !== null)
-          qs.set("box_id", String(boxId));
+        if (view === "notices") qs.set("is_system", "true");
+        else if (boxId !== null) qs.set("box_id", String(boxId));
+        else qs.set("is_system", "false");
         if (view === "pm" && search.trim()) qs.set("search", search.trim());
         const path = "/api/v1/messages/inbox";
         req = pagedGet<PmRow>(`${path}?${qs}`).then((r) => {
           if (seq !== seqRef.current) return;
-          // 通知 = 收件箱里的系统消息（sender_id IS NULL），前端按 is_system 分流
-          const items =
-            view === "notices"
-              ? r.items.filter((m) => m.is_system)
-              : r.items.filter((m) => !m.is_system);
-          setRaw({ kind: "pm", rows: items });
-          setCount(items.filter((m) => m.unread).length);
+          setRaw({ kind: "pm", rows: r.items });
         });
       }
     } else if (view === "sent") {
       // 已发送也是会话：按对方聚合，展开看我发过的和对方回的
       req = api
-        .get<ThreadRow[]>("/api/v1/messages/threads?limit=100")
+        .get<ThreadRow[]>("/api/v1/messages/threads?limit=100&sent_only=true")
         .then((rows) => {
           if (seq !== seqRef.current) return;
-          // 「已发送」只留我发过至少一条的会话（纯收件的属于收件箱）
+          // 在服务端截断前筛选；客户端过滤兼容旧 API。
           setRaw({ kind: "threads", rows: sentThreads(rows) });
           setCount(null);
         });
@@ -244,8 +255,17 @@ export function useMailState(
     load();
   }, [load]);
 
+  let listCount = count;
+  if (raw?.kind === "pm") {
+    const current = raw.rows.filter((m) => m.unread).length;
+    listCount = view === "notices"
+      ? badges?.notices_unread ?? current : current;
+  } else if (view === "pm" && raw?.kind === "threads") {
+    listCount = raw.rows.filter((t) => t.unread > 0).length;
+  }
   return {
-    view, isStaff, badges, boxes, boxId, search, selectedId, raw, count,
+    view, isStaff, badges, boxes, boxId, search, selectedId, raw,
+    count: listCount,
     inboxFilter, setInboxFilter,
     loading: raw === null && error === null,
     error,
@@ -253,5 +273,6 @@ export function useMailState(
     reload: load,
     refreshBadges,
     patchRaw: setRaw,
+    markThreadRead,
   };
 }

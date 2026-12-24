@@ -46,11 +46,17 @@ export function badgeText(
     statusProgress: string;
     statusAnswered: string;
     closed: string;
+    threadNeedsReply: string;
+    threadSent: string;
+    threadReceived: string;
   },
 ): string {
   if (kind === "wait") return t.statusNew;
   if (kind === "progress") return t.statusProgress;
   if (kind === "done") return t.statusAnswered;
+  if (kind === "reply") return t.threadNeedsReply;
+  if (kind === "sent") return t.threadSent;
+  if (kind === "received") return t.threadReceived;
   return t.closed;
 }
 
@@ -211,6 +217,8 @@ function MailRowItem({
   const noteText = row.noteN
     ? t.noteBadge.replace("{n}", String(row.noteN))
     : "";
+  const readLabel = row.readState === "unread"
+    ? dict.messages.unreadTag : dict.messages.readTag;
   // 员工等待徽标显示时长（从追问时间起算）；其余状态用四态文案
   const waitLabel =
     row.badge?.kind === "wait" && row.waitSince
@@ -242,6 +250,15 @@ function MailRowItem({
               className={`mail__badge mail__badge--${row.badge.tone}`}
             >
               {waitLabel ?? badgeText(row.badge.kind, t)}
+            </span>
+          )}
+          {row.readState && (
+            <span
+              className="mail__badge mail__badge--state"
+              data-read-state={row.readState}
+            >
+              {row.badge?.kind === "sent" && `${t.threadReceived} · `}
+              {readLabel}
             </span>
           )}
           {noteText && (

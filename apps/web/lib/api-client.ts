@@ -6,6 +6,8 @@ export { ApiError, isRetryableNetError };
 import { apiServerBase } from "@/lib/api-upstream";
 import { blobRequest, toApiError } from "@/lib/blob-error";
 import { netMsg } from "@/lib/net-msg";
+import { maybeNotifyAvatarChanged } from "@/lib/avatar-event";
+import { maybeNotifyMailUnreadChanged } from "@/lib/mail-event";
 
 export { netMsg };
 
@@ -229,15 +231,13 @@ async function request<T>(
       body.request_id,
     );
   }
-  // 扣/加魔力的写口成功后统一广播：顶栏余额是 user-menu 的本地 state，
-  // 组件里各写一遍必漏（登记表与后端余额原语由 pt_audit_spark_sync 对账）。
-  // 广播函数住在 "use client" 模块里，而本文件也被 RSC 服务端组件 import——
-  // 静态 import 会让服务端直呼客户端函数（Next 15.3 起直接炸渲染），改为
-  // 浏览器侧动态 import 按需加载（服务端 GET 恒不触发；动态 import 不在
-  // 服务端 bundle 里展开 "use client" 模块，vitest 也认 @ 别名）。
+  // 成功的写操作通知顶栏刷新余额、头像或未读数。spark-event 是客户端模块，
+  // 从也供 RSC 使用的 API 客户端动态加载。
   if (typeof window !== "undefined") {
     const { maybeNotifySparkChanged } = await import("@/lib/spark-event");
     maybeNotifySparkChanged(path, init?.method);
+    maybeNotifyAvatarChanged(path, init?.method);
+    maybeNotifyMailUnreadChanged(path, init?.method);
   }
   return body.data;
   } finally {
@@ -245,9 +245,7 @@ async function request<T>(
   }
 }
 
-/** 二进制下载（凭证由 HttpOnly cookie 自动携带）。实现搬在 blob-error.ts 的
- *  blobRequest——本文件是基线 301 行的载体只许瘦不许胖，且 GET/POST 要共用
- *  同一条 CSRF + 失败归一尺。 */
+/** 二进制下载与写入共用 blobRequest 的会话、CSRF 和错误处理。 */
 async function requestBlob(path: string): Promise<ArrayBuffer> {
   return (await blobRequest(path)).data;
 }

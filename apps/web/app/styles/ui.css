@@ -1483,7 +1483,7 @@
   align-items: center;
   justify-content: center;
 }
-.up-hero__avatar img {
+.up-hero__avatar img:not([aria-hidden]) {
   width: 100%;
   height: 100%;
   object-fit: cover;

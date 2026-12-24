@@ -42,21 +42,26 @@ export function useThread(
   refreshKey: number,
   staff: boolean,
 ) {
-  const [msgs, setMsgs] = useState<ThreadMsg[] | null>(null);
+  const key = otherId === null ? null : `${staff}:${otherId}:${refreshKey}`;
+  const [loaded, setLoaded] = useState<{
+    key: string;
+    msgs: ThreadMsg[];
+  } | null>(null);
   useEffect(() => {
-    setMsgs(null);
-    if (otherId === null) return;
+    setLoaded(null);
+    if (otherId === null || key === null) return;
     let alive = true;
     const path = staff
       ? `/api/v1/messages/staff?with=${otherId}&limit=200`
       : `/api/v1/messages/with?other=${otherId}&limit=200`;
     api
       .get<ThreadMsg[]>(path)
-      .then((r) => alive && setMsgs(r))
-      .catch(() => alive && setMsgs([]));
+      .then((r) => alive && setLoaded({ key, msgs: r }))
+      .catch(() => alive && setLoaded({ key, msgs: [] }));
     return () => {
       alive = false;
     };
-  }, [otherId, refreshKey, staff]);
-  return msgs;
+  }, [otherId, key, staff]);
+  // 切换会话时，旧消息不能出现在新会话里或被新会话标记已读。
+  return loaded?.key === key ? loaded.msgs : null;
 }

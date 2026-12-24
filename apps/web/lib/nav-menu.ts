@@ -1,5 +1,7 @@
 import type { getMenuItems } from "@/lib/data";
-import { eduAllowedForSite, eduPrimary, hasEduCat } from "./nav-edu";
+import {
+  EDUCATION_PATH, educationScope, eduPrimary, type EducationCat,
+} from "./nav-edu";
 import { preservePrimary } from "./nav-preserve";
 import { defaultGroups } from "./nav-groups";
 
@@ -93,7 +95,10 @@ export type NavConfigInput = {
   customItems: MenuItem[];
   /** 顶级分类（可选，2026-10-31 资源库下拉）：传了才给资源库挂子菜单 */
   libraryCats?: LibraryCat[];
-  siteType?: string; // 站型（2026-12-07）：ebook 站不挂教育资源，即便残留 id=13
+  siteType?: string;
+  educationCats?: EducationCat[];
+  educationGrades?: { id: number; name: string }[];
+  educationSubjects?: { id: number; name: string }[];
   /** dict.uxOpt（C1）：funHub 作分组标题；缺省回落 nav.fun，兼容既有调用方 */
   uxOpt?: Record<string, string>;
 };
@@ -136,6 +141,9 @@ export function defaultNav({
   dims,
   libraryCats,
   siteType,
+  educationCats,
+  educationGrades = [],
+  educationSubjects = [],
   uxOpt,
 }: NavConfigInput): {
   primary: NavItem[];
@@ -143,6 +151,7 @@ export function defaultNav({
 } {
   // 模块开关开时返回单条导航项，否则空数组
   const g = (on: boolean, item: NavItem) => (on ? [item] : []);
+  const edu = educationScope(educationCats ?? libraryCats ?? [], siteType);
   const primary: NavItem[] = [
     { href: "/", label: nav.home },
     ...(modules("forums") ? [{ href: "/forums", label: nav.forums }] : []),
@@ -153,9 +162,13 @@ export function defaultNav({
         ? { sub: librarySub(nav, libraryCats) }
         : {}),
     },
-    // 教育资源四级导航（0473）：分类含 13 且非 ebook 站才挂出（百灵口径）
-    ...(libraryCats && hasEduCat(libraryCats) && eduAllowedForSite(siteType)
-      ? [eduPrimary(nav.eduRes, nav)]
+    ...(edu.roots.length
+      ? [eduPrimary({
+          labels: nav,
+          stages: edu.stages,
+          grades: educationGrades,
+          subjects: educationSubjects,
+        })]
       : []),
     // 保种区一级直挂（2026-11-16 站长定稿）：一级挂下拉两子菜单——
     // 保种区（温带种免费区）与拯救区（死种复活随迁，组里不再重复）
@@ -178,6 +191,19 @@ export function buildNav(input: NavConfigInput): {
   groups: NavGroup[];
 } {
   const custom = customNav(input.customItems);
-  if (custom.active) return { primary: custom.primary, groups: custom.groups };
+  if (custom.active) {
+    const { roots } = educationScope(
+      input.educationCats ?? input.libraryCats ?? [], input.siteType,
+    );
+    const legacy = roots.find((c) =>
+      c.key === "general_edu" || (c.id === 13 && c.icon_key === "edu"),
+    );
+    const oldHref = legacy && `/torrents?category_id=${legacy.id}`;
+    // 兼容曾复制默认教育入口的自定义主菜单。其他自定义目标原样保留。
+    const primary = custom.primary.map((item) => item.href === oldHref
+      ? { ...item, href: EDUCATION_PATH }
+      : item);
+    return { primary, groups: custom.groups };
+  }
   return defaultNav(input);
 }

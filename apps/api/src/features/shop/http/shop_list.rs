@@ -108,7 +108,10 @@ pub(super) async fn shop_items(
          (si.stock_quota - si.stock_used) AS stock_left, \
          si.price_step, si.price_max, si.price_anchor_qty, \
          COALESCE(si.stock_used, 0) AS sold \
-         FROM shop_items si WHERE si.active = true ORDER BY si.price",
+         FROM shop_items si WHERE si.active = true \
+           AND (si.kind <> 'avatar_frame' OR EXISTS ( \
+             SELECT 1 FROM avatar_frame_items m WHERE m.item_id = si.id)) \
+         ORDER BY si.price",
     )
     .bind(uid)
     .fetch_all(&state.repo.db)

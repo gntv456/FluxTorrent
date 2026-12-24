@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useI18n } from "@/i18n/client";
 import type { NavItem } from "@/lib/nav-menu";
+import { EDUCATION_PATH } from "@/lib/nav-edu";
 
 /** 山海经侧栏「教育资源」钻取视图（0474）：
  *  四级结构不再平铺塞进侧栏（缩进层级深、可读性差），改为**整屏下探**——
@@ -51,6 +52,7 @@ export function ShjAtlasEduDrill(props: {
           <li>
             <Link
               href={grade.href}
+              onClick={onClose}
               className="shj-atlas__item"
               aria-current={active(grade.href) ? "page" : undefined}
             >
@@ -61,6 +63,7 @@ export function ShjAtlasEduDrill(props: {
             <li key={s.href + s.label}>
               <Link
                 href={s.href}
+                onClick={onClose}
                 className="shj-atlas__item"
                 aria-current={active(s.href) ? "page" : undefined}
               >
@@ -82,13 +85,14 @@ export function ShjAtlasEduDrill(props: {
           <li>
             <Link
               href={stage.href}
+              onClick={onClose}
               className="shj-atlas__item"
               aria-current={active(stage.href) ? "page" : undefined}
             >
               {dict.nav.eduAllStage}
             </Link>
           </li>
-          {stage.items.map((g, gi) => (
+          {stage.items.map((g, gi) => g.href !== stage.href && (
             <li key={g.href + g.label}>
               {g.children ? (
                 <button
@@ -104,6 +108,7 @@ export function ShjAtlasEduDrill(props: {
               ) : (
                 <Link
                   href={g.href}
+                  onClick={onClose}
                   className="shj-atlas__item"
                   aria-current={active(g.href) ? "page" : undefined}
                 >
@@ -124,10 +129,11 @@ export function ShjAtlasEduDrill(props: {
       <ul className="shj-atlas__list">
         <li>
           <Link
-            href="/torrents?category_id=13"
+            href={EDUCATION_PATH}
+            onClick={onClose}
             className="shj-atlas__item"
             aria-current={
-              active("/torrents?category_id=13") ? "page" : undefined
+              active(EDUCATION_PATH) ? "page" : undefined
             }
           >
             {dict.nav.eduAllRes}

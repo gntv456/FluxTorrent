@@ -75,8 +75,7 @@ export function podName(user: Pick<UserPublic, "class_name">): string {
 
 /**
  * 头像框 CSS 白名单解析：avatar_frames.css 只放行 border-color / box-shadow
- * 两个声明（与 plugins.tsx frameStyle 同一口径，服务端存的 css 是可信内容，
- * 白名单是防历史脏数据/未来后台误编辑）。套在圆形头像容器的 style 上。
+ * 两个声明。套在头像的外层容器上，避免描边被头像的裁剪层遮住。
  */
 export function avatarFrameStyle(
   css: string | null | undefined,

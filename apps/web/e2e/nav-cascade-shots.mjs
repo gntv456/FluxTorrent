@@ -320,7 +320,7 @@ await headed.close();
 // ── 3. 深层页父链上溯点亮（brand 1440） ───────────────────────────────
 {
   console.log("\n▶ 父链点亮 brand@1440");
-  const path = "/torrents?category_id=103&grade_id=8&sec_subject=100";
+  const path = "/education?stage=103&grade_id=8&sec_subject=100";
   const { context, page } = await open("brand", 1440, 1000, path);
   await hover(page, ".mainmenu-link", "教育资源");
   await waitLists(page, 1);

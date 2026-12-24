@@ -16,13 +16,15 @@ import { useI18n } from "@/i18n/client";
 import { toast } from "@/components/ui/toast";
 import { toastMailError } from "./mail-actions";
 import { MarkdownRenderer } from "@/components/forum-markdown";
-import type { ThreadMsg, ThreadRow } from "./types";
+import type { MailView, ThreadMsg, ThreadRow } from "./types";
 
 export function ThreadRead({
   thread,
   msgs,
   rootName,
   kind,
+  view,
+  onRead,
   onSent,
   onForward,
   onDelete,
@@ -33,6 +35,8 @@ export function ThreadRead({
   rootName: string;
   /** 管理组回信 / 会员私信 */
   kind: "staff" | "pm";
+  view: MailView;
+  onRead: (thread: ThreadRow, readN: number) => void;
   /** 发送成功后刷新会话与列表 */
   onSent: () => void;
   onForward: (m: ThreadMsg) => void;
@@ -46,13 +50,16 @@ export function ThreadRead({
   const who = thread.other_name ?? rootName;
   const fmt = (iso: string) => new Date(iso).toLocaleString(locale);
 
-  // 打开会话即把对方发来的未读置已读（只发请求；列表由父层 reload 同步）
+  // 按这次加载的消息标记已读；成功后同步列表与角标。
+  // thread 是加载时的快照，列表更新后不重复标记同一批消息。
   useEffect(() => {
     const unread = (msgs ?? []).filter((x) => !x.from_me && x.unread);
     if (unread.length === 0) return;
     api
       .post("/api/v1/messages/markread", { ids: unread.map((x) => x.id) })
-      .catch(() => undefined);
+      .then(() => onRead(thread, unread.length))
+      .catch((e) => toastMailError(dict, e));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [msgs]);
 
   async function send() {
@@ -81,7 +88,7 @@ export function ThreadRead({
     <>
       <header className="mail__read-head">
         <p className="mail__read-sub">
-          {kind === "staff" ? t.staffReplies : t.pm}
+          {kind === "staff" ? t.staffReplies : view === "sent" ? t.sent : t.pm}
         </p>
         <h2 className="mail__read-title">
           {/* /users/[id] 只认数字 id（用户名会 404），用 other_id 不用 who */}

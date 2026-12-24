@@ -187,10 +187,12 @@ export function TorrentCards({
   items,
   dict,
   colors,
+  itemActions,
 }: {
   items: TorrentListItem[];
   dict: Dict;
   colors: Record<number, string>;
+  itemActions?: Record<number, React.ReactNode>;
 }) {
   return (
     <ul className="grid list-none gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3">
@@ -234,6 +236,7 @@ export function TorrentCards({
               <span className="mt-auto">
                 <Stats t={t} dict={dict} />
               </span>
+              {itemActions?.[t.id]}
             </div>
           </article>
         </li>

@@ -25,23 +25,15 @@ export function ProfileHero({
   const p = data.profile;
   return (
     <section className="up-hero">
-      <div className="up-hero__avatar">
-        {/* 头像 + 佩戴的头像框：image_url 立绘框图叠层优先，否则 CSS 描边 */}
+      <div
+        className="up-hero__avatar relative"
+        style={data.avatar_frame_image
+          ? undefined : avatarFrameStyle(data.avatar_frame_css)}
+      >
         {p.avatar_url ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <span
-            className="relative inline-flex h-full w-full"
-            style={
-              data.avatar_frame_image
-                ? undefined
-                : avatarFrameStyle(data.avatar_frame_css)
-            }
-          >
-            <img src={p.avatar_url} alt={p.username} />
-            <FrameImageOverlay url={data.avatar_frame_image} />
-          </span>
+          <img src={p.avatar_url} alt={p.username} />
         ) : (
-          /* B3-3：无真实头像时保留人形占位，但不叠头像框（去掉空挂件观感） */
           <span
             aria-hidden
             className="ux-hero__avatar--empty relative flex h-full w-full
@@ -50,6 +42,7 @@ export function ProfileHero({
             <Icon name="user" size={34} />
           </span>
         )}
+        <FrameImageOverlay url={data.avatar_frame_image} />
       </div>
       <div className="up-hero__main">
         <div className="up-hero__name">

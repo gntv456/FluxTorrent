@@ -480,7 +480,15 @@
   background: var(--sky-soft);
   color: var(--sky-text);
 }
-.mail__badge--muted {
+.mail__badge--state {
+  flex: none;
+}
+.mail__badge--state[data-read-state="unread"] {
+  background: var(--accent-surface);
+  color: var(--text-on-accent);
+}
+.mail__badge--muted,
+.mail__badge--state[data-read-state="read"] {
   background: color-mix(in srgb, var(--line) 55%, transparent);
   color: var(--sub);
   font-weight: 500;

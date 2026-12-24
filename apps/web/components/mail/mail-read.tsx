@@ -14,7 +14,7 @@ import { StaffRead } from "./mail-read-staff";
 import { ThreadRead } from "./mail-read-thread";
 import type { TextOf } from "./rows";
 import type { RawRows } from "./use-mail-state";
-import type { MailView, NoteRow, PmRow, ThreadMsg } from "./types";
+import type { MailView, NoteRow, PmRow, ThreadMsg, ThreadRow } from "./types";
 
 export function MailRead({
   view,
@@ -25,6 +25,7 @@ export function MailRead({
   notes,
   threadMsgs,
   onRead,
+  onThreadRead,
   onBack,
   onReply,
   onForward,
@@ -43,6 +44,7 @@ export function MailRead({
   threadMsgs: ThreadMsg[] | null;
   /** 打开一封未读私信即置已读 */
   onRead: (m: PmRow) => void;
+  onThreadRead: (thread: ThreadRow, readN: number) => void;
   /** 窄屏返回列表（清 ?id=，不用 history.back——那是 replace 导航） */
   onBack: () => void;
   onReply: (m: PmRow) => void;
@@ -131,6 +133,8 @@ export function MailRead({
           msgs={threadMsgs}
           rootName={systemTitle}
           kind={threadKind}
+          view={view}
+          onRead={onThreadRead}
           onSent={onChanged}
           onForward={(x) => onForward(toPmRow(x))}
           onDelete={onDelete}

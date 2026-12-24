@@ -60,7 +60,7 @@ export const SPARK_WRITE_PATHS: string[] = [
   "/games/pet/claim", "/games/pet/feed", "/games/scratch", "/games/wheel",
   "/gomoku/games", "/gomoku/games/{id}/join", "/gomoku/games/{id}/move",
   "/invites", "/invites/redeem", "/jixiao/claim", "/magic-pool/donate",
-  "/me/hr/pardon",
+  "/me/avatar-frame", "/me/hr/pardon",
   "/medals/buy", "/medals/gift", "/offers", "/offers/promote", "/offers/vote",
   "/promo/buy", "/requests", "/requests/{id}/bid", "/requests/fulfill",
   "/shop/buy", "/subtitles",

@@ -136,7 +136,7 @@ pub(super) async fn top_boards(
         u.title, u.avatar_url, f.css AS avatar_frame_css, f.image_url AS avatar_frame_image, x.val::float8 AS val";
     // 外层补身份列：六个榜的内层都只出 (uid, val)，尾部这一段是共享的
     let tail = "JOIN users u ON u.id = x.uid JOIN user_classes c ON c.id = u.class_id \
-        LEFT JOIN avatar_frames f ON f.id = u.avatar_frame_id";
+        LEFT JOIN worn_avatar_frames f ON f.user_id = u.id";
     let base =
         |agg: &str, joins: &str, extra_where: &str, group_by: &str| -> String {
             format!(

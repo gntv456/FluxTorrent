@@ -23,7 +23,7 @@ export function TorrentListViews({
   colors,
   catNames,
   hiddenCols,
-  rowExtra,
+  itemActions,
   extraHead,
 }: {
   /** 种子粒度视图（作品聚合不在这里，它走 TorrentWorks） */
@@ -38,13 +38,19 @@ export function TorrentListViews({
   /** {category_id: 分类名}（海报墙左上角标用） */
   catNames?: Record<number, string>;
   hiddenCols: Set<string>;
-  /** 复用方行尾附加列（保种区/拯救区认领按钮等；仅 table 视图） */
-  rowExtra?: (t: TorrentListItem) => React.ReactNode;
-  /** rowExtra 列的表头（空=空 th，列对齐同封面列口径） */
+  itemActions?: Record<number, React.ReactNode>;
+  /** 桌面表格操作列的表头 */
   extraHead?: React.ReactNode;
 }) {
   if (view === "card") {
-    return <TorrentCards items={items} dict={dict} colors={colors} />;
+    return (
+      <TorrentCards
+        items={items}
+        dict={dict}
+        colors={colors}
+        itemActions={itemActions}
+      />
+    );
   }
   if (view === "poster") {
     return (
@@ -53,12 +59,10 @@ export function TorrentListViews({
         dict={dict}
         colors={colors}
         catNames={catNames}
+        itemActions={itemActions}
       />
     );
   }
-  // M3：<640 表格隐藏、行卡片接管（useIsCompact 客户端分支，
-  // URL view 显式指定时上面已分流不会走到这里）。SSR 首帧
-  // 渲染表格（fallback=桌面），挂载后双态切换。
   return (
     <TorrentsTableView
       dict={dict}
@@ -69,7 +73,7 @@ export function TorrentListViews({
       catIcons={catIcons}
       catColors={colors}
       hiddenCols={hiddenCols}
-      rowExtra={rowExtra}
+      itemActions={itemActions}
       extraHead={extraHead}
     />
   );

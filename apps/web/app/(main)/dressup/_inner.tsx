@@ -18,6 +18,7 @@ interface Dressup {
   name: string;
   kind: string;
   price: number;
+  available?: boolean;
   slot: string | null;
   owned: boolean;
   wearing: boolean;
@@ -89,7 +90,7 @@ export default function DressupPage() {
   async function buy(item: Dressup) {
     setBusy(true);
     try {
-      await api.post("/api/v1/shop/buy", {
+      const order = await api.post<{ price?: number }>("/api/v1/shop/buy", {
         item_id: item.item_id,
         idempotency_key: (idemRef.current[item.item_id] ??=
           `dressup-${item.item_id}-${clientUuid()}`),
@@ -97,7 +98,7 @@ export default function DressupPage() {
       toast.success(
         fmtCur(
           dict.dressup.buyOk,
-          { name: item.name, price: item.price },
+          { name: item.name, price: order.price ?? item.price },
           currency,
         ),
       );
@@ -114,7 +115,7 @@ export default function DressupPage() {
     }
   }
 
-  const slots = ["avatar", "username"];
+  const slots = ["avatar_frame", "avatar", "username"];
 
   return (
     <div className="flex flex-col gap-4">
@@ -132,7 +133,9 @@ export default function DressupPage() {
         onRetry={refresh}
       >
         {slots.map((slot) => {
-        const slotItems = items.filter((i) => (i.slot ?? "avatar") === slot);
+        const slotItems = items.filter((i) => (
+          i.kind === "avatar_frame" ? "avatar_frame" : (i.slot ?? "avatar")
+        ) === slot);
         if (slotItems.length === 0) return null;
         return (
           <section
@@ -140,7 +143,8 @@ export default function DressupPage() {
             className={PANEL_LG}
           >
             <h2 className="mb-3 font-display text-lg">
-              {dict.dressup.slots[slot] ?? slot}
+              {slot === "avatar_frame" ? dict.dressup.kinds.avatar_frame
+                : dict.dressup.slots[slot] ?? slot}
             </h2>
             <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {slotItems.map((d) => (
@@ -175,7 +179,8 @@ export default function DressupPage() {
                     </p>
                     <p className="text-xs text-sub">
                       {dict.dressup.kinds[d.kind] ?? d.kind} ·{" "}
-                      {d.owned ? ownLabel(d.source) : fmtCur(
+                      {d.owned ? ownLabel(d.source) : d.available === false
+                        ? dict.frames.unavailable : fmtCur(
                             dict.dressup.price,
                             {
                               n: d.price.toLocaleString(dateLocale(locale)),
@@ -195,7 +200,7 @@ export default function DressupPage() {
                   ) : (
                     <button
                       onClick={() => buy(d)}
-                      disabled={busy}
+                      disabled={busy || d.available === false}
                       className="btn btn-sm btn-primary"
                     >
                       {dict.dressup.buy}

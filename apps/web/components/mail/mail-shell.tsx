@@ -11,7 +11,7 @@
 import { useMemo, useState } from "react";
 import { useI18n } from "@/i18n/client";
 import { useMediaQuery } from "@/lib/hooks/use-media";
-import { MailSidebar } from "./mail-sidebar";
+import { MailSidebar, navCount } from "./mail-sidebar";
 import { MailList } from "./mail-list";
 import { MailRead } from "./mail-read";
 import { ComposeModal } from "./mail-compose";
@@ -79,9 +79,11 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
     if (!r) return null;
     if (r.kind === "pm") return pmToList(r.rows, t.sysSender, textOf);
     if (r.kind === "tickets") return ticketsToList(r.rows);
-    if (r.kind === "threads") return threadsToList(r.rows, t.sysSender);
+    if (r.kind === "threads") {
+      return threadsToList(r.rows, t.sysSender, st.view);
+    }
     return staffToList(r.rows, t.unassigned);
-  }, [st.raw, t, textOf]);
+  }, [st.raw, st.view, t, textOf]);
 
   /** 写操作后：重拉列表 + 重拉时间线（tick 变化触发按需 hook） */
   const changed = () => {
@@ -91,11 +93,12 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
 
   // 置已读后本地改那一行 + 刷角标（不重拉列表，正文不闪断）
   const markRead = (m: PmRow) => {
-    const clear = (x: PmRow) => (x.id === m.id ? { ...x, unread: false } : x);
-    st.patchRaw((r) =>
-      r?.kind === "pm" ? { ...r, rows: r.rows.map(clear) } : r,
-    );
-    act.markRead(m.id);
+    act.markRead(m.id, () => {
+      const clear = (x: PmRow) => x.id === m.id ? { ...x, unread: false } : x;
+      st.patchRaw((r) =>
+        r?.kind === "pm" ? { ...r, rows: r.rows.map(clear) } : r,
+      );
+    });
   };
 
   const doDelete = () => {
@@ -149,9 +152,12 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
     return ok;
   };
 
-  // 「全部已读」：单封列表有消息 id；会话视图行是会话不是信，传 []
-  // 让 markAllRead 走 all=true，但按钮可见性仍按「有未读会话」判
+  // 主列表截断后仍可按类别全部标已读。
   const { unreadN, unreadIds } = unreadOf(st.raw, st.count, isPmView(st.view));
+  const unreadForToolbar =
+    st.view === "notices" || (st.view === "pm" && threadView)
+      ? Math.max(unreadN, navCount(st.view, st.badges))
+      : unreadN;
   const emptyText =
     st.view === "tickets"
       ? t.emptyTickets
@@ -218,12 +224,14 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
           actions={
             <Toolbar
               view={st.view}
-              unreadN={unreadN}
+              unreadN={unreadForToolbar}
               busy={act.busy}
               canSelect={sel.canSelect}
               selectMode={sel.selectMode}
               onCompose={() => setCompose({ kind: "new" })}
-              onMarkAll={() => act.markAllRead(unreadIds)}
+              onMarkAll={() => act.markAllRead(
+                unreadIds, st.view === "notices",
+              )}
               onNewTicket={() => setNewTicket(true)}
               onReport={() => report.show()}
               onToggleSelect={sel.toggleSelectMode}
@@ -245,6 +253,7 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
           notes={notes}
           threadMsgs={threadMsgs}
           onRead={markRead}
+          onThreadRead={st.markThreadRead}
           onBack={() => st.selectRow(null)}
           onReply={(m) => setCompose({ kind: "reply", of: m })}
           onForward={(m) => setCompose({ kind: "forward", of: m })}

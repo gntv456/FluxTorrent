@@ -5,7 +5,7 @@ import { ErrorPanel } from "@/components/ui/error-panel";
 import { normalizeError } from "@/lib/render-error";
 import { api, paged } from "@/lib/api-client";
 import { getDict } from "@/i18n/server";
-import { colorMap, catPath } from "@/lib/site-profile";
+import { colorMap, catPath, getSiteProfile } from "@/lib/site-profile";
 import { fmt } from "@/i18n/config";
 import type {
   TorrentListItem,
@@ -39,7 +39,7 @@ import {
   withParam,
   withoutCursor,
   catNameMap,
-  type CatIds, type ListPrefs,
+  type ListPrefs,
   type SectionDictRow,
   type SectionKindMeta,
 } from "./_parts/torrents-utils";
@@ -89,21 +89,10 @@ export default async function TorrentsPage({
     if (k.startsWith("sec_") && v) secParams[k] = v;
   }
   // 双链并发（2026-10-18）：字典与「偏好→列表」并行，尾延不再是两段之和。
+  const profilePromise = getSiteProfile();
   const dictsPromise = (async () => {
     const [profile, secDict, tagDict] = await Promise.all([
-    loadPublic<{
-      categories: {
-        id: number;
-        name: string;
-        icon_key?: string;
-        bg_color?: string | null;
-        parent_id?: number | null;
-      }[];
-      metadata_sources?: string[];
-      view_hidden?: {
-        columns?: string[]; sections?: string[]; works?: string[];
-      };
-    }>("/api/v1/site-profile", 60),
+    profilePromise,
     loadPublic<
       Record<string, SectionDictRow[]> & { kinds?: SectionKindMeta[] }
     >("/api/v1/section-dict", 60),
@@ -124,7 +113,7 @@ export default async function TorrentsPage({
     const [userPrefs, profile0] = await Promise.all([
       // browsecat（NP「默认分类」）：URL 未给 category_id 时的初值
       api.get<ListPrefs>("/api/v1/me/list-prefs").catch(() => null),
-      loadPublic<CatIds>("/api/v1/site-profile").catch(() => null),
+      profilePromise,
     ]);
     const view = sp.view
       ? parseView(sp.view)

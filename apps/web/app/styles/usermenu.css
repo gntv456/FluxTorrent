@@ -164,9 +164,8 @@
 .usermenu__avatar-lg:hover {
   border-color: color-mix(in srgb, var(--accent) 70%, transparent);
 }
-/* W-31 头像抽 avatar() 后样式在 inner span 上：戴框图时让框图占满，
-   白环收到 0（原 [style] 判定随嵌套迁到 :has） */
-.usermenu__avatar-lg:has([style]) {
+/* 框图覆盖头像时不再绘制默认白环。 */
+.usermenu__avatar-lg:has(img[aria-hidden]) {
   border-color: transparent;
 }
 .usermenu__summary-main {

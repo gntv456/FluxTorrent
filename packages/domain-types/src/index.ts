@@ -846,6 +846,7 @@ export interface PreserveEnvelope {
 export interface ResurrectionItem extends PreserveItem {
   required_hours: number;
   reward_sparks: number;
+  can_claim?: boolean;
 }
 
 export interface ResurrectionEnvelope {

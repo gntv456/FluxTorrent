@@ -41,7 +41,7 @@ pub async fn me_overview(
                 WHERE b.user_id = u.id AND {vis}) AS bookmarks,
                c.name AS class_name, u.class_id::bigint AS cid
         FROM users u LEFT JOIN user_classes c ON c.id = u.class_id
-             LEFT JOIN avatar_frames f ON f.id = u.avatar_frame_id
+             LEFT JOIN worn_avatar_frames f ON f.user_id = u.id
         WHERE u.id = $1
         "#,
     ))

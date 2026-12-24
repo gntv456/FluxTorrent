@@ -9,16 +9,10 @@ use crate::errors::{DomainError, DomainResult};
 use crate::http::require_auth;
 use crate::state::AppState;
 
-/// 三张信箱列表的单页上限（#70：此前三处硬 `LIMIT 100`，而角标是真计数）。
-///
-/// 现象：root 主收件箱 121 封（未读 120），角标与 SSE 都如实写 120，点进
-/// 列表却只有 100 条——21 封未读在界面上根本不存在，标已读也标不到。
-/// 真人用站就是这个体感：数字和列表对不上。
+/// 三张信箱列表的单页上限。
 pub(crate) const MSG_PAGE_MAX: i64 = 100;
 
-/// 缺省页大小。**不能改**：前端 `message-center.tsx` 把 `data` 当数组直接
-/// 消费（`api.get<MessageRow[]>`），改成对象形状是破坏性变更；保持数组、
-/// 只在显式给分页参数时翻页，现网前端零改动即不受影响。
+/// 旧消息中心未传分页参数时使用的页大小。
 pub(crate) const MSG_PAGE_DEFAULT: i64 = 100;
 
 /// 响应形状：**仍是 `{code, data: [...]}` 数组**，另挂响应头
@@ -77,7 +71,7 @@ struct MessageRow {
     unread: Option<bool>,
     #[sqlx(default)]
     folder: Option<i32>,
-    /// 系统通知（sender_id IS NULL）：前端据此做视觉区分（通知带 🔔 徽标、不可回复）
+    /// 单向通知：无发件人，或有 kind（包括员工群发和举报处理通知）。
     #[sqlx(default)]
     is_system: bool,
     /// 文案键 + 参数（0288 / P1-9）：非空时前端按键现取字典渲染，切语言翻得动
@@ -103,41 +97,52 @@ pub(crate) async fn message_inbox(
     q: crate::http::Q<InboxQuery>,
 ) -> DomainResult<impl Responder> {
     let auth = require_auth(&req, &state).await?;
-    // 关键词经 like_pattern 转义（%/_/\）后与原始串绑定：NULL 跳过、非 NULL 模糊匹配
+    // 通知先展示未读，让较早的未读项也能进入列表。
+    let order = if q.is_system == Some(true) {
+        "m.unread DESC NULLS LAST,"
+    } else {
+        ""
+    };
     let pattern = q.search.as_deref().map(crate::http::like_pattern);
-    let rows = sqlx::query_as::<_, MessageRow>(
-        "SELECT m.id, u.username AS counterpart, m.subject, m.body, m.read_at, m.created_at, m.unread, m.folder, \
-                (m.sender_id IS NULL) AS is_system, m.kind, m.params \
+    let sql = format!(
+        "SELECT m.id, u.username AS counterpart, m.subject, m.body, \
+                m.read_at, m.created_at, m.unread, m.folder, m.kind, m.params, \
+                (m.sender_id IS NULL OR m.kind IS NOT NULL) AS is_system \
          FROM messages m LEFT JOIN users u ON u.id = m.sender_id \
          WHERE m.receiver_id = $1 AND m.location = 1 \
            AND m.folder IS NOT DISTINCT FROM $2::int \
            AND ($3::text IS NULL OR m.subject ILIKE $3 OR m.body ILIKE $3) \
            AND ($4::bool IS NULL OR m.unread = $4) \
-         ORDER BY m.id DESC LIMIT $5 OFFSET $6",
-    )
-    .bind(auth.id)
-    .bind(q.box_id)
-    .bind(pattern.as_deref())
-    .bind(q.unread)
-    .bind(page_limit(q.limit))
-    .bind(q.offset.unwrap_or(0).max(0))
-    .fetch_all(&state.repo.db)
-    .await
-    .map_err(|e| DomainError::Internal(e.into()))?;
-    // 角标是真计数（/me 的 unread_messages、SSE 的 unread 事件都是 count(*)），
-    // 列表却在这里被截断：数字与列表对不上，用户点不完也标不完。取总数只为
-    // 响应头，不进 body —— 前端三处仍按数组消费。
+           AND ($7::bool IS NULL OR \
+                $7 = (m.sender_id IS NULL OR m.kind IS NOT NULL)) \
+         ORDER BY {order} m.id DESC LIMIT $5 OFFSET $6"
+    );
+    let rows = sqlx::query_as::<_, MessageRow>(&sql)
+        .bind(auth.id)
+        .bind(q.box_id)
+        .bind(pattern.as_deref())
+        .bind(q.unread)
+        .bind(page_limit(q.limit))
+        .bind(q.offset.unwrap_or(0).max(0))
+        .bind(q.is_system)
+        .fetch_all(&state.repo.db)
+        .await
+        .map_err(|e| DomainError::Internal(e.into()))?;
+    // 总数与列表使用相同筛选，附在头部兼容旧数组消费者。
     let total: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM messages m \
          WHERE m.receiver_id = $1 AND m.location = 1 \
            AND m.folder IS NOT DISTINCT FROM $2::int \
            AND ($3::text IS NULL OR m.subject ILIKE $3 OR m.body ILIKE $3) \
-           AND ($4::bool IS NULL OR m.unread = $4)",
+           AND ($4::bool IS NULL OR m.unread = $4) \
+           AND ($5::bool IS NULL OR \
+                $5 = (m.sender_id IS NULL OR m.kind IS NOT NULL))",
     )
     .bind(auth.id)
     .bind(q.box_id)
     .bind(pattern.as_deref())
     .bind(q.unread)
+    .bind(q.is_system)
     .fetch_one(&state.repo.db)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
@@ -172,6 +177,7 @@ struct InboxQuery {
     box_id: Option<i32>,
     search: Option<String>,
     unread: Option<bool>,
+    is_system: Option<bool>,
     /// 每页条数（#70）。缺省 100 = 老行为；给了就翻页，取回 X-Has-More。
     limit: Option<i64>,
     /// 偏移。与 limit 成对使用；深翻页请优先用 box/search/unread 缩小面。

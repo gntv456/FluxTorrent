@@ -15,7 +15,7 @@ use crate::state::AppState;
 /// 开关），无任何 per-user 态，但被每个列表页/上传页/布局在 RSC 里逐请求
 /// 拉取——实测 2026-10-18：裸查 ~220ms，是主菜单切换「顿一下」的服务端
 /// 大头。保存/apply/分类增删处调 invalidate_site_profile_cache。
-const SITE_PROFILE_CACHE_KEY: &str = "flux:site_profile:v1";
+const SITE_PROFILE_CACHE_KEY: &str = "flux:site_profile:v2";
 
 /// 写失效：站点档案相关保存口（settings PUT / pack_apply / 分类增删）调用。
 /// Redis 故障静默（fail-open：缓存层坏了不影响业务写路径）。
@@ -82,42 +82,11 @@ async fn site_profile_fresh(
     .fetch_optional(&state.repo.db)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
-    // 实际分类以 categories 表为准（类型包只是初始快照，管理组可再编辑）；
-    // bg_color（0183）是分类自身的一等属性，前端不再持有硬编码色表。
-    // 排序（0195）按站长设定出（ORDER BY sort, id，同值回落 id）；层级（0188）
-    // 下发 parent_id，前端拼「父 › 子」显示——子分类筛选由后端递归包含子孙
-    let cats: Vec<(i32, String, String, Option<String>, Option<i32>)> =
-        sqlx::query_as(
-            "SELECT id, name, icon_key, bg_color, parent_id FROM categories \
-             ORDER BY sort, id",
-        )
-        .fetch_all(&state.repo.db)
+    let cats = profile_bits::categories(db)
         .await
         .map_err(|e| DomainError::Internal(e.into()))?;
-    // 旧三列（torrents.medium_id / grade_id / edition_id）的词表：这三张实体表
-    // 就是它们的 id 权威，与 0088 之后新模型的 section_dict.id **不是同一套编号**，
-    // 所以下发空表时前端下拉自然消失（0180：非教育站的学段/版本词表已清空）。
-    // 教育系站型（education/ebook）仍下发全量；其余站型（含 custom_*，0209 修正：
-    // 自定义站型是「不偏向任何 PT 类型」的最后防线，不再强灌学段/版本词）为空数组。
-    let edu_like = matches!(site_type.as_str(), "education" | "ebook");
-    let dict_rows = |table: &'static str, emit: bool| {
-        let db = state.repo.db.clone();
-        async move {
-            if !emit {
-                return Vec::new();
-            }
-            sqlx::query_as::<_, (i32, String)>(
-                // 表名来自本函数内的字面量常量，非用户输入
-                &format!("SELECT id, name FROM {table} ORDER BY id"),
-            )
-            .fetch_all(&db)
-            .await
-            .unwrap_or_default()
-        }
-    };
-    let grades = dict_rows("grades", edu_like).await;
-    let media = dict_rows("media", true).await;
-    let editions = dict_rows("editions", edu_like).await;
+    let torrent_dicts =
+        profile_bits::torrent_dicts(db, &site_type, &cats).await?;
     let brand: String = sqlx::query_scalar(
         // 键收敛（0214）：site_name 权威；SITENAME 是 NP 旧键仅回落
         "SELECT COALESCE(NULLIF((SELECT value FROM site_settings WHERE name \
@@ -282,12 +251,8 @@ async fn site_profile_fresh(
         "maintenance": profile_bits::maintenance(db).await,
         "site_desc": site_desc,
         "seo": seo,
-        "categories": cats.iter().map(|(id, name, icon, bg, parent)| serde_json::json!({"id": id, "name": name, "icon_key": icon, "bg_color": bg, "parent_id": parent})).collect::<Vec<_>>(),
-        "torrent_dicts": {
-            "grades": grades.iter().map(|(id, name)| serde_json::json!({"id": id, "name": name})).collect::<Vec<_>>(),
-            "media": media.iter().map(|(id, name)| serde_json::json!({"id": id, "name": name})).collect::<Vec<_>>(),
-            "editions": editions.iter().map(|(id, name)| serde_json::json!({"id": id, "name": name})).collect::<Vec<_>>(),
-        },
+        "categories": cats,
+        "torrent_dicts": torrent_dicts,
         "modules": modules,
     }))
 }

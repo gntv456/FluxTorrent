@@ -693,6 +693,9 @@ export const jaPart2 = {
     noteCount: "追加質問 {n} 件",
     // 個人メッセージの会話（IA v2.5）
     threadCount: "やりとり {n} 件",
+    threadNeedsReply: "要返信",
+    threadSent: "送信",
+    threadReceived: "受信",
     replyPh: "{name} に返信…",
     emptySent: "まだメッセージを送っていません",
   },

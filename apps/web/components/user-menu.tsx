@@ -10,28 +10,11 @@ import { UserTools } from "@/components/user-tools";
 import { UserCheckin } from "@/components/attendance";
 import { SparkChip } from "@/components/spark-chip";
 import { useSparkSync } from "@/lib/spark-event";
+import { useUserMenuMe } from "@/components/use-user-menu-me";
+import { useMenuUnread } from "@/components/use-menu-unread";
 import { MedalIcon } from "@/components/medal-icon";
 import { isStaffClass } from "@/lib/domain/user-class";
 
-/** /me 返回口径（me handler） */
-interface MeInfo {
-  id: number;
-  username: string;
-  class_id?: number;
-  class_name?: string | null;
-  uploaded: number;
-  downloaded: number;
-  seeding: number;
-  leeching: number;
-  unread_messages?: number;
-  avatar_url?: string | null;
-  avatar_frame_css?: string | null;
-  avatar_frame_image?: string | null;
-  worn_medals?: { name: string; asset_ref?: string | null }[];
-}
-
-// SSE unread 事件帧体（/me/messages/stream data 段）
-type SseUnread = { count?: number };
 /**
  * 头像弹窗（同类站布局口径，0147）：按钮弹宽下拉——摘要区（大头像+
  * 用户名+勋章+等级+{magic}+退出）/ 数据条 / 快捷链接 / 信箱工具行。
@@ -46,11 +29,8 @@ export function UserMenu({
   initialUsername?: string | null;
 }) {
   const { dict, currency } = useI18n();
-  const [me, setMe] = useState<MeInfo | null>(null);
-  const [meFailed, setMeFailed] = useState(false);
   // 头像图床不可达：true 回落首字母（avatar() 的 onError）；换号重置
   const [avatarFailed, setAvatarFailed] = useState(false);
-  useEffect(() => setAvatarFailed(false), [me?.username]);
   // 模块开关（G2-7）：快捷链接按模块过滤（medals/tasks/jixiao）
   const [mods, setMods] = useState<Record<string, boolean>>({});
   // 顶栏魔力 chip（0446 缺省翻转）：topbar_spark_chip 显式 yes 才显示
@@ -75,42 +55,9 @@ export function UserMenu({
   const [sparkText, setSparkText] = useState<string>("…");
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!hasSessionCookie()) return;
-    api
-      .get<MeInfo & { spark_balance?: number }>("/api/v1/me")
-      .then((r) => {
-        setMe(r);
-        setSpark(r.spark_balance ?? null);
-        api
-          .get<{ balance: number }>("/api/v1/me/spark")
-          .then((b) => setSpark(b.balance))
-          .catch(() => {});
-      })
-      .catch(() => {
-        // P-611：取数失败不等于会话失效（2001 已由 api-client 统一跳登录）。
-        // 旧写法在这里清本地凭证，网络抖动一次就把已登录用户演成游客。
-        setMeFailed(true);
-      });
-  }, []);
-  // 未读 SSE：连上即推+15s 轮询变化才推；onerror 静默重连防僵尸
-  useEffect(() => {
-    if (!hasSessionCookie()) return;
-    const es = new EventSource("/api/v1/me/messages/stream");
-    es.addEventListener("unread", (ev) => {
-      try {
-        const n = (JSON.parse((ev as MessageEvent).data) as SseUnread).count;
-        if (n === undefined) return;
-        setMe((m) => (m ? { ...m, unread_messages: n } : m));
-      } catch {
-        /* 帧体异常：忽略本帧 */
-      }
-    });
-    es.onerror = () => {
-      if (!hasSessionCookie()) es.close();
-    };
-    return () => es.close();
-  }, []);
+  const { me, meFailed } = useUserMenuMe(setSpark);
+  const unread = useMenuUnread(me?.unread_messages);
+  useEffect(() => setAvatarFailed(false), [me?.avatar_url]);
   useEffect(() => {
     if (spark !== null) setSparkText(Number(spark).toLocaleString());
   }, [spark]);
@@ -176,20 +123,13 @@ export function UserMenu({
 
   const ratio = formatRatio(me.uploaded, me.downloaded);
   const t = dict.my;
-  // 头像两处渲染（触发钮/摘要区）共用：框图优先否则 CSS 描边；relative
-  // 供 FrameImageOverlay 定位。
-  const avatar = (cls: string) => (
-    <span
-      className={`relative ${cls}`}
-      style={
-        me.avatar_frame_image
-          ? undefined
-          : avatarFrameStyle(me.avatar_frame_css)
-      }
-    >
+  const avatarStyle = me.avatar_frame_image
+    ? undefined : avatarFrameStyle(me.avatar_frame_css);
+  const avatar = (
+    <>
       {me.avatar_url && !avatarFailed ? (
-        // eslint-disable-next-line @next/next/no-img-element
         // 图床不可达回落首字母，不留空白框（onError 置 avatarFailed）
+        // eslint-disable-next-line @next/next/no-img-element
         <img
           src={me.avatar_url}
           alt=""
@@ -200,7 +140,7 @@ export function UserMenu({
         me.username.slice(0, 1).toUpperCase()
       )}
       <FrameImageOverlay url={me.avatar_frame_image} />
-    </span>
+    </>
   );
   return (
     <div className="usermenu" ref={rootRef}>
@@ -215,13 +155,15 @@ export function UserMenu({
         aria-label={me.username}
         onClick={() => setOpen((v) => !v)}
       >
-        {avatar("usermenu__avatar")}
+        <span className="usermenu__avatar relative" style={avatarStyle}>
+          {avatar}
+        </span>
         <span className="usermenu__caret" aria-hidden="true">
           ▾
         </span>
-        {(me.unread_messages ?? 0) > 0 && (
+        {unread > 0 && (
           <span className="usermenu__dot num" aria-hidden="true">
-            {me.unread_messages! > 99 ? "99+" : me.unread_messages}
+            {unread > 99 ? "99+" : unread}
           </span>
         )}
       </button>
@@ -234,10 +176,11 @@ export function UserMenu({
               href={`/users/${me.id}`}
               aria-hidden
               tabIndex={-1}
-              className="usermenu__avatar-lg"
+              className="usermenu__avatar-lg relative"
+              style={avatarStyle}
               title={me.username}
             >
-              {avatar("usermenu__avatar-lg")}
+              {avatar}
             </a>
             <div className="usermenu__summary-main">
               <div className="usermenu__name-row">
@@ -318,7 +261,7 @@ export function UserMenu({
           </nav>
           {/* ── 信箱工具行（收件箱未读角标/发件箱/作弊者/举报/管理组/社交/RSS） ── */}
           <div className="usermenu__tools">
-            <UserTools unread={me.unread_messages ?? 0} mods={mods} />
+            <UserTools unread={unread} mods={mods} />
           </div>
         </div>
       )}

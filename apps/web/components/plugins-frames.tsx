@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
 import { useI18n } from "@/i18n/client";
 import { toast } from "@/components/ui/toast";
+import { avatarFrameStyle, FrameImageOverlay } from "@/lib/format";
 
 /** 同类站 插件移植前台（从 components/plugins.tsx 按域拆出）：
  *  头像挂件 FrameShop——挂件卡片网格 + 佩戴/取下。 */
@@ -13,7 +14,8 @@ export interface Frame {
   name: string;
   css: string;
   image_url?: string | null;
-  price: number;
+  price: number | null;
+  owned: boolean;
 }
 
 // 挂件卡片网格（自适应列；M6.2：<768 降单列——紧凑卡信息密度可读）
@@ -33,11 +35,6 @@ const FRAME_BTN_OFF =
 const FRAME_BTN_ON =
   "min-h-11 rounded-full bg-sky px-3 text-xs " +
   "font-bold text-[var(--text-on-accent)] disabled:opacity-50";
-// 挂件预览图（absolute 铺满卡片图标）
-const FRAME_IMG =
-  "pointer-events-none absolute inset-0 z-10 h-full " +
-  "w-full select-none object-fill";
-
 export function FrameShop({
   current,
   onChange,
@@ -69,6 +66,9 @@ export function FrameShop({
     setBusy(true);
     try {
       await api.put("/api/v1/me/avatar-frame", { frame_id: id });
+      setFrames((rows) => rows.map(
+        (f) => f.id === id ? { ...f, owned: true } : f,
+      ));
       toast.success(id === null ? t.removed : t.equipped);
       onChange?.(id);
     } catch (e) {
@@ -107,53 +107,39 @@ export function FrameShop({
             {t.btnRemove}
           </button>
         </div>
-        {frames.map((f) => (
-          <div key={f.id} className={FRAME_CARD}>
-            <span
-              className={
-                "avatar-frame-demo frame-style-" +
-                `${f.id} relative ${current === f.id ? "frame-on" : ""}`
-              }
-              style={f.image_url ? undefined : frameStyle(f.css)}
-              aria-hidden
-            >
-              🙂
-              {f.image_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={f.image_url}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  className={FRAME_IMG}
-                />
-              ) : null}
-            </span>
-            <p className="text-xs font-bold text-ink">{f.name}</p>
-            <p className="text-xs text-sub">
-              {f.price > 0 ? `✨ ${f.price}` : t.free}
-            </p>
-            <button
-              className={FRAME_BTN_ON}
-              disabled={busy || current === f.id}
-              onClick={() => equip(f.id)}
-            >
-              {current === f.id ? t.on : t.btnEquip}
-            </button>
-          </div>
-        ))}
+        {frames.map((f) => {
+          const selected = current === f.id;
+          const owned = selected || f.owned;
+          const canBuy = f.price !== null;
+          const paid = f.price !== null && f.price > 0;
+          return (
+            <div key={f.id} className={FRAME_CARD}>
+              <span
+                className="avatar-frame-demo relative"
+                style={f.image_url ? undefined : avatarFrameStyle(f.css)}
+                aria-hidden
+              >
+                🙂
+                <FrameImageOverlay url={f.image_url} />
+              </span>
+              <p className="text-xs font-bold text-ink">{f.name}</p>
+              <p className="text-xs text-sub">
+                {owned ? dict.dressup.owned : canBuy
+                  ? (paid ? `✨ ${f.price?.toLocaleString()}` : t.free)
+                  : t.unavailable}
+              </p>
+              <button
+                className={FRAME_BTN_ON}
+                disabled={busy || selected || (!owned && !canBuy)}
+                onClick={() => equip(f.id)}
+              >
+                {selected ? t.on : !owned && paid
+                  ? t.buyEquip : t.btnEquip}
+              </button>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
-}
-
-function frameStyle(css: string): React.CSSProperties {
-  // css 形如 "border-color:<hex>" —— 仅放行 border-color/box-shadow 两个属性
-  // design-cov-exempt: 上一行 hex 是「站长存库 CSS 字符串」的格式示例，非 UI 配色
-  const style: Record<string, string> = {};
-  for (const decl of css.split(";")) {
-    const [k, v] = decl.split(":").map((s) => s?.trim());
-    if (k && v && ["border-color", "box-shadow"].includes(k)) style[k] = v;
-  }
-  return style as React.CSSProperties;
 }

@@ -76,6 +76,7 @@ pub(super) async fn preserve_list(
         .as_deref()
         .map(|k| crate::http::like_pattern(&k))
         .unwrap_or_else(|| "%".into());
+    let category = q.category.filter(|&id| id != 0);
     // 审计修复（P1）：scope/status 筛选此前声明即弃（#[allow(dead_code)]），前端表单
     // 提交被静默忽略。接线：scope=official/general 过滤官种位；status 按认领/延续
     // 状态过滤（current=全部在保、active=已被认领延续、grace=移出宽限中、expired=已移出）。
@@ -133,7 +134,7 @@ pub(super) async fn preserve_list(
                AND (NOT $5::bool OR t.official_tag) \
                AND (NOT $6::bool OR NOT t.official_tag) \
                AND ($1::int IS NULL OR t.category_id = $1) \
-               AND t.name ILIKE $2 \
+               AND (t.name ILIKE $2 OR t.small_descr ILIKE $2) \
                AND {view} \
              ORDER BY {sort}, \
                       COALESCE(sp.exited_at, t.created_at) DESC, sp.torrent_id \
@@ -142,7 +143,7 @@ pub(super) async fn preserve_list(
         view = VIEW_FILTER.replace("{m}", "$7"),
         sort = sort,
     ))
-    .bind(q.category)
+    .bind(category)
     .bind(kw.as_str())
     .bind(per)
     .bind(offset)
@@ -163,13 +164,13 @@ pub(super) async fn preserve_list(
            AND (NOT $1::bool OR t.official_tag) \
            AND (NOT $2::bool OR NOT t.official_tag) \
            AND ($3::int IS NULL OR t.category_id = $3) \
-           AND t.name ILIKE $4 AND {view}",
+           AND (t.name ILIKE $4 OR t.small_descr ILIKE $4) AND {view}",
         grace = GRACE_JOIN,
         view = VIEW_FILTER.replace("{m}", "$5"),
     ))
     .bind(official_only)
     .bind(general_only)
-    .bind(q.category)
+    .bind(category)
     .bind(kw.as_str())
     .bind(mode)
     .fetch_one(&state.repo.db)
@@ -258,9 +259,7 @@ fn sort_of(sort: Option<&str>) -> String {
     };
     let d = if asc { "ASC" } else { "DESC" };
     match key {
-        "seeders" => "CASE WHEN sp.exited_at IS NULL \
-                      THEN t.seeders ELSE 0 END ASC"
-            .to_string(),
+        "seeders" => format!("t.seeders {d}"),
         "leechers" => format!("t.leechers {d}"),
         "size" => format!("t.size {d}"),
         "completed" => format!("t.times_completed {d}"),
@@ -268,7 +267,7 @@ fn sort_of(sort: Option<&str>) -> String {
         "comments" => format!(
             "(SELECT count(*) FROM comments c WHERE c.torrent_id = t.id) {d}"
         ),
-        "created" => "COALESCE(t.approved_at, t.created_at)".to_string(),
+        "created" => format!("COALESCE(t.approved_at, t.created_at) {d}"),
         _ => "CASE WHEN sp.exited_at IS NULL \
               THEN t.seeders ELSE 0 END ASC"
             .to_string(),

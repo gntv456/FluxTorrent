@@ -4,9 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { api } from "@/lib/api-client";
 import { useI18n } from "@/i18n/client";
-import { toast } from "@/components/ui/toast";
 import { catPath } from "@/lib/site-profile";
 import { RssTokenPanel, type RssTokenMeta } from "./rss-tokens";
+import { RssLinkField } from "./rss-link-field";
 
 interface RssInfo {
   base: string;
@@ -65,7 +65,6 @@ export function RssBuilder() {
     }
     return m;
   }, [sp]);
-  const [copied, setCopied] = useState(false);
   const [activeToken, setActiveToken] = useState("");
   // 0103：分类/媒介跟随站型配置（site-profile + section-dict），不再用 i18n 硬编码字典
   const [profile, setProfile] = useState<ProfileCats | null>(null);
@@ -133,18 +132,6 @@ export function RssBuilder() {
 
   function toggle(list: number[], id: number, set: (v: number[]) => void) {
     set(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
-  }
-
-  async function copy() {
-    if (!url) return;
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // 此前注释说「退化为用户手动复制」但代码里既没选中输入框也没提示
-      toast.error(dict.review.copyFailed, );
-    }
   }
 
   if (!info) {
@@ -259,17 +246,7 @@ export function RssBuilder() {
         <h2 className="rss-card__title">{t.resultTitle}</h2>
         <p className="rss-hint">{t.securityNote}</p>
         {url ? (
-          <div className="rss-url-row">
-            <input
-              type="text"
-              readOnly
-              value={url}
-              onFocus={(e) => e.target.select()}
-            />
-            <button type="button" onClick={copy} className="rss-copy">
-              {copied ? t.copied : t.copy}
-            </button>
-          </div>
+          <RssLinkField key={url} url={url} />
         ) : (
           <p className="rss-hint">{t.tokenRequired}</p>
         )}

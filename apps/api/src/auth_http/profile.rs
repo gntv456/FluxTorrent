@@ -32,22 +32,21 @@ pub async fn user_public_profile(
     .unwrap_or((true, true));
     let profile: Option<PublicProfile> = sqlx::query_as(
         r#"
-        -- P-339：头像与签名按**观看者**的两档偏好返回。之前直接
-        -- `u.avatar_url`，而两个字段全仓只有写侧（me_settings_kv 的 UPDATE/bind）——
-        -- 用户勾掉一树接一树，读路径照旧照常。
+        -- 头像、挂件与签名按观看者的两档偏好返回。
         SELECT $1::bigint AS id, u.username, u.title,
                CASE WHEN $2 THEN u.avatar_url ELSE NULL END AS avatar_url,
                CASE WHEN $3 THEN u.signature ELSE NULL END AS signature,
                u.class_id, c.name AS class_name,
                u.uploaded, u.downloaded, u.donor, u.created_at, u.last_seen_at,
-               f.css AS avatar_frame_css, f.image_url AS avatar_frame_image,
+               CASE WHEN $2 THEN f.css END AS avatar_frame_css,
+               CASE WHEN $2 THEN f.image_url END AS avatar_frame_image,
                (SELECT count(*) FROM snatches s WHERE s.user_id = u.id AND s.seeding) AS seeding,
                (SELECT count(*) FROM snatches s WHERE s.user_id = u.id AND s.leeching) AS leeching,
                (SELECT count(*) FROM torrents t WHERE t.owner_id = u.id AND t.approval_status = 1 AND NOT t.anonymous) AS uploads,
                (SELECT count(*) FROM comments cm WHERE cm.user_id = u.id) AS comment_count,
                (SELECT count(*) FROM user_medals um WHERE um.user_id = u.id AND (um.expires_at IS NULL OR um.expires_at > now())) AS medals
         FROM users u LEFT JOIN user_classes c ON c.id = u.class_id
-             LEFT JOIN avatar_frames f ON f.id = u.avatar_frame_id
+             LEFT JOIN worn_avatar_frames f ON f.user_id = u.id
         WHERE u.id = $1 AND u.status < 2 AND NOT u.archived
         "#,
     )

@@ -230,10 +230,9 @@ describe("defaultNav", () => {
       customItems: [],
       libraryCats: cats,
     };
-    // 综合站/未传站型：照旧挂出四级导航（不误伤历史调用方）
     for (const siteType of [undefined, "general", "education"]) {
       const on = defaultNav({ ...base, siteType });
-      expect(on.primary.some((p) => p.edu === true)).toBe(true);
+      expect(on.primary.find((p) => p.edu)?.href).toBe("/education");
     }
     // ebook 站：id=13 仍在（0455 残留 / merge 保留），但入口下线
     const off = defaultNav({ ...base, siteType: "ebook" });
@@ -257,6 +256,7 @@ describe("defaultNav", () => {
     });
     expect(r.primary.some((p) => p.edu === true)).toBe(false);
   });
+
 });
 
 describe("customNav", () => {
@@ -292,4 +292,5 @@ describe("customNav", () => {
     });
     expect(fallback.primary[0].label).toBe("首页");
   });
+
 });

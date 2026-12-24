@@ -4,7 +4,8 @@
 const ICON_TOKS = `
 / 🏠 /torrents 📚 /forums 💬 /upload 📤 /top 🏆 /requests 🙏 /offers 🎁
 /networks 📡 /artists 🎤 /seasonal 🌸 /subtitles 📑 /subtitle-groups 👥
-/preserve 🛡️ /endangered 🆘 /teams 🤝 /textbooks 📖 /shop 🛒 /bank 🏦
+/preserve 🛡️ /endangered 🆘 /teams 🤝 /textbooks 📖 /education 📖
+/shop 🛒 /bank 🏦
 /magic-pool 🔮 /tasks ✅ /my-spark ✨ /me/sparks 📒 /classes 🎓 /me/exams 📝
 /me/achievements 🏅 /resurrections 💫 /medal-wall 🎖️ /avatar-frames 🖼️
 /medals 🏵️ /jixiao 📊 /invites ✉️ /games 🎮 /gacha 🥚 /farm 🌾 /gomoku ⚫
@@ -21,7 +22,5 @@ for (let i = 0; i < ICON_TOKS.length; i += 2) {
 export function ico(href: string): string {
   const path = href.split("?")[0];
   if (href.includes("official=1")) return "🏅";
-  // 教育资源与资源库同路径不同 query：按教育分类特判，避免两处都显示 📚
-  if (href.includes("category_id=13")) return "📖";
   return ICONS.get(path) ?? "🔹";
 }

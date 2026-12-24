@@ -275,13 +275,3 @@ pub async fn contest_join(
     }
     Ok(ok(serde_json::json!({ "joined": true })))
 }
-
-#[derive(serde::Serialize, sqlx::FromRow)]
-pub(super) struct FrameRow {
-    pub(super) id: i32,
-    pub(super) name: String,
-    pub(super) css: String,
-    #[sqlx(default)]
-    pub(super) image_url: Option<String>,
-    pub(super) price: i32,
-}

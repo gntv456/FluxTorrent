@@ -47,8 +47,10 @@ export function inferEmptyContext(sp: TorrentsSP): TorrentsEmptyContext {
   if (sp.q || sp.search) return "search";
   const filtered = FILTER_KEYS.some((k) => {
     const v = sp[k];
+    if (k === "official" || k === "grade_id") return Boolean(v);
     return Boolean(v) && v !== "0";
-  }) || Object.keys(sp).some((k) => k.startsWith("sec_") && Boolean(sp[k]));
+  }) || sp.alive === "2" ||
+    Object.keys(sp).some((k) => k.startsWith("sec_") && Boolean(sp[k]));
   if (filtered) return "filter";
   if (sp.alive !== "0" && sp.alive !== "2") return "dead";
   return "allEmpty";

@@ -198,7 +198,8 @@ export interface StaffRow {
 }
 
 /** 行内状态徽标：语义枚举（行组件查字典换成文案，不在这里放字面量） */
-export type BadgeKind = "wait" | "progress" | "done" | "closed" | "reply";
+export type BadgeKind =
+  | "wait" | "progress" | "done" | "closed" | "reply" | "sent" | "received";
 
 export interface ListBadge {
   kind: BadgeKind;
@@ -216,6 +217,8 @@ export interface ListRow {
   snippet: string;
   time: string;
   unread: boolean;
+  /** 收到的信的阅读状态；工单和仅发出消息的会话没有此状态。 */
+  readState?: "unread" | "read";
   /** 行内状态徽标（可空） */
   badge?: ListBadge;
   /** 追问条数（>0 才显示「追问 N」） */
@@ -233,6 +236,7 @@ export interface ListRow {
 /** 角标汇总（/me/badges） */
 export interface Badges {
   unread?: number;
+  notices_unread?: number;
   tickets?: number;
   staff?: {
     staffbox?: number;

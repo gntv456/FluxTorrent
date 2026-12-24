@@ -48,6 +48,9 @@ export const jaPart8 = {
   },
 
   resurrect: {
+    listIntro: "デッドシードを受注し、必要な時間シードすると報酬が得られます。",
+    claimSuccess: "受注しました",
+    ownTorrent: "自分が投稿したTorrent",
     title: "復活タスク",
     note: "シーダーがいないデッドシードの復活タスクを受注し、条件を満たすまでシードし続けると 5000 {magic} + 無料券 1 枚 + そのシード 7 日間フリーを獲得できます。",
     claimBtn: "復活を引き受ける",

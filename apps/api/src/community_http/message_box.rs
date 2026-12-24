@@ -19,6 +19,9 @@ struct MarkReadReq {
     ids: Vec<i64>,
     #[serde(default)]
     all: bool,
+    /// 与 all=true 搭配：仅标记主收件箱的通知。
+    #[serde(default)]
+    notices: bool,
 }
 
 /// 标记已读（单条打开或列表批量 markread）
@@ -41,11 +44,14 @@ pub(crate) async fn message_markread(
     if body.ids.is_empty() && !body.all {
         return Err(DomainError::Validation("未选择信件".into()));
     }
-    // IA v2.5：`all` 走 repo::message_box::mark_all_pm_read——整个收件箱里
-    // 未读的**私信**（系统通知不碰；会话视图的按钮不该清通知红点）
+    // 「全部已读」只作用于当前类别；会话列表和通知列表都可能截断。
     let n = if body.all {
-        crate::repo::message_box::mark_all_pm_read(&state.repo.db, auth.id)
-            .await?
+        crate::repo::message_box::mark_all_read(
+            &state.repo.db,
+            auth.id,
+            body.notices,
+        )
+        .await?
     } else {
         sqlx::query(
             "UPDATE messages SET unread = false, \

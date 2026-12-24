@@ -20,7 +20,7 @@ export type NavNode = {
 };
 
 const IGNORE_QUERY = new Set([
-  "view", "limit", "cursor", "dir", "sort", "group",
+  "view", "limit", "cursor", "dir", "sort", "group", "p",
 ]);
 
 /** URL 是否精确携带 href 的 query（忽略展示态/翻页参数）。 */

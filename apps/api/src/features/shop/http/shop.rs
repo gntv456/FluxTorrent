@@ -33,13 +33,10 @@ struct BuyReq {
 
 use crate::dto::ok;
 use crate::errors::{DomainError, DomainResult};
+use crate::features::dressup::avatar_frames;
 use crate::http::require_auth;
 use crate::repo::shop::ItemRow as RepoItem;
 use crate::state::AppState;
-
-/// 经济路由（挂载进主 /api/v1 scope，单 scope 避免遮蔽）
-
-// ============ 商店（M11） ============
 
 /// 二轮审计（P1）：重放补发的数量口径——以已付订单为准，不信本次 body.qty。
 #[derive(Clone, Copy)]
@@ -57,8 +54,6 @@ async fn shop_buy(
     body: web::Json<BuyReq>,
 ) -> DomainResult<HttpResponse> {
     let auth = require_auth(&req, &state).await?;
-    // 0383 递增价格：三键一并读出，单价按**已售量**现算（此前
-    // price_with_step 无调用方，「配了 step 也不涨」半年没人发现）。
     let item: Option<RepoItem> =
         crate::repo::shop::item_for_buy(&state.repo, body.item_id).await?;
     let Some(item) = item else {
@@ -68,8 +63,7 @@ async fn shop_buy(
     let kind = item.kind;
     let config = item.config;
 
-    // 数量口径（0207）：可叠加类 1..=100；其余一律 1（唯一性道具叠加购买 =
-    // 花钱买空气，由 stackable 缺省挡住）。抽卡券是消耗品不设限购，见规则处。
+    // 数量口径（0207）：可叠加类 1..=100；其余一律 1。
     let flag = config.get("stackable").and_then(|v| v.as_bool());
     let stackable = crate::domain::shop::stackable_allowed(&kind, flag);
     let qty = body.qty.unwrap_or(1);
@@ -81,8 +75,26 @@ async fn shop_buy(
             "该商品不可叠加购买，数量固定为 1".into(),
         ));
     }
-    // 递增单价：配置漏填（开了 step 没填 max）在 domain 层就报错，
-    // 不偷偷兜底——「配了递增却卖不动」是查不出原因的现场。
+    // 按用户隔离幂等键；体字段优先、Idempotency-Key 头兜底。
+    let idem = crate::http::idempotency::body_or_header(&body.idempotency_key)
+        .map(|k| format!("shop:{}:{}", auth.id, k))
+        .ok_or(DomainError::Validation("缺少 idempotency_key".into()));
+    if kind == "avatar_frame" {
+        if qty != 1 {
+            return Err(DomainError::Validation("头像框只能购买一件".into()));
+        }
+        let idem = idem?;
+        let db = &state.repo.db;
+        let result =
+            avatar_frames::buy(db, auth.id, body.item_id, &idem).await?;
+        if result.get("replayed").is_none() {
+            state
+                .repo
+                .audit(Some(auth.id), "shop_buy", Some(body.item_id))
+                .await;
+        }
+        return Ok(ok(result));
+    }
     let unit_price = crate::domain::shop::price_with_step(
         item.price,
         item.sold,
@@ -94,12 +106,10 @@ async fn shop_buy(
         .checked_mul(qty)
         .ok_or(DomainError::Validation("数量超出可计算范围".into()))?;
 
-    // 审计修复（P1 花钱买空气）：唯一性道具重复购买此前照扣全价、
-    // 效果 ON CONFLICT DO NOTHING。拥有判定与 apply_item_effect 同表
-    //（0207 起按 shop_items.id 判，旧口径对种子 SKU 护栏从未生效）。
+    // 唯一性装扮拦截重复购买，避免扣款后效果被 ON CONFLICT 吞掉。
     if matches!(
         kind.as_str(),
-        "avatar_frame" | "animated_avatar" | "rainbow_id" | "rainbow_name"
+        "animated_avatar" | "rainbow_id" | "rainbow_name"
     ) {
         let owned: bool = sqlx::query_scalar(
             "SELECT EXISTS(SELECT 1 FROM user_dressups \
@@ -117,9 +127,7 @@ async fn shop_buy(
         }
     }
 
-    // 0295（运营轮 P0-3）：头衔解锁券同样要在扣款前拦。此前装扮类有这道
-    // 护栏、头衔类没有——apply_item_effect 里的防重 EXISTS 又不判
-    // used_at / expires_at，于是「用过头衔券」的人再买：魔力照扣、券不发。
+    // 0295：仅已有可用头衔券时拒绝重复购买。
     if kind == "custom_title"
         && config
             .get("unlock")
@@ -157,15 +165,7 @@ async fn shop_buy(
     }
     // 扣款前先确认这个品类发得出东西（P-348，判定见 shop_guards.rs）
     ensure_deliverable(&kind)?;
-    // 幂等键必填（P1）：网络层重试必须携带同一键，否则双扣款。
-    // 服务端键必须带 uid 前缀：裸客户端键跨用户碰撞时，B 的消费会被误判为 A 的重放。
-    // trim 后为空视同缺失（商城审计 P2）：空白键会落成 `shop:{uid}:` 这种
-    // 全站可碰撞的键，不同请求互相误判重放。
-    // 体字段优先、Idempotency-Key 头兜底（http/idempotency.rs 统一口径）
-    let idem = crate::http::idempotency::body_or_header(&body.idempotency_key)
-        .map(|k| format!("shop:{}:{}", auth.id, k))
-        .ok_or(DomainError::Validation("缺少 idempotency_key".into()))?;
-
+    let idem = idem?;
     // 库存配额（0287 P3）：quota 非空时 buy 前原子占位——越界即回滚报售罄，
     // 防超发。必须放在幂等判定**之后**（商城审计 P1-2）：重放请求不扣款
     // 也不该再占库存，旧顺序是同键重试一次 stock_used 虚增一次，脚本可把

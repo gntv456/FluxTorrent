@@ -88,12 +88,14 @@ export function TorrentPosters({
   dict,
   colors,
   catNames,
+  itemActions,
 }: {
   items: TorrentListItem[];
   dict: Dict;
   colors: Record<number, string>;
   /** {category_id: 分类名}（page.tsx 从 site-profile 投影） */
   catNames?: Record<number, string>;
+  itemActions?: Record<number, React.ReactNode>;
 }) {
   return (
     <ul className={WALL_CLS}>
@@ -147,6 +149,9 @@ export function TorrentPosters({
               </span>
             )}
           </Link>
+          {itemActions?.[t.id] && (
+            <div className="mt-1">{itemActions[t.id]}</div>
+          )}
         </li>
       ))}
     </ul>

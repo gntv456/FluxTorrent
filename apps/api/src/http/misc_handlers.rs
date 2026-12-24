@@ -251,21 +251,9 @@ pub async fn rss_info(
             .fetch_one(&state.repo.db)
             .await
             .map_err(|e| DomainError::Internal(e.into()))?;
-    // 绝对地址口径与 rss feed 端点一致：PUBLIC_API_URL 优先，缺省回退请求 Host，
-    // 不再硬编 127.0.0.1（生产未配该变量时用户复制的订阅地址必连失败）。
-    let base = match std::env::var("PUBLIC_API_URL") {
-        Ok(u) if !u.trim().is_empty() => {
-            u.trim().trim_end_matches('/').to_string()
-        }
-        _ => {
-            let host = req
-                .headers()
-                .get("host")
-                .and_then(|h| h.to_str().ok())
-                .unwrap_or("127.0.0.1:8080");
-            format!("http://{host}")
-        }
-    };
+    let base = crate::rss_http::api_base(|| {
+        crate::compat_http::aliases::site_base(&req)
+    });
     // RSS 只认命名 token：本口只回元数据，不回 token 明文。
     // passkey 仍保留给网页里的 Tracker 配置复制，不再拼 RSS 链接。
     let tokens: Vec<(i64, String, chrono::DateTime<chrono::Utc>)> =

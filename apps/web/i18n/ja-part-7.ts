@@ -901,6 +901,8 @@ export const jaPart7 = {
     none: "身につけない",
     free: "無料",
     btnEquip: "身につける",
+    buyEquip: "購入して着用",
+    unavailable: "購入できません",
     btnRemove: "外す",
     equipped: "身につけました",
     removed: "外しました",

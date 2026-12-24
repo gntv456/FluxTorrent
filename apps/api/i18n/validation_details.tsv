@@ -453,3 +453,8 @@ sort 需 0~9999	sort 需 0~9999	sort must be 0-9999
 工单状态已变化，请刷新后重试	工單狀態已變化，請重新整理後再試	The ticket status has changed. Please refresh and try again
 当前状态不能追问：新工单请等待管理组接单，已关闭的工单请新建	目前狀態不能追問：新工單請等待管理組接單，已關閉的工單請新建	Follow-ups are not allowed in the current status: new tickets wait for staff to pick up; for closed tickets, please create a new one
 追问内容不能为空	追問內容不能為空	Follow-up content cannot be empty
+你已拥有该装扮，无需重复购买	你已擁有該裝扮，無需重複購買	You already own this item; no need to buy it again
+头像框只能购买一件	頭像框只能購買一件	An avatar frame can only be purchased once
+已有订单正在处理，请稍后重试	已有訂單正在處理，請稍後重試	An order is already being processed; please try again later
+该动态头像未配置图片，请联系管理组	該動態頭像未配置圖片，請聯絡管理組	This animated avatar has no image configured; please contact the staff
+该订单键已使用	該訂單鍵已使用	This order key has already been used

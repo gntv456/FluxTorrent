@@ -18,7 +18,7 @@ export function TorrentsTableView({
   catIcons,
   catColors,
   hiddenCols,
-  rowExtra,
+  itemActions,
   extraHead,
 }: {
   dict: Dict;
@@ -30,9 +30,8 @@ export function TorrentsTableView({
   toggleSort: (cur: string | undefined, key: string) => string | undefined;
   /** E6：站点级列隐藏（空集=全显示） */
   hiddenCols?: Set<string>;
-  /** 复用方行尾附加列（保种区/拯救区认领按钮等） */
-  rowExtra?: (t: TorrentListItem) => React.ReactNode;
-  /** rowExtra 列的表头（空=空 th，列对齐同封面列口径） */
+  itemActions?: Record<number, React.ReactNode>;
+  /** 桌面表格操作列的表头 */
   extraHead?: React.ReactNode;
 }) {
   return (
@@ -46,7 +45,9 @@ export function TorrentsTableView({
           toggleSort={toggleSort}
           catIcons={catIcons}
           hiddenCols={hiddenCols}
-          rowExtra={rowExtra}
+          rowExtra={itemActions && ((t) => (
+            <td className="torrents-td-claim">{itemActions[t.id]}</td>
+          ))}
           extraHead={extraHead}
         />
       </div>
@@ -55,6 +56,7 @@ export function TorrentsTableView({
           items={items}
           colors={catColors}
           hiddenCols={hiddenCols}
+          itemActions={itemActions}
         />
       </div>
     </>

@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import {
+  fireEvent, render, screen, waitFor, within,
+} from "@testing-library/react";
 
 import { ContestBoard } from "@/components/plugins";
 import { FrameShop } from "@/components/plugins-frames";
@@ -72,5 +74,26 @@ describe("挂件商店失败不演空", () => {
     mount(<FrameShop current={null} />);
     expect(await screen.findByText("星屑挂件")).toBeTruthy();
     expect(screen.queryByText(zhCN.common.loadFailed)).toBeNull();
+  });
+
+  it("已拥有的框显示佩戴，未购买的框显示购买并佩戴", async () => {
+    const onChange = vi.fn();
+    vi.stubGlobal("fetch", vi.fn(async (_url, init) =>
+      init?.method === "PUT" ? envelope({ equipped: 8 }) : envelope([
+        {
+          id: 7, name: "圆环", css: "box-shadow: 0 0 0 3px red",
+          price: null, owned: true,
+        },
+        { id: 8, name: "流光", css: "", price: 800, owned: false },
+      ]),
+    ));
+    mount(<FrameShop current={null} onChange={onChange} />);
+    const owned = (await screen.findByText("圆环")).parentElement!;
+    expect(within(owned).getByRole("button").textContent).toBe("佩戴");
+    expect(owned.querySelector("span")?.style.boxShadow).toBe("0 0 0 3px red");
+    fireEvent.click(screen.getByRole("button", { name: "购买并佩戴" }));
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith(8));
+    const paid = screen.getByText("流光").parentElement!;
+    expect(within(paid).getByRole("button").textContent).toBe("佩戴");
   });
 });

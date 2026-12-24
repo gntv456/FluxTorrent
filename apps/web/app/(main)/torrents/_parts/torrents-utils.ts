@@ -170,6 +170,7 @@ const NAV_ONLY_KEYS = new Set([
   "limit",
   "cursor",
   "dir",
+  "p",
   "sort",
   "group",
 ]);

@@ -182,6 +182,7 @@ describe("pmToList / staffToList / threadsToList：三种源摊成一种行", ()
     };
     const r = staffToList([s], "?")[0];
     expect(r.unread).toBe(true);
+    expect(r.readState).toBeUndefined();
     expect(r.noteN).toBe(2);
     expect(r.notePending).toBe(true);
     // 被追问的单：摘要换成追问内容；等待时长从追问时间起算
@@ -209,18 +210,21 @@ describe("pmToList / staffToList / threadsToList：三种源摊成一种行", ()
     expect(plain.waitSince).toBe(T(1));
   });
 
-  it("会话：待回复或对方有未读 → 未读态 + 待回复徽标；标题 = 对方", () => {
+  it("管理组回信：待回复提醒；标题 = 对方", () => {
     const th: ThreadRow = {
       other_id: 3, other_name: "root", n: 4, unread: 0, n_mine: 2, last_id: 9,
       last_subject: "hi", last_body: "yo", last_at: T(1),
-      last_from_me: true, needs_reply: true, i_started: false,
+      last_from_me: false, needs_reply: true, i_started: false,
     };
-    const r = threadsToList([th], "S")[0];
+    const r = threadsToList([th], "S", "replies")[0];
     expect(r.id).toBe(3);
     expect(r.title).toBe("root");
-    expect(r.unread).toBe(true);
-    expect(r.badge?.kind).toBe("wait");
-    const quiet = threadsToList([{ ...th, needs_reply: false }], "S")[0];
+    expect(r.unread).toBe(false);
+    expect(r.readState).toBe("read");
+    expect(r.badge?.kind).toBe("reply");
+    const quiet = threadsToList(
+      [{ ...th, needs_reply: false }], "S", "replies",
+    )[0];
     expect(quiet.unread).toBe(false);
     expect(quiet.badge).toBeUndefined();
   });

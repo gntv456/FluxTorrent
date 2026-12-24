@@ -36,7 +36,7 @@ pub(crate) async fn resurrection_list(
     state: web::Data<std::sync::Arc<AppState>>,
     q: crate::http::Q<ResListQuery>,
 ) -> DomainResult<impl Responder> {
-    let _auth = require_auth(&req, &state).await?; // 登录可见
+    let auth = require_auth(&req, &state).await?;
     let ekind = crate::torrents::promo::col_kind(); // 0548 物化列
     let eends = crate::torrents::promo::col_ends();
     let page = q.page.unwrap_or(1).max(1);
@@ -48,13 +48,22 @@ pub(crate) async fn resurrection_list(
     };
     let offset = crate::dto::page_offset(page, per);
     let sort = sort_of(q.sort.as_deref());
+    let keyword = q
+        .keyword
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(crate::http::like_pattern);
     let rows: Vec<ResRow> = sqlx::query_as(&list_sql(&ekind, &eends, &sort))
+        .bind(keyword.as_deref())
         .bind(per)
         .bind(offset)
+        .bind(auth.id)
         .fetch_all(&state.repo.db)
         .await
         .map_err(|e| DomainError::Internal(e.into()))?;
     let total: i64 = sqlx::query_scalar(&count_sql())
+        .bind(keyword.as_deref())
         .fetch_one(&state.repo.db)
         .await
         .map_err(|e| DomainError::Internal(e.into()))?;
@@ -98,6 +107,7 @@ pub(crate) struct ResRow {
     promotion_ends_at: Option<chrono::DateTime<chrono::Utc>>,
     required_hours: i32,
     reward_sparks: i64,
+    can_claim: bool,
 }
 
 /// 拯救区列表查询参数（sort/分页/条数，与 /preserve、/torrents 同口径）
@@ -110,6 +120,8 @@ pub(crate) struct ResListQuery {
     /// 每页条数（资源库同款白名单 20/50/100）
     #[serde(default)]
     limit: Option<i64>,
+    #[serde(default)]
+    keyword: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -128,7 +140,7 @@ pub(crate) async fn resurrection_claim(
     // 领取门槛：不能救自己的种（U3D 口径——自己的死种自己救没有增量价值）；
     // 且必须真是死种（与列表同谓词），顺带快照领取者的做种基线。
     let (owner, dead, seed_base) =
-        sqlx::query_as::<_, (i64, bool, i64)>(&format!(
+        sqlx::query_as::<_, (Option<i64>, bool, i64)>(&format!(
             "SELECT t.owner_id, ({dead}) AS dead, \
                 COALESCE((SELECT s.seeded_seconds FROM snatches s \
                           WHERE s.user_id = $2 AND s.torrent_id = t.id), \
@@ -142,7 +154,7 @@ pub(crate) async fn resurrection_claim(
         .await
         .map_err(|e| DomainError::Internal(e.into()))?
         .ok_or(DomainError::NotFound(body.torrent_id))?;
-    if owner == auth.id {
+    if owner == Some(auth.id) {
         return Err(DomainError::Validation("不能领取自己发布的种子".into()));
     }
     if !dead {
@@ -150,12 +162,7 @@ pub(crate) async fn resurrection_claim(
             "该种子当前仍有会员在做种或近 30 天有下载活动，无需复活".into(),
         ));
     }
-    // value::int 得到的是 INT4，必须读 i32。原为 i64：解码期报 mismatched types，
-    // 又被随后的 unwrap_or(240) 静默吞掉 —— 表现为 resurrection_hours 配置永远不生效、恒为 240。
-    // 2026-11-29：hours 快照并入 INSERT 的 COALESCE（与 reward 同款）——
-    // 2026-11-29：hours 快照并入 INSERT 的 COALESCE（与 reward 同款），
-    // RETURNING 带回实际生效的小时数给响应——省独立查询，语义不变。
-    let inserted: Option<i32> = sqlx::query_scalar(
+    let inserted: Option<(i32, i64)> = sqlx::query_as(
         "INSERT INTO resurrections (torrent_id, user_id, required_hours, \
          reward_sparks, seed_base_seconds) \
          VALUES ($1, $2,
@@ -164,7 +171,7 @@ pub(crate) async fn resurrection_claim(
            COALESCE((SELECT value::bigint FROM site_settings WHERE \
             name = 'resurrection_reward'), 5000), $3)
          ON CONFLICT (torrent_id) DO NOTHING \
-         RETURNING required_hours",
+         RETURNING required_hours, reward_sparks",
     )
     .bind(body.torrent_id)
     .bind(auth.id)
@@ -172,7 +179,7 @@ pub(crate) async fn resurrection_claim(
     .fetch_optional(&state.repo.db)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
-    let Some(hours) = inserted else {
+    let Some((hours, sparks)) = inserted else {
         // P-457：`resurrections_torrent_id_key` 是全表 UNIQUE(torrent_id)，
         // 一个种只能有一条任务行——`done` / `expired` 这些**终态行**照样
         // 占位。旧文案统一回「已有进行中的复活任务」对终态行是谎话：根本
@@ -216,7 +223,8 @@ pub(crate) async fn resurrection_claim(
     Ok(ok(serde_json::json!({
         "torrent_id": body.torrent_id,
         "required_hours": hours,
-        "reward": "5000 魔力 + 1 枚免费券 + 该种 7 天免费",
+        "reward_sparks": sparks,
+        "reward": format!("{sparks} 魔力 + 1 枚免费券 + 该种 7 天免费"),
         "note": "worker 每小时自动验收：领取后新增做种时长达标且当前仍在做种即发奖"
     })))
 }

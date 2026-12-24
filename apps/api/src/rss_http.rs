@@ -26,6 +26,14 @@ pub fn mount_rss(scope: actix_web::Scope) -> actix_web::Scope {
         .service(forum::forum_rss_feed)
 }
 
+pub(crate) fn api_base(fallback: impl FnOnce() -> String) -> String {
+    std::env::var("PUBLIC_API_URL")
+        .ok()
+        .map(|v| v.trim().trim_end_matches('/').to_string())
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(fallback)
+}
+
 /// GET /rss/{token}?categories=1,2&mediums=3&official=&search=...
 /// 只认可撤销的 fxr_ token；Tracker passkey 不得用于订阅。
 #[utoipa::path(
@@ -41,6 +49,7 @@ pub fn mount_rss(scope: actix_web::Scope) -> actix_web::Scope {
         ("search" = String, Query, description = "关键字"),
         ("official" = String, Query, description = "1 = 仅官种"),
         ("paid" = String, Query, description = "1 = 仅免费（free/x2free）"),
+        ("preserve" = String, Query, description = "1 = 仅保种区在区种子"),
         ("showrows" = String, Query, description = "1-200，默认 50"),
         ("linktype" = String, Query, description = "page = link 指详情页且标题仅名称"),
     ),
@@ -83,12 +92,12 @@ pub(crate) async fn rss_feed(
     };
     let user_id = ident.user_id;
 
-    // 多选分类/媒介：逗号分隔 → 数组（空 = 不过滤）；兼容旧版单值 category。
-    // 全缺省时回落用户 browsecat 偏好（2026-11-14 救活：与前台列表的
-    // 「默认分类」同口径——订阅器显式传 cat 的老用法不受影响）。
+    let preserve_only = q.preserve == Some(1);
+    // 保种源无显式分类时覆盖整个在区列表，不套资源库的默认分类偏好。
     let categories = match parse_ids(q.categories.as_deref()) {
         Ok(v) => match v.or_else(|| q.category.map(|c| vec![c])) {
             Some(ids) => Some(ids),
+            None if preserve_only => None,
             None => crate::repo::rss::browsecat_of(&state.repo, user_id).await,
         },
         Err(msg) => return HttpResponse::BadRequest().body(msg),
@@ -115,9 +124,6 @@ pub(crate) async fn rss_feed(
     // 深测 2026-10-03：付费种子无差别推给订阅器——未购用户下载时才被
     // charge_for_download 拦下（402）。默认排除「付费且未购」；paid=0 全量。
     let exclude_paid = q.paid != Some(0);
-    // preserve=1 → 仅保种区在区种子（保种区页 RSS 订阅链接专用；
-    // 与 /preserve 列表同一把尺：seed_preserve 行 + 未出区）
-    let preserve_only = q.preserve == Some(1);
     // P-433：无原始存档的种在下载口必然 400，而 RSS 消费者按 guid 自动
     // 重试 ⇒ 不能广告。与 Torznab 共用同一份谓词，别在这里另写一句。
     let has_archive = crate::torrents::HAS_ARCHIVE_CLAUSE;
@@ -170,7 +176,7 @@ pub(crate) async fn rss_feed(
         // 裸 %/_ 当通配会让 search=% 退化成「不过滤」，RSS 与列表两个
         // 出口语义漂移
         .map(crate::torrents::esc_like);
-    let rows = crate::repo::rss::feed_rows(
+    let rows = match crate::repo::rss::feed_rows(
         &state.repo,
         &sql,
         categories.as_deref(),
@@ -185,24 +191,17 @@ pub(crate) async fn rss_feed(
         preserve_only,
     )
     .await
-    .unwrap_or_default();
+    {
+        Ok(rows) => rows,
+        Err(e) => {
+            tracing::warn!(error = %e, "RSS 条目查询失败");
+            return HttpResponse::ServiceUnavailable()
+                .insert_header(("cache-control", "no-store"))
+                .body("feed temporarily unavailable");
+        }
+    };
 
-    // 审计修复（P2）：PUBLIC_SITE_URL 未配置时退请求 Host 拼绝对地址，
-    // RSS 阅读器才能跳转（此前 channel link 为空、item link 为相对路径）
-    let base = std::env::var("PUBLIC_SITE_URL")
-        .ok()
-        .filter(|v| !v.trim().is_empty())
-        .unwrap_or_else(|| {
-            let host = req
-                .headers()
-                .get("host")
-                .and_then(|v| v.to_str().ok())
-                .map(str::trim)
-                .filter(|h| crate::compat_http::aliases::sane_host(h))
-                .map(|h| format!("http://{h}"))
-                .unwrap_or_else(|| "http://localhost:3000".into());
-            host
-        });
+    let base = crate::compat_http::aliases::site_base(&req);
     // 促销标记（刷流时效性关键，NP 官方插件口径）：Free/2xFree 必须在 RSS
     // 标题第一时间可见——刷流器按标题关键词过滤，标记缺失 = 免费信息传不到。
     // 0267：六档标签收进 promo::label 单一来源（此前 RSS/Torznab 各写一份）。
@@ -215,11 +214,7 @@ pub(crate) async fn rss_feed(
     let verbose = q.linktype.as_deref() != Some("page");
     // 下载直链基址：优先 PUBLIC_API_URL（API 独立域名/端口场景），
     // 否则回落站点基址（生产同域反代 /api → api 服务）。
-    let api_base = std::env::var("PUBLIC_API_URL")
-        .ok()
-        .map(|v| v.trim().trim_end_matches('/').to_string())
-        .filter(|v| !v.is_empty())
-        .unwrap_or_else(|| base.clone());
+    let api_base = api_base(|| base.clone());
     let mut items = String::new();
     for r in &rows {
         // 0424 [HR] 尾标（同类站对标 A1）：刷流/盒子用户按标题关键词过滤
@@ -274,14 +269,19 @@ pub(crate) async fn rss_feed(
     // SITENAME（NP 口径=全站标题/RSS 频道名）→ site_name → FluxTorrent。
     let channel_title = crate::repo::rss::channel_title(&state.repo).await;
     let channel_desc = crate::repo::rss::channel_desc(&state.repo).await;
+    let channel_kind = if preserve_only {
+        "保种区"
+    } else {
+        "最新种子"
+    };
     let xml = format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\
          <rss version=\"2.0\"><channel>\
-         <title>{} 最新种子</title>\
+         <title>{} {channel_kind}</title>\
          <link>{}</link><description>{} RSS</description>\
          <ttl>15</ttl>{}</channel></rss>",
         xml_escape(&channel_title),
-        base,
+        xml_escape(&base),
         xml_escape(&channel_desc),
         items
     );

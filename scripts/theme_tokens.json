@@ -1,6 +1,6 @@
 {
- "_fingerprint": "6288768c106ead77",
- "_base": "http://127.0.0.1:3005",
+ "_fingerprint": "70756f0f578645a4",
+ "_base": "http://127.0.0.1:3300",
  "themes": {
   "brand": {
    "--text-body": "rgb(51, 68, 92)",

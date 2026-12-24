@@ -15,9 +15,10 @@ let cache: Promise<FrameRow[]> | null = null;
 
 /** 框列表全站共享一次请求（商店卡片/购买弹窗都会用） */
 function loadFrames(): Promise<FrameRow[]> {
-  cache ??= api
-    .get<FrameRow[]>("/api/v1/avatar-frames")
-    .catch(() => [] as FrameRow[]);
+  cache ??= api.get<FrameRow[]>("/api/v1/avatar-frames").catch((error) => {
+    cache = null;
+    throw error;
+  });
   return cache;
 }
 
@@ -36,9 +37,12 @@ export function FramePreview({
   const [frame, setFrame] = useState<FrameRow | null>(null);
   useEffect(() => {
     let alive = true;
-    void loadFrames().then((rows) => {
-      if (alive) setFrame(rows.find((r) => r.id === frameId) ?? null);
-    });
+    setFrame(null);
+    void loadFrames()
+      .then((rows) => {
+        if (alive) setFrame(rows.find((r) => r.id === frameId) ?? null);
+      })
+      .catch(() => {});
     return () => {
       alive = false;
     };
@@ -48,12 +52,12 @@ export function FramePreview({
     <span
       className={
         "relative inline-flex shrink-0 items-center justify-center " +
-        "overflow-hidden rounded-full bg-sky-soft"
+        "rounded-full bg-sky-soft"
       }
       style={{
         width: size,
         height: size,
-        ...avatarFrameStyle(frame?.css),
+        ...(frame?.image_url ? undefined : avatarFrameStyle(frame?.css)),
       }}
       aria-hidden
     >

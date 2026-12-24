@@ -86,12 +86,14 @@ export function TorrentsAdvGroupsTail(ctx: AdvGroupsCtx) {
               <h2 className="tsb-card__title">{t2.otherLegend}</h2>
             </header>
             <div className="tsb-chips">
-              {ctxAdvChip(
-                "official",
-                "1",
-                t2.officialOnly,
-                sp.official === "1",
-              )}
+              {([
+                ["", dict.nav.libAll],
+                ["0", dict.nav.libRes],
+                ["1", t2.officialOnly],
+              ] as const).map(([value, label]) => ctxAdvChip(
+                "official", value, label, (sp.official ?? "") === value,
+                "radio",
+              ))}
               {ctxAdvChip("mine", "1", t2.mineOnly, sp.mine === "1")}
               {ctxAdvChip(
                 "bookmarked",

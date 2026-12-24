@@ -4,8 +4,62 @@
 //! 判据（空值算不算「未设置」、哪些格式收进来）写在函数内注释里，
 //! 因为前端对这些片段是「有值才用，没值回落字典」的口径。
 
+use crate::errors::{DomainError, DomainResult};
+use crate::repo::categories::{self, DictRow, ProfileCategory};
 use serde_json::{Map, Value};
 use sqlx::PgPool;
+
+/// 当前完整分类（含包键），SQL 在 repo 层（分层宪法 ①）。
+pub(super) async fn categories(
+    db: &PgPool,
+) -> DomainResult<Vec<ProfileCategory>> {
+    categories::profile_all(db)
+        .await
+        .map_err(|e| DomainError::Internal(e.into()))
+}
+
+/// 字典词表按站型裁剪后下发。读失败向上抛——字典表读不出来不该静默
+/// 变成空词表（那会让前端筛选只剩「全部」却没有任何报错）。
+pub(super) async fn torrent_dicts(
+    db: &PgPool,
+    site_type: &str,
+    cats: &[ProfileCategory],
+) -> DomainResult<Value> {
+    let edu_like = matches!(site_type, "education" | "ebook");
+    let legacy_education = !edu_like
+        && cats.iter().any(|root| {
+            (root.key.as_deref() == Some("general_edu")
+                || (root.id == 13
+                    && root.icon_key == "edu"
+                    && root.parent_id.is_none()))
+                && cats.iter().any(|c| c.parent_id == Some(root.id))
+        });
+    async fn rows(
+        db: &PgPool,
+        table: &'static str,
+        enabled: bool,
+    ) -> DomainResult<Vec<DictRow>> {
+        if !enabled {
+            return Ok(Vec::new());
+        }
+        categories::dict_rows(db, table)
+            .await
+            .map_err(|e| DomainError::Internal(e.into()))
+    }
+    let (grades, media, editions) = tokio::join!(
+        rows(db, "grades", edu_like || legacy_education),
+        rows(db, "media", true),
+        rows(db, "editions", edu_like),
+    );
+    // 导入了教育子分类的综合站也能按年级浏览，普通发布表单仍不展示年级。
+    let (grades, media, editions) = (grades?, media?, editions?);
+    Ok(serde_json::json!({
+        "grades": edu_like.then_some(&grades).map_or(&[][..], Vec::as_slice),
+        "education_grades": legacy_education.then_some(&grades),
+        "media": media,
+        "editions": editions,
+    }))
+}
 
 /// 读一条站点设定：NULL、空串、纯空白一律归一成 `None`（= 未设置），
 /// 免得每个调用点各自写一遍 `trim + filter(non_empty)`。

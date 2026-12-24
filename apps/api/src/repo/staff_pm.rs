@@ -80,7 +80,7 @@ pub async fn staff_pm_threads(
     me: i64,
     limit: i64,
 ) -> DomainResult<Vec<PmThread>> {
-    pm_threads(db, me, limit, true, true).await
+    pm_threads(db, me, limit, true, true, false).await
 }
 
 /// 我与某位管理组成员的往来消息（展开一个会话），最新在前。
@@ -95,7 +95,8 @@ pub async fn staff_pm_with(
 
 /// 会话列表（会员私信 `/messages/threads` 与管理组信箱共用）。
 ///
-/// `staff_only=true` ⇒ 对方须是管理组成员（`/messages/staff?view=threads`）。
+/// `staff_only=true` ⇒ 对方须是管理组成员，待回复在前。
+/// `sent_only=true` ⇒ 至少有一条我发的消息，须在列表截断前筛选。
 ///
 /// `viewer_staff`：会员看「管理组 → 我」的私信不算待回复（2026-12-23 走查
 /// 截图抓到：会员私信列表五行全是「待处理」）。管理组发给会员的是工单
@@ -115,12 +116,14 @@ pub async fn pm_threads(
     limit: i64,
     staff_only: bool,
     viewer_staff: bool,
+    sent_only: bool,
 ) -> DomainResult<Vec<PmThread>> {
     let staff_gate = if staff_only {
         "AND o.class_id >= 90"
     } else {
         ""
     };
+    let reply_order = if staff_only { "needs_reply DESC," } else { "" };
     // 会话只收**私信**（kind IS NULL，本站私信的 kind 为空）：mass_pm / system /
     // report_resolved 是员工触发的单向通知，不是对话——放进会话会把发群发的
     // 员工的列表淹成自己的广播副本，也会给每个会员凭空多出一个「root 会话」。
@@ -163,14 +166,15 @@ pub async fn pm_threads(
            FROM agg a \
            JOIN per m ON m.id = a.last_id \
            JOIN users o ON o.id = a.other_id \
-          WHERE true {staff_gate} \
-          ORDER BY needs_reply DESC, last_at DESC, last_id DESC \
+          WHERE (NOT $4 OR a.n_mine > 0) {staff_gate} \
+          ORDER BY {reply_order} last_at DESC, last_id DESC \
           LIMIT $2"
     );
     let rows = sqlx::query_as::<_, PmThread>(sql.as_str())
         .bind(me)
         .bind(limit)
         .bind(viewer_staff)
+        .bind(sent_only)
         .fetch_all(db)
         .await
         .map_err(|e| DomainError::Internal(e.into()))?;

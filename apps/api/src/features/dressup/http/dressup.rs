@@ -6,6 +6,9 @@ use serde::Deserialize;
 
 use crate::dto::ok;
 use crate::errors::{DomainError, DomainResult};
+use crate::features::dressup::avatar_frames::{
+    internal, lock_user, set_worn, take_off, Tx,
+};
 use crate::http::require_auth;
 use crate::state::AppState;
 
@@ -19,6 +22,15 @@ struct DressupRow {
     name: String,
     kind: String,
     price: i64,
+    available: bool,
+    #[serde(skip)]
+    sold: i64,
+    #[serde(skip)]
+    price_step: Option<i64>,
+    #[serde(skip)]
+    price_max: Option<i64>,
+    #[serde(skip)]
+    price_anchor_qty: i32,
     slot: Option<String>,
     owned: bool,
     wearing: bool,
@@ -47,7 +59,14 @@ async fn dressup_list(
             .map_err(|e| DomainError::Internal(e.into()))?;
     let mut rows: Vec<DressupRow> = sqlx::query_as(
         "SELECT si.id AS item_id, si.name, si.kind, si.price, \
-         si.config->>'slot' AS slot, si.config, \
+         (si.active AND (si.stock_quota IS NULL OR \
+          si.stock_used < si.stock_quota)) AS available, \
+         si.stock_used AS sold, si.price_step, si.price_max, si.price_anchor_qty, \
+         CASE WHEN m.frame_id IS NOT NULL THEN 'avatar_frame' \
+              ELSE si.config->>'slot' END AS slot, \
+         CASE WHEN m.frame_id IS NOT NULL \
+              THEN si.config || jsonb_build_object('frame_id', m.frame_id) \
+              ELSE si.config END AS config, \
          EXISTS(SELECT 1 FROM user_dressups ud \
          WHERE ud.user_id = $1 AND ud.item_id = si.id \
            AND (ud.expires_at IS NULL OR ud.expires_at > now())) AS owned, \
@@ -57,13 +76,31 @@ async fn dressup_list(
          AS wearing, \
          COALESCE((SELECT ud.source FROM user_dressups ud \
          WHERE ud.user_id = $1 AND ud.item_id = si.id), '') AS source \
-         FROM shop_items si WHERE si.active AND si.kind IN \
-         ('avatar_frame','animated_avatar','rainbow_id','rainbow_name')",
+         FROM shop_items si \
+         LEFT JOIN avatar_frame_items m ON m.item_id = si.id \
+         WHERE (si.active OR (m.frame_id IS NOT NULL AND EXISTS ( \
+           SELECT 1 FROM user_dressups ud WHERE ud.user_id = $1 \
+           AND ud.item_id = si.id \
+           AND (ud.expires_at IS NULL OR ud.expires_at > now())))) \
+         AND (m.frame_id IS NOT NULL OR si.kind IN \
+         ('animated_avatar','rainbow_id','rainbow_name'))",
     )
     .bind(auth.id)
     .fetch_all(&state.repo.db)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
+    for row in rows.iter_mut().filter(|r| r.available) {
+        match crate::domain::shop::price_with_step(
+            row.price,
+            row.sold,
+            row.price_step,
+            row.price_max,
+            row.price_anchor_qty,
+        ) {
+            Ok(price) => row.price = price,
+            Err(_) => row.available = false,
+        }
+    }
     let frame_order = |fid: i64| -> (i64, i64) {
         let s = frame_sort
             .iter()
@@ -124,144 +161,34 @@ async fn dressup_wear(
     body: web::Json<WearReq>,
 ) -> DomainResult<impl Responder> {
     let auth = require_auth(&req, &state).await?;
-    // 槽位 + 装扮类型一起查：佩戴时按 kind 落到真实展示列（头像框→avatar_frame_id，
-    // 动态头像→avatar_url 覆盖），否则装扮只在 user_dressups 里改标记、页面看不到效果
-    // 0207：新头像框 SKU 的 config.frame_id 是数字（avatar_frames.id）；
-    // 兼容旧 config.avatar_url 填数字 id 的写法与动态头像的图片 URL。
-    let owned: Option<(Option<String>, String, serde_json::Value)> =
-        sqlx::query_as(
-            "SELECT si.config->>'slot', si.kind, si.config \
-         FROM user_dressups ud JOIN shop_items si ON si.id = ud.item_id \
+    let mut tx = state.repo.db.begin().await.map_err(internal)?;
+    lock_user(&mut tx, auth.id).await?;
+    let owned: Option<OwnedDressup> = sqlx::query_as(
+        "SELECT si.config->>'slot' AS slot, si.kind, si.config, \
+         m.frame_id, ud.wearing FROM user_dressups ud \
+         JOIN shop_items si ON si.id = ud.item_id \
+         LEFT JOIN avatar_frame_items m ON m.item_id = si.id \
          WHERE ud.user_id = $1 AND ud.item_id = $2 \
            AND (ud.expires_at IS NULL OR ud.expires_at > now())",
-        )
-        .bind(auth.id)
-        .bind(body.item_id)
-        .fetch_optional(&state.repo.db)
-        .await
-        .map_err(|e| DomainError::Internal(e.into()))?;
-    let Some((slot, kind, cfg)) = owned else {
-        return Err(DomainError::Validation(
-            "尚未拥有该装扮（先在商店购买）".into(),
-        ));
-    };
-    // 多写并进一笔事务（P-355）：原先「摘同槽位 → 置 wearing → 落展示列」是
-    // 4~6 条各自提交的语句，中间任一条失败（DB 抖动、进程被杀）就留下
-    // 「面板说佩戴中、页面没效果」或反过来——与 bank/checkin 早前收过的 P1 同族。
-    let mut tx = state
-        .repo
-        .db
-        .begin()
-        .await
-        .map_err(|e| DomainError::Internal(e.into()))?;
-    let frame_id_cfg = cfg.get("frame_id").and_then(|v| v.as_i64());
-    let effect_url: Option<String> = cfg
-        .get("avatar_url")
-        .and_then(|v| v.as_str())
-        .map(|s| s.to_string());
-
-    if body.wear {
-        // 先摘下同槽位（触发器互斥的最简前置）。注意 UPDATE...FROM 里目标表列不能带别名前缀
-        sqlx::query(
-            r#"UPDATE user_dressups ud SET wearing = FALSE FROM shop_items si
-             WHERE si.id = ud.item_id AND ud.user_id = $1 AND si.config->>'slot' = $2"#,
-        )
-        .bind(auth.id)
-        .bind(&slot)
-        .execute(&mut *tx)
-        .await
-        .map_err(|e| DomainError::Internal(e.into()))?;
-        sqlx::query(
-            "UPDATE user_dressups SET wearing = TRUE WHERE \
-         user_id = $1 AND item_id = $2",
-        )
-        .bind(auth.id)
-        .bind(body.item_id)
-        .execute(&mut *tx)
-        .await
-        .map_err(|e| DomainError::Internal(e.into()))?;
-        // 展示列落地（同槽位互斥）：avatar 槽二选一——
-        //  avatar_frame     → users.avatar_frame_id（四季框/光环同链路，/me 与各页现查现回）
-        //  animated_avatar  → users.avatar_url 覆盖为 config.avatar_url（gif 等动态图）
-        match (kind.as_str(), slot.as_deref()) {
-            ("avatar_frame", Some("avatar")) => {
-                // 框 id 三级来源：config.frame_id（0207 新 SKU）→ config.avatar_url
-                // 填数字（管理员旧写法）→ 拿不到就拒单（P-307）
-                let fid: Option<i32> =
-                    match frame_id_cfg.map(|v| v as i32).or_else(|| {
-                        effect_url
-                            .as_deref()
-                            .and_then(|s| s.parse::<i32>().ok())
-                    }) {
-                        Some(x) => Some(x),
-                        None => {
-                            // P-307：旧写法在这里兜底发「全站最贵的一帧」。
-                            // 现网实测：SKU 15「头像框」的 config 既无
-                            // frame_id 也无数值 avatar_url，佩戴它 code=0，
-                            // users.avatar_frame_id 被写成 id=3（彩虹描边，
-                            // 标价 10000）——成员以为自己有贵框，管理组也查不
-                            // 到来源。静默给错数据比拒单更坏，故这里直接拒；
-                            // 本函数已在事务里（P-355），return Err 让整笔回滚，
-                            // wearing 标记与展示列都不会留下痕迹。
-                            return Err(DomainError::Validation(
-                                "该装扮未配置头像框（商品 config 缺 \
-                                 frame_id），请联系管理组补齐后再佩戴"
-                                    .into(),
-                            ));
-                        }
-                    };
-                sqlx::query(
-                    "UPDATE users SET avatar_frame_id = $2 WHERE id = $1",
-                )
-                .bind(auth.id)
-                .bind(fid)
-                .execute(&mut *tx)
-                .await
-                .map_err(|e| DomainError::Internal(e.into()))?;
-            }
-            ("animated_avatar", Some("avatar")) => {
-                let url = animated_avatar_url(&cfg).ok_or_else(|| {
-                    DomainError::Validation(
-                        "该动态头像未配置图片（请补 config.avatar_url，\
-                         或改用内置款式 effect），请联系管理组"
-                            .into(),
-                    )
-                })?;
-                sqlx::query("UPDATE users SET avatar_url = $2 WHERE id = $1")
-                    .bind(auth.id)
-                    .bind(&url)
-                    .execute(&mut *tx)
-                    .await
-                    .map_err(|e| DomainError::Internal(e.into()))?;
-            }
-            _ => {} // 用户名槽（rainbow_*）走样式列，暂无展示列需要落
+    )
+    .bind(auth.id)
+    .bind(body.item_id)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(internal)?;
+    let owned = owned.ok_or_else(|| {
+        DomainError::Validation("尚未拥有该装扮（先在商店购买）".into())
+    })?;
+    if owned.kind == "avatar_frame" {
+        if body.wear {
+            let fid =
+                owned.frame_id.ok_or(DomainError::NotFound(body.item_id))?;
+            set_worn(&mut tx, auth.id, Some((fid, body.item_id))).await?;
+        } else {
+            take_off(&mut tx, auth.id, body.item_id, owned.frame_id).await?;
         }
     } else {
-        sqlx::query(
-            "UPDATE user_dressups SET wearing = FALSE WHERE \
-         user_id = $1 AND item_id = $2",
-        )
-        .bind(auth.id)
-        .bind(body.item_id)
-        .execute(&mut *tx)
-        .await
-        .map_err(|e| DomainError::Internal(e.into()))?;
-        // 摘下恢复：动态头像恢复空值（回退首字母/原头像由用户自查），头像框清佩戴
-        if kind == "animated_avatar" && slot.as_deref() == Some("avatar") {
-            sqlx::query("UPDATE users SET avatar_url = NULL WHERE id = $1")
-                .bind(auth.id)
-                .execute(&mut *tx)
-                .await
-                .map_err(|e| DomainError::Internal(e.into()))?;
-        } else if kind == "avatar_frame" && slot.as_deref() == Some("avatar") {
-            sqlx::query(
-                "UPDATE users SET avatar_frame_id = NULL WHERE id = $1",
-            )
-            .bind(auth.id)
-            .execute(&mut *tx)
-            .await
-            .map_err(|e| DomainError::Internal(e.into()))?;
-        }
+        set_other_dressup(&mut tx, auth.id, &body, owned).await?;
     }
     tx.commit()
         .await
@@ -281,6 +208,68 @@ async fn dressup_wear(
     Ok(ok(
         serde_json::json!({ "item_id": body.item_id, "wearing": body.wear }),
     ))
+}
+
+#[derive(sqlx::FromRow)]
+struct OwnedDressup {
+    slot: Option<String>,
+    kind: String,
+    config: serde_json::Value,
+    frame_id: Option<i32>,
+    wearing: bool,
+}
+
+async fn set_other_dressup(
+    tx: &mut Tx<'_>,
+    uid: i64,
+    req: &WearReq,
+    item: OwnedDressup,
+) -> DomainResult<()> {
+    if req.wear {
+        sqlx::query(
+            "UPDATE user_dressups ud SET wearing = FALSE FROM shop_items si \
+             WHERE si.id = ud.item_id AND ud.user_id = $1 AND ud.wearing \
+               AND si.kind <> 'avatar_frame' AND si.config->>'slot' = $2",
+        )
+        .bind(uid)
+        .bind(&item.slot)
+        .execute(&mut **tx)
+        .await
+        .map_err(internal)?;
+    }
+    sqlx::query(
+        "UPDATE user_dressups SET wearing = $3 \
+         WHERE user_id = $1 AND item_id = $2",
+    )
+    .bind(uid)
+    .bind(req.item_id)
+    .bind(req.wear)
+    .execute(&mut **tx)
+    .await
+    .map_err(internal)?;
+    let animated = item.kind == "animated_avatar";
+    if animated && item.slot.as_deref() == Some("avatar") {
+        let url = animated_avatar_url(&item.config);
+        if req.wear && url.is_none() {
+            return Err(DomainError::Validation(
+                "该动态头像未配置图片，请联系管理组".into(),
+            ));
+        }
+        if req.wear || item.wearing {
+            sqlx::query(
+                "UPDATE users SET avatar_url = $2 WHERE id = $1 \
+                 AND ($3 OR avatar_url = $4)",
+            )
+            .bind(uid)
+            .bind(if req.wear { url.as_deref() } else { None })
+            .bind(req.wear)
+            .bind(&url)
+            .execute(&mut **tx)
+            .await
+            .map_err(internal)?;
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]

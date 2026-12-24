@@ -60,30 +60,19 @@ export function useMailActions({
 
   const toastError = (e: unknown) => toastMailError(dict, e);
 
-  /** 打开即置已读：失败静默（读信是主任务，标记是副作用） */
-  const markRead = (id: number) => {
-    api
-      .post("/api/v1/messages/markread", { ids: [id] })
-      .then(onBadges)
-      .catch(() => undefined);
+  const markRead = (id: number, onRead: () => void) => {
+    void api.post("/api/v1/messages/markread", { ids: [id] }).then(() => {
+      onRead();
+      onBadges();
+    }).catch(toastError);
   };
 
-  /** 全部已读：ids 为空 ⇒ 整个收件箱（会话视图拿不到消息 id，
-   *  列表行是会话不是信） */
-  const markAllRead = (ids: number[]) => {
-    if (ids.length === 0) {
-      void api
-        .post("/api/v1/messages/markread", { all: true })
-        .then(() => {
-          toast.success(t.markAllRead);
-          onReload();
-          onBadges();
-        })
-        .catch(toastError);
-      return;
-    }
+  /** 通知及私信主列表的「全部已读」由服务端按类别处理。 */
+  const markAllRead = (ids: number[], notices = false) => {
+    const payload = notices ? { all: true, notices } :
+      ids.length ? { ids } : { all: true };
     void api
-      .post("/api/v1/messages/markread", { ids })
+      .post("/api/v1/messages/markread", payload)
       .then(() => {
         toast.success(t.markAllRead);
         onReload();

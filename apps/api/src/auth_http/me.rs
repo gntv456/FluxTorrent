@@ -69,8 +69,8 @@ pub async fn me(
     // 头像 + 头像框（userbar/个人主页展示）+ 佩戴勋章（用户名角标）一并回传；
     // css 现查现回（avatar_frames 行少且小，没必要常驻缓存）
     let deco: Option<(Option<String>, Option<i32>, Option<String>, Option<String>)> = sqlx::query_as(
-        "SELECT u.avatar_url, u.avatar_frame_id, f.css AS frame_css, f.image_url AS frame_image \
-         FROM users u LEFT JOIN avatar_frames f ON f.id = u.avatar_frame_id WHERE u.id = $1",
+        "SELECT u.avatar_url, f.id AS avatar_frame_id, f.css AS frame_css, f.image_url AS frame_image \
+         FROM users u LEFT JOIN worn_avatar_frames f ON f.user_id = u.id WHERE u.id = $1",
     )
     .bind(auth.id)
     .fetch_optional(&state.repo.db)

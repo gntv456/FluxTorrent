@@ -1,6 +1,9 @@
 import { Suspense } from "react";
 import { getDict } from "@/i18n/server";
-import { getSiteProfile, getSiteDims } from "@/lib/site-profile";
+import {
+  educationGradeOptions,
+  getSiteProfile, getSiteDims, getEducationSubjects,
+} from "@/lib/site-profile";
 import { BrandLink } from "@/components/brand-link";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ExamCapsule } from "@/components/exam-capsule";
@@ -26,8 +29,9 @@ import { api } from "@/lib/api-client";
  */
 export async function Header() {
   const { dict, locale, currency } = await getDict();
-  const profile = await getSiteProfile();
-  const dims = await getSiteDims();
+  const [profile, dims, educationSubjects] = await Promise.all([
+    getSiteProfile(), getSiteDims(), getEducationSubjects(),
+  ]);
   /** 模块开关（U1 §6.2）：缺键视为开（T3 缺省=现状），与 API 侧 default_on 口径一致 */
   const mod = (k: string) => profile.modules[k] !== false;
   const brand = profile.brand || dict.common.brand;
@@ -64,6 +68,9 @@ export async function Header() {
     dims: (k) => dims.includes(k),
     customItems,
     libraryCats: libCats,
+    educationCats: profile.categories,
+    educationGrades: educationGradeOptions(profile),
+    educationSubjects,
   });
 
   // 导航命令面板数据（⌘K）：导航树 + 「常用页面」工具入口（2026-12-22：

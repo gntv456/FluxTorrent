@@ -197,16 +197,6 @@
   font-size: 0.8125rem;
   font-weight: 700;
 }
-.preserve-tools__rss {
-  margin: 12px 0 8px;
-  color: var(--text-muted);
-  font-size: 0.78125rem;
-  line-height: 1.7;
-}
-.preserve-tools__rss strong {
-  margin-right: 6px;
-  color: var(--text-brand);
-}
 .preserve-list-card__heading {
   display: flex;
   align-items: baseline;

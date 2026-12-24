@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { sentThreads, unreadOf } from "@/components/mail/rows";
+import { countLabelOf, sentThreads, threadsToList, unreadOf } from
+  "@/components/mail/rows";
+import { badgeText } from "@/components/mail/mail-list";
+import { zhCN } from "@/i18n/zh-CN";
 import type { RawRows } from "@/components/mail/use-mail-state";
 import type { PmRow, ThreadRow } from "@/components/mail/types";
 
@@ -35,6 +38,28 @@ describe("IA v2.5 私信会话：rows 纯函数", () => {
     expect(unreadOf(raw, 1, true)).toEqual({ unreadN: 1, unreadIds: [] });
     // count 为 null（已发送）→ 按钮不显示
     expect(unreadOf(raw, null, true)).toEqual({ unreadN: 0, unreadIds: [] });
+  });
+
+  it("已发送的会话：区分最后发言方向，不把对方来信当成待处理", () => {
+    const returned = th({ last_from_me: false, needs_reply: true });
+    const rows = threadsToList([th({}), returned], "系统", "sent");
+    expect(rows.map((r) => r.badge?.kind)).toEqual(["sent", "received"]);
+    expect(rows.map((r) => r.unread)).toEqual([false, false]);
+    expect(badgeText("sent", zhCN.mail)).toBe("我发出");
+    expect(badgeText("received", zhCN.mail)).toBe("对方来信");
+    expect(threadsToList([{ ...returned, unread: 1 }], "系统", "sent")[0]
+      .unread).toBe(true);
+  });
+
+  it("普通私信：仅未读提醒；管理组回信用待答复而非未读计数", () => {
+    const read = th({ last_from_me: false, needs_reply: true });
+    const row = threadsToList([read], "系统", "pm")[0];
+    expect(row.badge).toBeUndefined();
+    expect(row.unread).toBe(false);
+    expect(threadsToList([{ ...read, unread: 1 }], "系统", "pm")[0]
+      .unread).toBe(true);
+    expect(badgeText("reply", zhCN.mail)).toBe("待回复");
+    expect(countLabelOf(zhCN.mail, "replies", 3, "open")).toBe("3 待答复");
   });
 
   it("unreadOf：单封列表 → 按行数 + 真实消息 id", () => {

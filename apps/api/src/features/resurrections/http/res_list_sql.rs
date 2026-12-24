@@ -3,6 +3,10 @@
 
 use super::DEAD_TORRENT_CLAUSE;
 
+const RESCUE_FILTER: &str = "t.approval_status = 1 \
+     AND NOT EXISTS (SELECT 1 FROM resurrections r WHERE r.torrent_id = t.id) \
+     AND ($1::text IS NULL OR t.name ILIKE $1 OR t.small_descr ILIKE $1)";
+
 /// 拯救区排序白名单（用户串只用来查表，永不内插——资源库同款口径）。
 /// 支持资源库同款 `_asc` 后缀反转；缺省 =「最近有活动」倒序。
 pub(crate) fn sort_of(sort: Option<&str>) -> String {
@@ -33,7 +37,7 @@ pub(crate) fn sort_of(sort: Option<&str>) -> String {
     }
 }
 
-/// 列表 SELECT（`$1`=limit `$2`=offset）：行字段与资源库 TorrentListItem
+/// 列表 SELECT：行字段与资源库 TorrentListItem
 /// 拉齐 + 复活契约两字段；promotion 走 promo::col_kind()。
 pub(crate) fn list_sql(ekind: &str, eends: &str, sort: &str) -> String {
     format!(
@@ -59,14 +63,13 @@ pub(crate) fn list_sql(ekind: &str, eends: &str, sort: &str) -> String {
          COALESCE((SELECT value::int FROM site_settings WHERE \
            name = 'resurrection_hours'), 240) AS required_hours, \
          COALESCE((SELECT value::bigint FROM site_settings WHERE \
-           name = 'resurrection_reward'), 5000) AS reward_sparks \
+           name = 'resurrection_reward'), 5000) AS reward_sparks, \
+         t.owner_id IS DISTINCT FROM $4 AS can_claim \
          FROM torrents t \
          LEFT JOIN users u ON u.id = t.owner_id \
-         WHERE t.approval_status = 1 AND {dead} \
-           AND NOT EXISTS (SELECT 1 FROM resurrections r \
-                WHERE r.torrent_id = t.id) \
+         WHERE {RESCUE_FILTER} AND {dead} \
          ORDER BY {sort}, t.id DESC \
-         LIMIT $1 OFFSET $2",
+         LIMIT $2 OFFSET $3",
         dead = DEAD_TORRENT_CLAUSE,
         ekind = ekind,
         eends = eends,
@@ -77,10 +80,7 @@ pub(crate) fn list_sql(ekind: &str, eends: &str, sort: &str) -> String {
 /// 计数（与列表同谓词：过审 + 死种 + 未占用复活槽）
 pub(crate) fn count_sql() -> String {
     format!(
-        "SELECT count(*) FROM torrents t \
-         WHERE t.approval_status = 1 AND {dead} \
-           AND NOT EXISTS (SELECT 1 FROM resurrections r \
-                WHERE r.torrent_id = t.id)",
+        "SELECT count(*) FROM torrents t WHERE {RESCUE_FILTER} AND {dead}",
         dead = DEAD_TORRENT_CLAUSE
     )
 }

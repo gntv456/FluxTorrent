@@ -9,4 +9,5 @@
 //! ⚠ 五子棋与装扮框曾同住 `http/frames_gomoku.rs`，那份混住文件不随本模块搬
 //! （GOMOKU 另行拆分）。
 
+pub(crate) mod avatar_frames;
 pub mod http;

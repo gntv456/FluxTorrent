@@ -2,6 +2,7 @@ import { getPreserve } from "@/lib/data";
 import { ErrorPanel } from "@/components/ui/error-panel";
 import { normalizeError } from "@/lib/render-error";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getDict } from "@/i18n/server";
 import {
   getSiteProfile,
@@ -21,17 +22,15 @@ import {
   LibraryViewSwitch,
   LibraryPager,
   libraryPageSize,
+  toggleSort,
+  withParamOn,
 } from "@/app/(main)/torrents/_parts/library-page-shell";
 import { SeedStatsCard } from "@/components/seed-stats-card";
 import { requireModule } from "@/components/module-gate";
+import { PreserveRssPanel } from "@/components/preserve-rss-panel";
 
 export const dynamic = "force-dynamic";
 
-/** 保种区（参考站 requireseed.php 复刻）：
- *  Hero（内嵌统计一行）→ 工具抽屉（筛选+RSS+复活引导）→ 保种统计卡
- *  （权限折叠）→ 资源库同款列表（视图切换药丸 + 批量勾选表格/卡片/海报墙
- *  + 翻页 + 列设置，与 /torrents 零差异；2026-11-29 站长口径：筛选与
- *  统计两板块上移到种子列表之前）。 */
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function PreservePage({
@@ -47,23 +46,25 @@ export default async function PreservePage({
       Array.isArray(v) ? v.join(",") : v,
     ]),
   );
-  // 旧筛选参数别名映射（scope/status/category/keyword → 资源库同款键，
-  // 后端 /preserve 接口仍按旧键解析，仅前端表单统一叫法）
-  const pick = (k: string): string | undefined => {
+  const value = (k: string): string | undefined => {
     const v = spRaw[k];
-    const s = Array.isArray(v) ? v[0] : v;
-    return s && s !== "all" && s !== "current" ? s : undefined;
+    return (Array.isArray(v) ? v[0] : v)?.trim() || undefined;
   };
+  const filters = {
+    scope: value("scope") === "all" ? undefined : value("scope"),
+    status: value("status") === "current" ? undefined : value("status"),
+    category: value("category") === "0" ? undefined : value("category"),
+    keyword: value("keyword"),
+  };
+  const prefs = { view: sp.view, limit: sp.limit, sort: sp.sort };
+  const filtered = Object.values(filters).some(Boolean);
   const [gate, dictPack, torrentDicts, profile, dataOrErr] = await Promise.all([
     requireModule("preserve"),
     getDict(),
     getTorrentDicts(),
     getSiteProfile().catch(() => null),
     getPreserve({
-      scope: pick("scope"),
-      status: pick("status"),
-      category: pick("category"),
-      keyword: pick("keyword"),
+      ...filters,
       sort: sp.sort,
       page: sp.p,
       limit: sp.limit,
@@ -83,27 +84,27 @@ export default async function PreservePage({
       .map((c) => [c.id, c.icon_key]),
   ) as Record<number, string>;
   const catColors = colorMap(profile?.categories ?? []);
-  const rawVal = (k: string, dflt: string): string => {
-    const v = spRaw[k];
-    const s = Array.isArray(v) ? v[0] : v;
-    return s ?? dflt;
-  };
-  const filtered = Boolean(
-    pick("scope") ?? pick("status") ?? pick("category") ?? pick("keyword"),
-  );
   const isErr =
     dataOrErr instanceof Error ||
     !(dataOrErr as { items?: unknown } | null)?.items;
   if (isErr) {
     return (
-      <ErrorPanel
-        error={normalizeError(dataOrErr)}
-        retryHref="/preserve"
-      />
+      <div className="preserve-page">
+        <PreserveRssPanel />
+        <ErrorPanel
+          error={normalizeError(dataOrErr)}
+          retryHref={withParamOn("/preserve", sp, "p", sp.p)}
+        />
+      </div>
     );
   }
   const data = dataOrErr as Awaited<ReturnType<typeof getPreserve>>;
   const { items, stats, total } = data;
+  const last = Math.max(1, Math.ceil(total / pageSize));
+  if (data.page > last) {
+    const p = last > 1 ? String(last) : undefined;
+    redirect(withParamOn("/preserve", sp, "p", p));
+  }
   const statCells: [string, number][] = [
     [dict.preserve.stPreserving, stats.preserving],
     [dict.preserve.stContinued, stats.continued],
@@ -139,7 +140,13 @@ export default async function PreservePage({
         </span>
       </section>
 
-      {/* 工具抽屉：筛选 + RSS + 复活引导 */}
+      <PreserveRssPanel />
+      {profile?.modules?.resurrections !== false && (
+        <Link href="/resurrections" className="text-link text-sm self-start">
+          {dict.preserve.resurrectionHint}
+        </Link>
+      )}
+
       <details
         className="brand-panel preserve-tools"
         open={filtered || undefined}
@@ -147,9 +154,12 @@ export default async function PreservePage({
         <summary>{dict.preserve.filterTitle}</summary>
         <div className="preserve-tools__body">
           <form className="preserve-filter" action="/preserve" method="get">
+            {Object.entries(prefs).map(([name, v]) => v && (
+              <input key={name} type="hidden" name={name} value={v} />
+            ))}
             <label>
               <span>{dict.preserve.scope}</span>
-              <select name="scope" defaultValue={rawVal("scope", "all")}>
+              <select name="scope" defaultValue={filters.scope ?? "all"}>
                 <option value="all">{dict.preserve.scopeAll}</option>
                 <option value="official">{dict.preserve.stOfficial}</option>
                 <option value="general">{dict.preserve.stGeneral}</option>
@@ -157,7 +167,7 @@ export default async function PreservePage({
             </label>
             <label>
               <span>{dict.preserve.status}</span>
-              <select name="status" defaultValue={rawVal("status", "current")}>
+              <select name="status" defaultValue={filters.status ?? "current"}>
                 <option value="current">
                   {dict.preserve.statusCurrent}
                 </option>
@@ -168,7 +178,7 @@ export default async function PreservePage({
             </label>
             <label>
               <span>{dict.preserve.category}</span>
-              <select name="category" defaultValue={rawVal("category", "0")}>
+              <select name="category" defaultValue={filters.category ?? "0"}>
                 <option value="0">{dict.preserve.categoryAll}</option>
                 {cats.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -182,7 +192,7 @@ export default async function PreservePage({
               <input
                 type="search"
                 name="keyword"
-                defaultValue={rawVal("keyword", "")}
+                defaultValue={filters.keyword ?? ""}
                 maxLength={100}
                 placeholder={dict.preserve.keywordPh}
                 autoComplete="off"
@@ -192,26 +202,14 @@ export default async function PreservePage({
               <button className="brand-button" type="submit">
                 {dict.requests.search}
               </button>
-              <a className="preserve-filter__reset" href="/preserve">
+              <a
+                className="preserve-filter__reset"
+                href={withParamOn("/preserve", prefs, "p", undefined)}
+              >
                 {dict.preserve.reset}
               </a>
             </div>
           </form>
-          <p className="preserve-tools__rss">
-            <strong>{dict.preserve.rssTitle}</strong>
-            {dict.preserve.rssNote}{" "}
-            <Link
-              href="/getrss?preserve=1"
-              className="text-link hover:underline"
-            >
-              📡 {dict.preserve.rssTitle}
-            </Link>
-          </p>
-          <p className="text-sm text-muted">
-            <Link href="/resurrections" className="text-link hover:underline">
-              {dict.preserve.resurrectionHint}
-            </Link>
-          </p>
         </div>
       </details>
 
@@ -233,12 +231,8 @@ export default async function PreservePage({
           </span>
         </div>
         <div
-          className="flex flex-wrap items-center
-                     justify-between gap-2 px-4 pb-2"
+          className="flex flex-wrap items-center justify-end gap-2 px-4 pb-2"
         >
-          <span className="num text-xs text-sub">
-            {fmt(dict.torrents.total, { n: total })}
-          </span>
           <div className="flex items-center gap-3">
             {view === "table" && (
               <TorrentsColSettings
@@ -263,23 +257,8 @@ export default async function PreservePage({
             items={items as never}
             dict={dict}
             sp={sp}
-            withParam={(s, k, v) => {
-              const qs = new URLSearchParams();
-              for (const [kk, vv] of Object.entries(s)) {
-                if (vv !== undefined && vv !== "" && kk !== k)
-                  qs.set(kk, vv);
-              }
-              if (v !== undefined && v !== "") qs.set(k, v);
-              const str = qs.toString();
-              return str ? `/preserve?${str}` : "/preserve";
-            }}
-            toggleSort={(cur, key) =>
-              cur === key
-                ? `${key}_asc`
-                : cur === `${key}_asc`
-                  ? undefined
-                  : key
-            }
+            withParam={(s, k, v) => withParamOn("/preserve", s, k, v)}
+            toggleSort={toggleSort}
             catIcons={catIcons}
             colors={catColors}
             hiddenCols={hiddenCols}
@@ -294,6 +273,6 @@ export default async function PreservePage({
         />
       </section>
 
-</div>
+    </div>
   );
 }

@@ -4,7 +4,7 @@
  * 信箱侧栏（2026-12-23 重设计）：顶级三项 + 自建文件夹 + 「管理组」分组。
  *
  * 「谁看到什么」只有一处规则（types.ts 的 visibleViews）；这里只渲染。
- * 徽标口径：私信 = 未读数；我的工单 = 待确认数（已答复等你动手）；
+ * 徽标口径：私信和通知各自显示未读数；我的工单 = 待确认数；
  * 员工两项 = 未答队列 / 未处理告警。数字为 0 不挂徽标（HIG：侧栏
  * 徽标只在需要动手时出现）。窄屏同一份数据渲染成顶部横向胶囊。
  */
@@ -27,7 +27,10 @@ const NAV_ICON: Record<MailView, string> = {
 /** 每个视图该显示的角标数（0 = 不显示） */
 export function navCount(v: MailView, badges: Badges | null): number {
   if (!badges) return 0;
-  if (v === "pm") return badges.unread ?? 0;
+  if (v === "pm") {
+    return Math.max(0, (badges.unread ?? 0) - (badges.notices_unread ?? 0));
+  }
+  if (v === "notices") return badges.notices_unread ?? 0;
   if (v === "tickets") return badges.tickets ?? 0;
   if (v === "inbox") return badges.staff?.staffbox ?? 0;
   if (v === "alerts") return badges.staff?.alerts ?? 0;
