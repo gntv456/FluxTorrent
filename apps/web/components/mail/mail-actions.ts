@@ -85,26 +85,38 @@ export function useMailActions({
     action: "delete" | "move",
     ids: number[],
     folder?: number | null,
-  ) {
-    if (ids.length === 0) return;
+  ): Promise<boolean> {
+    if (ids.length === 0) return false;
+    let ok = false;
     setBusy(true);
     try {
-      await api.post(`/api/v1/messages/${action}`, {
-        ids,
-        ...(action === "move" ? { folder: folder ?? null } : {}),
-      });
-      toast.success(
-        action === "delete"
-          ? t.deleteOk.replace("{n}", String(ids.length))
-          : t.moveTo,
+      const r = await api.post<Record<string, number>>(
+        `/api/v1/messages/${action}`,
+        {
+          ids,
+          ...(action === "move" ? { folder: folder ?? null } : {}),
+        },
       );
+      const n = action === "delete" ? r?.deleted ?? ids.length : ids.length;
+      // 后端对不存在 / 已被自己删过的 id 只回 {deleted: 0}，不报错。
+      // 这时不弹成功（「已删除 0 封」是假成功），也不弹错误——没删掉的行
+      // 靠下面的 onReload 重拉留在列表里。
+      if (action !== "delete" || n > 0) {
+        toast.success(
+          action === "delete"
+            ? t.deleteOk.replace("{n}", String(n))
+            : t.moveTo,
+        );
+      }
       onReload();
       onBadges();
+      ok = true;
     } catch (e) {
       toastError(e);
     } finally {
       setBusy(false);
     }
+    return ok;
   }
 
   /** 返回 Promise：会话视图删一条后要等删除落库再刷时间线（useThread），

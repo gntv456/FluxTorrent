@@ -21,6 +21,7 @@ import type { MailView, ThreadMsg, ThreadRow } from "./types";
 export function ThreadRead({
   thread,
   msgs,
+  msgsError,
   rootName,
   kind,
   view,
@@ -32,6 +33,8 @@ export function ThreadRead({
   thread: ThreadRow;
   /** null = 加载中 */
   msgs: ThreadMsg[] | null;
+  /** 拉取失败：空数组不能伪装成「没有往来」 */
+  msgsError: boolean;
   rootName: string;
   /** 管理组回信 / 会员私信 */
   kind: "staff" | "pm";
@@ -49,6 +52,8 @@ export function ThreadRead({
   const [busy, setBusy] = useState(false);
   const who = thread.other_name ?? rootName;
   const fmt = (iso: string) => new Date(iso).toLocaleString(locale);
+  // 底部回复 = 回最后一条对方来信；带 reply_to，后端才生成 Re(n): 与引用。
+  const replyTarget = (msgs ?? []).find((x) => !x.from_me) ?? null;
 
   // 按这次加载的消息标记已读；成功后同步列表与角标。
   // thread 是加载时的快照，列表更新后不重复标记同一批消息。
@@ -73,6 +78,7 @@ export function ThreadRead({
           ? thread.last_subject
           : `Re: ${thread.last_subject}`,
         body: text,
+        ...(replyTarget ? { reply_to: replyTarget.id } : {}),
       });
       setBody("");
       toast.success(m.sentOk);
@@ -100,7 +106,7 @@ export function ThreadRead({
       </header>
       <div className="mail__read-body">
         {msgs === null && <p className="mail__note-hint">…</p>}
-        {msgs !== null && (
+        {msgs !== null && !msgsError && (
           <ol className="mail__tl">
             {msgs.map((x) => (
               <li
@@ -141,6 +147,15 @@ export function ThreadRead({
               </li>
             ))}
           </ol>
+        )}
+        {msgsError && (
+          <button
+            type="button"
+            className="mail__btn mail__btn--ghost mail__btn--sm"
+            onClick={onSent}
+          >
+            {t.loadFailed}
+          </button>
         )}
       </div>
       <footer className="mail__read-footer">

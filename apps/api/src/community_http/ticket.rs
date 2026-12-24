@@ -157,7 +157,9 @@ pub(crate) async fn ticket_update(
             return Err(DomainError::Validation(ILLEGAL_MOVE.into()));
         }
     }
-    let assignee: Option<i64> = match &body.assign {
+    // None = 不改指派；Some(None) = 清空；Some(Some(uid)) = 指派。
+    // 旧版不传 assign 时先读当前值再回写，和并发清派/改派竞态会把旧值写回来。
+    let assign: Option<Option<i64>> = match &body.assign {
         Some(name) if !name.trim().is_empty() => {
             let uid =
                 crate::repo::staff_ticket::assignee_uid(&mut tx, name.trim())
@@ -176,21 +178,12 @@ pub(crate) async fn ticket_update(
                 uid,
             )
             .await?;
-            Some(uid)
+            Some(Some(uid))
         }
-        Some(_) => None, // 空串 = 清指派（置 NULL，见下方 clear_assign）
-        None => {
-            // 未传 assign = 不动：取当前值回写（COALESCE 不更新语义）
-            crate::repo::staff_ticket::current_assignee(&mut tx, body.id)
-                .await
-                .map_err(|e| DomainError::Internal(e.into()))?
-        }
+        Some(_) => Some(None), // 空串 = 清指派（置 NULL）
+        None => None,
     };
-    // 审计修复（P1）：assign="" 走 COALESCE($2, assigned_to) 会被 NULL 吞回当前值，
-    // 注释宣称的「空串=取消指派」从未生效。显式空串时改用 SET assigned_to = NULL。
-    // 本段只写 priority / assigned_to——状态两列只许 repo::staff_ticket 写。
-    let clear_assign =
-        matches!(body.assign.as_deref(), Some(s) if s.trim().is_empty());
+    // 只写 priority / assigned_to——状态两列只许 repo::staff_ticket 写。
     // rows_affected 口径与原实现一致：PG 的 UPDATE 只要匹配到行就计 1
     // （即使 COALESCE 后值未变），WHERE 带 permission IS NULL ⇒ 命中即
     // 「存在且是用户来信」。不要再叠一层「值有没有变」的判断——那会把
@@ -199,8 +192,7 @@ pub(crate) async fn ticket_update(
         &mut tx,
         body.id,
         body.priority,
-        assignee,
-        clear_assign,
+        assign,
     )
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;

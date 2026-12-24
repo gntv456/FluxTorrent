@@ -76,7 +76,7 @@ pub(crate) async fn post_edit(
     if author_id != auth.id {
         let _ = sqlx::query(
             "INSERT INTO messages (sender_id, receiver_id, \
-             subject, body) VALUES ($1, $2, $3, $4)",
+             subject, body, kind) VALUES ($1, $2, $3, $4, 'system')",
         )
         .bind(auth.id)
         .bind(author_id)

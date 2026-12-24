@@ -9,6 +9,8 @@ use crate::errors::{DomainError, DomainResult};
 use crate::http::require_auth;
 use crate::state::AppState;
 
+use super::message_compose::{BODY_MAX, SUBJECT_MAX};
+
 #[derive(Deserialize, utoipa::ToSchema)]
 struct SendMsgReq {
     to: String,
@@ -48,10 +50,7 @@ pub(crate) async fn message_send(
     // 收件箱、推送与邮件。上限与界面同一枚数（各写一份＝两套口径必分叉），
     // 按「字」判而非 UTF-8 字节（P-128/P-331 的成文口径），且必须在任何
     // 写库与发通知之前拒——先落库再报错会把信卡在已发送状态。
-    if body.subject.chars().count() > 120 {
-        return Err(DomainError::Validation("主题最长 120 字".into()));
-    }
-    if body.body.chars().count() > 5000 {
+    if body.body.chars().count() > BODY_MAX {
         return Err(DomainError::Validation("正文最长 5000 字".into()));
     }
 
@@ -140,22 +139,6 @@ pub(crate) async fn message_send(
                 "账号已被禁言，暂不能发私信".into(),
             ));
         }
-        // 防刷：60s 一条
-        let last: Option<chrono::DateTime<chrono::Utc>> = sqlx::query_scalar(
-            "SELECT last_sent_at FROM message_flood WHERE user_id = $1",
-        )
-        .bind(auth.id)
-        .fetch_optional(&state.repo.db)
-        .await
-        .map_err(|e| DomainError::Internal(e.into()))?
-        .flatten();
-        if let Some(t) = last {
-            if (chrono::Utc::now() - t).num_seconds() < 60 {
-                return Err(DomainError::Validation(
-                    "发送过于频繁，请 1 分钟后再试".into(),
-                ));
-            }
-        }
     }
 
     // 回复：Re:/Re(n): 前缀 + 引用原文；转发：原样带文
@@ -172,15 +155,8 @@ pub(crate) async fn message_send(
         .await
         .map_err(|e| DomainError::Internal(e.into()))?;
         if let Some((osub, obody)) = orig {
-            let n = osub.match_indices("Re(").count();
-            subject = if n == 0 && osub.starts_with("Re:") {
-                format!("Re: {}", osub.trim_start_matches("Re: "))
-            } else if n > 0 {
-                format!("Re({}): {}", n + 1, osub)
-            } else {
-                format!("Re: {}", osub)
-            };
-            text = format!("{}\n\n———— 原信 ————\n{}", body.body, obody);
+            subject = super::message_compose::next_reply_subject(&osub);
+            text = super::message_compose::reply_text(&body.body, &obody);
         }
     }
     if let Some(fid) = body.forward_of {
@@ -194,9 +170,16 @@ pub(crate) async fn message_send(
         .await
         .map_err(|e| DomainError::Internal(e.into()))?;
         if let Some((osub, obody)) = orig {
-            subject = format!("Fw: {}", osub);
-            text = obody;
+            subject = super::message_compose::forward_subject(&osub);
+            text = super::message_compose::forward_text(&obody);
         }
+    }
+    // 装饰之后判最终落库值：不能靠入口判一次就让 Re 前缀 / 引用原文突破上限。
+    if subject.chars().count() > SUBJECT_MAX {
+        return Err(DomainError::Validation("主题最长 120 字".into()));
+    }
+    if text.chars().count() > BODY_MAX {
+        return Err(DomainError::Validation("正文最长 5000 字".into()));
     }
 
     // 0579（IA v2.5）：发出的信对发件人**始终可见**（saved=1），除非自己删。
@@ -204,6 +187,22 @@ pub(crate) async fn message_send(
     // 默认 FALSE 且现网 99% 用户从没开过 ⇒ 发出的信自己看不到，「已发送」
     // 对绝大多数人是空的。会话视图里看不到自己说的话，对话就是残缺的。
     // 历史数据由 0579 回填（发件人 save_pm=false 的 saved=0 → 1）。
+    let mut tx = state
+        .repo
+        .db
+        .begin()
+        .await
+        .map_err(|e| DomainError::Internal(e.into()))?;
+    if !staff {
+        if !crate::repo::message_flood::claim_send_slot(&mut tx, auth.id)
+            .await
+            .map_err(|e| DomainError::Internal(e.into()))?
+        {
+            return Err(DomainError::Validation(
+                "发送过于频繁，请 1 分钟后再试".into(),
+            ));
+        }
+    }
     let id: i64 = sqlx::query_scalar(
         "INSERT INTO messages (sender_id, receiver_id, subject, body, location, saved, unread) \
          VALUES ($1, $2, $3, $4, 1, 1, true) RETURNING id",
@@ -212,17 +211,12 @@ pub(crate) async fn message_send(
     .bind(to_id)
     .bind(&subject)
     .bind(&text)
-    .fetch_one(&state.repo.db)
+    .fetch_one(&mut *tx)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
-    sqlx::query(
-        "INSERT INTO message_flood (user_id, last_sent_at) VALUES ($1, now()) \
-                 ON CONFLICT (user_id) DO UPDATE SET last_sent_at = now()",
-    )
-    .bind(auth.id)
-    .execute(&state.repo.db)
-    .await
-    .ok();
+    tx.commit()
+        .await
+        .map_err(|e| DomainError::Internal(e.into()))?;
     // Web Push（0283 P0-1）：私信即时推送——后台尽力而为，不阻塞响应。
     // 收信人 notice_prefs.push_message 为 false 时由 push_to_user 内部过滤。
     {

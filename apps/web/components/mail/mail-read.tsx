@@ -13,6 +13,7 @@ import { TicketRead } from "./mail-read-ticket";
 import { StaffRead } from "./mail-read-staff";
 import { ThreadRead } from "./mail-read-thread";
 import type { TextOf } from "./rows";
+import type { Fetched } from "./use-mail-fetch";
 import type { RawRows } from "./use-mail-state";
 import type { MailView, NoteRow, PmRow, ThreadMsg, ThreadRow } from "./types";
 
@@ -39,9 +40,9 @@ export function MailRead({
   /** 系统通知按 kind 现取译文 */
   textOf: TextOf;
   /** 追问时间线（tickets 视图用；null = 加载中 / 不适用） */
-  notes: NoteRow[] | null;
+  notes: Fetched<NoteRow>;
   /** 会话消息（replies 视图用） */
-  threadMsgs: ThreadMsg[] | null;
+  threadMsgs: Fetched<ThreadMsg>;
   /** 打开一封未读私信即置已读 */
   onRead: (m: PmRow) => void;
   onThreadRead: (thread: ThreadRow, readN: number) => void;
@@ -118,7 +119,12 @@ export function MailRead({
         />
       )}
       {ticket && (
-        <TicketRead ticket={ticket} notes={notes} onChanged={onChanged} />
+        <TicketRead
+          ticket={ticket}
+          notes={notes.rows}
+          notesError={notes.error}
+          onChanged={onChanged}
+        />
       )}
       {staff && (
         <StaffRead
@@ -130,7 +136,8 @@ export function MailRead({
       {thread && (
         <ThreadRead
           thread={thread}
-          msgs={threadMsgs}
+          msgs={threadMsgs.rows}
+          msgsError={threadMsgs.error}
           rootName={systemTitle}
           kind={threadKind}
           view={view}

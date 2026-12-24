@@ -99,7 +99,9 @@ pub async fn me(
     // 收件夹」，是因为角标点开就是主收件箱：数字必须等于点进去看到的条数。
     let unread: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM messages WHERE receiver_id = $1 AND \
-         unread = true AND location = 1 AND folder IS NULL",
+         unread = true AND location = 1 AND folder IS NULL \
+         AND (sender_id IS DISTINCT FROM receiver_id \
+              OR kind IS NOT NULL)",
     )
     .bind(auth.id)
     .fetch_one(&state.repo.db)

@@ -239,14 +239,13 @@ pub async fn me_overview(
             })
         },
     );
-    // 通知中心「未读私信」卡片读的就是这个字段（批二十 P-29：/me/overview
-    // 原本没有它，页面 `ov?.unread_messages ?? 0` 于是对谁都恒显示 0——
-    // 实测 root 收件箱 56 封未读，卡片仍写 0）。谓词与 `/messages?unread=true`
-    // 那条一致（unread + location=1 + 主收件箱）：卡片上的数字必须等于点进去
-    // 看到的条数，否则数字与它自己的链接打架。
+    // 通知中心「未读私信」卡片读的就是这个字段（P-29）：数字=主收件箱里非
+    // 自发自收的未读信数，与 /me、/messages?unread=true 同一谓词。
     let unread_messages: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM messages WHERE receiver_id = $1 AND unread \
-         AND location = 1 AND folder IS NULL",
+         AND location = 1 AND folder IS NULL \
+         AND (sender_id IS DISTINCT FROM receiver_id \
+              OR kind IS NOT NULL)",
     )
     .bind(uid)
     .fetch_one(&state.repo.db)

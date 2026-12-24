@@ -44,7 +44,9 @@ pub(super) async fn me_overview(
          (SELECT count(*) FROM snatches s WHERE s.user_id=u.id AND s.seeding), \
          (SELECT count(*) FROM snatches s WHERE s.user_id=u.id AND s.leeching), \
          (SELECT count(*) FROM messages m WHERE m.receiver_id=u.id \
-             AND m.read_at IS NULL), \
+             AND m.unread AND m.location = 1 AND m.folder IS NULL \
+             AND (m.sender_id IS DISTINCT FROM m.receiver_id \
+                  OR m.kind IS NOT NULL)), \
          (SELECT count(*) FROM hr_violations h WHERE h.user_id=u.id \
              AND h.resolved_at IS NULL), \
          u.class_id \
@@ -202,11 +204,10 @@ pub(super) async fn me_messages(
         Some("1") | Some("true")
     );
     let (limit, offset) = page_params(&q);
-    let cond = if unread_only {
-        " AND m.read_at IS NULL"
-    } else {
-        ""
-    };
+    // 未读看 unread 列。read_at 只是展示用的已读时间，不能当未读判据：
+    // 它既不看 location（已删的信也算未读），生产上还有 2,331 行 unread=true
+    // 但 read_at 已写（历史回填只改了部分列），两列并不等价。
+    let cond = if unread_only { " AND m.unread" } else { "" };
     let fw = format!(
         "messages m LEFT JOIN users su ON su.id = m.sender_id \
                       WHERE m.receiver_id = $1{}",

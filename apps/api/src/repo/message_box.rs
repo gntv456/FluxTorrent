@@ -8,7 +8,10 @@ use sqlx::PgPool;
 
 use crate::errors::{DomainError, DomainResult};
 
-/// 全部私信，或仅主收件箱的全部通知，置已读。
+/// 主收件箱的全部私信或全部通知置已读。
+/// 会话 / 徽标 / 通知视图都把 `folder IS NULL` 当主收件箱（移入自建文件夹
+/// 即离开主收件箱）；`markread all` 也必须同口径，不能顺手清掉文件夹里
+/// 还没看过的信（2026-12-24 审查）。
 pub async fn mark_all_read(
     db: &PgPool,
     me: i64,
@@ -19,7 +22,7 @@ pub async fn mark_all_read(
                 read_at = COALESCE(read_at, now()) \
          WHERE receiver_id = $1 AND location = 1 AND unread \
            AND $2 = (sender_id IS NULL OR kind IS NOT NULL) \
-           AND (NOT $2 OR folder IS NULL)",
+           AND folder IS NULL",
     )
     .bind(me)
     .bind(notices)

@@ -1,0 +1,72 @@
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { zhCN } from "@/i18n/zh-CN";
+import { LocaleProvider } from "@/i18n/client";
+
+const mocks = vi.hoisted(() => ({ post: vi.fn() }));
+vi.mock("@/lib/api-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api-client")>()),
+  api: { post: mocks.post, get: vi.fn() },
+}));
+vi.mock("@/components/forum-markdown", () => ({
+  MarkdownRenderer: ({ source }: { source: string }) => <div>{source}</div>,
+}));
+
+import { ThreadRead } from "@/components/mail/mail-read-thread";
+import type { ThreadMsg, ThreadRow } from "@/components/mail/types";
+
+const thread: ThreadRow = {
+  other_id: 7, other_name: "alice", n: 2, unread: 0, n_mine: 1,
+  last_id: 12, last_subject: "你好", last_body: "在吗",
+  last_at: "2026-12-24T00:00:00Z", last_from_me: false,
+  needs_reply: false, i_started: false,
+};
+const msgs: ThreadMsg[] = [
+  {
+    id: 11, sender_name: "我", subject: "你好", body: "在的",
+    created_at: "2026-12-24T00:00:00Z", unread: false, from_me: true,
+  },
+  {
+    id: 12, sender_name: "alice", subject: "你好", body: "在吗",
+    created_at: "2026-12-24T00:01:00Z", unread: false, from_me: false,
+  },
+];
+
+function view(msgsError = false, onSent = vi.fn()) {
+  return {
+    onSent,
+    ui: (
+      <LocaleProvider dict={zhCN} locale="zh-CN">
+        <ThreadRead
+          thread={thread} msgs={msgs} msgsError={msgsError} rootName="SYS"
+          kind="pm" view="pm" onRead={vi.fn()} onSent={onSent}
+          onForward={vi.fn()} onDelete={vi.fn()}
+        />
+      </LocaleProvider>
+    ),
+  };
+}
+
+beforeEach(() => mocks.post.mockReset().mockResolvedValue({}));
+
+describe("ThreadRead：底部回复与子请求失败", () => {
+  it("回复带最后一条对方来信的 reply_to", async () => {
+    render(view().ui);
+    fireEvent.change(screen.getByLabelText(zhCN.messages.reply), {
+      target: { value: "收到" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: zhCN.messages.send }));
+    await waitFor(() => expect(mocks.post).toHaveBeenCalledWith(
+      "/api/v1/messages",
+      expect.objectContaining({ to: "alice", reply_to: 12, body: "收到" }),
+    ));
+  });
+
+  it("拉取失败可点重试触发 onSent", () => {
+    const { ui, onSent } = view(true);
+    render(ui);
+    fireEvent.click(screen.getByRole("button", { name: zhCN.mail.loadFailed }));
+    expect(onSent).toHaveBeenCalledTimes(1);
+  });
+});

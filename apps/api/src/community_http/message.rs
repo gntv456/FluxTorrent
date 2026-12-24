@@ -7,6 +7,7 @@ use serde::Deserialize;
 use crate::dto::ok;
 use crate::errors::{DomainError, DomainResult};
 use crate::http::require_auth;
+use crate::repo::staff_pm::staff_pm_threads;
 use crate::state::AppState;
 
 /// 三张信箱列表的单页上限。
@@ -27,9 +28,7 @@ fn page_envelope<T: serde::Serialize>(
     limit: i64,
 ) -> actix_web::HttpResponse {
     let has_more = (rows.len() as i64) >= limit && total > (rows.len() as i64);
-    // 走 ok() 而不是自己拼信封：信封还有 message / request_id 两字段
-    // （dto::ok 从 request_id_mw 的 task-local 取本次 id），自拼会静默丢掉
-    // 它们——前端与日志都靠这两个字段对账。
+    // 走 ok() 而不是自拼信封：自拼会静默丢掉 task-local 的 request_id。
     let mut resp = ok(rows);
     let hdr = resp.headers_mut();
     hdr.insert(
@@ -53,12 +52,8 @@ fn page_limit(limit: Option<i64>) -> i64 {
     limit.unwrap_or(MSG_PAGE_DEFAULT).clamp(1, MSG_PAGE_MAX)
 }
 
-/// 返回体：默认就是老形状的数组（前端无感）；给了 `limit`/`offset` 时才带
-/// `X-Total-Count` 与 `X-Has-More` 两个头，让调用方能翻页而不用改数据形状。
-///
-/// 为什么要头而不是把 items/total 塞进 JSON：`/messages/inbox` 已被
-/// notifications 页、staff-box 组件、message-center 直接 `.then(setRows)`
-/// 当数组用，改形状会同时打断三处。头是这条链上唯一不破坏既有消费的形状。
+/// 返回体默认是老形状数组；给了 limit/offset 才带头 X-Total-Count / X-Has-More。
+/// 头而非 JSON 形状：/messages/inbox 已被多处直接 `.then(setRows)` 当数组用。
 #[derive(sqlx::FromRow, serde::Serialize)]
 struct MessageRow {
     id: i64,
@@ -79,6 +74,8 @@ struct MessageRow {
     kind: Option<String>,
     #[sqlx(default)]
     params: Option<serde_json::Value>,
+    #[sqlx(default)]
+    sender_id: Option<i64>,
 }
 
 /// 收件箱（messages.php location=1 口径）：支持 box=folderid、关键词搜索（主题/正文/两者）与未读筛选
@@ -107,6 +104,7 @@ pub(crate) async fn message_inbox(
     let sql = format!(
         "SELECT m.id, u.username AS counterpart, m.subject, m.body, \
                 m.read_at, m.created_at, m.unread, m.folder, m.kind, m.params, \
+                m.sender_id, \
                 (m.sender_id IS NULL OR m.kind IS NOT NULL) AS is_system \
          FROM messages m LEFT JOIN users u ON u.id = m.sender_id \
          WHERE m.receiver_id = $1 AND m.location = 1 \
@@ -248,13 +246,15 @@ pub(crate) async fn message_staff(
     let limit = page_limit(q.limit).min(MSG_PAGE_DEFAULT);
     let offset = q.offset.unwrap_or(0).max(0);
     match (q.view.as_deref(), q.with) {
-        // 两个新视图都是「一次取齐、不分页」（会话数 / 单个会话的消息数都
-        // 远小于 limit 上限），不走 page_envelope——别让 X-Total-Count 撒谎。
+        // 会话列表可 offset 翻页；with 一次取齐。不走 page_envelope。
         (Some("threads"), _) => {
-            let rows = crate::repo::staff_pm::staff_pm_threads(
-                &state.repo.db,
+            let db = &state.repo.db;
+            let rows = staff_pm_threads(
+                db,
                 auth.id,
                 limit,
+                offset,
+                auth.class_id >= 90,
             )
             .await?;
             Ok(ok(rows))

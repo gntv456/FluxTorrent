@@ -74,13 +74,17 @@ pub struct PmThreadMsg {
 ///
 /// 2026-12-23 起委托给 [`pm_threads`]（只多一道「对方须是管理组」）：
 /// 会员私信也要会话视图，两套 SQL 只差一个过滤，别抄两份。
-/// 调用方是员工（`/messages/staff` 要 STAFF 身份），`viewer_staff=true`。
+/// `viewer_staff` 必须由调用方按真实身份传（`auth.class_id >= 90`）：
+/// 会员的「管理组回信」视图看的是管理组→我 的单向答复，不能套员工侧的
+/// 「待回复」判据（2026-12-24 审查抓到会员视图 3/3 全亮待回复）。
 pub async fn staff_pm_threads(
     db: &PgPool,
     me: i64,
     limit: i64,
+    offset: i64,
+    viewer_staff: bool,
 ) -> DomainResult<Vec<PmThread>> {
-    pm_threads(db, me, limit, true, true, false).await
+    pm_threads(db, me, limit, true, viewer_staff, false, offset).await
 }
 
 /// 我与某位管理组成员的往来消息（展开一个会话），最新在前。
@@ -117,6 +121,7 @@ pub async fn pm_threads(
     staff_only: bool,
     viewer_staff: bool,
     sent_only: bool,
+    offset: i64,
 ) -> DomainResult<Vec<PmThread>> {
     let staff_gate = if staff_only {
         "AND o.class_id >= 90"
@@ -138,6 +143,7 @@ pub async fn pm_threads(
                   unread, 0 AS from_me \
              FROM messages WHERE receiver_id = $1 AND location = 1 \
                   AND kind IS NULL AND receiver_id <> sender_id \
+                  AND folder IS NULL \
          ), per AS ( \
            SELECT CASE WHEN from_me = 1 THEN receiver_id ELSE sender_id END \
                       AS other_id, * \
@@ -168,13 +174,14 @@ pub async fn pm_threads(
            JOIN users o ON o.id = a.other_id \
           WHERE (NOT $4 OR a.n_mine > 0) {staff_gate} \
           ORDER BY {reply_order} last_at DESC, last_id DESC \
-          LIMIT $2"
+          LIMIT $2 OFFSET $5"
     );
     let rows = sqlx::query_as::<_, PmThread>(sql.as_str())
         .bind(me)
         .bind(limit)
         .bind(viewer_staff)
         .bind(sent_only)
+        .bind(offset.max(0))
         .fetch_all(db)
         .await
         .map_err(|e| DomainError::Internal(e.into()))?;
@@ -230,7 +237,7 @@ pub async fn pm_with(
              LEFT JOIN users su ON su.id = m.sender_id \
              LEFT JOIN users ru ON ru.id = m.receiver_id \
             WHERE m.receiver_id = $1 AND m.sender_id = $2 \
-              AND m.location = 1 AND m.kind IS NULL \
+              AND m.location = 1 AND m.kind IS NULL AND m.folder IS NULL \
          ) u ORDER BY id DESC LIMIT $3",
     )
     .bind(me)

@@ -17,7 +17,8 @@ import { toastMailError } from "./mail-actions";
 import { badgeText } from "./mail-list";
 import { TicketTimeline } from "./mail-timeline";
 import { ticketBadge } from "./rows";
-import type { NoteRow, StaffRow } from "./types";
+import { useTicketNotes } from "./use-mail-fetch";
+import type { StaffRow } from "./types";
 
 export function StaffRead({
   row,
@@ -39,29 +40,17 @@ export function StaffRead({
   const [assign, setAssign] = useState(row.assigned_to ?? "");
   const [prio, setPrio] = useState(String(row.priority));
   const [busy, setBusy] = useState(false);
-  const [notes, setNotes] = useState<NoteRow[] | null>(null);
-  // 换行时重置本地表单（否则上一张单的指派名会带过来）
+  const [notesTick, setNotesTick] = useState(0);
+  // 追问拉取复用会员侧同一个 hook（staff=true 走员工读口）：此前这里手写了
+  // 一份、失败时 setNotes([])，与「没有追问」分不开——两份实现漏改一份的典型。
+  const notesFetched = useTicketNotes(alerts ? null : row.id, true, notesTick);
+  const notes = alerts ? [] : notesFetched.rows;
+  const notesError = notesFetched.error;
   useEffect(() => {
-    setAssign(row.assigned_to ?? "");
-    setPrio(String(row.priority));
-    setAnswer("");
-  }, [row.id, row.assigned_to, row.priority]);
-  // 值班员要看到用户追问了什么（员工侧读口，需 staff.message 权）
-  useEffect(() => {
-    setNotes(null);
-    if (alerts) {
-      setNotes([]);
-      return;
-    }
-    let alive = true;
-    api
-      .get<NoteRow[]>(`/api/v1/staffmessages/notes?id=${row.id}`)
-      .then((r) => alive && setNotes(r))
-      .catch(() => alive && setNotes([]));
-    return () => {
-      alive = false;
-    };
-  }, [row.id, alerts]);
+    setAssign(row.assigned_to ?? ""); setPrio(String(row.priority));
+  }, [row.assigned_to, row.priority]);
+  // 答复草稿只随换单清空（quiet reload 不再卸载组件，改优先级要把草稿留着）。
+  useEffect(() => { setAnswer(""); }, [row.id]);
 
   async function run(fn: () => Promise<unknown>, okMsg: string) {
     setBusy(true);
@@ -69,22 +58,24 @@ export function StaffRead({
       await fn();
       toast.success(okMsg);
       onChanged();
+      return true;
     } catch (e) {
       toastMailError(dict, e);
+      return false;
     } finally {
       setBusy(false);
     }
   }
 
   const sendAnswer = () =>
-    run(
+    void run(
       () =>
         api.post("/api/v1/staffmessages/answer", {
           id: row.id,
           answer: answer.trim(),
         }),
       t.answerOk,
-    );
+    ).then((ok) => ok && setAnswer(""));
 
   /** 状态流转：只发改动的字段；指派与当前值相同不发 */
   const update = (status?: number) => {
@@ -120,7 +111,7 @@ export function StaffRead({
           <span>
             {t.from}:{" "}
             {row.username ? (
-              <a href={`/users/${encodeURIComponent(row.username)}`}>
+              <a href={`/users/${row.user_id}`}>
                 {row.username}
               </a>
             ) : (
@@ -164,6 +155,15 @@ export function StaffRead({
             answeredBy={row.answered_by}
             staff
           />
+        )}
+        {notesError && (
+          <button
+            type="button"
+            className="mail__btn mail__btn--ghost mail__btn--sm"
+            onClick={() => setNotesTick((x) => x + 1)}
+          >
+            {t.loadFailed}
+          </button>
         )}
       </div>
       {!alerts && (

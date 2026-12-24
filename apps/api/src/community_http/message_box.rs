@@ -105,9 +105,12 @@ pub(crate) async fn message_delete(
     // 「已删除」：现网实测拿 3 个不存在的 id 打过来回 {"deleted": 3}，
     // 而同口的 markread / move 对同一个 id 都老实回 0。用户按这个数字
     // 判断「删掉了没有」，而未读数照旧 ⇒ 「返回值当事实」那一族的又一次。
+    // 只数本次真改到可见状态的行：已删过的那一侧 location/saved 已是 0，
+    // 本次 UPDATE 命不中，就不能再算「已删 1 封」（P-297 返回值当事实同族）。
     let owned: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM messages WHERE id = ANY($1) AND \
-         (receiver_id = $2 OR sender_id = $2)",
+         ((receiver_id = $2 AND location = 1) OR \
+          (sender_id = $2 AND saved = 1))",
     )
     .bind(&body.ids)
     .bind(auth.id)

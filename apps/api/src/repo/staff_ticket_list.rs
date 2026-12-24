@@ -12,6 +12,8 @@ use sqlx::PgPool;
 #[derive(sqlx::FromRow, serde::Serialize)]
 pub struct StaffMessageRow {
     pub id: i64,
+    /// 来信人数字 id：阅读窗格 `/users/<id>` 用（用户名链接 404）。
+    pub user_id: i64,
     pub username: Option<String>,
     pub subject: String,
     pub body: String,
@@ -133,7 +135,7 @@ pub async fn list_staffmessages_faceted(
         .fetch_one(db)
         .await?;
     let rows = sqlx::query_as::<_, StaffMessageRow>(&format!(
-        "SELECT s.id, u.username, s.subject, s.body, s.answered, \
+        "SELECT s.id, s.user_id, u.username, s.subject, s.body, s.answered, \
                 a.username AS answered_by, s.answer, s.answered_at, \
                 s.last_answer_at, s.permission, s.ticket_status, s.priority, \
                 n.username AS assigned_to, s.created_at, \

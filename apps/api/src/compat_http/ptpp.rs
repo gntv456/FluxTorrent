@@ -85,7 +85,9 @@ async fn ptpp_user_info(
         (SELECT count(*) FROM invites WHERE inviter_id = $1 AND status = 0 \
             AND expires_at > now()), \
         (SELECT count(*) FROM messages WHERE receiver_id = $1 \
-            AND unread AND location = 1 AND folder IS NULL), \
+            AND unread AND location = 1 AND folder IS NULL \
+            AND (sender_id IS DISTINCT FROM receiver_id \
+                 OR kind IS NOT NULL)), \
         (SELECT COALESCE(sum(seeded_seconds), 0) / 3600 FROM snatches \
          WHERE user_id = $1)",
     )

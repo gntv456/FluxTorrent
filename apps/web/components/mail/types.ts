@@ -104,6 +104,8 @@ export interface PmRow {
   is_system?: boolean | null;
   kind?: string | null;
   params?: Record<string, unknown> | null;
+  /** 来信人数字 id（阅读窗格 /users/<id> 用；没有 id 就不给链接） */
+  sender_id?: number | null;
 }
 
 /** 自建文件夹 */
@@ -174,6 +176,8 @@ export interface NoteRow {
 /** 员工队列行（/staffmessages） */
 export interface StaffRow {
   id: number;
+  /** 来信人数字 id（/users/<id> 只认数字，用户名链接会 404） */
+  user_id: number;
   username: string | null;
   subject: string;
   body: string;

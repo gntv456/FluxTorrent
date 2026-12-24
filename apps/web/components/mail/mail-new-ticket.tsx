@@ -46,7 +46,7 @@ export function NewTicketModal({
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
             placeholder={t.subjectPh}
-            maxLength={200}
+            maxLength={100}
             required
           />
         </label>

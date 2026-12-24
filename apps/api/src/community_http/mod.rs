@@ -36,6 +36,7 @@ pub(crate) use crate::features::forums::http::lottery_verify::*;
 pub(crate) use crate::features::medals::http::medal_progress::*;
 mod message;
 mod message_box;
+mod message_compose;
 mod message_folders;
 mod message_send;
 mod message_stream;

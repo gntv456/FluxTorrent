@@ -34,23 +34,6 @@ pub(crate) async fn contact_staff(
     body: web::Json<ContactReq>,
 ) -> DomainResult<HttpResponse> {
     let auth = require_auth(&req, &state).await?;
-    if auth.class_id < 90 {
-        let last: Option<chrono::DateTime<chrono::Utc>> = sqlx::query_scalar(
-            "SELECT last_sent_at FROM message_flood WHERE user_id = $1",
-        )
-        .bind(auth.id)
-        .fetch_optional(&state.repo.db)
-        .await
-        .map_err(|e| DomainError::Internal(e.into()))?
-        .flatten();
-        if let Some(t) = last {
-            if (chrono::Utc::now() - t).num_seconds() < 60 {
-                return Err(DomainError::Validation(
-                    "发送过于频繁，请 1 分钟后再试".into(),
-                ));
-            }
-        }
-    }
     if body.subject.trim().is_empty() || body.body.trim().is_empty() {
         return Err(DomainError::Validation("主题与正文不能为空".into()));
     }
@@ -59,6 +42,23 @@ pub(crate) async fn contact_staff(
     if body.subject.chars().count() > 100 {
         return Err(DomainError::Validation("主题最长 100 字".into()));
     }
+    // 60 秒防刷从「先读后写」改成事务内原子占槽；工单写失败时槽随事务回滚。
+    let mut tx = state
+        .repo
+        .db
+        .begin()
+        .await
+        .map_err(|e| DomainError::Internal(e.into()))?;
+    if auth.class_id < 90 {
+        if !crate::repo::message_flood::claim_send_slot(&mut tx, auth.id)
+            .await
+            .map_err(|e| DomainError::Internal(e.into()))?
+        {
+            return Err(DomainError::Validation(
+                "发送过于频繁，请 1 分钟后再试".into(),
+            ));
+        }
+    }
     let id: i64 = sqlx::query_scalar(
         "INSERT INTO staffmessages (user_id, subject, body) VALUES \
          ($1, $2, $3) RETURNING id",
@@ -66,17 +66,12 @@ pub(crate) async fn contact_staff(
     .bind(auth.id)
     .bind(body.subject.trim())
     .bind(body.body.trim())
-    .fetch_one(&state.repo.db)
+    .fetch_one(&mut *tx)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
-    sqlx::query(
-        "INSERT INTO message_flood (user_id, last_sent_at) VALUES ($1, now()) \
-                 ON CONFLICT (user_id) DO UPDATE SET last_sent_at = now()",
-    )
-    .bind(auth.id)
-    .execute(&state.repo.db)
-    .await
-    .ok();
+    tx.commit()
+        .await
+        .map_err(|e| DomainError::Internal(e.into()))?;
     Ok(ok(serde_json::json!({ "id": id })))
 }
 

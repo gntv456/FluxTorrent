@@ -39,7 +39,9 @@ pub async fn me_badges(
         "SELECT count(*), \
          count(*) FILTER (WHERE sender_id IS NULL OR kind IS NOT NULL) \
          FROM messages WHERE receiver_id = $1 AND unread = true \
-           AND location = 1 AND folder IS NULL",
+           AND location = 1 AND folder IS NULL \
+           AND (sender_id IS DISTINCT FROM receiver_id \
+                OR kind IS NOT NULL)",
     )
     .bind(auth.id)
     .fetch_one(db)

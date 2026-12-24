@@ -50,7 +50,8 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
   const report = useReportCompose();
   const [tick, setTick] = useState(0);
   const act = useMailActions({
-    onReload: st.reload,
+    // quiet：写操作后重拉不清空 raw，阅读窗格不卸载（否则回复草稿丢失）
+    onReload: st.reloadQuiet,
     onBadges: st.refreshBadges,
   });
   const [compose, setCompose] = useState<ComposeMode | null>(null);
@@ -88,7 +89,7 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
   /** 写操作后：重拉列表 + 重拉时间线（tick 变化触发按需 hook） */
   const changed = () => {
     setTick((x) => x + 1);
-    st.reload();
+    st.reloadQuiet();
   };
 
   // 置已读后本地改那一行 + 刷角标（不重拉列表，正文不闪断）
@@ -106,19 +107,18 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
     const id = askDelete;
     setAskDelete(null);
     if (st.raw?.kind === "threads") {
-      // 会话里删一条：等删除落库后再刷时间线（useThread 靠 tick），列表由
-      // bulk 自己的 onReload 刷；同步 changed() 会让时间线拉到删除前的数据。
-      void act.remove([id]).then(() => setTick((x) => x + 1));
+      // 会话里删一条：等删除落库后再刷时间线（列表由 bulk 的 onReload 刷）。
+      void act.remove([id]).then((ok) => ok && setTick((x) => x + 1));
       return;
     }
-    st.patchRaw((r) =>
-      r?.kind === "pm" ? { ...r, rows: r.rows.filter((x) => x.id !== id) } : r,
-    );
-    st.selectRow(null);
-    void act.remove([id]);
+    void act.remove([id]).then((ok) => {
+      if (!ok) return;
+      st.selectRow(null);
+      st.patchRaw((r) =>
+        r?.kind === "pm" ? { ...r, rows: r.rows.filter((x) => x.id != id) } : r,
+      );
+    });
   };
-
-  // 列表行是会话（私信 / 已发送主列表）还是单封（文件夹 / 搜索 / 通知）
   const threadView = st.raw?.kind === "threads";
 
   // 选择模式（设计样图 d2）：勾选 + 批量动作全在 use-mail-selection
@@ -138,7 +138,8 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
     const ok = await act.send(to, subject, body, mode);
     if (ok) {
       setCompose(null);
-      st.selectView(mode.kind === "reply" ? st.view : "sent");
+      if (mode.kind === "reply") st.reload();
+      else st.selectView("sent");
     }
     return ok;
   };
@@ -152,7 +153,6 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
     return ok;
   };
 
-  // 主列表截断后仍可按类别全部标已读。
   const { unreadN, unreadIds } = unreadOf(st.raw, st.count, isPmView(st.view));
   const unreadForToolbar =
     st.view === "notices" || (st.view === "pm" && threadView)

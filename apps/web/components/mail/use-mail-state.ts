@@ -11,7 +11,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { api, pagedGet } from "@/lib/api-client";
+import { api } from "@/lib/api-client";
 import {
   isPmView,
   isStaffFromBadges,
@@ -26,6 +26,11 @@ import {
   type TicketRow,
 } from "./types";
 import { sentThreads } from "./rows";
+import {
+  fetchAllMessagePages,
+  fetchAllStaffPages,
+  fetchAllThreads,
+} from "./fetch-all";
 
 /** 列表每页条数（手机 30 / 桌面 100，沿用旧页口径） */
 const PAGE = { mobile: 30, desktop: 100 };
@@ -77,6 +82,8 @@ export interface MailState {
   setSearch: (q: string) => void;
   selectRow: (id: number | null) => void;
   reload: () => void;
+  /** 重拉但不清空旧 raw：阅读窗格不卸载，员工答复草稿不会被刷没 */
+  reloadQuiet: () => void;
   refreshBadges: () => void;
   /** 本地改行（置已读 / 删一行），不发请求不重拉 */
   patchRaw: (fn: (r: RawRows) => RawRows) => void;
@@ -98,6 +105,7 @@ export function useMailState(
   const [error, setError] = useState<string | null>(null);
   const seqRef = useRef(0);
   const badgeSeq = useRef(0);
+  const quietRef = useRef(false);
   const pageSize = compact ? PAGE.mobile : PAGE.desktop;
 
   const rawView = toMailView(sp.get("v"));
@@ -129,7 +137,7 @@ export function useMailState(
   );
   const selectBox = useCallback(
     (id: number | null) =>
-      go({ box: id === null ? null : String(id), id: null }),
+      go({ v: "pm", box: id === null ? null : String(id), id: null }),
     [go],
   );
   const setSearch = useCallback((q: string) => go({ q, id: null }), [go]);
@@ -160,7 +168,9 @@ export function useMailState(
 
   const load = useCallback(() => {
     const seq = ++seqRef.current;
-    setRaw(null);
+    const quiet = quietRef.current;
+    quietRef.current = false;
+    if (!quiet) setRaw(null);
     setError(null);
     const qs = new URLSearchParams({ limit: String(pageSize) });
     let req: Promise<unknown>;
@@ -168,29 +178,27 @@ export function useMailState(
       // 私信主列表 = 会话（按对方聚合，IA v2.5）；进文件夹 / 搜索是信件维度，
       // 仍走单封列表（一个文件夹里可能有来自多个人的信，按人聚合反而找不到）
       if (view === "pm" && boxId === null && !search.trim()) {
-        req = api
-          .get<ThreadRow[]>("/api/v1/messages/threads?limit=100")
-          .then((rows) => {
+        req = fetchAllThreads("/api/v1/messages/threads").then((rows) => {
             if (seq !== seqRef.current) return;
             setRaw({ kind: "threads", rows });
-            setCount(rows.filter((t) => t.unread > 0).length);
+            setCount(rows.reduce((n, t) => n + t.unread, 0));
           });
       } else {
         if (view === "notices") qs.set("is_system", "true");
         else if (boxId !== null) qs.set("box_id", String(boxId));
         else qs.set("is_system", "false");
-        if (view === "pm" && search.trim()) qs.set("search", search.trim());
+        if (search.trim()) qs.set("search", search.trim());
         const path = "/api/v1/messages/inbox";
-        req = pagedGet<PmRow>(`${path}?${qs}`).then((r) => {
+        req = fetchAllMessagePages(`${path}?${qs}`).then((items) => {
           if (seq !== seqRef.current) return;
-          setRaw({ kind: "pm", rows: r.items });
+          setRaw({ kind: "pm", rows: items });
         });
       }
     } else if (view === "sent") {
       // 已发送也是会话：按对方聚合，展开看我发过的和对方回的
-      req = api
-        .get<ThreadRow[]>("/api/v1/messages/threads?limit=100&sent_only=true")
-        .then((rows) => {
+      req = fetchAllThreads("/api/v1/messages/threads", {
+        sent_only: "true",
+      }).then((rows) => {
           if (seq !== seqRef.current) return;
           // 在服务端截断前筛选；客户端过滤兼容旧 API。
           setRaw({ kind: "threads", rows: sentThreads(rows) });
@@ -205,40 +213,43 @@ export function useMailState(
           setCount(rows.filter((r) => r.ticket_status === 2).length);
         });
     } else if (view === "replies") {
-      req = api
-        .get<ThreadRow[]>("/api/v1/messages/staff?view=threads&limit=100")
-        .then((rows) => {
-          if (seq !== seqRef.current) return;
-          setRaw({ kind: "threads", rows });
-          setCount(rows.filter((t) => t.needs_reply).length);
-        });
+      req = fetchAllThreads("/api/v1/messages/staff", {
+        view: "threads",
+      }).then((rows) => {
+        if (seq !== seqRef.current) return;
+        setRaw({ kind: "threads", rows });
+        setCount(rows.filter((t) => t.needs_reply).length);
+      });
     } else if (view === "alerts") {
-      req = api
-        .get<StaffRow[]>("/api/v1/staffmessages?alerts=1&per_page=100")
-        .then((rows) => {
+      req = fetchAllStaffPages("/api/v1/staffmessages?alerts=1").then(
+        (rows) => {
           if (seq !== seqRef.current) return;
           setRaw({ kind: "staff", rows });
           setCount(rows.filter((r) => r.answered === 0).length);
-        });
+        },
+      );
     } else {
       // 员工「用户来信」：按子筛选走 open(=0+1) / status=2 / status=3；
       // 缺省 open=待答复（与旧 staffbox 的「待答」缺省同口径）
-      const sq = new URLSearchParams({ per_page: "100" });
+      const sq = new URLSearchParams();
       if (inboxFilter === "open") sq.set("open", "1");
       else sq.set("status", inboxFilter);
-      req = api
-        .get<StaffRow[]>(`/api/v1/staffmessages?${sq}`)
-        .then((rows) => {
-          if (seq !== seqRef.current) return;
-          setRaw({ kind: "staff", rows });
-          setCount(rows.length);
-        });
+      req = fetchAllStaffPages(`/api/v1/staffmessages?${sq}`).then((rows) => {
+        if (seq !== seqRef.current) return;
+        setRaw({ kind: "staff", rows });
+        setCount(rows.length);
+      });
     }
     req.catch((e: unknown) => {
       if (seq !== seqRef.current) return;
       setError(e instanceof Error ? e.message : String(e));
     });
   }, [view, boxId, search, pageSize, inboxFilter]);
+
+  const reloadQuiet = useCallback(() => {
+    quietRef.current = true;
+    load();
+  }, [load]);
 
   // 角标 / 文件夹：进页面与每次列表刷新后刷一次（写操作后计数要跟上）
   useEffect(() => {
@@ -261,7 +272,7 @@ export function useMailState(
     listCount = view === "notices"
       ? badges?.notices_unread ?? current : current;
   } else if (view === "pm" && raw?.kind === "threads") {
-    listCount = raw.rows.filter((t) => t.unread > 0).length;
+    listCount = raw.rows.reduce((n, t) => n + t.unread, 0);
   }
   return {
     view, isStaff, badges, boxes, boxId, search, selectedId, raw,
@@ -271,6 +282,7 @@ export function useMailState(
     error,
     selectView, selectBox, setSearch, selectRow,
     reload: load,
+    reloadQuiet,
     refreshBadges,
     patchRaw: setRaw,
     markThreadRead,

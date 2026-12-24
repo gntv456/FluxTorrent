@@ -27,8 +27,8 @@ pub async fn insert(
 ) -> Result<i64, sqlx::Error> {
     let id: i64 = sqlx::query_scalar(
         "INSERT INTO staffmessage_notes \
-            (staffmessage_id, sender_user_id, body) \
-         VALUES ($1, $2, $3) RETURNING id",
+            (staffmessage_id, sender_user_id, body, created_at) \
+         VALUES ($1, $2, $3, clock_timestamp()) RETURNING id",
     )
     .bind(staffmessage_id)
     .bind(uid)

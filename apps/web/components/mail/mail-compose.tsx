@@ -97,7 +97,7 @@ function ComposeForm({
         <input
           value={subject}
           onChange={(e) => setSubject(e.target.value)}
-          maxLength={200}
+          maxLength={120}
           required
         />
       </label>
@@ -106,6 +106,7 @@ function ComposeForm({
         <textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
+          maxLength={5000}
           required
         />
       </label>

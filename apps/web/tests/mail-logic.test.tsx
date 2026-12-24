@@ -173,7 +173,7 @@ describe("pmToList / staffToList / threadsToList：三种源摊成一种行", ()
 
   it("员工队列：未答复 = 未读态；带追问数与未答复追问", () => {
     const s: StaffRow = {
-      id: 1, username: "u", subject: "s", body: "b", answered: 0,
+      id: 1, user_id: 9, username: "u", subject: "s", body: "b", answered: 0,
       answered_by: null, answer: null, answered_at: null, last_answer_at: null,
       permission: null,
       ticket_status: 0, priority: 0, assigned_to: null, created_at: T(1),

@@ -27,7 +27,9 @@ const MAX_LIFE: Duration = Duration::from_secs(600);
 async fn unread_inbox(db: &sqlx::PgPool, uid: i64) -> i64 {
     sqlx::query_scalar(
         "SELECT count(*) FROM messages WHERE receiver_id = $1 AND \
-         unread = true AND location = 1 AND folder IS NULL",
+         unread = true AND location = 1 AND folder IS NULL \
+         AND (sender_id IS DISTINCT FROM receiver_id \
+              OR kind IS NOT NULL)",
     )
     .bind(uid)
     .fetch_one(db)

@@ -33,8 +33,8 @@ pub async fn rename(repo: &Repo, tid: i64, title: &str) -> DomainResult<()> {
 /// 版主改他人标题时给楼主的 PM（与 post_edit 同口径；失败不影响主流程）。
 pub async fn notify_owner(repo: &Repo, from: i64, to: i64) {
     let _ = sqlx::query(
-        "INSERT INTO messages (sender_id, receiver_id, subject, body) \
-         VALUES ($1, $2, $3, $4)",
+        "INSERT INTO messages (sender_id, receiver_id, subject, body, kind) \
+         VALUES ($1, $2, $3, $4, 'system')",
     )
     .bind(from)
     .bind(to)

@@ -23,6 +23,8 @@ const THREADS_MAX: i64 = 100;
 #[serde(default)]
 struct ThreadsQuery {
     limit: Option<i64>,
+    /// 会话列表翻页：会话数可以超过一页（2026-12-24 审查：root 220 个）。
+    offset: Option<i64>,
     /// 发件箱视图：在 LIMIT 之前过滤掉纯收件会话。
     sent_only: bool,
 }
@@ -52,6 +54,7 @@ pub(crate) async fn message_threads(
 ) -> DomainResult<impl Responder> {
     let auth = require_auth(&req, &state).await?;
     let limit = q.limit.unwrap_or(THREADS_MAX).clamp(1, THREADS_MAX);
+    let offset = q.offset.unwrap_or(0).max(0);
     let rows = crate::repo::staff_pm::pm_threads(
         &state.repo.db,
         auth.id,
@@ -59,6 +62,7 @@ pub(crate) async fn message_threads(
         false,
         auth.class_id >= 90,
         q.sent_only,
+        offset,
     )
     .await?;
     Ok(ok(rows))

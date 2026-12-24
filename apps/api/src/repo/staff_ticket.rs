@@ -24,7 +24,8 @@ pub const CLOSED: i16 = 3;
 /// 推进一条用户来信的工单状态（唯一写点）。
 ///
 /// - `answered` 按目标状态派生：`>=2` ⇒ 1，否则 0。
-/// - 推进到 >=2 时落答复人/时间（COALESCE：不覆盖首次答复）。
+/// - 推进到 >=2 时刷新最新答复人；`answered_at` 保留首次（COALESCE），
+///   `last_answer_at` 每次都刷新（追问分侧按它判）。
 /// - `answer` 为 Some 时回写答复原文（单条答复口）。
 /// - 接连接而非连接池：单条答复口与「给来信人发 PM」同一事务。
 ///
@@ -46,11 +47,12 @@ pub async fn advance(
             ticket_status = $2, \
             answered = CASE WHEN $2::smallint >= 2 THEN 1 ELSE 0 END, \
             answered_by = CASE WHEN $2::smallint >= 2 \
-                THEN COALESCE(answered_by, $3) ELSE answered_by END, \
+                THEN $3 ELSE answered_by END, \
             answered_at = CASE WHEN $2::smallint >= 2 \
-                THEN COALESCE(answered_at, now()) ELSE answered_at END, \
+                THEN COALESCE(answered_at, clock_timestamp()) \
+                ELSE answered_at END, \
             last_answer_at = CASE WHEN $2::smallint >= 2 \
-                THEN now() ELSE last_answer_at END, \
+                THEN clock_timestamp() ELSE last_answer_at END, \
             answer = COALESCE($4, answer) \
          WHERE id = $1 AND permission IS NULL \
            AND (ticket_status <= $2 OR (ticket_status = 3 AND $2 = 1))",
@@ -67,6 +69,9 @@ pub async fn advance(
 
 /// 批量把一组用户来信推进到目标状态（批量「标记已答复」）。
 /// 告警行 id 混进 ids 时静默跳过（WHERE 守卫）。
+/// 带未答复追问的单**不标记**（2026-12-24 审查：旧版把它们置成 answered=1/
+/// 待确认却不刷 last_answer_at，会员因 note_pending>0 不能追问、员工因
+/// answered=1 不能答复，两边卡死）；这种单必须逐张点开写答复。
 pub async fn advance_many(
     db: &sqlx::PgPool,
     ids: &[i64],
@@ -81,11 +86,17 @@ pub async fn advance_many(
             ticket_status = $2, \
             answered = CASE WHEN $2::smallint >= 2 THEN 1 ELSE 0 END, \
             answered_by = CASE WHEN $2::smallint >= 2 \
-                THEN COALESCE(answered_by, $3) ELSE answered_by END, \
+                THEN $3 ELSE answered_by END, \
             answered_at = CASE WHEN $2::smallint >= 2 \
-                THEN COALESCE(answered_at, now()) ELSE answered_at END \
+                THEN COALESCE(answered_at, clock_timestamp()) \
+                ELSE answered_at END \
          WHERE id = ANY($1) AND permission IS NULL \
-           AND ticket_status < $2",
+           AND ticket_status < $2 \
+           AND NOT EXISTS ( \
+               SELECT 1 FROM staffmessage_notes n \
+                WHERE n.staffmessage_id = staffmessages.id \
+                  AND (staffmessages.last_answer_at IS NULL \
+                       OR n.created_at > staffmessages.last_answer_at))",
     )
     .bind(ids)
     .bind(to)
@@ -185,41 +196,50 @@ pub async fn lock_status(
     .await
 }
 
-/// 只改优先级 / 指派（不碰状态两列）。`clear_assign` = 置空指派。
+/// 答复前锁行并取 (来信人, 主题)。不存在 / 告警 / 已答复 / 已关闭 → None。
+/// 2026-12-24 审查：旧版在事务外普通 SELECT answered=0，两个值班员同时答
+/// 同一单会都通过预检、各发一封 PM；改成事务内 `FOR UPDATE` 串行，后到者
+/// 等锁释放后按新状态重判 → None。
+pub async fn lock_answer_target(
+    conn: &mut PgConnection,
+    id: i64,
+) -> Result<Option<(i64, String)>, sqlx::Error> {
+    sqlx::query_as::<_, (i64, String)>(
+        "SELECT user_id, subject FROM staffmessages \
+         WHERE id = $1 AND permission IS NULL AND answered = 0 \
+           AND ticket_status < 3 FOR UPDATE",
+    )
+    .bind(id)
+    .fetch_optional(conn)
+    .await
+}
+
+/// 只改优先级 / 指派（不碰状态两列）。`assign=None` 完全不碰指派列
+/// （旧写法先读当前值再 COALESCE 回写，会把并发清派/改派覆盖回旧值）；
+/// `Some(None)` = 显式清空；`Some(Some(uid))` = 指派给 uid。
 pub async fn set_fields(
     conn: &mut PgConnection,
     id: i64,
     priority: Option<i16>,
-    assignee: Option<i64>,
-    clear_assign: bool,
+    assign: Option<Option<i64>>,
 ) -> Result<u64, sqlx::Error> {
-    let n = if clear_assign {
-        sqlx::query(
-            "UPDATE staffmessages SET \
-                priority = COALESCE($2, priority), \
-                assigned_to = NULL \
-             WHERE id = $1 AND permission IS NULL",
-        )
-        .bind(id)
-        .bind(priority)
-        .execute(conn)
-        .await?
-        .rows_affected()
-    } else {
-        sqlx::query(
-            "UPDATE staffmessages SET \
-                priority = COALESCE($2, priority), \
-                assigned_to = COALESCE($3, assigned_to) \
-             WHERE id = $1 AND permission IS NULL",
-        )
-        .bind(id)
-        .bind(priority)
-        .bind(assignee)
-        .execute(conn)
-        .await?
-        .rows_affected()
+    let (touch, assignee) = match assign {
+        Some(v) => (true, v),
+        None => (false, None),
     };
-    Ok(n)
+    sqlx::query(
+        "UPDATE staffmessages SET \
+            priority = COALESCE($2, priority), \
+            assigned_to = CASE WHEN $3 THEN $4::bigint ELSE assigned_to END \
+         WHERE id = $1 AND permission IS NULL",
+    )
+    .bind(id)
+    .bind(priority)
+    .bind(touch)
+    .bind(assignee)
+    .execute(conn)
+    .await
+    .map(|r| r.rows_affected())
 }
 
 /// 指派目标的 uid（必须是 class≥50 的在册账号）。
@@ -233,18 +253,4 @@ pub async fn assignee_uid(
     .bind(username)
     .fetch_optional(conn)
     .await
-}
-
-/// 未传 assign 时的当前指派（COALESCE 回写用）。
-pub async fn current_assignee(
-    conn: &mut PgConnection,
-    id: i64,
-) -> Result<Option<i64>, sqlx::Error> {
-    sqlx::query_scalar::<_, Option<i64>>(
-        "SELECT assigned_to FROM staffmessages WHERE id = $1",
-    )
-    .bind(id)
-    .fetch_optional(conn)
-    .await
-    .map(Option::flatten)
 }

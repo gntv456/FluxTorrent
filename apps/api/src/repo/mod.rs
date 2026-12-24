@@ -207,6 +207,7 @@ pub mod magnet;
 pub use crate::features::medals::repo::medal_auto;
 pub use crate::features::offers::repo::offers;
 pub mod message_box;
+pub mod message_flood;
 pub mod pack_catalog;
 pub mod passkey;
 pub mod pmboxes;

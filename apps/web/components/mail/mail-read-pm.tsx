@@ -63,10 +63,12 @@ export function PmRead({
             {isSent ? t.to : t.from}:{" "}
             {isSystem || !row.counterpart ? (
               who
-            ) : (
-              <a href={`/users/${encodeURIComponent(row.counterpart)}`}>
+            ) : !isSent && row.sender_id ? (
+              <a href={`/users/${row.sender_id}`}>
                 {row.counterpart}
               </a>
+            ) : (
+              row.counterpart
             )}
           </span>
           <time dateTime={row.created_at}>

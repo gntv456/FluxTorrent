@@ -41,24 +41,20 @@ pub(crate) async fn staff_answer(
     if body.answer.trim().is_empty() {
         return Err(DomainError::Validation("答复内容不能为空".into()));
     }
-    let orig: Option<(i64, String)> = sqlx::query_as(
-        "SELECT user_id, \
-         subject FROM staffmessages WHERE id = $1 AND answered = 0 \
-         AND ticket_status < 3 AND permission IS NULL",
-    )
-    .bind(body.id)
-    .fetch_optional(&state.repo.db)
-    .await
-    .map_err(|e| DomainError::Internal(e.into()))?;
-    let Some((uid, subject)) = orig else {
-        return Err(DomainError::Validation("来信不存在或已答复".into()));
-    };
     let mut tx = state
         .repo
         .db
         .begin()
         .await
         .map_err(|e| DomainError::Internal(e.into()))?;
+    // 预检也在事务内并 FOR UPDATE：两值班员同时答同一单时后到者等锁，
+    // 拿到锁后按已 answered=1 的行重判 → None，不会两边各发一封 PM。
+    let orig = crate::repo::staff_ticket::lock_answer_target(&mut tx, body.id)
+        .await
+        .map_err(|e| DomainError::Internal(e.into()))?;
+    let Some((uid, subject)) = orig else {
+        return Err(DomainError::Validation("来信不存在或已答复".into()));
+    };
     // ① 给用户发私信（staff 直发，不走接收限制/防刷）
     sqlx::query(
         "INSERT INTO messages (sender_id, receiver_id, subject, body, location, saved, unread) \
@@ -73,8 +69,7 @@ pub(crate) async fn staff_answer(
     .map_err(|e| DomainError::Internal(e.into()))?;
     // ② 回写答复原文 + 状态：走唯一写口（staff_write::advance），答复即
     // 推进到 2=已答复待确认；answered 由目标状态派生，不再各写各的 CASE。
-    // 事务内若并发已把状态推走（0 行），整笔回滚——PM 不会发给一个已被
-    // 别人答过的单。
+    // 行锁已保证串行；0 行仍作为兜底回滚，但正常并发下到不了这里。
     let n = crate::repo::staff_ticket::advance(
         &mut tx,
         body.id,

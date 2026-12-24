@@ -8,7 +8,7 @@
  * 输入框是否禁用。
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "@/lib/api-client";
 import { useI18n } from "@/i18n/client";
 import { toast } from "@/components/ui/toast";
@@ -46,11 +46,14 @@ export function followUpBlock(
 export function TicketRead({
   ticket,
   notes,
+  notesError,
   onChanged,
 }: {
   ticket: TicketRow;
   /** 追问时间线（父层按需拉；null = 还在加载） */
   notes: NoteRow[] | null;
+  /** 追问时间线拉取失败：空数组不是「没有追问」，要给重试 */
+  notesError: boolean;
   /** 追问 / 确认关闭成功后刷新列表与时间线 */
   onChanged: () => void;
 }) {
@@ -65,14 +68,25 @@ export function TicketRead({
   const statusText = badge ? badgeText(badge.kind, t) : "";
   const fmt = (iso: string) => new Date(iso).toLocaleString(locale);
 
-  async function run(fn: () => Promise<unknown>, okMsg: string) {
+  // 换单必须清本地草稿：这个组件不按 ticket.id 重挂，A 单写一半的字会带进 B 单。
+  useEffect(() => {
+    setBody("");
+    setAskClose(false);
+  }, [ticket.id]);
+
+  async function run(
+    fn: () => Promise<unknown>,
+    okMsg: string,
+  ): Promise<boolean> {
     setBusy(true);
     try {
       await fn();
       toast.success(okMsg);
       onChanged();
+      return true;
     } catch (e) {
       toastMailError(dict, e);
+      return false;
     } finally {
       setBusy(false);
     }
@@ -88,7 +102,9 @@ export function TicketRead({
           body: text,
         }),
       t.noteSentOk,
-    ).then(() => setBody(""));
+    ).then((ok) => {
+      if (ok) setBody("");
+    });
   };
 
   return (
@@ -131,6 +147,15 @@ export function TicketRead({
           answeredAt={ticket.last_answer_at ?? ticket.answered_at}
           staff={false}
         />
+        {notesError && (
+          <button
+            type="button"
+            className="mail__btn mail__btn--ghost mail__btn--sm"
+            onClick={onChanged}
+          >
+            {t.loadFailed}
+          </button>
+        )}
         {ticket.ticket_status === 2 && (
           <p className="mail__note-hint mail__note-hint--gap">
             {t.confirmCloseHint}

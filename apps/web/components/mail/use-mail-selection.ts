@@ -14,7 +14,7 @@ import type { MailView } from "./types";
 /** 批量动作依赖的 act 子集（useMailActions 返回值满足） */
 export interface SelectionAct {
   markAllRead: (ids: number[]) => void;
-  remove: (ids: number[]) => Promise<void> | void;
+  remove: (ids: number[]) => Promise<boolean>;
   move: (ids: number[], folder: number | null) => void;
   staffAction: (a: "mark" | "delete", ids: number[]) => Promise<void>;
   staffArchive: (ids: number[]) => Promise<void>;
