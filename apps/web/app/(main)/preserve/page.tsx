@@ -1,13 +1,11 @@
 import { getPreserve } from "@/lib/data";
 import { ErrorPanel } from "@/components/ui/error-panel";
 import { normalizeError } from "@/lib/render-error";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getDict } from "@/i18n/server";
 import {
   getSiteProfile,
   getTorrentDicts,
-  catPath,
   colorMap,
 } from "@/lib/site-profile";
 import { fmt } from "@/i18n/config";
@@ -16,8 +14,8 @@ import type {
   TorrentView,
 } from "@/app/(main)/torrents/_parts/torrents-utils";
 import { parseView } from "@/app/(main)/torrents/_parts/torrents-utils";
-import { TorrentListViews } from "../torrents/_parts/llv";
-import { TorrentsColSettings } from "../torrents/_parts/tcs";
+import { TorrentListViews } from "@/app/(main)/torrents/_parts/llv";
+import { TorrentsColSettings } from "@/app/(main)/torrents/_parts/tcs";
 import {
   LibraryViewSwitch,
   LibraryPager,
@@ -25,11 +23,13 @@ import {
   toggleSort,
   withParamOn,
 } from "@/app/(main)/torrents/_parts/library-page-shell";
-import { SeedStatsCard } from "@/components/seed-stats-card";
+import { PreserveFilter } from "./_parts/preserve-filter";
 import { requireModule } from "@/components/module-gate";
 import { PreserveRssPanel } from "@/components/preserve-rss-panel";
-
-export const dynamic = "force-dynamic";
+import { SeedStatsCard } from "@/components/seed-stats-card";
+import { PreserveHero } from "@/components/preserve-hero";
+import { Icon } from "@/components/icons";
+import "./preserve-stage.css";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -89,12 +89,22 @@ export default async function PreservePage({
     !(dataOrErr as { items?: unknown } | null)?.items;
   if (isErr) {
     return (
-      <div className="preserve-page">
-        <PreserveRssPanel />
+      <div className="preserve-page preserve-page--with-hero">
+        <div className="preserve-stage">
+          <section className="preserve-hero" aria-labelledby="preserve-title">
+            <div className="preserve-hero__intro">
+              <h1 id="preserve-title" className="preserve-hero__title">
+                {dict.preserve.title}
+              </h1>
+              <p className="preserve-hero__lede">{dict.preserve.subtitle}</p>
+            </div>
+          </section>
+        </div>
         <ErrorPanel
           error={normalizeError(dataOrErr)}
           retryHref={withParamOn("/preserve", sp, "p", sp.p)}
         />
+        <PreserveRssPanel />
       </div>
     );
   }
@@ -105,135 +115,70 @@ export default async function PreservePage({
     const p = last > 1 ? String(last) : undefined;
     redirect(withParamOn("/preserve", sp, "p", p));
   }
-  const statCells: [string, number][] = [
-    [dict.preserve.stPreserving, stats.preserving],
-    [dict.preserve.stContinued, stats.continued],
-    [dict.preserve.stOfficial, stats.official],
-    [dict.preserve.stGeneral, stats.general],
-    [dict.preserve.stTodayIn, stats.today_in],
-    [dict.preserve.stTodayOut, stats.today_out],
-  ];
-  // 列设置基线（站点级隐藏列 + 用户级覆盖——与资源库同源合并）
-  const hiddenCols = new Set([
-    ...(profile?.view_hidden?.columns ?? []),
-  ]);
+  const hiddenCols = new Set([...(profile?.view_hidden?.columns ?? [])]);
+  const activeFilterLabels = [
+    filters.scope &&
+      (filters.scope === "official"
+        ? dict.preserve.stOfficial
+        : dict.preserve.stGeneral),
+    filters.status &&
+      ({
+        active: dict.preserve.stPreserving,
+        grace: dict.preserve.stContinued,
+        expired: dict.preserve.statusExpired,
+      }[filters.status] ??
+        filters.status),
+    filters.category &&
+      (cats.find((c) => String(c.id) === filters.category)?.name ??
+        dict.preserve.category),
+    filters.keyword,
+  ].filter((x): x is string => Boolean(x));
   return (
-    <div className="preserve-page">
-      {/* Hero + 内嵌统计一行 */}
-      <section className="brand-utility-hero preserve-hero">
-        <span className="preserve-hero__mark" aria-hidden="true">
-          🌱
-        </span>
-        <span className="preserve-hero__copy">
-          <small>KEEP SHARING · KEEP GROWING</small>
-          <h1 className="preserve-hero__title">{dict.preserve.title}</h1>
-          <span>{dict.preserve.subtitle}</span>
-          <small className="preserve-hero__rule">{dict.preserve.rule}</small>
-        </span>
-        <span className="preserve-hero__stats">
-          {statCells.map(([label, n]) => (
-            <span key={label} className="preserve-hero__stat">
-              <strong className="num">{n.toLocaleString()}</strong>
-              <small>{label}</small>
-            </span>
-          ))}
-        </span>
-      </section>
+    <div className="preserve-page preserve-page--with-hero">
+      <PreserveHero stats={stats} copy={dict.preserve} />
 
-      <PreserveRssPanel />
       {profile?.modules?.resurrections !== false && (
-        <Link href="/resurrections" className="text-link text-sm self-start">
-          {dict.preserve.resurrectionHint}
-        </Link>
+        <a href="/resurrections" className="preserve-rescue">
+          <span className="preserve-rescue__icon">
+            <Icon name="resurrect" size={21} />
+          </span>
+          <span className="preserve-rescue__copy">
+            <small>{dict.preserve.rescueTag}</small>
+            <strong>{dict.preserve.resurrectionHint}</strong>
+          </span>
+          <span className="preserve-rescue__arrow" aria-hidden="true">
+            ↗
+          </span>
+        </a>
       )}
 
-      <details
-        className="brand-panel preserve-tools"
-        open={filtered || undefined}
+      <section
+        className="preserve-resources"
+        id="preserve-resources"
+        aria-labelledby="preserve-resources-title"
       >
-        <summary>{dict.preserve.filterTitle}</summary>
-        <div className="preserve-tools__body">
-          <form className="preserve-filter" action="/preserve" method="get">
-            {Object.entries(prefs).map(([name, v]) => v && (
-              <input key={name} type="hidden" name={name} value={v} />
-            ))}
-            <label>
-              <span>{dict.preserve.scope}</span>
-              <select name="scope" defaultValue={filters.scope ?? "all"}>
-                <option value="all">{dict.preserve.scopeAll}</option>
-                <option value="official">{dict.preserve.stOfficial}</option>
-                <option value="general">{dict.preserve.stGeneral}</option>
-              </select>
-            </label>
-            <label>
-              <span>{dict.preserve.status}</span>
-              <select name="status" defaultValue={filters.status ?? "current"}>
-                <option value="current">
-                  {dict.preserve.statusCurrent}
-                </option>
-                <option value="active">{dict.preserve.stPreserving}</option>
-                <option value="grace">{dict.preserve.stContinued}</option>
-                <option value="expired">{dict.preserve.statusExpired}</option>
-              </select>
-            </label>
-            <label>
-              <span>{dict.preserve.category}</span>
-              <select name="category" defaultValue={filters.category ?? "0"}>
-                <option value="0">{dict.preserve.categoryAll}</option>
-                {cats.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {catPath(cats, c)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="preserve-filter__keyword">
-              <span>{dict.preserve.keyword}</span>
-              <input
-                type="search"
-                name="keyword"
-                defaultValue={filters.keyword ?? ""}
-                maxLength={100}
-                placeholder={dict.preserve.keywordPh}
-                autoComplete="off"
-              />
-            </label>
-            <div className="preserve-filter__actions">
-              <button className="brand-button" type="submit">
-                {dict.requests.search}
-              </button>
-              <a
-                className="preserve-filter__reset"
-                href={withParamOn("/preserve", prefs, "p", undefined)}
-              >
-                {dict.preserve.reset}
-              </a>
-            </div>
-          </form>
-        </div>
-      </details>
-
-      {/* 保种统计：持 seed.stats.view 权限者可见 */}
-      <SeedStatsCard />
-
-      {/* 资源库同款列表：视图切换 + 总数 + 列设置 + 三视图 + 翻页 */}
-      <section className="brand-panel preserve-list-card">
-        <div className="preserve-list-card__heading">
-          <h2>{dict.preserve.listTitle}</h2>
-          <span>
-            {data.bonus_per_day
-              ? `${dict.preserve.bonusPerDay.replace(
-                  "{n}",
-                  String(data.bonus_per_day),
-                )} · `
-              : ""}
-            {fmt(dict.preserve.totalResults, { n: total.toLocaleString() })}
-          </span>
-        </div>
-        <div
-          className="flex flex-wrap items-center justify-end gap-2 px-4 pb-2"
-        >
-          <div className="flex items-center gap-3">
+        <header className="preserve-resources__heading">
+          <div>
+            <h2 id="preserve-resources-title">
+              <Icon name="library" size={22} />
+              {dict.preserve.listTitle}
+            </h2>
+            <p>
+              {data.bonus_per_day && (
+                <strong>
+                  {dict.preserve.bonusPerDay.replace(
+                    "{n}",
+                    String(data.bonus_per_day),
+                  )}
+                </strong>
+              )}
+              {data.bonus_per_day && <span aria-hidden="true"> · </span>}
+              <span>
+                {fmt(dict.preserve.totalResults, { n: total.toLocaleString() })}
+              </span>
+            </p>
+          </div>
+          <div className="preserve-resources__tools">
             {view === "table" && (
               <TorrentsColSettings
                 initialHidden={[]}
@@ -248,9 +193,32 @@ export default async function PreservePage({
               pageSize={pageSize}
             />
           </div>
-        </div>
+        </header>
+
+        <PreserveFilter
+          dict={dict}
+          cats={cats}
+          filters={filters}
+          prefs={prefs}
+          labels={activeFilterLabels}
+          filtered={filtered}
+        />
+
         {items.length === 0 ? (
-          <p className="py-10 text-center text-sub">{dict.preserve.empty}</p>
+          <div className="ui-empty preserve-resources__empty">
+            <span className="ui-empty__icon">
+              <Icon name="seed" size={30} />
+            </span>
+            <p className="ui-empty__title">{dict.preserve.empty}</p>
+            {filtered && (
+              <a
+                className="ui-btn ui-btn--secondary ui-btn--sm"
+                href={withParamOn("/preserve", prefs, "p", undefined)}
+              >
+                {dict.preserve.reset}
+              </a>
+            )}
+          </div>
         ) : (
           <TorrentListViews
             view={view}
@@ -273,6 +241,9 @@ export default async function PreservePage({
         />
       </section>
 
+      {/* 仅持 seed.stats.view 权限者可见；勿因上方改版删去权限入口 */}
+      <SeedStatsCard />
+      <PreserveRssPanel />
     </div>
   );
 }

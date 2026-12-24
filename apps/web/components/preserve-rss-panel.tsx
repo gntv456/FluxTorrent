@@ -6,6 +6,7 @@ import type { RssTokenCreated } from "@fluxtorrent/domain-types";
 import { api } from "@/lib/api-client";
 import { apiErrorMessage, useI18n } from "@/i18n/client";
 import { RssLinkField } from "./rss-link-field";
+import { Icon } from "./icons";
 
 export function PreserveRssPanel() {
   const { dict } = useI18n();
@@ -32,42 +33,47 @@ export function PreserveRssPanel() {
   }
 
   return (
-    <section className="brand-panel grid gap-3 px-4 py-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section className="preserve-rss" aria-label={t.rssTitle}>
+      <div className="preserve-rss__lead">
+        <span className="preserve-rss__icon">
+          <Icon name="rss" size={18} />
+        </span>
         <div className="min-w-0">
-          <h2 className="font-semibold">{t.rssTitle}</h2>
+          <h2>{t.rssTitle}</h2>
           <p className="rss-hint">{t.rssNote}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          {!url && (
-            <button
-              type="button"
-              className="rss-copy"
-              onClick={generate}
-              disabled={busy}
-            >
-              {busy ? dict.common.loading : t.rssGenerate}
-            </button>
-          )}
-          <Link
-            href="/getrss?preserve=1"
-            className="text-link text-sm hover:underline"
+      </div>
+      <div className="preserve-rss__actions">
+        {!url && (
+          <button
+            type="button"
+            className="rss-copy"
+            onClick={generate}
+            disabled={busy}
           >
+            {busy ? dict.common.loading : t.rssGenerate}
+          </button>
+        )}
+        <div className="preserve-rss__touch">
+          <Icon name="globe" size={16} />
+          <Link href="/getrss?preserve=1" className="preserve-rss__settings">
             {dict.getrss.tokenTitle}
           </Link>
         </div>
       </div>
-      {error && (
-        <p role="alert" className="text-sm text-[var(--danger-text)]">
-          {error}
-        </p>
-      )}
-      {url && (
-        <>
-          <RssLinkField url={url} />
-          <p className="rss-hint">{t.rssSave}</p>
-        </>
-      )}
+      <div className="preserve-rss__feedback">
+        {error && (
+          <p role="alert" className="text-sm text-[var(--danger-text)]">
+            {error}
+          </p>
+        )}
+        {url && (
+          <div className="preserve-rss__ready">
+            <RssLinkField url={url} />
+            <p className="rss-hint">{t.rssSave}</p>
+          </div>
+        )}
+      </div>
     </section>
   );
 }

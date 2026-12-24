@@ -1,16 +1,51 @@
+import { SkeletonRows } from "@/components/ui/skeleton";
+import { PreserveRssPanel } from "@/components/preserve-rss-panel";
 import { getDict } from "@/i18n/server";
-import { SkeletonBlock, SkeletonRows } from "@/components/ui/skeleton";
+import "./preserve-stage.css";
 
-/** app/(main)/preserve 路由级加载态（DS §9 验收第 2 条清偿）：RSC 流式入口——
- *  首屏先出骨架（IA-4：带「正在获取」heading），数据到位后替换。 */
+/** 保种路由流式骨架：与真实首屏同宽，不闪跳；不伪造动态数字。 */
 export default async function Loading() {
   const { dict } = await getDict();
-  const t = dict.preserve.title;
+  const t = dict.common;
   return (
-    <div className="flex flex-col gap-3">
-      <h1 className="font-display text-2xl">{t}</h1>
-      <SkeletonBlock height={56} label={t} />
-      <SkeletonRows rows={10} />
+    <div
+      className="preserve-page"
+      role="status"
+      aria-busy="true"
+      aria-live="polite"
+    >
+      <span className="sr-only">{t.pageLoading}</span>
+      <div className="preserve-stage">
+        <section className="preserve-hero" aria-hidden="true">
+          <div className="preserve-hero__intro preserve-skeleton-intro">
+            <h1 className="preserve-hero__title">{dict.preserve.title}</h1>
+            <p className="preserve-hero__lede">{dict.preserve.subtitle}</p>
+            <i />
+            <i />
+          </div>
+          <div className="preserve-pulse preserve-skeleton-pulse">
+            <i />
+            <i />
+            <i />
+          </div>
+        </section>
+        <div
+          className="preserve-flow preserve-skeleton-flow"
+          aria-hidden="true"
+        >
+          <i />
+          <i />
+          <i />
+        </div>
+      </div>
+      <div
+        className="preserve-resources preserve-skeleton-list"
+        aria-hidden="true"
+      >
+        <i />
+        <SkeletonRows rows={6} height={60} />
+      </div>
+      <PreserveRssPanel />
     </div>
   );
 }
