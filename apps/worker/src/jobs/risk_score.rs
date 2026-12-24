@@ -26,15 +26,18 @@
 
 use super::cheat_enforce::auto_open_case;
 use super::risk_backtest::drain_pending_backtests;
+use super::risk_retire::retire_excluded;
 use super::staff_alert::{alerted_within_24h, alerted_within_7d, staff_alert};
 use sqlx::PgPool;
 use std::collections::HashMap;
+
+mod query;
 
 /// 证据窗口：decay(90d, 14d) ≈ 0.0116，满配家族（12.5 分）仅 ≈0.14 分，
 /// 更早证据无影响，截窗省全表扫描。
 const RECENT_DAYS: i32 = 90;
 /// 规则集版本（0391）：读 cheat_rulesets.active（曾硬编码 1），缺行退回 1。
-async fn active_ruleset_ver(db: &PgPool) -> i32 {
+pub(super) async fn active_ruleset_ver(db: &PgPool) -> i32 {
     sqlx::query_scalar::<_, i32>(
         "SELECT COALESCE(max(version), 1) FROM cheat_rulesets WHERE active",
     )
@@ -132,56 +135,16 @@ pub async fn risk_score_daily(db: &PgPool) -> anyhow::Result<u64> {
 /// 评分主流程：脏用户聚合 → Rust 侧算分 → upsert（挡未变）→ 档位广播
 /// → high/critical 自动开案。返回本轮实际改写（分数/档位变化）的行数。
 pub async fn risk_score(db: &PgPool, full: bool) -> anyhow::Result<u64> {
+    retire_excluded(db).await?;
+
     let cfg = risk_cfg(db).await?;
     let ruleset_ver = active_ruleset_ver(db).await;
     let shadow = shadow_mode(db).await;
     let norm = cfg.f("risk_norm", 8.0).max(0.5);
     let half = cfg.f("risk_decay_days", 14.0).clamp(0.5, 3650.0);
 
-    // 脏用户集（增量/全量两种口径）+ 同查询内按家族聚合。
-    // LEFT JOIN cheat_events：脏集中无存活证据的用户也出一行
-    // （family='default', hits=0）——这是清零路径，不能漏。
-    // users 内连接（class<90, status<2）：职员/墓碑号不评分。
-    let dirty = if full {
-        "SELECT c.user_id AS uid FROM cheat_events c \
-         WHERE c.last_seen > now() - make_interval(days => $1::int) \
-         UNION SELECT r.user_id FROM user_risk_scores r"
-    } else {
-        "SELECT c.user_id AS uid FROM cheat_events c \
-         LEFT JOIN user_risk_scores r ON r.user_id = c.user_id \
-         WHERE c.last_seen > now() - make_interval(days => $1::int) \
-           AND (r.user_id IS NULL OR c.last_seen > r.updated_at \
-                OR c.resolved_at > r.updated_at) \
-         UNION \
-         SELECT r.user_id FROM user_risk_scores r \
-         WHERE r.updated_at < now() - interval '1 hour'"
-    };
-    let sql = format!(
-        "WITH dirty AS ({dirty}) \
-         SELECT d.uid, \
-                CASE \
-                  WHEN c.agent LIKE 'ghost:%' THEN 'ghost' \
-                  WHEN c.agent LIKE 'speed:%' THEN 'speed' \
-                  WHEN c.agent LIKE 'reset:%' THEN 'reset' \
-                  WHEN c.agent LIKE 'corr:%' THEN 'corr' \
-                  WHEN c.agent LIKE 'xreport_over:%' THEN 'xreport_over' \
-                  WHEN c.agent LIKE 'nearcap:%' THEN 'nearcap' \
-                  WHEN c.agent LIKE 'deal:%' THEN 'self_deal' \
-                  WHEN c.agent = 'down_under' THEN 'down_under' \
-                  WHEN c.agent = 'bitthief' THEN 'bitthief' \
-                  ELSE 'default' \
-                END AS family, \
-                COALESCE(SUM(c.hits), 0)::bigint AS hits, \
-                COALESCE(EXTRACT(EPOCH FROM (now() - MAX(c.last_seen))) \
-                   ::float8 / 86400.0, 0.0) AS days \
-         FROM dirty d \
-         JOIN users u ON u.id = d.uid \
-         LEFT JOIN cheat_events c ON c.user_id = d.uid \
-           AND c.resolved_at IS NULL \
-           AND c.last_seen > now() - make_interval(days => {RECENT_DAYS}) \
-         WHERE u.class_id < 90 AND u.status < 2 \
-         GROUP BY d.uid, family"
-    );
+    // 脏用户集与家族聚合的 SQL 在 query.rs（两种轮次的口径见该文件头注释）。
+    let sql = query::aggregate_sql(full);
     let rows: Vec<(i64, String, i64, f64)> =
         sqlx::query_as(&sql).bind(RECENT_DAYS).fetch_all(db).await?;
     if rows.is_empty() {

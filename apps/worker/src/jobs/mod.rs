@@ -80,6 +80,7 @@ mod reconcile;
 mod reg_cleanup;
 mod request_expire;
 mod risk_backtest;
+mod risk_retire;
 mod risk_score;
 mod run;
 mod run_tick_groups;
