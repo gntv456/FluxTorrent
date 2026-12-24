@@ -1,5 +1,39 @@
 # 更新日志（Changelog）
 
+## [0.5.25-dev.30] - 2026-12-24
+
+定位：**开放 API 未读列表口径修复**（dev.29 发版后端到端实测时发现）。
+只改 api 一个文件；web / worker / tracker 源码无改动，无迁移（水位线仍为
+0580）。**api 必升**。
+
+### 现象
+
+dev.29 上线后用临时令牌对开放 API 做端到端实测：同一令牌、同一时刻，
+`/open/me/overview` 报 `unread_messages = 22`，`/open/me/messages?unread=1`
+却返回 `total = 140`。差的 118 封全是 `location = 0`——**用户已经删掉的
+信**。dev.29 只把这个列表的判据从 `read_at` 换成了 `unread`，没把
+`location` / `folder` / 自发自收条件补上。依赖开放 API 的工具（Prowlarr、
+移动壳、自写脚本）因此会一直看到已删除的「未读」，且永远消不掉。
+
+另外列表每一项的 `"unread"` 字段仍按 `read_at.is_none()` 算：`unread = true`
+但 `read_at` 已写的行会被列进未读列表却标 `false`（主站 2,331 行，
+涉及 87 个持令牌用户）。
+
+### 修法
+
+- 未读谓词提成常量 `UNREAD_PRED`，`/open/me/overview` 与
+  `/open/me/messages?unread=1` 共用同一份——两处各写一套正是成因。
+- `me_messages` 多取一列 `m.unread`，项字段 `"unread"` 用它的真值。
+- 两个无库单测：谓词四要件（`unread` / `location` / `folder` / 自发自收与
+  通知）缺一即红；谓词里不得出现 `read_at`。
+
+### 验证
+
+- 生产数据（主站）：探针用户列表 140 → **22**，与 overview 一致；同一谓词
+  在两处逐用户比对，不一致 **0**；受影响的持有效令牌用户 **111 人**，
+  共 879 封被多列出的信。
+- `cargo test --workspace` 1129 passed / 0 failed（api 817，+2）。
+
 ## [0.5.25-dev.29] - 2026-12-24
 
 定位：两批合发——**信箱（/mail）分页与未读口径修复**、**保种区页面改版**。
@@ -19,7 +53,8 @@ api + web 两端必升。
   但 `read_at` 已写，两列并不等价。
 - **开放 API 同步修正**：`/open/me/overview` 的未读数与
   `/open/me/messages?unread=1` 原先按 `read_at IS NULL` 判，与站内不一致，
-  影响 2,875 个用户。
+  影响 2,875 个用户。**（`/open/me/messages` 的列表口径在 dev.30 才完全
+  对齐，见上一节。）**
 - **文件夹语义**：自定义文件夹里的私信不再混入会话视图。会话按对方聚合，
   文件夹是按封归档，两者混排会让同一个人的对话被拆散。
   （主站现有 0 行在自定义文件夹里，无存量影响。）
