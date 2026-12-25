@@ -41,7 +41,7 @@ export interface ImportResp {
 }
 
 const ALERT_CLS =
-  "rounded-[var(--r-md)] bg-sky-soft p-3 text-sm text-ink";
+  "rounded-[var(--r-md)] bg-[var(--sky-soft)] p-3 text-sm text-ink";
 
 /** 统一动作包装：busy 互斥 + ApiError 归一到 flash。 */
 export function useGuard(

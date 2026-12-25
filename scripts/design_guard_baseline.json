@@ -2299,8 +2299,7 @@
   "h1": [],
   "h1First": null,
   "palette": [
-   277,
-   278
+   290
   ],
   "color": []
  },
@@ -2401,7 +2400,9 @@
  "components/admin-exams-form.tsx": {
   "h1": [],
   "h1First": null,
-  "palette": [],
+  "palette": [
+   183
+  ],
   "color": []
  },
  "components/admin-exams-table.tsx": {
@@ -2414,9 +2415,9 @@
   "h1": [],
   "h1First": null,
   "palette": [
-   102,
-   103,
-   110
+   136,
+   137,
+   143
   ],
   "color": []
  },
@@ -2495,7 +2496,9 @@
  "components/admin-medals-form.tsx": {
   "h1": [],
   "h1First": null,
-  "palette": [],
+  "palette": [
+   61
+  ],
   "color": []
  },
  "components/admin-medals-held.tsx": {
@@ -2518,10 +2521,10 @@
   "h1": [],
   "h1First": null,
   "palette": [
-   36,
-   115,
-   116,
-   137
+   40,
+   153,
+   154,
+   160
   ],
   "color": []
  },
@@ -2608,18 +2611,20 @@
  "components/admin-props-form.tsx": {
   "h1": [],
   "h1First": null,
-  "palette": [],
+  "palette": [
+   187
+  ],
   "color": []
  },
  "components/admin-props-frames.tsx": {
   "h1": [],
   "h1First": null,
   "palette": [
-   58,
-   87
+   59,
+   135
   ],
   "color": [
-   40
+   33
   ]
  },
  "components/admin-props-table.tsx": {
@@ -2644,9 +2649,7 @@
   "h1": [],
   "h1First": null,
   "palette": [
-   132,
-   133,
-   165
+   164
   ],
   "color": []
  },
@@ -2837,8 +2840,7 @@
   "h1": [],
   "h1First": null,
   "palette": [
-   79,
-   84
+   139
   ],
   "color": []
  },
@@ -6602,6 +6604,14 @@
    16,
    24,
    25
+  ],
+  "color": []
+ },
+ "components/admin-trackers-form.tsx": {
+  "h1": [],
+  "h1First": null,
+  "palette": [
+   45
   ],
   "color": []
  }

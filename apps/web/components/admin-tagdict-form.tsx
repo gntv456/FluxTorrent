@@ -72,7 +72,7 @@ export function TagEditForm({
         <p
           role="alert"
           className={
-            "mb-3 rounded-[var(--r-md)] bg-sky-soft p-3 " +
+            "mb-3 rounded-[var(--r-md)] bg-[var(--sky-soft)] p-3 " +
             "text-sm text-ink"
           }
         >

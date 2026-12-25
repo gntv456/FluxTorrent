@@ -6,7 +6,8 @@ import { useI18n } from "@/i18n/client";
 import { Modal } from "@/components/modal";
 import { BTN_SM_BOLD } from "@/lib/ui-classes";
 
-const MSG_CLS = "mb-3 rounded-[var(--r-md)] bg-sky-soft p-3 text-sm";
+const MSG_CLS =
+  "mb-3 rounded-[var(--r-md)] bg-[var(--sky-soft)] p-3 text-sm";
 
 interface EmailBanFormProps {
   reload: () => Promise<void>;

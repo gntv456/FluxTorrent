@@ -1,7 +1,7 @@
 {
   "name": "fluxtorrent",
   "private": true,
-  "packageManager": "pnpm@12.3.4",
+  "packageManager": "pnpm@12.10.0",
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
