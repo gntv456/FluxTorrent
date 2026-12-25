@@ -647,12 +647,6 @@
   "palette": [],
   "color": []
  },
- "app/(main)/reports/loading.tsx": {
-  "h1": [],
-  "h1First": null,
-  "palette": [],
-  "color": []
- },
  "app/(main)/reports/page.tsx": {
   "h1": [],
   "h1First": null,
@@ -1343,41 +1337,6 @@
    384,
    388
   ],
-  "color": []
- },
- "app/(main)/games/capsule/loading.tsx": {
-  "h1": [],
-  "h1First": null,
-  "palette": [],
-  "color": []
- },
- "app/(main)/games/capsule/page.tsx": {
-  "h1": [],
-  "h1First": null,
-  "palette": [],
-  "color": []
- },
- "app/(main)/games/capsule/_inner.tsx": {
-  "h1": [],
-  "h1First": null,
-  "palette": [
-   337,
-   339
-  ],
-  "color": [
-   279
-  ]
- },
- "app/(main)/games/capsule/records/loading.tsx": {
-  "h1": [],
-  "h1First": null,
-  "palette": [],
-  "color": []
- },
- "app/(main)/games/capsule/records/page.tsx": {
-  "h1": [],
-  "h1First": null,
-  "palette": [],
   "color": []
  },
  "app/(main)/games/bigsmall/loading.tsx": {
@@ -3003,34 +2962,6 @@
   "palette": [],
   "color": []
  },
- "components/bank-actions-deposit.tsx": {
-  "h1": [],
-  "h1First": null,
-  "palette": [
-   76,
-   111,
-   119
-  ],
-  "color": []
- },
- "components/bank-actions-loan.tsx": {
-  "h1": [],
-  "h1First": null,
-  "palette": [
-   85,
-   93,
-   133
-  ],
-  "color": []
- },
- "components/bank-actions-parts.tsx": {
-  "h1": [],
-  "h1First": null,
-  "palette": [
-   63
-  ],
-  "color": []
- },
  "components/bank-actions.tsx": {
   "h1": [],
   "h1First": null,
@@ -4013,12 +3944,6 @@
   ],
   "color": []
  },
- "components/report-box.tsx": {
-  "h1": [],
-  "h1First": null,
-  "palette": [],
-  "color": []
- },
  "components/request-board-form.tsx": {
   "h1": [],
   "h1First": null,
@@ -4220,21 +4145,6 @@
   "h1": [],
   "h1First": null,
   "palette": [],
-  "color": []
- },
- "components/staff-box-tickets.tsx": {
-  "h1": [],
-  "h1First": null,
-  "palette": [
-   64,
-   115,
-   122,
-   124,
-   126,
-   172,
-   192,
-   209
-  ],
   "color": []
  },
  "components/staff-box.tsx": {
@@ -5431,12 +5341,6 @@
   "color": []
  },
  "components/game/streak-pill.tsx": {
-  "h1": [],
-  "h1First": null,
-  "palette": [],
-  "color": []
- },
- "components/game/subpage-link.tsx": {
   "h1": [],
   "h1First": null,
   "palette": [],
