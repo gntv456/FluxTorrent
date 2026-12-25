@@ -136,13 +136,15 @@ async function renderRescueList({
             <input type="hidden" key={name} name={name} value={value} />
           ))}
           <label className="preserve-filter__keyword">
-            <span>{dict.preserve.keyword}</span>
+            {/* 不显示「关键词」字样（2026-12-25 站长要求）；占位文案仍在，
+                可访问名称用 aria-label 保留——裸 input 没有 label 文本就读不出 */}
             <input
               type="search"
               name="keyword"
               maxLength={100}
               defaultValue={keyword}
               placeholder={dict.preserve.keywordPh}
+              aria-label={dict.preserve.keyword}
             />
           </label>
           <button className="brand-button" type="submit">

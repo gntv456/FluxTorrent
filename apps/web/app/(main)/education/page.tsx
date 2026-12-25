@@ -12,11 +12,23 @@ import {
 import {
   EDUCATION_PATH, educationGrades, educationHref, educationScope,
 } from "@/lib/nav-edu";
-import { TorrentCards } from "../torrents/_parts/torrents-cards";
-import { LibraryPager } from "../torrents/_parts/library-page-shell";
+import { TorrentListViews } from "../torrents/_parts/llv";
+import {
+  LibraryPager,
+  LibraryViewSwitch,
+  toggleSort,
+  withParamOn,
+} from "../torrents/_parts/library-page-shell";
+import { TorrentsColSettings } from "../torrents/_parts/tcs";
+import {
+  catNameMap, parsePageSize, parseView, type TorrentsSP,
+} from "../torrents/_parts/torrents-utils";
 
 export const dynamic = "force-dynamic";
-const PAGE_SIZE = 20;
+/** 展示态缺省 = 卡片 × 20 条（本页自上线起的形态与条数，不随资源库的
+ *  table 缺省走）；与资源库同款白名单，非法值由 parseView / parsePageSize 归一 */
+const DEFAULT_VIEW = "card";
+const DEFAULT_PAGE_SIZE = 20;
 const FIELD = "min-h-11 min-w-0 rounded-md border border-line px-3 " +
   "bg-[var(--surface-card)] text-sm";
 
@@ -41,13 +53,27 @@ export default async function EducationPage({
   const grade = grades.find((g) => String(g.id) === get("grade_id"));
   const subject = subjects.find((s) => String(s.id) === get("sec_subject"));
   const page = get("p");
-  const sp = {
+  // view / limit 是展示态，与学段/年级/科目同一份 sp：学段胶囊、搜索表单、
+  // 翻页都从它出链接，换视图或条数时其余条件不丢。
+  // 缺省值（卡片 / 20）不写进 URL，页面地址与改动前保持一致。
+  const view = parseView(get("view") ?? DEFAULT_VIEW);
+  const pageSize = parsePageSize(get("limit") ?? String(DEFAULT_PAGE_SIZE));
+  const sp: TorrentsSP = {
     stage: stage && String(stage.id),
     grade_id: grade && String(grade.id),
     sec_subject: subject && String(subject.id),
     search: get("search")?.trim().slice(0, 100) || undefined,
+    view: view === DEFAULT_VIEW ? undefined : view,
+    limit: pageSize === DEFAULT_PAGE_SIZE ? undefined : String(pageSize),
     p: page && /^[1-9]\d{0,6}$/.test(page) ? page : undefined,
   };
+  const hiddenCols = new Set(profile?.view_hidden?.columns ?? []);
+  const catIcons = Object.fromEntries(
+    (profile?.categories ?? [])
+      .filter((c) => c.icon_key)
+      .map((c) => [c.id, c.icon_key]),
+  ) as Record<number, string>;
+  const catNames = catNameMap(profile?.categories);
   const t = dict.nav;
   const stageLinks = [{ id: undefined, name: t.eduAllRes }, ...stages];
   let result: TorrentPage<TorrentListItem> | null = null;
@@ -63,7 +89,7 @@ export default async function EducationPage({
         sec_subject: subject?.id,
         search: sp.search,
         page: sp.p,
-        limit: PAGE_SIZE,
+        limit: pageSize,
         alive: 0,
       },
     );
@@ -101,6 +127,8 @@ export default async function EducationPage({
                     stage: entry.id != null ? String(entry.id) : undefined,
                     search: sp.search,
                     sec_subject: sp.sec_subject,
+                    view: sp.view,
+                    limit: sp.limit,
                   })}
                   aria-current={selected ? "page" : undefined}
                   className={"inline-flex min-h-11 items-center rounded-full " +
@@ -117,6 +145,9 @@ export default async function EducationPage({
         <form method="get" action={EDUCATION_PATH}
           className="flex flex-wrap items-end gap-3">
           {sp.stage && <input type="hidden" name="stage" value={sp.stage} />}
+          {/* 展示态随表单走：点「搜索」是整页 GET，不带就退回缺省视图/条数 */}
+          {sp.view && <input type="hidden" name="view" value={sp.view} />}
+          {sp.limit && <input type="hidden" name="limit" value={sp.limit} />}
           <label className="grid min-w-0 flex-1 basis-52 gap-1 text-sm">
             {dict.torrents2.searchTitle}
             <input
@@ -162,8 +193,12 @@ export default async function EducationPage({
             {dict.torrents2.searchBtn}
           </button>
           {(sp.search || grade || subject) && (
-            <Link href={educationHref({ stage: sp.stage })}
-              className="text-link self-center text-sm">
+            <Link
+              href={educationHref({
+                stage: sp.stage, view: sp.view, limit: sp.limit,
+              })}
+              className="text-link self-center text-sm"
+            >
               {dict.torrents2.clearAll}
             </Link>
           )}
@@ -176,15 +211,40 @@ export default async function EducationPage({
         />
       ) : (
         <section className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-semibold">{stage?.name ?? t.eduAllRes}</h2>
-            <span className="text-xs text-sub">
-              {fmt(dict.torrents.total, { n: result.total_estimate })}
-            </span>
+          {/* 与保种区/拯救区同款工具条（列设置 + 视图切换 + 每页条数）；
+              编排轴与官种开关关掉——本页没有作品聚合端点、官种走学段体系 */}
+          <div
+            className="flex flex-wrap items-center justify-between gap-3 px-1"
+          >
+            <div className="flex flex-wrap items-baseline gap-2">
+              <h2 className="font-semibold">{stage?.name ?? t.eduAllRes}</h2>
+              <span className="text-xs text-sub">
+                {fmt(dict.torrents.total, { n: result.total_estimate })}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              {view === "table" && (
+                <TorrentsColSettings
+                  initialHidden={[]}
+                  siteHidden={[...hiddenCols]}
+                />
+              )}
+              <LibraryViewSwitch
+                {...{ dict, sp, view, pageSize }}
+                basePath={EDUCATION_PATH}
+              />
+            </div>
           </div>
           {result.items.length ? (
-            <TorrentCards items={result.items} dict={dict}
-              colors={colorMap(profile.categories)} />
+            <TorrentListViews
+              {...{
+                view, items: result.items, dict, sp,
+                catIcons, hiddenCols, catNames,
+              }}
+              withParam={(s, k, v) => withParamOn(EDUCATION_PATH, s, k, v)}
+              toggleSort={toggleSort}
+              colors={colorMap(profile.categories)}
+            />
           ) : (
             <p className="brand-panel px-4 py-8 text-center text-sm text-sub">
               {t.eduEmpty}
@@ -192,7 +252,7 @@ export default async function EducationPage({
           )}
           <LibraryPager
             dict={dict} basePath={EDUCATION_PATH} sp={sp}
-            total={result.total_estimate} pageSize={PAGE_SIZE}
+            total={result.total_estimate} pageSize={pageSize}
           />
         </section>
       )}
