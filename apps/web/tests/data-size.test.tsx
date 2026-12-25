@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 
@@ -144,5 +145,38 @@ describe("DataSizeField 组件", () => {
       screen.getByLabelText(zhCN.dataSize.unitLabel),
     ).getAllByRole("option");
     expect(opts.map((o) => o.textContent)).toEqual(["MB", "GB", "TB"]);
+  });
+  it("非法值卸载重挂载后仍显示 error，不伪装成合法 0", () => {
+    function Harness() {
+      const [open, setOpen] = useState(true);
+      const [bytes, setBytes] = useState(0);
+      return (
+        <>
+          {open ? (
+            <DataSizeField
+              label="上传量增量"
+              bytes={bytes}
+              onChange={setBytes}
+              dict={zhCN}
+              invalidLabel={zhCN.dataSize.invalid}
+            />
+          ) : null}
+          <button type="button" onClick={() => setOpen((v) => !v)}>
+            切换面板
+          </button>
+        </>
+      );
+    }
+    render(<Harness />);
+    fireEvent.change(box(), { target: { value: "abc" } });
+    expect(screen.getByText(zhCN.dataSize.invalid)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "切换面板" }));
+    fireEvent.click(screen.getByRole("button", { name: "切换面板" }));
+    expect(box()).toHaveAttribute("aria-invalid", "true");
+    expect((box() as HTMLInputElement).value).toBe("");
+    expect(screen.getByText(zhCN.dataSize.invalid)).toBeInTheDocument();
+    fireEvent.change(box(), { target: { value: "1" } });
+    expect(box()).not.toHaveAttribute("aria-invalid");
+    expect(screen.queryByText(zhCN.dataSize.invalid)).not.toBeInTheDocument();
   });
 });

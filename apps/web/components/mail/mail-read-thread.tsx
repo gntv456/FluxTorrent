@@ -18,6 +18,28 @@ import { toastMailError } from "./mail-actions";
 import { MarkdownRenderer } from "@/components/forum-markdown";
 import type { MailView, ThreadMsg, ThreadRow } from "./types";
 
+/** 会话 API 最新在前；界面按 created_at,id 升序展示，同一时刻用 id 定序。 */
+function cmpMsg(a: ThreadMsg, b: ThreadMsg): number {
+  const at = Date.parse(a.created_at);
+  const bt = Date.parse(b.created_at);
+  const av = Number.isFinite(at) ? at : 0;
+  const bv = Number.isFinite(bt) ? bt : 0;
+  return av !== bv ? av - bv : a.id - b.id;
+}
+
+export function orderThreadMsgs(msgs: ThreadMsg[]): ThreadMsg[] {
+  return [...msgs].sort(cmpMsg);
+}
+
+/** 回复目标独立取最新对方来信（按时间、再 id），不依赖展示顺序。 */
+export function latestIncoming(msgs: ThreadMsg[]): ThreadMsg | null {
+  let best: ThreadMsg | null = null;
+  for (const m of msgs) {
+    if (!m.from_me && (!best || cmpMsg(m, best) > 0)) best = m;
+  }
+  return best;
+}
+
 export function ThreadRead({
   thread,
   msgs,
@@ -52,17 +74,29 @@ export function ThreadRead({
   const [busy, setBusy] = useState(false);
   const who = thread.other_name ?? rootName;
   const fmt = (iso: string) => new Date(iso).toLocaleString(locale);
-  // 底部回复 = 回最后一条对方来信；带 reply_to，后端才生成 Re(n): 与引用。
-  const replyTarget = (msgs ?? []).find((x) => !x.from_me) ?? null;
+  const ordered = msgs === null ? null : orderThreadMsgs(msgs);
+  const replyTarget = latestIncoming(msgs ?? []);
+  const countLabel = ordered !== null && thread.n > ordered.length
+    ? t.threadShown
+        .replace("{shown}", String(ordered.length))
+        .replace("{n}", String(thread.n))
+    : t.threadCount.replace("{n}", String(thread.n));
 
   // 按这次加载的消息标记已读；成功后同步列表与角标。
   // thread 是加载时的快照，列表更新后不重复标记同一批消息。
   useEffect(() => {
     const unread = (msgs ?? []).filter((x) => !x.from_me && x.unread);
     if (unread.length === 0) return;
+    const ids = unread.map((x) => x.id);
     api
-      .post("/api/v1/messages/markread", { ids: unread.map((x) => x.id) })
-      .then(() => onRead(thread, unread.length))
+      .post<{ updated?: number }>("/api/v1/messages/markread", { ids })
+      .then((r) => {
+        const reported = r?.updated;
+        const n = typeof reported === "number" && Number.isFinite(reported)
+          ? Math.max(0, Math.min(ids.length, Math.trunc(reported)))
+          : ids.length;
+        onRead(thread, n);
+      })
       .catch((e) => toastMailError(dict, e));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [msgs]);
@@ -101,14 +135,14 @@ export function ThreadRead({
           <a href={`/users/${thread.other_id}`}>{who}</a>
         </h2>
         <div className="mail__read-meta">
-          <span>{t.threadCount.replace("{n}", String(thread.n))}</span>
+          <span>{countLabel}</span>
         </div>
       </header>
       <div className="mail__read-body">
         {msgs === null && <p className="mail__note-hint">…</p>}
-        {msgs !== null && !msgsError && (
+        {ordered !== null && !msgsError && (
           <ol className="mail__tl">
-            {msgs.map((x) => (
+            {ordered.map((x) => (
               <li
                 key={x.id}
                 className={`mail__tl-item mail__tl-item--${

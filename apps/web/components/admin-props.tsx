@@ -1,11 +1,12 @@
 "use client";
 
-import { BTN_SM_BOLD } from "@/lib/ui-classes";
 import { PropsForm } from "./admin-props-form";
 
 import { useI18n } from "@/i18n/client";
+import { fmt } from "@/i18n/config";
+import { Modal } from "@/components/modal";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
 import { FramesPanel } from "@/components/admin-props-frames";
 import { PropsPanel } from "./admin-props-user-bag";
@@ -17,7 +18,7 @@ import type {
   ShopItemRow,
   UserPropRow,
 } from "./admin-props-shared";
-import { cfgField, setCfgField } from "./admin-props-shared";
+import { PropsTable, type PropsEditForm } from "./admin-props-table";
 
 /** 第八轮 P2-8：道具管理（同类站 prop/props + prop/user-props 口径）
  *  道具 CRUD（上下架）+ 用户背包浏览与回收；头像框库拆出
@@ -36,13 +37,6 @@ export const EMPTY_EDIT: EditState = {
   },
 };
 
-/** 圆角描边小按钮 */
-const PLAIN_BTN_CLS = BTN_SM_BOLD;
-/** wide 字段占满一行的附加样式 */
-const WIDE_CLS = "flex-1";
-
-import { PropsTable, type PropsEditForm } from "./admin-props-table";
-
 export function AdminProps() {
   const { currency, dict } = useI18n();
   const at = dict.adminProps;
@@ -51,13 +45,20 @@ export function AdminProps() {
   const [frames, setFrames] = useState<FrameRow[]>([]);
   const [uid, setUid] = useState("");
   const [edit, setEdit] = useState<EditState>(EMPTY_EDIT);
+  const [formOpen, setFormOpen] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const savingRef = useRef(false);
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const flash = (m: string) => {
+    if (flashTimer.current) clearTimeout(flashTimer.current);
     setMsg(m);
-    setTimeout(() => setMsg(null), 3000);
+    flashTimer.current = setTimeout(() => setMsg(null), 3000);
   };
+  useEffect(() => () => {
+    if (flashTimer.current) clearTimeout(flashTimer.current);
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -72,12 +73,38 @@ export function AdminProps() {
     } catch (e) {
       flash(e instanceof ApiError ? e.message : at.propsLoadFail);
     }
-  }, [uid]);
+  }, [uid, at.propsLoadFail]);
   useEffect(() => {
     load();
   }, [load]);
 
+  function openNew() {
+    if (busy || savingRef.current) return;
+    setMsg(null);
+    setEdit(EMPTY_EDIT);
+    setFormOpen(true);
+  }
+
+  function startEdit(id: number, f: PropsEditForm) {
+    if (busy || savingRef.current) return;
+    setMsg(null);
+    setEdit({ id, f });
+    setFormOpen(true);
+  }
+
+  function finishForm() {
+    setFormOpen(false);
+    setEdit(EMPTY_EDIT);
+    setMsg(null);
+  }
+
+  function closeForm() {
+    if (busy || savingRef.current) return;
+    finishForm();
+  }
+
   async function save() {
+    if (savingRef.current) return;
     let config: unknown;
     try {
       config = JSON.parse(edit.f.config || "{}");
@@ -105,6 +132,7 @@ export function AdminProps() {
           : "avatar";
       config = c;
     }
+    savingRef.current = true;
     setBusy(true);
     try {
       const payload = {
@@ -118,54 +146,55 @@ export function AdminProps() {
       };
       if (edit.id === null) await api.post("/api/v1/admin/shop-items", payload);
       else await api.put(`/api/v1/admin/shop-items/${edit.id}`, payload);
+      finishForm();
       flash(at.saved);
-      setEdit(EMPTY_EDIT);
       await load();
     } catch (e) {
       flash(e instanceof ApiError ? e.message : at.opFail);
     } finally {
+      savingRef.current = false;
       setBusy(false);
     }
   }
 
-  const inp =
-    "min-h-11 rounded-[var(--r-sm)] border border-line bg-cloud " +
-    "px-2 text-sm outline-none focus:border-sky";
-
   return (
     <>
-      <PropsForm
-        edit={edit}
-        setEdit={setEdit}
-        save={save}
-        busy={busy}
-        frames={frames}
-      />
-      <PropsTable
-        items={items}
-        currency={currency}
-        busy={busy}
-        onEdit={(id, f) => setEdit({ id, f })}
-        onDel={async (id) => {
-          try {
-            const r = await api.del<{
-              deleted?: number;
-              disabled?: boolean;
-            }>(`/api/v1/admin/shop-items/${id}`);
-            flash(r?.disabled ? at.disabledWithHeld : at.deleted);
-            await load();
-          } catch (e) {
-            flash(e instanceof ApiError ? e.message : at.delFail);
-          }
-        }}
-      />
-
       <div className="flex flex-col gap-3">
-        {msg && (
+        {msg && !formOpen && (
           <p className="rounded-[var(--r-md)] bg-sky-soft p-3 text-sm text-ink">
             {msg}
           </p>
         )}
+
+        <div className="flex justify-end">
+          <button
+            type="button"
+            className="brand-button"
+            disabled={busy}
+            onClick={openNew}
+          >
+            {at.formNew}
+          </button>
+        </div>
+
+        <PropsTable
+          items={items}
+          currency={currency}
+          busy={busy}
+          onEdit={startEdit}
+          onDel={async (id) => {
+            try {
+              const r = await api.del<{
+                deleted?: number;
+                disabled?: boolean;
+              }>(`/api/v1/admin/shop-items/${id}`);
+              flash(r?.disabled ? at.disabledWithHeld : at.deleted);
+              await load();
+            } catch (e) {
+              flash(e instanceof ApiError ? e.message : at.delFail);
+            }
+          }}
+        />
 
         <FramesPanel frames={frames} currency={currency} load={load} />
 
@@ -185,6 +214,26 @@ export function AdminProps() {
         {/* 订单中心（P2-1）：全站订单浏览，回收动作在背包/券面板 */}
         <OrdersPanel />
       </div>
+
+      <Modal
+        open={formOpen}
+        onClose={closeForm}
+        title={
+          edit.id === null
+            ? at.formNew
+            : fmt(at.formEdit, { id: edit.id })
+        }
+      >
+        <PropsForm
+          edit={edit}
+          setEdit={setEdit}
+          save={save}
+          busy={busy}
+          frames={frames}
+          msg={msg}
+          onCancel={closeForm}
+        />
+      </Modal>
     </>
   );
 }

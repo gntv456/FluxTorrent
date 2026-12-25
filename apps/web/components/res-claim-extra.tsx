@@ -64,7 +64,12 @@ export function ResClaimExtra({
       >
         {claimed ? t.claimSuccess : t.claimBtn}
       </button>
-      <small className="text-xs text-sub">{contract(hours, sparks)}</small>
+      <small
+        className="text-xs text-sub"
+        title={contract(hours, sparks)}
+      >
+        {fmt(t.contractShort, { h: hours, sparks, magic: currency })}
+      </small>
       <AskDialog {...confirm} />
     </div>
   );

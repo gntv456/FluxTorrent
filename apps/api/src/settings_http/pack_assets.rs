@@ -15,6 +15,7 @@ use serde_json::Value;
 use sqlx::PgTransaction;
 
 use crate::errors::{DomainError, DomainResult};
+use crate::features::dressup::avatar_frames::delete_guard;
 
 fn internal(e: sqlx::Error) -> DomainError {
     DomainError::Internal(e.into())
@@ -138,9 +139,9 @@ pub(super) async fn snapshot_assets(
     Ok(serde_json::json!({ "tables": Value::Object(out) }))
 }
 
-/// 素材纯覆盖落库：**只重建包声明的表**；包内行按 id upsert，
-/// 包外表行删除——被引用的跳过（medals 被 user_medals 持有、frames
-/// 被用户佩戴，宁残留不破坏）。
+/// 素材纯覆盖落库：**只重建包声明的表**；包内行按 id upsert。
+/// 包外表行里 medals 被用户持有时跳过；frames 存在有效权益则整包
+/// 拒绝（调用方事务回滚），不是静默跳过或清用户展示列。
 pub(super) async fn apply_assets(
     tx: &mut PgTransaction<'_>,
     payload: &Value,
@@ -252,16 +253,7 @@ pub(super) async fn apply_assets(
         .filter_map(|r| r.get("id").and_then(Value::as_i64).map(|v| v as i32))
         .collect();
     if tables.contains_key("avatar_frames") {
-        sqlx::query(
-            "DELETE FROM avatar_frames WHERE NOT (id = ANY($1)) \
-             AND NOT EXISTS (\
-               SELECT 1 FROM users u WHERE u.avatar_frame_id = \
-               avatar_frames.id)",
-        )
-        .bind(&frame_ids)
-        .execute(&mut **tx)
-        .await
-        .map_err(internal)?;
+        delete_guard::delete_absent_frames(tx, &frame_ids).await?;
     }
     let mut n_frames = 0usize;
     for r in &frame_rows {

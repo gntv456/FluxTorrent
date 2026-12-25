@@ -6,7 +6,7 @@
  * （300 行门禁所致，模式同 staff-tools-security-*）。
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
 import { useI18n } from "@/i18n/client";
 import { fmt } from "@/i18n/config";
@@ -40,23 +40,35 @@ export interface ImportResp {
   invalid: number;
 }
 
+const ALERT_CLS =
+  "rounded-[var(--r-md)] bg-sky-soft p-3 text-sm text-ink";
+
 /** 统一动作包装：busy 互斥 + ApiError 归一到 flash。 */
-export function useGuard(flash: (m: string) => void) {
+export function useGuard(
+  flash: (m: string) => void,
+  onBusy?: (b: boolean) => void,
+) {
   const { dict } = useI18n();
   const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
   const run = useCallback(
     async (fn: () => Promise<void>, ok?: string) => {
+      if (lock.current) return;
+      lock.current = true;
       setBusy(true);
+      onBusy?.(true);
       try {
         await fn();
         if (ok) flash(ok);
       } catch (e) {
         flash(e instanceof ApiError ? e.message : dict.common.networkError);
       } finally {
+        lock.current = false;
         setBusy(false);
+        onBusy?.(false);
       }
     },
-    [flash, dict],
+    [flash, dict, onBusy],
   );
   return { busy, run };
 }
@@ -67,15 +79,18 @@ export function RegQuizForm({
   flash,
   onDone,
   onCancel,
+  onBusy,
 }: {
   editRow: QuizRow | null;
   flash: (m: string) => void;
   onDone: () => void;
   onCancel: () => void;
+  onBusy: (b: boolean) => void;
 }) {
   const { dict } = useI18n();
   const t = dict.stafftools;
-  const { busy, run } = useGuard(flash);
+  const [msg, setMsg] = useState<string | null>(null);
+  const { busy, run } = useGuard(setMsg, onBusy);
   const [cat, setCat] = useState("");
   const [question, setQuestion] = useState("");
   const [opts, setOpts] = useState("");
@@ -99,6 +114,8 @@ export function RegQuizForm({
     .filter(Boolean);
 
   function save() {
+    if (busy) return;
+    setMsg(null);
     void run(async () => {
       const body = {
         category: cat.trim(),
@@ -122,81 +139,82 @@ export function RegQuizForm({
       setAns(0);
       setExpl("");
       onDone();
-    }, t.rqSaved);
+      flash(t.rqSaved);
+    });
   }
 
   return (
-    <section className="brand-panel p-4">
-      <h2 className="mb-1 text-base font-bold text-ink">
-        {editRow === null ? t.rqTitle : fmt(t.rqEditTitle, { id: editRow.id })}
-      </h2>
-      <p className="mb-2 text-xs text-sub">{t.rqNote}</p>
-      <div className="cmgmt-form">
-        <label>
-          {t.rqCategory}
-          <input
-            value={cat}
-            onChange={(e) => setCat(e.target.value)}
-            placeholder={t.rqCategoryPh}
-          />
-        </label>
-        <label>
-          {t.rqQuestion}
-          <textarea
-            rows={3}
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-          />
-        </label>
-        <label>
-          {t.rqOptions}
-          <textarea
-            rows={5}
-            value={opts}
-            onChange={(e) => setOpts(e.target.value)}
-          />
-        </label>
-        <label>
-          {t.rqAnswer}
-          <select
-            value={ans}
-            onChange={(e) => setAns(Number(e.target.value))}
-          >
-            {(list.length > 0 ? list : [t.rqNoOpt]).map((o, i) => (
-              <option key={`${i}-${o.slice(0, 10)}`} value={i}>
-                {i + 1}. {o}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {t.rqExplanation}
-          <input value={expl} onChange={(e) => setExpl(e.target.value)} />
-        </label>
-        <label className="flex flex-row items-center gap-2">
-          <input
-            type="checkbox"
-            checked={enabled}
-            onChange={(e) => setEnabled(e.target.checked)}
-          />
-          {t.rqEnabled}
-        </label>
-        <div className="flex flex-wrap gap-2 self-start">
-          <button
-            className="brand-button"
-            disabled={busy || question.trim().length < 4 || list.length < 2}
-            onClick={save}
-          >
-            {editRow === null ? t.rqCreate : t.rqSave}
-          </button>
-          {editRow !== null && (
-            <button className="brand-button" onClick={onCancel}>
-              {t.rqCancel}
-            </button>
-          )}
-        </div>
+    <div className="cmgmt-form">
+      <p className="text-xs text-sub">{t.rqNote}</p>
+      {msg && (
+        <p role="alert" className={ALERT_CLS}>
+          {msg}
+        </p>
+      )}
+      <label>
+        {t.rqCategory}
+        <input
+          value={cat}
+          onChange={(e) => setCat(e.target.value)}
+          placeholder={t.rqCategoryPh}
+        />
+      </label>
+      <label>
+        {t.rqQuestion}
+        <textarea
+          rows={3}
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+        />
+      </label>
+      <label>
+        {t.rqOptions}
+        <textarea
+          rows={5}
+          value={opts}
+          onChange={(e) => setOpts(e.target.value)}
+        />
+      </label>
+      <label>
+        {t.rqAnswer}
+        <select
+          value={ans}
+          onChange={(e) => setAns(Number(e.target.value))}
+        >
+          {(list.length > 0 ? list : [t.rqNoOpt]).map((o, i) => (
+            <option key={`${i}-${o.slice(0, 10)}`} value={i}>
+              {i + 1}. {o}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        {t.rqExplanation}
+        <input value={expl} onChange={(e) => setExpl(e.target.value)} />
+      </label>
+      <label className="flex flex-row items-center gap-2">
+        <input
+          type="checkbox"
+          checked={enabled}
+          onChange={(e) => setEnabled(e.target.checked)}
+        />
+        {t.rqEnabled}
+      </label>
+      <div className="flex flex-wrap gap-2 self-start">
+        <button
+          type="button"
+          className="brand-button"
+          disabled={busy || question.trim().length < 4 || list.length < 2}
+          onClick={save}
+        >
+          {editRow === null ? t.rqCreate : t.rqSave}
+        </button>
+        <button type="button" className="brand-button"
+          onClick={onCancel} disabled={busy}>
+          {t.rqCancel}
+        </button>
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -204,16 +222,22 @@ export function RegQuizForm({
 export function RegQuizImport({
   flash,
   onDone,
+  onCancel,
+  onBusy,
 }: {
   flash: (m: string) => void;
   onDone: () => void;
+  onCancel: () => void;
+  onBusy: (b: boolean) => void;
 }) {
   const { dict } = useI18n();
   const t = dict.stafftools;
-  const { busy, run } = useGuard(flash);
+  const [msg, setMsg] = useState<string | null>(null);
+  const { busy, run } = useGuard(setMsg, onBusy);
   const [text, setText] = useState("");
-
   function doImport() {
+    if (busy) return;
+    setMsg(null);
     const raw = text.trim();
     if (!raw) return;
     let questions: unknown;
@@ -221,7 +245,7 @@ export function RegQuizImport({
       questions = JSON.parse(raw);
       if (!Array.isArray(questions)) throw new Error("not-array");
     } catch {
-      flash(t.rqBadJson);
+      setMsg(t.rqBadJson);
       return;
     }
     void run(async () => {
@@ -242,26 +266,35 @@ export function RegQuizImport({
   }
 
   return (
-    <section className="brand-panel mt-4 p-4">
-      <h3 className="mb-2 text-sm font-bold">{t.rqImport}</h3>
-      <div className="cmgmt-form">
-        <label>
-          {t.rqImportLabel}
-          <textarea
-            rows={4}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder={t.rqImportPh}
-          />
-        </label>
+    <div className="cmgmt-form">
+      {msg && (
+        <p role="alert" className={ALERT_CLS}>
+          {msg}
+        </p>
+      )}
+      <label>
+        {t.rqImportLabel}
+        <textarea
+          rows={4}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={t.rqImportPh}
+        />
+      </label>
+      <div className="flex flex-wrap gap-2 self-start">
         <button
-          className="brand-button self-start"
+          type="button"
+          className="brand-button"
           disabled={busy || !text.trim()}
           onClick={doImport}
         >
           {t.rqImportBtn}
         </button>
+        <button type="button" className="brand-button"
+          onClick={onCancel} disabled={busy}>
+          {t.rqCancel}
+        </button>
       </div>
-    </section>
+    </div>
   );
 }

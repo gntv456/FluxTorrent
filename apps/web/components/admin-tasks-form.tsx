@@ -2,14 +2,14 @@
 
 import { BTN_SM_BOLD as PLAIN_BTN_CLS, INPUT_CLOUD } from "@/lib/ui-classes";
 import { useI18n } from "@/i18n/client";
-import { fmt } from "@/i18n/config";
 import { PenaltyMenuEdit } from "./admin-tasks-penalty-form";
 import { EMPTY, kindList, periodList } from "./admin-tasks-shared";
 import { MetricMenuEdit } from "./admin-tasks-metric-form";
 
 const inp = INPUT_CLOUD;
 
-/** 任务新建/编辑表单（从 admin-tasks.tsx 按域拆出）。 */
+/** 任务新建/编辑表单（从 admin-tasks.tsx 按域拆出；现由 Modal 承载，
+ *  标题与外壳交给弹窗，这里只保留 `.cmgmt-form` 字段区）。 */
 export function TasksForm(props: {
   edit: { id: number | null; f: typeof EMPTY };
   setEdit: React.Dispatch<
@@ -17,18 +17,17 @@ export function TasksForm(props: {
   >;
   save: () => void;
   busy: boolean;
+  /** 保存失败等提示：必须画在弹窗里，页面上的 flash 在遮罩后面看不见。 */
+  msg: string | null;
+  /** 取消 / 关闭：由父组件收起弹窗并重置草稿。 */
+  onCancel: () => void;
 }) {
-  const { edit, setEdit, save, busy } = props;
+  const { edit, setEdit, save, busy, msg, onCancel } = props;
   const { dict } = useI18n();
   const t = dict.adminTasks;
   const isExam = edit.f.kind !== "task";
   return (
-    <section className="brand-panel cmgmt-form p-4">
-      <h2 className="mb-2 text-base font-bold">
-        {edit.id === null
-          ? t.formTitleNew
-          : fmt(t.formTitleEdit, { id: edit.id })}
-      </h2>
+    <div className="cmgmt-form">
       <p className="mb-2 text-xs text-sub">{t.metricHint}</p>
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 text-xs">
@@ -245,26 +244,36 @@ export function TasksForm(props: {
             </label>
           </>
         )}
+        {msg && (
+          <p
+            role="alert"
+            className="w-full rounded-[var(--r-md)] bg-[var(--sky-soft)]
+                       p-3 text-sm text-[var(--ink)]"
+          >
+            {msg}
+          </p>
+        )}
         <button
+          type="button"
           className="brand-button"
           disabled={busy || !edit.f.name.trim()}
           onClick={save}
         >
           {t.saveBtn}
         </button>
-        {edit.id !== null && (
-          <button
-            className={PLAIN_BTN_CLS}
-            onClick={() => setEdit({ id: null, f: { ...EMPTY } })}
-          >
-            {t.cancelBtn}
-          </button>
-        )}
+        <button
+          type="button"
+          className={PLAIN_BTN_CLS}
+          disabled={busy}
+          onClick={onCancel}
+        >
+          {t.cancelBtn}
+        </button>
       </div>
 
       {/* 0397 处置菜单：考核（kind≠task）未达标时的惩罚组合编辑器
           （拆至 admin-tasks-penalty-form.tsx 守 300 行门禁） */}
       {isExam && <PenaltyMenuEdit edit={edit} setEdit={setEdit} />}
-    </section>
+    </div>
   );
 }

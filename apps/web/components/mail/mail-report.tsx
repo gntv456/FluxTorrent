@@ -9,7 +9,7 @@
  * 用户不用手填数字 ID（旧页最大的流失点，PM2-2）。
  */
 
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Modal } from "@/components/modal";
 import { api, ApiError } from "@/lib/api-client";
@@ -52,16 +52,25 @@ export function useReportCompose() {
   const router = useRouter();
   const pathname = usePathname();
   const sp = useSearchParams();
+  const locationRef = useRef({ pathname, sp });
+  locationRef.current = { pathname, sp };
   const { open, preset } = reportPreset(sp);
-  const go = (patch: Record<string, string | null>) => {
-    const q = new URLSearchParams(sp);
-    for (const [k, v] of Object.entries(patch)) {
-      if (v === null) q.delete(k);
-      else q.set(k, v);
-    }
-    const s = q.toString();
-    router.replace(`${pathname}${s ? `?${s}` : ""}`, { scroll: false });
-  };
+  const go = useCallback(
+    (patch: Record<string, string | null>) => {
+      const cur = locationRef.current;
+      const q = new URLSearchParams(cur.sp);
+      for (const [k, v] of Object.entries(patch)) {
+        if (v === null) q.delete(k);
+        else q.set(k, v);
+      }
+      const s = q.toString();
+      router.replace(
+        `${cur.pathname}${s ? `?${s}` : ""}`,
+        { scroll: false },
+      );
+    },
+    [router],
+  );
   return {
     open,
     preset,
@@ -141,7 +150,12 @@ export function ReportModal({
           />
         </label>
         <div className="mail__compose-foot">
-          <button type="button" className="mail__btn" onClick={onClose}>
+          <button
+            type="button"
+            className="mail__btn"
+            disabled={busy}
+            onClick={onClose}
+          >
             {dict.common.cancel}
           </button>
           <button

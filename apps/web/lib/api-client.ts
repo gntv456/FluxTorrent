@@ -144,7 +144,7 @@ async function request<T>(
   path: string,
   init?: RequestInit,
   /** 分页头回收袋（见 pagedGet）：调用方给一个空壳，这里回填。 */
-  meta?: { total?: number | null; hasMore?: boolean },
+  meta?: { total?: number | null; hasMore?: boolean; facets?: string | null },
 ): Promise<T> {
   // 凭证（P1 收敛）：token 不再进 localStorage。浏览器依赖登录时 Set-Cookie 的
   // HttpOnly flux_token（同源 rewrites 转发，fetch 默认同源携带 cookie）；
@@ -201,6 +201,7 @@ async function request<T>(
     const tc = res.headers.get("x-total-count");
     meta.total = tc === null ? null : Number(tc);
     meta.hasMore = res.headers.get("x-has-more") === "1";
+    meta.facets = res.headers.get("x-facets");
   }
   if (body.code !== 0) {
     // 全局 401（P0-1 修复）：只在**确有会话标记**且当前页要求登录时才按
@@ -289,18 +290,16 @@ export const api = {
   },
 };
 
-/** 带分页头的 GET：数据形状不变（旧消费方零改动），另给总数与是否还有下一批。
- *
- *  后端的消息中心把总数放在 X-Total-Count / X-Has-More 两个响应头里
- *  （body 是数组，被消息中心、通知中心、staff-box 三处同时消费，改形状
- *  会一次打断三处）。此前没有消费方，于是「角标写 120、列表只 100 条」
- *  那个缺口一直没人补——头一直在发，只是没人读。
- */
+/** 分页 GET 回传总数/HasMore/X-Facets；init 可带 AbortSignal。旧消费方不变。 */
 export async function pagedGet<T>(
-  path: string,
+  path: string, init?: RequestInit, facetsOut?: { value?: string | null },
 ): Promise<{ items: T[]; total: number | null; hasMore: boolean }> {
-  const meta = { total: null as number | null, hasMore: false };
-  const items = await request<T[]>(path, undefined, meta);
+  const meta = {
+    total: null as number | null, hasMore: false,
+    facets: null as string | null,
+  };
+  const items = await request<T[]>(path, init, meta);
+  if (facetsOut) facetsOut.value = meta.facets;
   return { items, total: meta.total, hasMore: meta.hasMore };
 }
 

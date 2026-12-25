@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type RefObject } from "react";
+import { useCallback, useEffect, useRef, type RefObject } from "react";
 
 /** 焦点陷阱（ZT81 2026-10-02）。
  *
@@ -28,13 +28,26 @@ const FOCUSABLE = [
   "[tabindex]:not([tabindex='-1'])",
 ].join(",");
 
+/** 保存成功后列表常会先关弹窗、再等 GET 回来才解除触发按钮 disabled。
+ *  浏览器对 disabled 按钮的 focus() 无效，所以关闭时若 prev 暂不可用，
+ *  在有限窗口内按帧重试，等它恢复可聚焦再归还；不能无限轮询。 */
+const FOCUS_RESTORE_TIMEOUT_MS = 5000;
+const FOCUS_RESTORE_RETRY_MS = 32;
+
 export function useFocusTrap(
   open: boolean,
   ref: RefObject<HTMLElement | null>,
   opts?: { focusPanel?: boolean },
 ) {
+  const restoreTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearRestoreTimer = useCallback(() => {
+    if (restoreTimer.current !== null) clearTimeout(restoreTimer.current);
+    restoreTimer.current = null;
+  }, []);
+
   useEffect(() => {
     if (!open) return;
+    clearRestoreTimer();
     const root = ref.current;
     if (!root) return;
     // 记录打开前的焦点，关闭时归还（避免焦点掉回 body 顶部）
@@ -74,7 +87,36 @@ export function useFocusTrap(
     document.addEventListener("keydown", onKey, true);
     return () => {
       document.removeEventListener("keydown", onKey, true);
-      prev?.focus?.();
+      if (!prev?.isConnected) return;
+      const startedAt = Date.now();
+      const tryRestore = () => {
+        restoreTimer.current = null;
+        if (!prev.isConnected) return;
+        const active = document.activeElement;
+        const focusStillFree =
+          !active ||
+          active === document.body ||
+          active === document.documentElement ||
+          active === prev;
+        // 用户在等异步刷新期间已主动把焦点移到别的控件时不再抢回来。
+        if (!focusStillFree) return;
+        const disabled =
+          "disabled" in prev &&
+          Boolean((prev as HTMLButtonElement).disabled);
+        if (!disabled) {
+          prev.focus?.();
+          if (document.activeElement === prev) return;
+        }
+        if (Date.now() - startedAt >= FOCUS_RESTORE_TIMEOUT_MS) return;
+        restoreTimer.current = setTimeout(
+          tryRestore,
+          FOCUS_RESTORE_RETRY_MS,
+        );
+      };
+      tryRestore();
     };
-  }, [open, ref, opts?.focusPanel]);
+  }, [open, ref, opts?.focusPanel, clearRestoreTimer]);
+
+  // 组件彻底卸载时取消尚未成功的焦点归还重试，避免残留 timer。
+  useEffect(() => clearRestoreTimer, [clearRestoreTimer]);
 }

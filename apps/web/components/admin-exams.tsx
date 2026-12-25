@@ -1,18 +1,18 @@
 "use client";
 
-import { BTN_SM_BOLD } from "@/lib/ui-classes";
 import { ExamsForm } from "./admin-exams-form";
 
 import { useI18n } from "@/i18n/client";
+import { fmt } from "@/i18n/config";
+import { Modal } from "@/components/modal";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
 import { ExamsTable } from "./admin-exams-table";
 import type { JixiaoTypeRow } from "./admin-exams-shared";
 import {
   EMPTY_FORM,
   jsonToReqs,
-  metricOptions,
   reqsToJson,
 } from "./admin-exams-shared";
 
@@ -27,18 +27,28 @@ import {
 export function AdminExams() {
   const { currency, dict } = useI18n();
   const t = dict.adminExams;
-  const METRIC_OPTIONS = metricOptions(currency, dict.adminExams.metrics);
   const [rows, setRows] = useState<JixiaoTypeRow[]>([]);
+  const blankEdit = () => ({
+    id: null as number | null,
+    f: { ...EMPTY_FORM, reqs: [...EMPTY_FORM.reqs] },
+  });
   const [edit, setEdit] = useState<{ id: number | null; f: typeof EMPTY_FORM }>(
-    { id: null, f: { ...EMPTY_FORM, reqs: [...EMPTY_FORM.reqs] } },
+    blankEdit,
   );
+  const [formOpen, setFormOpen] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const savingRef = useRef(false);
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const flash = (m: string) => {
+    if (flashTimer.current) clearTimeout(flashTimer.current);
     setMsg(m);
-    setTimeout(() => setMsg(null), 3500);
+    flashTimer.current = setTimeout(() => setMsg(null), 3500);
   };
+  useEffect(() => () => {
+    if (flashTimer.current) clearTimeout(flashTimer.current);
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -52,10 +62,13 @@ export function AdminExams() {
   }, [load]);
 
   function startEdit(r: JixiaoTypeRow) {
+    if (busy || savingRef.current) return;
     const rules = r.bonus_rules as {
       months_per_step?: number;
       percent_per_step?: number;
     };
+    setMsg(null);
+    setFormOpen(true);
     setEdit({
       id: r.id,
       f: {
@@ -69,7 +82,27 @@ export function AdminExams() {
     });
   }
 
+  function openNew() {
+    if (busy || savingRef.current) return;
+    setMsg(null);
+    setEdit(blankEdit());
+    setFormOpen(true);
+  }
+
+  function finishForm() {
+    setFormOpen(false);
+    setEdit(blankEdit());
+    setMsg(null);
+  }
+
+  function closeForm() {
+    if (busy || savingRef.current) return;
+    finishForm();
+  }
+
   async function save() {
+    if (savingRef.current) return;
+    savingRef.current = true;
     setBusy(true);
     try {
       const payload = {
@@ -88,12 +121,13 @@ export function AdminExams() {
       if (edit.id === null)
         await api.post("/api/v1/admin/jixiao-types", payload);
       else await api.put(`/api/v1/admin/jixiao-types/${edit.id}`, payload);
+      finishForm();
       flash(t.saved);
-      setEdit({ id: null, f: { ...EMPTY_FORM, reqs: [...EMPTY_FORM.reqs] } });
       await load();
     } catch (e) {
       flash(e instanceof ApiError ? e.message : t.actionFail);
     } finally {
+      savingRef.current = false;
       setBusy(false);
     }
   }
@@ -104,13 +138,23 @@ export function AdminExams() {
 
   return (
     <>
-      <ExamsForm edit={edit} setEdit={setEdit} save={save} busy={busy} />
       <div className="flex flex-col gap-3">
-        {msg && (
+        {msg && !formOpen && (
           <p className="rounded-[var(--r-md)] bg-sky-soft p-3 text-sm text-ink">
             {msg}
           </p>
         )}
+
+        <div className="flex justify-end">
+          <button
+            type="button"
+            className="brand-button"
+            disabled={busy}
+            onClick={openNew}
+          >
+            {t.formTitleNew}
+          </button>
+        </div>
 
         {/* 岗位表（拆至 ./admin-exams-table.tsx） */}
         <ExamsTable
@@ -122,6 +166,24 @@ export function AdminExams() {
           startEdit={startEdit}
         />
       </div>
+      <Modal
+        open={formOpen}
+        onClose={closeForm}
+        title={
+          edit.id === null
+            ? t.formTitleNew
+            : fmt(t.formTitleEdit, { id: edit.id })
+        }
+      >
+        <ExamsForm
+          edit={edit}
+          setEdit={setEdit}
+          save={save}
+          busy={busy}
+          msg={msg}
+          onCancel={closeForm}
+        />
+      </Modal>
     </>
   );
 }

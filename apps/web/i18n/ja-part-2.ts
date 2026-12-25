@@ -609,7 +609,14 @@ export const jaPart2 = {
     confirmCount: "要確認 {n} 件",
     today: "今日",
     earlier: "それ以前",
-    markAllRead: "すべてのPMを既読にする",
+    markAllPmRead: "すべてのPMを既読にする",
+    markAllPmReadOk: "すべてのPMを既読にしました",
+    markAllNoticesRead: "すべての通知を既読にする",
+    markAllNoticesReadOk: "すべての通知を既読にしました",
+    markSelectedRead: "既読にする",
+    markSelectedReadOk: "既読にしました",
+    legacyAlertsFilterDropped:
+      "旧リンクのアーカイブ・分類フィルターには対応していません。未処理の警告を表示しています",
     select: "選択",
     cancelSelect: "キャンセル",
     selected: "{n} 件選択中",
@@ -693,6 +700,7 @@ export const jaPart2 = {
     noteCount: "追加質問 {n} 件",
     // 個人メッセージの会話（IA v2.5）
     threadCount: "やりとり {n} 件",
+    threadShown: "最新 {shown} 件のみ表示（全 {n} 件）",
     threadNeedsReply: "要返信",
     threadSent: "送信",
     threadReceived: "受信",

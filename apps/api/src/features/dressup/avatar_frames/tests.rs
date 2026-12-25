@@ -133,3 +133,111 @@ async fn avatar_frame_checkout_and_wear() {
     assert!(buy(&db, uid, sku_b, &key_c).await.is_err());
     assert_eq!(current_frame(&db, uid).await, None);
 }
+
+#[tokio::test]
+#[ignore = "requires a disposable migrated local PostgreSQL database"]
+async fn avatar_frame_delete_guard_rejects_unworn_live_entitlement() {
+    let url = std::env::var("AVATAR_FRAME_TEST_DATABASE_URL").unwrap();
+    let db = PgPool::connect(&url).await.unwrap();
+    let (fid, sku) = create_frame(&db, 100).await;
+    let name = format!("guard-{}", uuid::Uuid::new_v4().simple());
+    let uid: i64 = sqlx::query_scalar(
+        "INSERT INTO users \
+         (username, email, pass_hash, passkey, spark_balance) \
+         VALUES ($1, $1 || '@test.invalid', 'x', \
+                 gen_random_uuid()::text::char(32), 500) RETURNING id",
+    )
+    .bind(&name)
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    let key = format!("shop:{uid}:guard");
+    buy(&db, uid, sku, &key).await.unwrap();
+    let wearing: bool = sqlx::query_scalar(
+        "SELECT wearing FROM user_dressups WHERE user_id = $1 AND item_id = $2",
+    )
+    .bind(uid)
+    .bind(sku)
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert!(!wearing, "未佩戴的权益也必须拦住删除");
+
+    let mut tx = db.begin().await.unwrap();
+    let err = super::delete_guard::delete_frame(&mut tx, fid)
+        .await
+        .unwrap_err();
+    assert!(err.to_string().contains(&fid.to_string()));
+    tx.rollback().await.unwrap();
+    let alive: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM avatar_frames WHERE id = $1")
+            .bind(fid)
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert_eq!(alive, 1, "拒绝必须不改框也不清权益");
+
+    sqlx::query(
+        "UPDATE user_dressups SET expires_at = now() - interval '1 minute' \
+         WHERE user_id = $1 AND item_id = $2",
+    )
+    .bind(uid)
+    .bind(sku)
+    .execute(&db)
+    .await
+    .unwrap();
+    let mut tx = db.begin().await.unwrap();
+    super::delete_guard::delete_frame(&mut tx, fid)
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+    let alive: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM avatar_frames WHERE id = $1")
+            .bind(fid)
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert_eq!(alive, 0, "过期权益不应阻止清理旧框");
+}
+
+#[tokio::test]
+#[ignore = "requires a disposable migrated local PostgreSQL database"]
+async fn avatar_frame_pack_delete_guard_rejects_owned_frame() {
+    let url = std::env::var("AVATAR_FRAME_TEST_DATABASE_URL").unwrap();
+    let db = PgPool::connect(&url).await.unwrap();
+    let (victim, sku) = create_frame(&db, 100).await;
+    let keep: Vec<i32> = sqlx::query_scalar(
+        "SELECT id FROM avatar_frames WHERE id <> $1 ORDER BY id",
+    )
+    .bind(victim)
+    .fetch_all(&db)
+    .await
+    .unwrap();
+    let name = format!("packguard-{}", uuid::Uuid::new_v4().simple());
+    let uid: i64 = sqlx::query_scalar(
+        "INSERT INTO users \
+         (username, email, pass_hash, passkey, spark_balance) \
+         VALUES ($1, $1 || '@test.invalid', 'x', \
+                 gen_random_uuid()::text::char(32), 500) RETURNING id",
+    )
+    .bind(&name)
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    buy(&db, uid, sku, &format!("shop:{uid}:packguard"))
+        .await
+        .unwrap();
+    let mut tx = db.begin().await.unwrap();
+    let err = super::delete_guard::delete_absent_frames(&mut tx, &keep)
+        .await
+        .unwrap_err();
+    assert!(err.to_string().contains(&victim.to_string()));
+    tx.rollback().await.unwrap();
+    let alive: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM avatar_frames WHERE id = $1")
+            .bind(victim)
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert_eq!(alive, 1, "素材包拒绝时不得删掉拥有中的框");
+}

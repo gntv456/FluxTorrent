@@ -11,6 +11,9 @@
 use super::Repo;
 use crate::errors::{DomainError, DomainResult};
 
+/// 与 worker `announce_flush::USER_FLUSH_LOCK` 同一键：点刷/对账/清空共用。
+const USER_FLUSH_LOCK: &str = "announce:user_flush";
+
 /// 一次清空的结果（新值 + 实际清掉的量，供审计详情与前端回显）。
 #[derive(Debug, Clone, Copy)]
 pub struct TrafficClearDone {
@@ -23,9 +26,9 @@ pub struct TrafficClearDone {
 impl Repo {
     /// 把用户的上传量 / 下载量归零（至少传一项 true）。
     ///
-    /// 行锁必须在**事务里**拿才有用：锁住 users 行后，读当前值与写差额之间
-    /// worker 的快照重算（`UPDATE users … FROM (…)`）会排在我们后面，
-    /// 不会出现「读了 5GB、worker 刚把它改成 6GB、我们只扣 5GB」的漏扣。
+    /// 必须先拿 worker `USER_FLUSH_LOCK` 同款事务级咨询锁，再另起语句读
+    /// 权威值。READ COMMITTED 的语句快照不会因等行锁刷新：仅 `FOR UPDATE`
+    /// 同句读 SUM，两个并发 clear 或 clear/worker 会用同一旧值重复扣。
     pub async fn clear_user_traffic(
         &self,
         user_id: i64,
@@ -39,12 +42,24 @@ impl Repo {
             .begin()
             .await
             .map_err(|e| DomainError::Internal(e.into()))?;
-        // 行锁住 users 行后，在同一事务里按 **worker 同一公式** 算权威值
-        // （`balance_baseline + SUM(traffic_ledger)`，见 worker announce_flush）。
-        // 差额按权威值而不是 users 快照：快照与权威值不一致时（手工改过库、
-        // worker 尚未重算）按快照扣会漏——下一次 announce 就把差额「复活」。
-        // 本地库实测过：快照 0 / 权威值 50GB 的账号，按快照清完 worker 一跑
-        // 又写回 50GB。负值权威值按 0 处理（不会凭空加量）。
+        // 和 worker 点刷/对账共用同一把事务级咨询锁（键必须与
+        // announce_flush::USER_FLUSH_LOCK 一致："announce:user_flush"）。
+        // 先拿锁、再通过下一条语句重新读，才能使并发 clear/worker 各自看到
+        // 对方提交后的权威值；不能用同一句的 FOR UPDATE，语句快照不会刷新。
+        sqlx::query("SELECT pg_advisory_xact_lock(hashtext($1))")
+            .bind(USER_FLUSH_LOCK)
+            .execute(&mut *tx)
+            .await
+            .map_err(|e| DomainError::Internal(e.into()))?;
+        let exists: Option<i64> =
+            sqlx::query_scalar("SELECT id FROM users WHERE id = $1 FOR UPDATE")
+                .bind(user_id)
+                .fetch_optional(&mut *tx)
+                .await
+                .map_err(|e| DomainError::Internal(e.into()))?;
+        exists.ok_or(DomainError::NotFound(user_id))?;
+        // 锁内按 worker 同一公式重算：`balance_baseline + SUM(traffic_ledger)`。
+        // 差额按权威值而不是 users 快照；负值权威值按 0 处理。
         let row: Option<(i64, i64)> = sqlx::query_as(
             "SELECT COALESCE(bb.base_up, 0) + COALESCE(l.up, 0)::bigint, \
                     COALESCE(bb.base_down, 0) + COALESCE(l.down, 0)::bigint \
@@ -54,7 +69,7 @@ impl Repo {
                SELECT sum(delta_up) AS up, sum(delta_down) AS down \
                FROM traffic_ledger WHERE user_id = u.id \
              ) l ON true \
-             WHERE u.id = $1 FOR UPDATE OF u",
+             WHERE u.id = $1",
         )
         .bind(user_id)
         .fetch_optional(&mut *tx)
@@ -116,3 +131,6 @@ impl Repo {
         })
     }
 }
+
+#[cfg(test)]
+mod tests;

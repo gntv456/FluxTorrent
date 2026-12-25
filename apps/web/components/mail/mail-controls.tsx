@@ -15,6 +15,7 @@ import type { InboxFilter } from "./use-mail-state";
 export function Toolbar({
   view,
   unreadN,
+  markAllLabel,
   busy,
   canSelect,
   selectMode,
@@ -26,6 +27,7 @@ export function Toolbar({
 }: {
   view: string;
   unreadN: number;
+  markAllLabel: string;
   busy: boolean;
   canSelect: boolean;
   selectMode: boolean;
@@ -80,8 +82,8 @@ export function Toolbar({
         <button
           type="button"
           className="mail__iconbtn"
-          aria-label={t.markAllRead}
-          title={t.markAllRead}
+          aria-label={markAllLabel}
+          title={markAllLabel}
           disabled={busy}
           onClick={onMarkAll}
         >

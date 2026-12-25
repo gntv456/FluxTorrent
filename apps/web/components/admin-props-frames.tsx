@@ -2,24 +2,17 @@
 
 import { BTN_SM_BOLD } from "@/lib/ui-classes";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
 import { avatarFrameStyle, FrameImageOverlay } from "@/lib/format";
 import { useI18n } from "@/i18n/client";
 import { fmt } from "@/i18n/config";
+import { Modal } from "@/components/modal";
+import { FramesTable } from "./admin-props-frames-table";
+import type { FrameRow } from "./admin-props-shared";
 
 /** 头像框库面板（从 admin-props.tsx 按域拆出，300 门禁）：
- *  头像框 CRUD（CSS 描边 / 框图链接双形态）表单 + 列表。 */
-
-interface FrameRow {
-  id: number;
-  name: string;
-  css: string;
-  image_url: string | null;
-  price: number;
-  sort: number;
-  worn_count: number;
-}
+ *  头像框 CRUD（CSS 描边 / 框图链接双形态）表单收进 Modal + 列表。 */
 
 export function FramesPanel({
   frames,
@@ -42,22 +35,76 @@ export function FramesPanel({
     price: "5000",
     sort: "20",
   };
-  const [frameEdit, setFrameEdit] = useState<{
-    id: number | null;
-    f: typeof emptyFrame;
-  }>({ id: null, f: { ...emptyFrame } });
+  const blankEdit = () => ({
+    id: null as number | null,
+    f: { ...emptyFrame },
+  });
+  const [frameEdit, setFrameEdit] = useState(blankEdit);
+  const [formOpen, setFormOpen] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const savingRef = useRef(false);
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const flash = (m: string) => {
+    if (flashTimer.current) clearTimeout(flashTimer.current);
     setMsg(m);
-    setTimeout(() => setMsg(null), 3000);
+    flashTimer.current = setTimeout(() => setMsg(null), 3000);
   };
+  useEffect(() => () => {
+    if (flashTimer.current) clearTimeout(flashTimer.current);
+  }, []);
 
   const inp =
     "min-h-11 rounded-[var(--r-sm)] border border-line bg-cloud px-2 text-sm outline-none focus:border-sky";
 
+  function openNew() {
+    if (busy || savingRef.current) return;
+    setMsg(null);
+    setFrameEdit(blankEdit());
+    setFormOpen(true);
+  }
+
+  function startEdit(f: FrameRow) {
+    if (busy || savingRef.current) return;
+    setMsg(null);
+    setFrameEdit({
+      id: f.id,
+      f: {
+        name: f.name,
+        css: f.css,
+        image: f.image_url ?? "",
+        price: String(f.price),
+        sort: String(f.sort),
+      },
+    });
+    setFormOpen(true);
+  }
+
+  function finishForm() {
+    setFormOpen(false);
+    setFrameEdit(blankEdit());
+    setMsg(null);
+  }
+
+  function closeForm() {
+    if (busy || savingRef.current) return;
+    finishForm();
+  }
+
+  async function delFrame(id: number) {
+    try {
+      await api.del(`/api/v1/admin/avatar-frames/${id}`);
+      flash(at.frameDeleted);
+      await load();
+    } catch (e) {
+      flash(e instanceof ApiError ? e.message : at.delFail);
+    }
+  }
+
   async function saveFrame() {
+    if (savingRef.current) return;
+    savingRef.current = true;
     setBusy(true);
     try {
       const payload = {
@@ -71,211 +118,167 @@ export function FramesPanel({
         await api.post("/api/v1/admin/avatar-frames", payload);
       else
         await api.put(`/api/v1/admin/avatar-frames/${frameEdit.id}`, payload);
+      finishForm();
       flash(at.frameSaved);
-      setFrameEdit({ id: null, f: { ...emptyFrame } });
       await load();
     } catch (e) {
       flash(e instanceof ApiError ? e.message : at.opFail);
     } finally {
+      savingRef.current = false;
       setBusy(false);
     }
   }
 
   return (
     <>
-      {msg && (
+      {msg && !formOpen && (
         <p className="rounded-[var(--r-md)] bg-sky-soft p-3 text-sm text-ink">
           {msg}
         </p>
       )}
 
-      {/* 头像框库 CRUD：双形态——CSS 描边（白名单净化）/ 框图链接（叠层渲染，优先） */}
-      <section className="brand-panel cmgmt-form p-4">
-        <h2 className="mb-2 text-base font-bold">
-          {frameEdit.id === null
+      <div className="flex justify-end">
+        <button
+          type="button"
+          className="brand-button"
+          disabled={busy}
+          onClick={openNew}
+        >
+          {at.frameNew}
+        </button>
+      </div>
+
+      {/* 列表拆至 ./admin-props-frames-table.tsx；表单收进弹窗。 */}
+      <FramesTable
+        frames={frames}
+        busy={busy}
+        onEdit={startEdit}
+        onDel={delFrame}
+      />
+
+      <Modal
+        open={formOpen}
+        onClose={closeForm}
+        title={
+          frameEdit.id === null
             ? at.frameNew
-            : fmt(at.frameEdit, { id: frameEdit.id })}
-        </h2>
-        <div className="flex flex-wrap items-end gap-2">
-          <label className="flex flex-col gap-1 text-xs">
-            {at.fName}
-            <input
-              value={frameEdit.f.name}
-              onChange={(e) =>
-                setFrameEdit({
-                  ...frameEdit,
-                  f: { ...frameEdit.f, name: e.target.value },
-                })
+            : fmt(at.frameEdit, { id: frameEdit.id })
+        }
+      >
+        <div className="cmgmt-form">
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="flex flex-col gap-1 text-xs">
+              {at.fName}
+              <input
+                value={frameEdit.f.name}
+                onChange={(e) =>
+                  setFrameEdit({
+                    ...frameEdit,
+                    f: { ...frameEdit.f, name: e.target.value },
+                  })
+                }
+                className={`${inp} w-28`}
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs">
+              {fmt(at.fPrice, { magic: currency })}
+              <input
+                type="number"
+                value={frameEdit.f.price}
+                onChange={(e) =>
+                  setFrameEdit({
+                    ...frameEdit,
+                    f: { ...frameEdit.f, price: e.target.value },
+                  })
+                }
+                className={`${inp} w-24`}
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs">
+              {at.fSort}
+              <input
+                type="number"
+                value={frameEdit.f.sort}
+                onChange={(e) =>
+                  setFrameEdit({
+                    ...frameEdit,
+                    f: { ...frameEdit.f, sort: e.target.value },
+                  })
+                }
+                className={`${inp} w-16`}
+              />
+            </label>
+            <label className="flex flex-1 flex-col gap-1 text-xs">
+              {at.fCss}
+              <input
+                value={frameEdit.f.css}
+                onChange={(e) =>
+                  setFrameEdit({
+                    ...frameEdit,
+                    f: { ...frameEdit.f, css: e.target.value },
+                  })
+                }
+                className={`${inp} min-w-[220px] font-mono`}
+              />
+            </label>
+            <label className="flex flex-1 flex-col gap-1 text-xs">
+              {at.fImage}
+              <input
+                value={frameEdit.f.image}
+                onChange={(e) =>
+                  setFrameEdit({
+                    ...frameEdit,
+                    f: { ...frameEdit.f, image: e.target.value },
+                  })
+                }
+                placeholder={at.imgPh}
+                className={`${inp} min-w-[220px] font-mono`}
+              />
+            </label>
+            {/* 实时预览：与前台同口径——框图叠层优先，否则 CSS 描边 */}
+            <span
+              className="avatar-frame-demo relative"
+              style={
+                frameEdit.f.image.trim()
+                  ? undefined
+                  : avatarFrameStyle(frameEdit.f.css)
               }
-              className={`${inp} w-28`}
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-xs">
-            {fmt(at.fPrice, { magic: currency })}
-            <input
-              type="number"
-              value={frameEdit.f.price}
-              onChange={(e) =>
-                setFrameEdit({
-                  ...frameEdit,
-                  f: { ...frameEdit.f, price: e.target.value },
-                })
-              }
-              className={`${inp} w-24`}
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-xs">
-            {at.fSort}
-            <input
-              type="number"
-              value={frameEdit.f.sort}
-              onChange={(e) =>
-                setFrameEdit({
-                  ...frameEdit,
-                  f: { ...frameEdit.f, sort: e.target.value },
-                })
-              }
-              className={`${inp} w-16`}
-            />
-          </label>
-          <label className="flex flex-1 flex-col gap-1 text-xs">
-            {at.fCss}
-            <input
-              value={frameEdit.f.css}
-              onChange={(e) =>
-                setFrameEdit({
-                  ...frameEdit,
-                  f: { ...frameEdit.f, css: e.target.value },
-                })
-              }
-              className={`${inp} min-w-[220px] font-mono`}
-            />
-          </label>
-          <label className="flex flex-1 flex-col gap-1 text-xs">
-            {at.fImage}
-            <input
-              value={frameEdit.f.image}
-              onChange={(e) =>
-                setFrameEdit({
-                  ...frameEdit,
-                  f: { ...frameEdit.f, image: e.target.value },
-                })
-              }
-              placeholder={at.imgPh}
-              className={`${inp} min-w-[220px] font-mono`}
-            />
-          </label>
-          {/* 实时预览：与前台同口径——框图叠层优先，否则 CSS 描边 */}
-          <span
-            className="avatar-frame-demo relative"
-            style={
-              frameEdit.f.image.trim()
-                ? undefined
-                : avatarFrameStyle(frameEdit.f.css)
-            }
-            aria-hidden
-          >
-            🙂
-            <FrameImageOverlay url={frameEdit.f.image.trim() || null} />
-          </span>
-          <button
-            className="brand-button"
-            disabled={busy || !frameEdit.f.name.trim()}
-            onClick={saveFrame}
-          >
-            {at.save}
-          </button>
-          {frameEdit.id !== null && (
+              aria-hidden
+            >
+              🙂
+              <FrameImageOverlay url={frameEdit.f.image.trim() || null} />
+            </span>
+            {msg && (
+              <p
+                role="alert"
+                className={
+                  "w-full rounded-[var(--r-md)] bg-sky-soft p-3 " +
+                  "text-sm text-ink"
+                }
+              >
+                {msg}
+              </p>
+            )}
             <button
+              type="button"
+              className="brand-button"
+              disabled={busy || !frameEdit.f.name.trim()}
+              onClick={saveFrame}
+            >
+              {at.save}
+            </button>
+            <button
+              type="button"
               className={BTN_SM_BOLD}
-              onClick={() => setFrameEdit({ id: null, f: { ...emptyFrame } })}
+              disabled={busy}
+              onClick={closeForm}
             >
               {c.cancel}
             </button>
-          )}
+          </div>
+          <p className="mt-2 text-xs text-sub">{at.cssHint}</p>
         </div>
-        <p className="mt-2 text-xs text-sub">{at.cssHint}</p>
-      </section>
-
-      <table className="nexus-table text-xs">
-        <thead>
-          <tr>
-            <th scope="col" className="colhead">{at.thId}</th>
-            <th scope="col" className="colhead">{at.thPreview}</th>
-            <th scope="col" className="colhead">{at.thName}</th>
-            <th scope="col" className="colhead">{at.thPrice}</th>
-            <th scope="col" className="colhead">{at.thSort}</th>
-            <th scope="col" className="colhead">{at.thWorn}</th>
-            <th scope="col" className="colhead">{at.thStyle}</th>
-            <th scope="col" className="colhead text-right">{at.thAction}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {frames.map((f) => (
-            <tr key={f.id}>
-              <td className="num">{f.id}</td>
-              <td>
-                <span
-                  className="avatar-frame-demo relative"
-                  style={f.image_url ? undefined : avatarFrameStyle(f.css)}
-                  aria-hidden
-                >
-                  🙂
-                  <FrameImageOverlay url={f.image_url} />
-                </span>
-              </td>
-              <td className="font-bold">{f.name}</td>
-              <td className="num">{f.price}</td>
-              <td className="num">{f.sort}</td>
-              <td className="num">{f.worn_count}</td>
-              <td className="max-w-[220px] truncate font-mono">
-                {f.image_url ? `${at.imgPrefix} ${f.image_url}` : f.css}
-              </td>
-              <td className="text-right">
-                <button
-                  className="cmgmt-act"
-                  onClick={() =>
-                    setFrameEdit({
-                      id: f.id,
-                      f: {
-                        name: f.name,
-                        css: f.css,
-                        image: f.image_url ?? "",
-                        price: String(f.price),
-                        sort: String(f.sort),
-                      },
-                    })
-                  }
-                >
-                  {at.edit}
-                </button>
-                <button
-                  className="cmgmt-act cmgmt-act--danger"
-                  disabled={busy}
-                  onClick={async () => {
-                    try {
-                      await api.del(`/api/v1/admin/avatar-frames/${f.id}`);
-                      flash(at.frameDeleted);
-                      await load();
-                    } catch (e) {
-                      flash(e instanceof ApiError ? e.message : at.delFail);
-                    }
-                  }}
-                >
-                  {at.del}
-                </button>
-              </td>
-            </tr>
-          ))}
-          {frames.length === 0 && (
-            <tr>
-              <td colSpan={8} className="py-6 text-center text-sub">
-                {at.framesEmpty}
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+      </Modal>
     </>
   );
 }

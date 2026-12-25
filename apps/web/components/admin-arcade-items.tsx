@@ -43,11 +43,13 @@ const BTN =
 
 const LBL = "mt-1 flex items-center justify-end gap-1 text-xs";
 
+type FlashMsg = { text: string; ok: boolean };
+
 export function AdminArcadeItems({ onChanged }: { onChanged?: () => void }) {
   const { dict } = useI18n();
   const t = dict.adminArcade.items;
   const [rows, setRows] = useState<Item[]>([]);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [msg, setMsg] = useState<FlashMsg | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
 
@@ -58,7 +60,7 @@ export function AdminArcadeItems({ onChanged }: { onChanged?: () => void }) {
       );
       setRows(d.items ?? []);
     } catch {
-      setMsg(t.loadFail);
+      setMsg({ text: t.loadFail, ok: false });
     }
   }, [t.loadFail]);
 
@@ -80,10 +82,13 @@ export function AdminArcadeItems({ onChanged }: { onChanged?: () => void }) {
     setMsg(null);
     try {
       await api.del(`/api/v1/admin/arcade/items/${encodeURIComponent(r.key)}`);
-      setMsg(t.deleted.replace("{k}", r.key));
+      setMsg({ text: t.deleted.replace("{k}", r.key), ok: true });
     } catch (e) {
       // 服务端会点名「被哪个池的哪一档引用」或「已发放过多少件」
-      setMsg(e instanceof ApiError ? e.message : t.delFail);
+      setMsg({
+        text: e instanceof ApiError ? e.message : t.delFail,
+        ok: false,
+      });
     }
     await load();
     onChanged?.();
@@ -95,21 +100,30 @@ export function AdminArcadeItems({ onChanged }: { onChanged?: () => void }) {
     setMsg(null);
     try {
       await api.post("/api/v1/admin/arcade/items", r);
-      setMsg(t.saved.replace("{k}", r.key));
+      setMsg({ text: t.saved.replace("{k}", r.key), ok: true });
     } catch (e) {
       // 跨池回查的拒绝原因就是要给站长看的那句话
-      setMsg(e instanceof ApiError ? e.message : t.saveFail);
+      setMsg({
+        text: e instanceof ApiError ? e.message : t.saveFail,
+        ok: false,
+      });
     }
     await load();
     onChanged?.();
     setBusy(null);
   }
 
+  function created(key: string) {
+    setMsg({ text: t.created.replace("{k}", key), ok: true });
+    void load();
+  }
+
   return (
     <div className="flex flex-col gap-3">
-      <h3 className="text-sm font-bold">{t.title}</h3>
-
-      <AdminArcadeItemsNew onCreated={() => void load()} busy={busy !== null} />
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-bold">{t.title}</h3>
+        <AdminArcadeItemsNew onCreated={created} busy={busy !== null} />
+      </div>
 
       <div className="overflow-x-auto">
         <table className="nexus-table w-full text-xs">
@@ -273,12 +287,10 @@ export function AdminArcadeItems({ onChanged }: { onChanged?: () => void }) {
       {msg && (
         <p
           className={`rounded-[var(--r-sm)] p-2 text-xs ${
-            msg.startsWith(t.saved.slice(0, 3))
-              ? "bg-mint-soft text-ink"
-              : "bg-sun-soft text-ink"
+            msg.ok ? "bg-mint-soft text-ink" : "bg-sun-soft text-ink"
           }`}
         >
-          {msg}
+          {msg.text}
         </p>
       )}
       <p className="text-xs text-sub">{t.note}</p>

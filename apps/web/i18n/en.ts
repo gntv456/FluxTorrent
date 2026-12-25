@@ -1805,7 +1805,14 @@ const enBase: Omit<
     confirmCount: "{n} to confirm",
     today: "Today",
     earlier: "Earlier",
-    markAllRead: "Mark all PMs read",
+    markAllPmRead: "Mark all PMs read",
+    markAllPmReadOk: "All PMs marked read",
+    markAllNoticesRead: "Mark all notices read",
+    markAllNoticesReadOk: "All notices marked read",
+    markSelectedRead: "Mark as read",
+    markSelectedReadOk: "Marked as read",
+    legacyAlertsFilterDropped:
+      "Archived/category filters from the old link are no longer supported; showing pending alerts",
     select: "Select",
     cancelSelect: "Cancel",
     selected: "{n} selected",
@@ -1889,6 +1896,7 @@ const enBase: Omit<
     noteCount: "{n} follow-up(s)",
     // PM conversations (IA v2.5)
     threadCount: "{n} message(s)",
+    threadShown: "Showing latest {shown} of {n}",
     threadNeedsReply: "Needs reply",
     threadSent: "I sent",
     threadReceived: "Received",
@@ -8492,6 +8500,7 @@ const enBase: Omit<
     edTruncated: "Showing the first 500 only — narrow it down with search.",
     edBadJson: "Invalid JSON",
     rqTitle: "Registration quiz bank",
+    rqNew: "New question",
     rqEditTitle: "Edit question #{id}",
     rqNote:
       "The pre-registration quiz gate: with reg_quiz_enabled=yes a sign-up must answer one site-rules question correctly; with reg_quiz_pass_required=no it is recorded but not enforced. Single choice, 2-6 options.",
@@ -9173,6 +9182,7 @@ const resurrectEn: Dict["resurrect"] = {
   required: "{n} h required",
   reward: "5000 {magic} + 1 free voucher + 7-day free",
   contract: "Contract: seed {h} h → {sparks} {magic} + free coupon + 7-day free",
+    contractShort: "Seed {h}h → {sparks} {magic}",
   deadNote: "No seeders on this torrent; claim a resurrection to earn rewards",
 };
 

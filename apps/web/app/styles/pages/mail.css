@@ -223,6 +223,15 @@
   font-size: 0.75rem;
   font-weight: 400;
 }
+.mail__legacy-hint {
+  flex: none;
+  margin: 0;
+  padding: 6px 12px 8px;
+  background: var(--sun-soft);
+  color: var(--sun-text);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
 /* 子筛选：列表栏顶部一行文字页签（待答复 / 待确认 / 已关闭） */
 .mail__tabs {
   display: flex;

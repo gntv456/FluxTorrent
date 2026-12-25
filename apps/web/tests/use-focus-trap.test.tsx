@@ -1,6 +1,6 @@
-import { describe, it, expect, afterEach, beforeAll } from "vitest";
+import { describe, it, expect, afterEach, beforeAll, vi } from "vitest";
 import { useState, type RefObject } from "react";
-import { render, screen, cleanup } from "@testing-library/react";
+import { render, screen, cleanup, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { useFocusTrap } from "@/lib/use-focus-trap";
@@ -86,6 +86,30 @@ function Page({
   );
 }
 
+function BusyClosePage() {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => setOpen(true)}
+      >
+        保存期间暂时禁用的触发按钮
+      </button>
+      <Dialog
+        open={open}
+        onClose={() => {
+          setOpen(false);
+          setBusy(true);
+          setTimeout(() => setBusy(false), 80);
+        }}
+      />
+    </>
+  );
+}
+
 afterEach(cleanup);
 
 describe("useFocusTrap", () => {
@@ -132,5 +156,38 @@ describe("useFocusTrap", () => {
     await user.click(screen.getByRole("button", { name: "关闭" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(trigger);
+  });
+
+  it("触发按钮关闭时尚 disabled：恢复可用后补还焦点", async () => {
+    const user = userEvent.setup();
+    render(<BusyClosePage />);
+    const trigger = screen.getByRole("button", {
+      name: "保存期间暂时禁用的触发按钮",
+    });
+    await user.click(trigger);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "关闭" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(trigger).toBeDisabled();
+    await waitFor(() => expect(trigger).toBeEnabled());
+    await waitFor(() => expect(trigger).toHaveFocus(), { timeout: 1000 });
+  });
+
+  it("卸载时取消尚未成功的焦点归还定时器", async () => {
+    const clearSpy = vi.spyOn(globalThis, "clearTimeout");
+    const { unmount } = render(<BusyClosePage />);
+    const trigger = screen.getByRole("button", {
+      name: "保存期间暂时禁用的触发按钮",
+    });
+    const user = userEvent.setup();
+    await user.click(trigger);
+    await user.click(
+      screen.getByRole("button", { name: "关闭" }),
+    );
+    await waitFor(() => expect(trigger).toBeDisabled());
+    const callsBeforeUnmount = clearSpy.mock.calls.length;
+    unmount();
+    expect(clearSpy.mock.calls.length).toBeGreaterThan(callsBeforeUnmount);
+    clearSpy.mockRestore();
   });
 });

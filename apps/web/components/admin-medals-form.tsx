@@ -18,8 +18,15 @@ export function MedalForm(props: {
   setCustomRarity: (v: boolean) => void;
   rarityIsCustom: boolean;
   save: () => void;
-  resetForm: () => void;
+  /** 取消/关闭弹窗：由列表页收起 Modal 并重置草稿。 */
+  onCancel: () => void;
   busy: boolean;
+  /** 图片上传在途：禁保存，但允许显式取消（父级会中止并作废上传）。 */
+  uploading: boolean;
+  uploadSession: number;
+  onUploadBusy: (busy: boolean) => void;
+  /** 保存失败等提示：必须画在弹窗里，列表页的 flash 会被遮罩盖住。 */
+  msg: string | null;
   inp: string;
   currency: string;
   flash: (m: string) => void;
@@ -33,8 +40,12 @@ export function MedalForm(props: {
     setCustomRarity,
     rarityIsCustom,
     save,
-    resetForm,
+    onCancel,
     busy,
+    uploading,
+    uploadSession,
+    onUploadBusy,
+    msg,
     inp,
     currency,
   } = props;
@@ -42,12 +53,18 @@ export function MedalForm(props: {
   const at = dict.adminMedals;
   const PLAIN_BTN_CLS = props.plainBtn;
   return (
-    <section className="brand-panel cmgmt-form p-4">
-      <h2 className="mb-2 text-base font-bold">
-        {edit.id === null
-          ? at.formNew
-          : fmt(at.formEdit, { id: edit.id })}
-      </h2>
+    <div className="cmgmt-form">
+      {msg && (
+        <p
+          role="alert"
+          className={
+            "mb-3 rounded-[var(--r-md)] bg-sky-soft p-3 " +
+            "text-sm text-ink"
+          }
+        >
+          {msg}
+        </p>
+      )}
       {/* 勋章图片（medals.asset_ref）：URL 直填或站内图床上传（拆至
           ./admin-medals-asset.tsx，含上传按钮） */}
       <MedalAssetBar
@@ -55,6 +72,8 @@ export function MedalForm(props: {
         setEdit={setEdit}
         flash={props.flash}
         inp={inp}
+        sessionKey={uploadSession}
+        onBusyChange={onUploadBusy}
       />
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 text-xs">
@@ -239,18 +258,24 @@ export function MedalForm(props: {
           {at.limited}
         </label>
         <button
+          type="button"
           className="brand-button"
-          disabled={busy || !String(edit.f.name ?? "").trim()}
+          disabled={
+            busy || uploading || !String(edit.f.name ?? "").trim()
+          }
           onClick={save}
         >
           {at.save}
         </button>
-        {edit.id !== null && (
-          <button className={PLAIN_BTN_CLS} onClick={resetForm}>
-            {at.cancel}
-          </button>
-        )}
+        <button
+          type="button"
+          className={PLAIN_BTN_CLS}
+          disabled={busy}
+          onClick={onCancel}
+        >
+          {at.cancel}
+        </button>
       </div>
-    </section>
+    </div>
   );
 }

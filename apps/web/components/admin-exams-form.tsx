@@ -16,22 +16,19 @@ export function ExamsForm(props: {
   >;
   save: () => void;
   busy: boolean;
+  /** 保存失败等提示：必须画在弹窗里，页面上的 flash 在遮罩后面看不见。 */
+  msg: string | null;
+  onCancel: () => void;
 }) {
-  const { edit, setEdit, save, busy } = props;
+  const { edit, setEdit, save, busy, msg, onCancel } = props;
   const { currency, dict } = useI18n();
   const t = dict.adminExams;
   const METRIC_OPTIONS = metricOptions(currency, dict.adminExams.metrics);
   return (
-    <section className="brand-panel cmgmt-form p-4">
-      <h2 className="mb-2 text-base font-bold">
-        {edit.id === null
-          ? t.formTitleNew
-          : fmt(t.formTitleEdit, { id: edit.id })}
-      </h2>
+    <div className="cmgmt-form">
       <p className="mb-3 text-xs text-sub">
         {t.intro}
       </p>
-
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 text-xs">
           {t.fldName}
@@ -179,28 +176,35 @@ export function ExamsForm(props: {
         <span className="pb-2 text-xs text-sub">{t.bonusPctTail}</span>
       </div>
 
+      {msg && (
+        <p
+          role="alert"
+          className={
+            "mt-3 rounded-[var(--r-md)] bg-sky-soft p-3 " +
+            "text-sm text-ink"
+          }
+        >
+          {msg}
+        </p>
+      )}
       <div className="mt-3 flex gap-2">
         <button
+          type="button"
           className="brand-button"
           disabled={busy || !edit.f.name.trim()}
           onClick={save}
         >
           {t.saveBtn}
         </button>
-        {edit.id !== null && (
-          <button
-            className={BTN_SM_BOLD}
-            onClick={() =>
-              setEdit({
-                id: null,
-                f: { ...EMPTY_FORM, reqs: [...EMPTY_FORM.reqs] },
-              })
-            }
-          >
-            {t.cancelBtn}
-          </button>
-        )}
+        <button
+          type="button"
+          className={BTN_SM_BOLD}
+          disabled={busy}
+          onClick={onCancel}
+        >
+          {t.cancelBtn}
+        </button>
       </div>
-    </section>
+    </div>
   );
 }

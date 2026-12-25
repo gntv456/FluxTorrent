@@ -93,8 +93,9 @@ pub async fn staff_pm_with(
     me: i64,
     other: i64,
     limit: i64,
+    offset: i64,
 ) -> DomainResult<Vec<PmThreadMsg>> {
-    pm_with(db, me, other, limit, true).await
+    pm_with(db, me, other, limit, offset, true).await
 }
 
 /// 会话列表（会员私信 `/messages/threads` 与管理组信箱共用）。
@@ -188,7 +189,7 @@ pub async fn pm_threads(
     Ok(rows)
 }
 
-/// 我与某人的往来消息（展开一个会话），最新在前。
+/// 我与某人的往来消息（展开一个会话），最新在前；`offset` 供翻页看更早。
 ///
 /// `staff_only=true` ⇒ 对方须是管理组成员（`/messages/staff?with=`），
 /// 不是则回空表；否则任意用户（`/messages/with`）。两者都只查「我参与的」，
@@ -198,6 +199,7 @@ pub async fn pm_with(
     me: i64,
     other: i64,
     limit: i64,
+    offset: i64,
     staff_only: bool,
 ) -> DomainResult<Vec<PmThreadMsg>> {
     // staff 门禁只判「对方这一端」：会话里的每条消息两端都是 me/other，
@@ -238,11 +240,12 @@ pub async fn pm_with(
              LEFT JOIN users ru ON ru.id = m.receiver_id \
             WHERE m.receiver_id = $1 AND m.sender_id = $2 \
               AND m.location = 1 AND m.kind IS NULL AND m.folder IS NULL \
-         ) u ORDER BY id DESC LIMIT $3",
+         ) u ORDER BY id DESC LIMIT $3 OFFSET $4",
     )
     .bind(me)
     .bind(other)
     .bind(limit)
+    .bind(offset.max(0))
     .fetch_all(db)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;

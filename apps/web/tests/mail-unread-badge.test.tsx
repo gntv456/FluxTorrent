@@ -138,11 +138,15 @@ describe("头像菜单未读角标", () => {
     act(() => initialStream.send(2));
     expect(badges()).toEqual(["1", "1"]);
 
-    const markAll = screen.getByRole("button", { name: zhCN.mail.markAllRead });
+    const ok = vi.spyOn(toast, "success");
+    const markAll = screen.getByRole("button", {
+      name: zhCN.mail.markAllNoticesRead,
+    });
     fireEvent.click(markAll);
     await waitFor(() => expect(badges()).toEqual([]));
     await waitFor(() => expect(notice(42)).toHaveTextContent("已读"));
     expect(writes[1]).toEqual({ all: true, notices: true });
+    expect(ok).toHaveBeenCalledWith(zhCN.mail.markAllNoticesReadOk);
     const staff = screen.getByRole("button", { name: /^用户来信/ });
     expect(staff).toHaveTextContent("2");
   });

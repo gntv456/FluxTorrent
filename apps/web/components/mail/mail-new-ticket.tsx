@@ -60,7 +60,12 @@ export function NewTicketModal({
           />
         </label>
         <div className="mail__compose-foot">
-          <button type="button" className="mail__btn" onClick={onClose}>
+          <button
+            type="button"
+            className="mail__btn"
+            disabled={busy}
+            onClick={onClose}
+          >
             {dict.common.cancel}
           </button>
           <button

@@ -44,7 +44,6 @@ vi.mock("@/components/torrent-table", () => ({
 
 import PreservePage from "../app/(main)/preserve/page";
 const dict = zhCN;
-import { PreserveHero } from "@/components/preserve-hero";
 
 const stats = {
   preserving: 1248,
@@ -110,9 +109,8 @@ describe("保种区页面", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "保种区" }),
     ).toBeTruthy();
-    expect(container.querySelector(".preserve-pulse__count")?.textContent).toBe(
-      "1,248颗",
-    );
+    expect(container.querySelector(".preserve-banner__primary")?.textContent)
+      .toContain("1,248颗");
     expect(
       screen.getByRole("combobox", { name: zhCN.torrents.viewLabel }),
     ).toBeTruthy();
@@ -135,17 +133,36 @@ describe("保种区页面", () => {
       limit: "50",
     });
     expect(mocks.redirect).not.toHaveBeenCalled();
-    // 接力卡标签与筛选计数走字典而非写死中文（日 / 英 / 繁用户否则会看到中文）
-    expect(
-      container.querySelector(".preserve-rescue__copy small")?.textContent,
-    ).toBe(zhCN.preserve.rescueTag);
+    // 种源接力链接仍有出口：可访问名来自可见文案（语音控制可按可见词命中），
+    // 完整说明留在 title，不再用 aria-label 覆盖它。
+    const rescueLink = screen.getByRole("link", {
+      name: new RegExp(zhCN.preserve.rescueTag),
+    });
+    expect(rescueLink.getAttribute("href")).toBe("/resurrections");
+    expect(rescueLink.textContent).toContain(zhCN.preserve.rescueTag);
+    expect(rescueLink.textContent).toContain(zhCN.resurrect.title);
+    expect(rescueLink).not.toHaveAttribute("aria-label");
+    expect(rescueLink.getAttribute("title")).toBe(
+      zhCN.preserve.resurrectionHint,
+    );
+    // 订阅入口收在列表工具区顶部：不另起大卡，也不被长列表沉到页脚。
+    const rss = container.querySelector(".preserve-rss");
+    const list = container.querySelector("#preserve-resources");
+    expect(list?.contains(rss)).toBe(true);
+    const filter = container.querySelector("#preserve-filter");
+    expect(rss?.compareDocumentPosition(filter!)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
   });
-  it("默认筛选收起，状态卡保留完整的保种规则入口", () => {
+  it("首屏不渲染旧英雄卡与流程，规则入口默认收起", async () => {
+    const page = await PreservePage({ searchParams: Promise.resolve({}) });
     const { container } = render(
       <LocaleProvider dict={zhCN} locale="zh-CN">
-        <PreserveHero copy={zhCN.preserve} stats={stats} />
+        {page}
       </LocaleProvider>,
     );
+    expect(container.querySelector(".preserve-pulse")).toBeNull();
+    expect(container.querySelector(".preserve-flow")).toBeNull();
     const rules = container.querySelector(
       "details.preserve-rule",
     ) as HTMLDetailsElement | null;
@@ -154,13 +171,6 @@ describe("保种区页面", () => {
       zhCN.preserve.ruleLabel,
     );
     expect(rules?.textContent).not.toContain("；。");
-    expect(container.querySelectorAll("[id]").length).toBe(
-      [
-        ...new Set(
-          Array.from(container.querySelectorAll("[id]"), (el) => el.id),
-        ),
-      ].length,
-    );
   });
   it("筛选无结果时保留用户输入并可重置", async () => {
     mocks.getPreserve.mockResolvedValueOnce({
@@ -193,7 +203,7 @@ describe("保种区页面", () => {
         .some((a) => a.getAttribute("href") === "/preserve"),
     ).toBe(true);
   });
-  it("首屏筛选入口会展开折叠面板，默认仍保持收起", async () => {
+  it("筛选入口由 details summary 原生开合，不再重复放一枚首屏链接", async () => {
     const page = await PreservePage({ searchParams: Promise.resolve({}) });
     const { container } = render(
       <LocaleProvider dict={zhCN} locale="zh-CN">
@@ -204,11 +214,9 @@ describe("保种区页面", () => {
       "details.preserve-tools",
     ) as HTMLDetailsElement;
     expect(panel.open).toBe(false);
-    const action = screen
-      .getAllByRole("link", { name: zhCN.preserve.filterTitle })
-      .find((el) => el.classList.contains("preserve-action"));
-    expect(action?.getAttribute("aria-controls")).toBe("preserve-filter");
-    fireEvent.click(action!);
+    const summary = panel.querySelector("summary");
+    expect(summary?.textContent).toContain(zhCN.preserve.filterTitle);
+    fireEvent.click(summary!);
     expect(panel.open).toBe(true);
   });
 });

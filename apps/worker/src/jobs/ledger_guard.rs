@@ -187,15 +187,9 @@ pub(crate) async fn ledger_guard(
     let (anchor_up, anchor_down) = (anchor.up, anchor.down);
     // 认可了重置 ⇒ 让 upsert 侧把 reset_last_at 置为 now（频次窗的游标）
     let reset_accepted = anchor.reset_up || anchor.reset_down;
-    // 留痕条件（2026-12-24 误报根治）：判据与两种 refused 的区分见
-    // alarm::reset_worth_noting（频次闸拒绝 + 上报近零 = 客户端读数抖动，不记）。
-    let should_note_reset = reset_worth_noting(
-        anchor.refused,
-        freq_gate,
-        ev.up,
-        ev.down,
-        reset_accept_bytes,
-    );
+    // 留痕条件（2026-12-24 误报根治）：频次闸拒绝的必是双侧近零抖动，
+    // 只钉锚点、不记；anchor_for 的非近零回退才记。见 alarm::reset_worth_noting。
+    let should_note_reset = reset_worth_noting(anchor.refused, freq_gate);
     if should_note_reset {
         // 留痕 24h 去重（2026-11-15 误伤纠偏）：refused 后锚点钉死在旧高位，
         // 客户端每次 announce 都继续低于锚点 → 旧写法每 30 分钟 hits+1 永不
@@ -286,7 +280,9 @@ pub(crate) async fn ledger_guard(
 mod alarm;
 mod outcome;
 use alarm::ceilings;
-pub(in crate::jobs) use alarm::{over_alarm_rate, reset_worth_noting};
+pub(in crate::jobs) use alarm::{
+    over_alarm_rate, reset_worth_noting, should_note_speed,
+};
 pub(crate) use outcome::GuardOutcome;
 
 #[cfg(test)]

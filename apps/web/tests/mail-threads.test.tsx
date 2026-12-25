@@ -35,9 +35,10 @@ describe("IA v2.5 私信会话：rows 纯函数", () => {
 
   it("unreadOf：会话视图 → 按计数显示按钮、ids 为空（走 all=true）", () => {
     const raw: RawRows = { kind: "threads", rows: [th({ unread: 3 }), th({})] };
-    expect(unreadOf(raw, 1, true)).toEqual({ unreadN: 1, unreadIds: [] });
-    // count 为 null（已发送）→ 按钮不显示
-    expect(unreadOf(raw, null, true)).toEqual({ unreadN: 0, unreadIds: [] });
+    // 未读数从当前 rows 现算，不再信可能陈旧的 count。
+    expect(unreadOf(raw, true)).toEqual({ unreadN: 3, unreadIds: [] });
+    const read = { kind: "threads" as const, rows: [th({ unread: 0 })] };
+    expect(unreadOf(read, true)).toEqual({ unreadN: 0, unreadIds: [] });
   });
 
   it("已发送的会话：区分最后发言方向，不把对方来信当成待处理", () => {
@@ -71,7 +72,7 @@ describe("IA v2.5 私信会话：rows 纯函数", () => {
       kind: "pm",
       rows: [pm(11, true), pm(12), pm(13, true)],
     };
-    expect(unreadOf(raw, 99, true)).toEqual({
+    expect(unreadOf(raw, true)).toEqual({
       unreadN: 2,
       unreadIds: [11, 13],
     });
@@ -82,12 +83,12 @@ describe("IA v2.5 私信会话：rows 纯函数", () => {
       id: 11, counterpart: "x", subject: "s", body: "b", read_at: null,
       created_at: T(1), unread: true,
     };
-    expect(unreadOf({ kind: "pm", rows: [pmRow] }, 5, false))
+    expect(unreadOf({ kind: "pm", rows: [pmRow] }, false))
       .toEqual({ unreadN: 0, unreadIds: [] });
-    expect(unreadOf(null, 5, true)).toEqual({ unreadN: 0, unreadIds: [] });
-    expect(unreadOf({ kind: "staff", rows: [] }, 5, true))
+    expect(unreadOf(null, true)).toEqual({ unreadN: 0, unreadIds: [] });
+    expect(unreadOf({ kind: "staff", rows: [] }, true))
       .toEqual({ unreadN: 0, unreadIds: [] });
-    expect(unreadOf({ kind: "tickets", rows: [] }, 5, true))
+    expect(unreadOf({ kind: "tickets", rows: [] }, true))
       .toEqual({ unreadN: 0, unreadIds: [] });
   });
 });

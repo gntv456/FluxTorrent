@@ -8,7 +8,6 @@
  * 状态徽标与「追问 N」是两枚独立徽标：一张单可以既「待确认」又「追问 3」。
  */
 
-import { useDebounced } from "@/lib/hooks/use-debounced";
 import { timeAgo } from "@/lib/time-ago";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components/icons";
@@ -84,6 +83,7 @@ export function MailList({
   bulkBar,
   emptyText,
   emptyAction,
+  notice,
 }: {
   view: MailView;
   rows: ListRow[] | null;
@@ -107,24 +107,34 @@ export function MailList({
   bulkBar?: ReactNode;
   emptyText: string;
   emptyAction?: ReactNode;
+  notice?: string | null;
 }) {
   const { dict, locale } = useI18n();
   const t = dict.mail;
   const [draft, setDraft] = useState(search);
-  const debounced = useDebounced(draft, 350);
-  // 外部清空搜索（切视图）时同步输入框；自身防抖回写不重置光标
   const lastEmitted = useRef(search);
+  const lastView = useRef(view);
+  const lastSearch = useRef(search);
+  // 外部导航（切视图/清搜索）同步输入框；自身防抖回写不重置光标
   useEffect(() => {
-    if (search !== lastEmitted.current) {
+    const viewChanged = lastView.current !== view;
+    const searchChanged = lastSearch.current !== search;
+    lastView.current = view;
+    lastSearch.current = search;
+    if (viewChanged || (searchChanged && search !== lastEmitted.current)) {
       lastEmitted.current = search;
       setDraft(search);
     }
-  }, [search]);
+  }, [view, search]);
+  // 草稿稳定 350ms 才提交；视图切换会重置 draft，旧定时器随之 cleanup。
   useEffect(() => {
-    if (debounced === lastEmitted.current) return;
-    lastEmitted.current = debounced;
-    onSearch(debounced);
-  }, [debounced, onSearch]);
+    if (draft === lastEmitted.current) return;
+    const id = window.setTimeout(() => {
+      lastEmitted.current = draft;
+      onSearch(draft);
+    }, 350);
+    return () => window.clearTimeout(id);
+  }, [draft, onSearch]);
 
   return (
     <div className="mail__list">
@@ -137,6 +147,9 @@ export function MailList({
         </h2>
         {actions}
       </div>
+      {notice && (
+        <p className="mail__legacy-hint" role="status">{notice}</p>
+      )}
       {tabs}
       {selectMode && bulkBar}
       {isSearchable(view) && (

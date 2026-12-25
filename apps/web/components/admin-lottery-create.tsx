@@ -5,9 +5,8 @@
  *  输入（数值框带标签/范围/缺省），不再手写 JSON。主面板在
  *  admin-fixed-lottery.tsx；字段规格在 admin-lottery-shared.ts。 */
 
-import { useState } from "react";
-import { BTN_SM_GHOST, BTN_SM_SKY, INPUT_CARD, PANEL_MD }
-  from "@/lib/ui-classes";
+import { useRef, useState } from "react";
+import { BTN_SM_GHOST, BTN_SM_SKY, INPUT_CARD } from "@/lib/ui-classes";
 import { api } from "@/lib/api-client";
 import {
   LOTTERY_KINDS,
@@ -73,13 +72,20 @@ function CfgInput({
   );
 }
 
-/** props.act 由主面板传入（同一错误/成功提示通道）。 */
+/** 新建活动表单：由 AdminFixedLottery 的 Modal 承载；保存失败就地提示。 */
 export function AdminLotteryCreate({
   t,
-  act,
+  createAct,
+  onCancel,
+  onSuccess,
+  onBusyChange,
 }: {
   t: LotteryDict;
-  act: (fn: () => Promise<unknown>, ok: string) => Promise<void>;
+  createAct: (fn: () => Promise<unknown>, ok: string) => Promise<string | null>;
+  onCancel?: () => void;
+  onSuccess?: () => void;
+  /** 提交中状态变化；父级 Modal 要在 busy 时挡住关闭。 */
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const [title, setTitle] = useState("");
   const [intro, setIntro] = useState("");
@@ -90,39 +96,67 @@ export function AdminLotteryCreate({
   const [price, setPrice] = useState(0);
   const [claimDays, setClaimDays] = useState(14);
   const [prizes, setPrizes] = useState<PrizeDraft[]>([newPrize()]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const running = useRef(false);
 
   async function create() {
-    const body = {
-      title,
-      intro,
-      trigger_type: trig,
-      scheduled_draw_at:
-        trig === "scheduled" && drawAt
-          ? new Date(drawAt).toISOString() : undefined,
-      threshold_count: trig === "threshold" ? threshold : undefined,
-      fallback_draw_at:
-        trig === "threshold" && fallback
-          ? new Date(fallback).toISOString() : undefined,
-      ticket_price: price,
-      claim_default_days: claimDays,
-      eligibility: {},
-      prizes: prizes.map((p) => ({
-        name: p.name,
-        quantity: p.quantity,
-        reward_kind: p.reward_kind,
-        reward_config: buildConfig(kindMeta(p.reward_kind).fields,
-          p.cfgValues),
-      })),
-    };
-    await act(
-      () => api.post("/api/v1/admin/lottery/campaigns", body),
-      t.saved
-    );
+    if (running.current) return;
+    running.current = true;
+    setBusy(true); setError(null);
+    onBusyChange?.(true);
+    try {
+      const body = {
+        title,
+        intro,
+        trigger_type: trig,
+        scheduled_draw_at:
+          trig === "scheduled" && drawAt
+            ? new Date(drawAt).toISOString() : undefined,
+        threshold_count: trig === "threshold" ? threshold : undefined,
+        fallback_draw_at:
+          trig === "threshold" && fallback
+            ? new Date(fallback).toISOString() : undefined,
+        ticket_price: price,
+        claim_default_days: claimDays,
+        eligibility: {},
+        prizes: prizes.map((p) => ({
+          name: p.name,
+          quantity: p.quantity,
+          reward_kind: p.reward_kind,
+          reward_config: buildConfig(kindMeta(p.reward_kind).fields,
+            p.cfgValues),
+        })),
+      };
+      const err = await createAct(
+        () => api.post("/api/v1/admin/lottery/campaigns", body),
+        t.saved
+      );
+      if (err) {
+        setError(err);
+        return;
+      }
+      onSuccess?.();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      running.current = false;
+      setBusy(false);
+      onBusyChange?.(false);
+    }
   }
 
   return (
-      <section className={PANEL_MD}>
-        <h2 className="mb-2 font-bold">{t.createTitle}</h2>
+      <div className="cmgmt-form mx-auto">
+        {error && (
+          <p
+            role="alert"
+            className="rounded-lg bg-[var(--coral-soft)] px-3 py-2
+              text-sm text-[var(--danger-text)]"
+          >
+            {error}
+          </p>
+        )}
         <div className="grid grid-cols-2 gap-2">
           <label className="flex flex-col gap-0.5">
             <span className="text-xs opacity-70">{t.fTitle}</span>
@@ -248,11 +282,19 @@ export function AdminLotteryCreate({
             onClick={() => setPrizes([...prizes, newPrize()])}>
             {t.addPrize}
           </button>
-          <button className={BTN_SM_SKY} disabled={!title.trim()}
+          <button type="button" className={BTN_SM_SKY}
+            disabled={busy || !title.trim()}
             onClick={() => void create()}>
             {t.create}
           </button>
+          {onCancel && (
+            <button type="button" className={BTN_SM_GHOST}
+              disabled={busy}
+              onClick={onCancel}>
+              {t.cancel}
+            </button>
+          )}
         </div>
-      </section>
+      </div>
   );
 }

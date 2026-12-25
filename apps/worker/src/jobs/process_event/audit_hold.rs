@@ -29,12 +29,7 @@ pub(super) async fn note_speed_if_over_alarm<'c>(
     g: &super::super::ledger_guard::GuardOutcome,
 ) {
     // 本笔真实增量 = 守卫认可的入账量 + 被扣留量（倍率前、佐证削减前）
-    if super::super::ledger_guard::over_alarm_rate(
-        g.credit_up + g.held_up,
-        g.credit_down + g.held_down,
-        g.real_secs,
-        g.alarm_bps,
-    ) {
+    if super::super::ledger_guard::should_note_speed(g.had_baseline, false, g) {
         note_speed(exec, ev, torrent_id, g.held_up, g.held_down).await;
     }
 }

@@ -10,6 +10,7 @@ import { useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
 import { useI18n } from "@/i18n/client";
 import type { TestIpResult } from "./staff-tools-security-shared";
+import { EmailBanFormModal } from "./staff-tools-security-emailban-form";
 
 interface SecPanelsProps {
   tab: "emailbans" | "testip";
@@ -26,6 +27,8 @@ interface SecPanelsProps {
   busy: boolean;
   guard: (fn: () => Promise<void>, ok: string) => Promise<void>;
   flash: (m: string) => void;
+  reload: () => Promise<void>;
+  onBusyChange: (busy: boolean) => void;
 }
 
 export function StaffSecPanels({
@@ -35,12 +38,11 @@ export function StaffSecPanels({
   busy,
   guard,
   flash,
+  reload,
+  onBusyChange,
 }: SecPanelsProps) {
   const { dict } = useI18n();
   const t = dict.stafftools;
-  const [ebPattern, setEbPattern] = useState("");
-  const [ebMode, setEbMode] = useState("ban");
-  const [ebNote, setEbNote] = useState("");
   const [testIpQuery, setTestIpQuery] = useState("");
   const [testIpResult, setTestIpResult] = useState<TestIpResult | null>(null);
   const [busyLocal, setBusyLocal] = useState(false);
@@ -51,53 +53,12 @@ export function StaffSecPanels({
       {/* 邮箱黑白名单（bannedemails/allowedemails） */}
       {tab === "emailbans" && (
         <>
-          <section className="brand-panel p-4">
-            <h2 className="mb-3 text-base font-bold text-ink">{t.ebNew}</h2>
-            <div className="cmgmt-form">
-              <label>
-                {t.ebPattern}
-                <input
-                  value={ebPattern}
-                  onChange={(e) => setEbPattern(e.target.value)}
-                  placeholder="@spam.example / user@ / a@b.com"
-                />
-              </label>
-              <label>
-                {t.ebMode}
-                <select
-                  value={ebMode}
-                  onChange={(e) => setEbMode(e.target.value)}
-                >
-                  <option value="ban">{t.ebModeBan}</option>
-                  <option value="allow">{t.ebModeAllow}</option>
-                </select>
-              </label>
-              <label>
-                {t.ebNote}
-                <input
-                  value={ebNote}
-                  onChange={(e) => setEbNote(e.target.value)}
-                />
-              </label>
-              <button
-                className="brand-button self-start"
-                disabled={busy2 || !ebPattern.trim()}
-                onClick={() =>
-                  guard(async () => {
-                    await api.post("/api/v1/admin/emailbans", {
-                      pattern: ebPattern,
-                      mode: ebMode,
-                      note: ebNote || null,
-                    });
-                    setEbPattern("");
-                    setEbNote("");
-                  }, t.saved)
-                }
-              >
-                {t.btnSave}
-              </button>
-            </div>
-          </section>
+          <EmailBanFormModal
+            reload={reload}
+            flash={flash}
+            locked={busy}
+            onBusyChange={onBusyChange}
+          />
           <table className="nexus-table">
             <thead>
         <tr>
@@ -124,6 +85,7 @@ export function StaffSecPanels({
                   <td className="text-right">
                     <button
                       className="cmgmt-act cmgmt-act--danger"
+                      disabled={busy2}
                       onClick={() =>
                         guard(async () => {
                           await api.del(`/api/v1/admin/emailbans/${e.id}`);

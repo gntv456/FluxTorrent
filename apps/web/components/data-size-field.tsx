@@ -74,7 +74,9 @@ export function DataSizeField({
   const [exact, setExact] = useState<number | null>(
     Number.isNaN(bytes) ? null : bytes,
   );
-  const invalid = parseDataSize(text, unit) === null;
+  // 父级把非法写回 NaN；重挂载时 text 为空也不能把它误判成合法的 0。
+  const invalid = Number.isNaN(bytes) || exact === null
+    || parseDataSize(text, unit) === null;
 
   function pick(next: DataSizeUnit) {
     setUnit(next);

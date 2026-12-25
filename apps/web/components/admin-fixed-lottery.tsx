@@ -4,7 +4,7 @@
  *  中奖与履约状态 + 领取审核队列。数据全部来自 /admin/lottery/* 口；
  *  文案在 dict.adminLottery（三语）。 */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useI18n } from "@/i18n/client";
 import { api, ApiError } from "@/lib/api-client";
 import { AdminLotteryCreate } from "./admin-lottery-create";
@@ -16,6 +16,7 @@ import {
   PANEL_MD,
 } from "@/lib/ui-classes";
 import { SkeletonBlock } from "@/components/ui/skeleton";
+import { Modal } from "@/components/modal";
 import {
   FULFILL_KEYS,
   STATUS_KEYS,
@@ -58,6 +59,8 @@ export function AdminFixedLottery() {
   const [claims, setClaims] = useState<ClaimRow[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const createBusyRef = useRef(false);
 
   const load = useCallback(async () => {
     try {
@@ -100,16 +103,47 @@ export function AdminFixedLottery() {
       await fn();
       setMsg(ok);
       await load();
+      return true;
     } catch (e) {
       setErr(
         e instanceof ApiError ? apiErrorMessage(dict, e) : String(e)
       );
+      return false;
     }
+  }
+
+  /** 创建单独走这条：失败返回给弹窗，不再污染列表动作的 err。 */
+  async function createAct(fn: () => Promise<unknown>, ok: string) {
+    setMsg(null);
+    try {
+      await fn();
+      setMsg(ok);
+      await load();
+      return null;
+    } catch (e) {
+      return e instanceof ApiError ? apiErrorMessage(dict, e) : String(e);
+    }
+  }
+
+  function openCreate() {
+    setErr(null);
+    setMsg(null);
+    setFormOpen(true);
+  }
+
+  function closeCreate() {
+    if (createBusyRef.current) return;
+    setFormOpen(false);
+  }
+
+  function finishCreate() {
+    createBusyRef.current = false;
+    setFormOpen(false);
   }
 
   return (
     <div className="flex flex-col gap-4">
-      {err && (
+      {err && !formOpen && (
         <div className="rounded-lg bg-[var(--coral-soft)] px-3 py-2
           text-sm text-[var(--danger-text)]">
           {err}
@@ -122,13 +156,17 @@ export function AdminFixedLottery() {
         </div>
       )}
 
-      <AdminLotteryCreate
-        t={t}
-        act={act}
-      />
-
       <section className={PANEL_MD}>
-        <h2 className="mb-2 font-bold">{t.list}</h2>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h2 className="font-bold">{t.list}</h2>
+          <button
+            type="button"
+            className={BTN_SM_SKY}
+            onClick={openCreate}
+          >
+            {t.createTitle}
+          </button>
+        </div>
         {rows === null ? (
           <SkeletonBlock height={120} />
         ) : rows.length === 0 ? (
@@ -241,6 +279,21 @@ export function AdminFixedLottery() {
           </table>
         )}
       </section>
+
+      <Modal
+        open={formOpen}
+        onClose={closeCreate}
+        title={t.createTitle}
+        size="lg"
+      >
+        <AdminLotteryCreate
+          t={t}
+          createAct={createAct}
+          onCancel={closeCreate}
+          onSuccess={finishCreate}
+          onBusyChange={(b) => { createBusyRef.current = b; }}
+        />
+      </Modal>
 
     </div>
   );

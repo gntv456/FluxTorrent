@@ -91,6 +91,14 @@ export function isStaffFromBadges(
   return b.staff !== null && b.staff !== undefined;
 }
 
+/** 身份优先级：服务端权限结果（badges.staff）优先，未知时才用 class 兜底。 */
+export function resolveIsStaff(
+  badgeStaff: boolean | null,
+  classStaff: boolean | null,
+): boolean {
+  return badgeStaff ?? classStaff ?? false;
+}
+
 /** 私信行（/messages/{inbox,sent} 的行 + 本地派生） */
 export interface PmRow {
   id: number;

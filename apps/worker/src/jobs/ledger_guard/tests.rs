@@ -123,6 +123,32 @@ fn reboot_then_resume_keeps_accruing() {
     assert_eq!(total, 13 * GIB - 8 * 1024 * 1024, "追平后照常入账");
 }
 
+/// reset 留痕只跟可达的 anchor 结论走：真回退记，频次闸覆盖→不记。
+/// 旧测试喂的“freq_gate=true 且上报值很大”前提不成立（频次闸只在双侧
+/// 近零的 accepted reset 上触发），已删除；这里从 anchor_for 的实际形态取。
+#[test]
+fn reset_note_follows_reachable_anchor_outcomes_only() {
+    // 800 GiB→500 GiB，anchor_for 直接 refused，freq 分支不会参与。
+    let big = anchor_for(500 * GIB, 0, Some(a(800 * GIB, 0)), RESET_ACCEPT);
+    assert!(big.refused && !big.reset_up);
+    assert!(reset_worth_noting(big.refused, false));
+
+    // 800 GiB→8 MiB/3 MiB：双侧近零 ⇒ accepted_anchor 带 reset 标记；
+    // 若 reset_last_at 在 24h 窗口内，ledger_guard 的频次闸才会成立。
+    let near = anchor_for(
+        8 * 1024 * 1024,
+        3 * 1024 * 1024,
+        Some(a(800 * GIB, 0)),
+        RESET_ACCEPT,
+    );
+    let freq_gate = near.reset_up || near.reset_down;
+    assert!(freq_gate && !near.refused);
+    // 频次闸命中后 ledger_guard 把 anchor 改写为 refused，但 freq_gate=true；
+    // 这就是生产中唯一的“频次闸 refused”输入，必须静默。
+    assert!(!reset_worth_noting(true, freq_gate));
+    assert!(!reset_worth_noting(near.refused, freq_gate));
+}
+
 /// ---- 留痕判据 over_alarm_rate（2026-12-23 speed 误报根治）----
 ///
 /// 背景：旧写法「入账钳制 held>0 即记 speed」。入账额度 = credit_ceiling ×

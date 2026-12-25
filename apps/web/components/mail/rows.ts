@@ -98,11 +98,13 @@ export function sentThreads(rows: ThreadRow[]): ThreadRow[] {
  *    走 `all=true`（整个收件箱的私信）。 */
 export function unreadOf(
   raw: RawRows,
-  count: number | null,
   isPm: boolean,
 ): { unreadN: number; unreadIds: number[] } {
   if (!isPm) return { unreadN: 0, unreadIds: [] };
-  if (raw?.kind === "threads") return { unreadN: count ?? 0, unreadIds: [] };
+  if (raw?.kind === "threads") {
+    const unreadN = raw.rows.reduce((n, t) => n + t.unread, 0);
+    return { unreadN, unreadIds: [] };
+  }
   if (raw?.kind !== "pm") return { unreadN: 0, unreadIds: [] };
   const unread = raw.rows.filter((m) => m.unread);
   return { unreadN: unread.length, unreadIds: unread.map((m) => m.id) };

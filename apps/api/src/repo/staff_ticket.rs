@@ -21,12 +21,19 @@ pub const PROGRESS: i16 = 1;
 pub const ANSWERED: i16 = 2;
 pub const CLOSED: i16 = 3;
 
+/// 存在未答复追问（与 `staff_note::unanswered_n` / 列表 `note_pending` 同口径）。
+pub(crate) const PENDING_NOTES_SQL: &str = "EXISTS (\
+     SELECT 1 FROM staffmessage_notes n \
+      WHERE n.staffmessage_id = staffmessages.id \
+        AND (staffmessages.last_answer_at IS NULL \
+             OR n.created_at > staffmessages.last_answer_at))";
+
 /// 推进一条用户来信的工单状态（唯一写点）。
 ///
 /// - `answered` 按目标状态派生：`>=2` ⇒ 1，否则 0。
-/// - 推进到 >=2 时刷新最新答复人；`answered_at` 保留首次（COALESCE），
-///   `last_answer_at` 每次都刷新（追问分侧按它判）。
-/// - `answer` 为 Some 时回写答复原文（单条答复口）。
+/// - 只有真答复（`answer=Some`）才刷新 answered_by / answered_at / last_answer_at；
+///   仅状态迁移（关闭、重开、置已答复）不能冒充一次答复。
+/// - 有未答复追问时，无答复的 `to >= 2` 迁移不生效（返回 0，调用方回滚）。
 /// - 接连接而非连接池：单条答复口与「给来信人发 PM」同一事务。
 ///
 /// 返回受影响行数（0 = 不存在 / 是告警行 / 并发下状态已变）。
@@ -42,28 +49,32 @@ pub async fn advance(
     by: i64,
     answer: Option<&str>,
 ) -> Result<u64, sqlx::Error> {
-    let n = sqlx::query(
+    let sql = format!(
         "UPDATE staffmessages SET \
             ticket_status = $2, \
             answered = CASE WHEN $2::smallint >= 2 THEN 1 ELSE 0 END, \
-            answered_by = CASE WHEN $2::smallint >= 2 \
+            answered_by = CASE WHEN $2::smallint >= 2 AND $4::text IS NOT NULL \
                 THEN $3 ELSE answered_by END, \
-            answered_at = CASE WHEN $2::smallint >= 2 \
+            answered_at = CASE WHEN $2::smallint >= 2 AND $4::text IS NOT NULL \
                 THEN COALESCE(answered_at, clock_timestamp()) \
                 ELSE answered_at END, \
             last_answer_at = CASE WHEN $2::smallint >= 2 \
-                THEN clock_timestamp() ELSE last_answer_at END, \
+                AND $4::text IS NOT NULL THEN clock_timestamp() \
+                ELSE last_answer_at END, \
             answer = COALESCE($4, answer) \
          WHERE id = $1 AND permission IS NULL \
-           AND (ticket_status <= $2 OR (ticket_status = 3 AND $2 = 1))",
-    )
-    .bind(id)
-    .bind(to)
-    .bind(by)
-    .bind(answer)
-    .execute(conn)
-    .await?
-    .rows_affected();
+           AND (ticket_status <= $2 OR (ticket_status = 3 AND $2 = 1)) \
+           AND ($4::text IS NOT NULL OR $2::smallint < 2 \
+                OR NOT {PENDING_NOTES_SQL})"
+    );
+    let n = sqlx::query(&sql)
+        .bind(id)
+        .bind(to)
+        .bind(by)
+        .bind(answer)
+        .execute(conn)
+        .await?
+        .rows_affected();
     Ok(n)
 }
 
@@ -81,7 +92,7 @@ pub async fn advance_many(
     if ids.is_empty() {
         return Ok(0);
     }
-    let n = sqlx::query(
+    let sql = format!(
         "UPDATE staffmessages SET \
             ticket_status = $2, \
             answered = CASE WHEN $2::smallint >= 2 THEN 1 ELSE 0 END, \
@@ -92,18 +103,15 @@ pub async fn advance_many(
                 ELSE answered_at END \
          WHERE id = ANY($1) AND permission IS NULL \
            AND ticket_status < $2 \
-           AND NOT EXISTS ( \
-               SELECT 1 FROM staffmessage_notes n \
-                WHERE n.staffmessage_id = staffmessages.id \
-                  AND (staffmessages.last_answer_at IS NULL \
-                       OR n.created_at > staffmessages.last_answer_at))",
-    )
-    .bind(ids)
-    .bind(to)
-    .bind(by)
-    .execute(db)
-    .await?
-    .rows_affected();
+           AND NOT {PENDING_NOTES_SQL}"
+    );
+    let n = sqlx::query(&sql)
+        .bind(ids)
+        .bind(to)
+        .bind(by)
+        .execute(db)
+        .await?
+        .rows_affected();
     Ok(n)
 }
 
@@ -254,3 +262,6 @@ pub async fn assignee_uid(
     .fetch_optional(conn)
     .await
 }
+
+#[cfg(test)]
+mod tests;

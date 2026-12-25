@@ -5,6 +5,7 @@ use crate::errors::{DomainError, DomainResult};
 use sqlx::{PgPool, Postgres, Transaction};
 
 mod catalog;
+pub(crate) mod delete_guard;
 mod orders;
 pub(crate) use catalog::list;
 #[cfg(test)]

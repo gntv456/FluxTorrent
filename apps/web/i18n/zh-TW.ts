@@ -1745,7 +1745,14 @@ const zhTwBase: Omit<
     confirmCount: "{n} 待確認",
     today: "今天",
     earlier: "更早",
-    markAllRead: "全部私信已讀",
+    markAllPmRead: "全部私訊已讀",
+    markAllPmReadOk: "全部私訊已標為已讀",
+    markAllNoticesRead: "全部通知已讀",
+    markAllNoticesReadOk: "全部通知已標為已讀",
+    markSelectedRead: "標為已讀",
+    markSelectedReadOk: "已標為已讀",
+    legacyAlertsFilterDropped:
+      "舊連結的警報封存/分類篩選已不再支援，已顯示待處理警報",
     select: "選取",
     cancelSelect: "取消選取",
     selected: "已選 {n} 封",
@@ -1829,6 +1836,7 @@ const zhTwBase: Omit<
     noteCount: "{n} 則追問",
     // 私訊對話（IA v2.5）
     threadCount: "{n} 則往來",
+    threadShown: "僅顯示最近 {shown} 則，共 {n} 則",
     threadNeedsReply: "待回覆",
     threadSent: "我傳送",
     threadReceived: "對方來信",
@@ -8218,6 +8226,7 @@ const zhTwBase: Omit<
     edTruncated: "僅顯示前 500 筆，請用搜尋縮小範圍。",
     edBadJson: "JSON 格式不合法",
     rqTitle: "註冊答題題庫",
+    rqNew: "新建題目",
     rqEditTitle: "編輯題目 #{id}",
     rqNote:
       "註冊准入的前置答題閘：reg_quiz_enabled=yes 時註冊須先答對一題站規；reg_quiz_pass_required=no 時只記錄不攔截。單選，選項 2-6 個。",
@@ -8885,6 +8894,7 @@ const resurrectTw: Dict["resurrect"] = {
   required: "要求 {n} 小時",
   reward: "5000 {magic} + 1 枚免費券 + 7 天免費",
   contract: "契約：需做種 {h} 小時 → {sparks} {magic} + 免費券 + 7 天免費",
+    contractShort: "做種 {h}h → {sparks} {magic}",
   deadNote: "該種子已無做種者，認領復活可獲獎勵",
 };
 

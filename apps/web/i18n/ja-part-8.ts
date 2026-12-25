@@ -62,6 +62,7 @@ export const jaPart8 = {
     colTorrent: "シード",
     colSize: "サイズ",
     contract: "契約：{h} 時間シードが必要 → {sparks} {magic} + 無料券 + 7 日間フリー",
+    contractShort: "シード {h}h → {sparks} {magic}",
     colRequired: "必要シード時間",
     colSeeded: "シード済み",
     colStatus: "状態",

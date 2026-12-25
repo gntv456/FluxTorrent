@@ -1,7 +1,5 @@
 "use client";
 
-import { EMPTY_EDIT } from "./admin-props";
-
 import { useI18n } from "@/i18n/client";
 import { fmt } from "@/i18n/config";
 import { BTN_SM_BOLD as PLAIN_BTN_CLS, INPUT_CLOUD } from "@/lib/ui-classes";
@@ -17,26 +15,24 @@ import {
 const inp = INPUT_CLOUD;
 const WIDE_CLS = "flex-1";
 
-/** 道具管理·新建/编辑表单（从 admin-props.tsx 按域拆出）。 */
+/** 道具管理·新建/编辑表单（从 admin-props.tsx 按域拆出；置于 Modal 内）。 */
 export function PropsForm(props: {
   edit: EditState;
   setEdit: React.Dispatch<React.SetStateAction<EditState>>;
   save: () => void;
   busy: boolean;
   frames: FrameRow[];
+  /** 保存失败等提示：必须画在弹窗里，页面上的 flash 在遮罩后面看不见。 */
+  msg: string | null;
+  onCancel: () => void;
 }) {
-  const { edit, setEdit, save, busy, frames } = props;
+  const { edit, setEdit, save, busy, frames, msg, onCancel } = props;
   const { currency, dict } = useI18n();
   const at = dict.adminProps;
   const KIND_LABEL = kindLabelMap(at.kindLabel);
   const KIND_FIELDS = kindFields(at.fields, at.opts);
   return (
-    <section className="brand-panel cmgmt-form p-4">
-      <h2 className="mb-2 text-base font-bold">
-        {edit.id === null
-          ? at.formNew
-          : fmt(at.formEdit, { id: edit.id })}
-      </h2>
+    <div className="cmgmt-form">
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 text-xs">
           {at.fName}
@@ -184,22 +180,37 @@ export function PropsForm(props: {
           />
           {at.active}
         </label>
+        {msg && (
+          <p
+            role="alert"
+            className={
+              "w-full rounded-[var(--r-md)] bg-sky-soft p-3 " +
+              "text-sm text-ink"
+            }
+          >
+            {msg}
+          </p>
+        )}
         <button
+          type="button"
           className="brand-button"
           disabled={busy || !edit.f.name.trim()}
           onClick={save}
         >
           {at.save}
         </button>
-        {edit.id !== null && (
-          <button className={PLAIN_BTN_CLS} onClick={() => setEdit(EMPTY_EDIT)}>
-            {dict.common.cancel}
-          </button>
-        )}
+        <button
+          type="button"
+          className={PLAIN_BTN_CLS}
+          disabled={busy}
+          onClick={onCancel}
+        >
+          {dict.common.cancel}
+        </button>
       </div>
       <p className="mt-2 text-xs text-sub">
         {fmt(at.formHint, { magic: currency })}
       </p>
-    </section>
+    </div>
   );
 }

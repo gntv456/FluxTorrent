@@ -17,8 +17,8 @@ pub(crate) struct GuardOutcome {
     /// 因超上限被扣留的量（留痕用）
     pub(crate) held_up: i64,
     pub(crate) held_down: i64,
-    /// 真实秒数（不按 secs_cap 封顶）+ 告警线（已防倒挂）：留痕折算用，
-    /// 「被入账额度扣留」≠「超物理速率」，见 `super::alarm::over_alarm_rate`。
+    /// 真实秒数（不按 secs_cap 封顶）+ 独立的配置告警线：留痕折算用，
+    /// 「被入账额度扣留」≠「超物理速率」，见 `super::alarm::should_note_speed`。
     pub(crate) real_secs: i64,
     pub(crate) alarm_bps: i64,
     /// 此前是否已有基线（首报无基线，首报留痕不记作弊）

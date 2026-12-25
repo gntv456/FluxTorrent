@@ -1,18 +1,22 @@
 /**
- * 作弊事件按用户聚合（2026-12-23）。
+ * 作弊事件按用户聚合（2026-12-23；2026-12-24 改全量/系统组）。
  *
- * 后端 `/admin/cheat-events` 一行 = 一个 (user, torrent) 事件；agent 是
- * `speed:{torrent_id}` 这种按种分键的形态，一个辅 385 颗种的用户会刷出
- * 385 行——信箱看着「人多」，其实 73% 的待办来自 2 个人。这里在渲染层
- * 折叠：默认一行一个用户（`yzmdc · reset ×15`），点开再看明细。
+ * 后端 `/admin/cheat-events?grouped=1` 返回全部匹配行 + 真实 total；前端
+ * 按 key 折叠，不能再先按事件截 50 行（否则单个高频用户会饿死其他人）。
+ * user_id=0 是种子级系统审计的占位，不是真人：按 agent 单独成组，不拼
+ * 用户组，也不生成 /users/0 链接。
  */
 
-import type { CheatEventRow } from "./cheat-events-table";
+import type { CheatEventRow } from "./cheat-event-detail-row";
 
 export interface UserGroup {
+  /** 稳定组 key：`user:{id}` 或 `system:{agent}` */
+  key: string;
   user_id: number;
+  /** user_id=0 的种子级系统事件（不是真实用户） */
+  isSystem: boolean;
   username: string | null;
-  /** 该用户在本页事件里的类型计数，如 `{ reset: 15, speed: 2 }` */
+  /** 该用户各类型的事件行数，如 `{ reset: 15, speed: 2 }` */
   kinds: Record<string, number>;
   /** 命中总次数（hits 求和） */
   hits: number;
@@ -21,7 +25,7 @@ export interface UserGroup {
   events: CheatEventRow[];
 }
 
-/** agent → 类型短标签。与 cheat-events-table 的 kindLabel 同口径。 */
+/** agent → 类型短标签。与 cheat-event-detail-row.tsx 的 kindLabel 同口径。 */
 export function kindOf(agent: string): string {
   if (agent.startsWith("ghost:")) return "ghost";
   if (agent.startsWith("speed:")) return "speed";
@@ -31,20 +35,24 @@ export function kindOf(agent: string): string {
   return agent.split(":")[0];
 }
 
-/** 按用户折叠。保持后端按 last_seen 倒序的顺序：最近命中的用户排最前。 */
+/** 按真实用户/系统事件折叠。输入按 last_seen 倒序时，输出保持该顺序。 */
 export function groupByUser(rows: CheatEventRow[]): UserGroup[] {
-  const map = new Map<number, UserGroup>();
+  const map = new Map<string, UserGroup>();
   for (const r of rows) {
     const k = kindOf(r.agent);
-    const g = map.get(r.user_id);
+    const isSystem = r.user_id === 0;
+    const key = isSystem ? `system:${r.agent}` : `user:${r.user_id}`;
+    const g = map.get(key);
     if (g) {
       g.events.push(r);
       g.hits += r.hits;
       g.kinds[k] = (g.kinds[k] || 0) + 1;
       if (r.last_seen > g.last_seen) g.last_seen = r.last_seen;
     } else {
-      map.set(r.user_id, {
+      map.set(key, {
+        key,
         user_id: r.user_id,
+        isSystem,
         username: r.username,
         kinds: { [k]: 1 },
         events: [r],

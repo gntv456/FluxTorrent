@@ -1,4 +1,5 @@
 import Link from "next/link";
+import "../preserve/preserve-stage.css";
 import { redirect } from "next/navigation";
 import type { ResurrectionEnvelope } from "@fluxtorrent/domain-types";
 import { getResurrections } from "@/lib/data";
@@ -56,21 +57,19 @@ export default async function ResurrectionsPage({
 
   return (
     <div className="preserve-page">
-      <section className="brand-utility-hero preserve-hero">
-        <span className="preserve-hero__mark" aria-hidden="true">🌱</span>
-        <div className="preserve-hero__copy">
-          <small>RESCUE · REVIVE · REWARD</small>
-          <h1 className="preserve-hero__title">{t.title}</h1>
-          <span>{t.listIntro}</span>
+      <header className="preserve-banner preserve-banner--rescue">
+        <div className="preserve-banner__headerline">
+          <h1 className="preserve-banner__title">{t.title}</h1>
+          {profile?.modules.preserve !== false && (
+            <Link href="/preserve" className="preserve-banner__back">
+              ← {dict.preserve.title}
+            </Link>
+          )}
         </div>
-      </section>
-      {profile?.modules.preserve !== false && (
-        <Link href="/preserve" className="text-link text-sm self-start">
-          {dict.preserve.title}
-        </Link>
-      )}
-      <section className="brand-panel preserve-list-card">
-        <div className="preserve-list-card__heading">
+        <p className="preserve-banner__sub">{t.listIntro}</p>
+      </header>
+      <section className="preserve-library preserve-rescue-library">
+        <div className="preserve-rescue-library__tabs">
           <LibraryTabs
             basePath={path}
             sp={sp}

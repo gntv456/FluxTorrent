@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { api, ApiError, rawFetchHelpers } from "@/lib/api-client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api, ApiError, pagedGet } from "@/lib/api-client";
 import { useI18n } from "@/i18n/client";
 import { dateLocale } from "@/i18n/config";
 import { fmt } from "@/i18n/config";
@@ -45,34 +45,35 @@ export function StaffAlerts({
   const [archBusy, setArchBusy] = useState(false);
   const [archMsg, setArchMsg] = useState<string | null>(null);
   const canArchive = answered === "0" && rows !== null && rows.length > 0;
+  // 筛选切换/归档重拉会并发发出请求：只准最新序号落地，旧响应直接丢弃。
+  const requestSeq = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
 
   const load = useCallback(() => {
+    abortRef.current?.abort();
+    const seq = ++requestSeq.current;
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
     setErr(null);
     setSel([]);
     const p = new URLSearchParams({ alerts: "1" });
     if (answered !== "0") p.set("answered", answered);
     if (cat) p.set("cat", cat);
-    // 走裸 fetch 而非 pagedGet：要同时读 X-Total-Count 与 X-Facets 两个头，
-    // 而 pagedGet 的回收袋只收 total（被 message-center 共享，不动它）。
-    // GET 不需要 CSRF；同源 cookie 自动携带。
-    const headers: Record<string, string> = {};
-    const lang = rawFetchHelpers.lang();
-    if (lang) headers["Accept-Language"] = lang;
-    fetch(`${rawFetchHelpers.base()}/api/v1/staffmessages?${p}`, {
-      credentials: "include",
-      cache: "no-store",
-      headers,
-    })
-      .then(async (res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const body = await res.json();
-        if (body.code !== 0) throw new Error(body.message ?? "error");
-        const total = res.headers.get("x-total-count");
-        setFacets(parseFacets(res.headers.get("x-facets")));
-        setRows(body.data ?? []);
-        onTotal(answered === "0" && !cat ? Number(total) : null);
+    // 统一 API 客户端仍负责 401/过期会话/错误归一；新增回收 X-Facets。
+    const facetsOut: { value?: string | null } = {};
+    pagedGet<StaffMsg>(
+      `/api/v1/staffmessages?${p}`,
+      { signal: ctrl.signal },
+      facetsOut,
+    )
+      .then((r) => {
+        if (requestSeq.current !== seq) return;
+        setFacets(parseFacets(facetsOut.value));
+        setRows(r.items);
+        onTotal(answered === "0" && !cat ? r.total : null);
       })
       .catch((e: unknown) => {
+        if (requestSeq.current !== seq || ctrl.signal.aborted) return;
         setErr(e);
         setRows([]);
         onTotal(null);
@@ -81,6 +82,10 @@ export function StaffAlerts({
 
   useEffect(() => {
     load();
+    return () => {
+      requestSeq.current += 1;
+      abortRef.current?.abort();
+    };
   }, [load]);
 
   /** 归档所选（空选 = 归档当前页全部）。只动告警行（后端 WHERE 守卫），

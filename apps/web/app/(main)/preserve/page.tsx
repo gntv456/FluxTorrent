@@ -89,17 +89,11 @@ export default async function PreservePage({
     !(dataOrErr as { items?: unknown } | null)?.items;
   if (isErr) {
     return (
-      <div className="preserve-page preserve-page--with-hero">
-        <div className="preserve-stage">
-          <section className="preserve-hero" aria-labelledby="preserve-title">
-            <div className="preserve-hero__intro">
-              <h1 id="preserve-title" className="preserve-hero__title">
-                {dict.preserve.title}
-              </h1>
-              <p className="preserve-hero__lede">{dict.preserve.subtitle}</p>
-            </div>
-          </section>
-        </div>
+      <div className="preserve-page">
+        <section className="preserve-banner preserve-banner--slim">
+          <h1 className="preserve-banner__title">{dict.preserve.title}</h1>
+          <p className="preserve-banner__sub">{dict.preserve.subtitle}</p>
+        </section>
         <ErrorPanel
           error={normalizeError(dataOrErr)}
           retryHref={withParamOn("/preserve", sp, "p", sp.p)}
@@ -134,26 +128,35 @@ export default async function PreservePage({
     filters.keyword,
   ].filter((x): x is string => Boolean(x));
   return (
-    <div className="preserve-page preserve-page--with-hero">
-      <PreserveHero stats={stats} copy={dict.preserve} />
-
-      {profile?.modules?.resurrections !== false && (
-        <a href="/resurrections" className="preserve-rescue">
-          <span className="preserve-rescue__icon">
-            <Icon name="resurrect" size={21} />
-          </span>
-          <span className="preserve-rescue__copy">
-            <small>{dict.preserve.rescueTag}</small>
-            <strong>{dict.preserve.resurrectionHint}</strong>
-          </span>
-          <span className="preserve-rescue__arrow" aria-hidden="true">
-            ↗
-          </span>
-        </a>
-      )}
+    <div className="preserve-page">
+      <PreserveHero
+        stats={stats}
+        copy={dict.preserve}
+        actions={
+          <>
+            <details className="preserve-rule">
+              <summary>{dict.preserve.ruleLabel}</summary>
+              <p>{dict.preserve.rule}</p>
+            </details>
+            {profile?.modules?.resurrections !== false && (
+              <a
+                href="/resurrections"
+                className={
+                  "text-link inline-flex min-h-11 items-center gap-1.5 " +
+                  "text-sm"
+                }
+                title={dict.preserve.resurrectionHint}
+              >
+                <Icon name="resurrect" size={16} />
+                {dict.preserve.rescueTag} · {dict.resurrect.title} →
+              </a>
+            )}
+          </>
+        }
+      />
 
       <section
-        className="preserve-resources"
+        className="preserve-resources preserve-library"
         id="preserve-resources"
         aria-labelledby="preserve-resources-title"
       >
@@ -194,6 +197,9 @@ export default async function PreservePage({
             />
           </div>
         </header>
+
+        {/* 订阅提示与生成/复制链接贴在列表工具区，首屏可见且不另起大卡。 */}
+        <PreserveRssPanel />
 
         <PreserveFilter
           dict={dict}
@@ -243,7 +249,6 @@ export default async function PreservePage({
 
       {/* 仅持 seed.stats.view 权限者可见；勿因上方改版删去权限入口 */}
       <SeedStatsCard />
-      <PreserveRssPanel />
     </div>
   );
 }

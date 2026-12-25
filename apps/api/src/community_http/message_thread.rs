@@ -34,6 +34,8 @@ struct WithQuery {
     /// 对方用户 id
     other: i64,
     limit: Option<i64>,
+    /// 跳过最新多少条（翻页看更早往来；不传 = 0）。
+    offset: Option<i64>,
 }
 
 /// 我的私信会话列表（按对方聚合，最近活动在前）。
@@ -86,11 +88,13 @@ pub(crate) async fn message_with(
 ) -> DomainResult<impl Responder> {
     let auth = require_auth(&req, &state).await?;
     let limit = q.limit.unwrap_or(200).clamp(1, 200);
+    let offset = q.offset.unwrap_or(0).max(0);
     let rows = crate::repo::staff_pm::pm_with(
         &state.repo.db,
         auth.id,
         q.other,
         limit,
+        offset,
         false,
     )
     .await?;

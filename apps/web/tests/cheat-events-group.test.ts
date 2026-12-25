@@ -83,10 +83,32 @@ describe("groupByUser", () => {
     expect(groupByUser([])).toEqual([]);
   });
 
-  it("user_id=0 的种子级告警（torrent_gap_audit）也照常成组", () => {
-    const rows = [ev(0, "torrent:23926", 946, "2026-11-26T00:00:00Z")];
+  it("user_id=0 的系统事件按 agent 分开，不与真实用户混组", () => {
+    const rows = [
+      ev(0, "torrent:23926", 946, "2026-11-26T00:00:00Z"),
+      ev(0, "torrent:23927", 2, "2026-11-27T00:00:00Z"),
+      ev(7, "reset:1", 1, "2026-11-28T00:00:00Z"),
+    ];
     const g = groupByUser(rows);
-    expect(g[0].user_id).toBe(0);
+    expect(g).toHaveLength(3);
+    expect(g.map((x) => x.key)).toEqual([
+      "system:torrent:23926",
+      "system:torrent:23927",
+      "user:7",
+    ]);
+    expect(g[0].isSystem).toBe(true);
+    expect(g[2].isSystem).toBe(false);
     expect(g[0].kinds).toEqual({ gap: 1 });
+  });
+
+  it("50 条 uid A + 1 条 uid B：两组都在，不是一组吃掉全部", () => {
+    const rows = Array.from({ length: 50 }, (_, i) =>
+      ev(7, `reset:${i}`, 1, "2026-12-24T00:00:00Z"),
+    );
+    rows.push(ev(8, "ghost:aa", 1, "2026-12-23T00:00:00Z"));
+    const g = groupByUser(rows);
+    expect(g).toHaveLength(2);
+    expect(g[0].events).toHaveLength(50);
+    expect(g[1].user_id).toBe(8);
   });
 });

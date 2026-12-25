@@ -5,11 +5,20 @@
  * 串各有各的方言，这里收成一份纯函数——转发页只调它，单测钉住每条映射。
  */
 
-/** 纯函数：旧路径 + 旧查询串 → /mail 的目标视图 / 选中行 / 搜索词 */
+export interface LegacyMailTarget {
+  v: string;
+  id?: number;
+  search?: string;
+  f?: "2" | "3";
+  /** 旧 alerts 的归档/分类筛选在新页无对应实现，保留显式降级标记。 */
+  notice?: "alerts_filters";
+}
+
+/** 纯函数：旧路径 + 旧查询串 → /mail 的视图 / 选中行 / 子筛选 / 降级标记 */
 export function legacyMailTarget(
   path: string,
   q: Record<string, string | string[] | undefined>,
-): { v: string; id?: number; search?: string } {
+): LegacyMailTarget {
   const s = (k: string) => {
     const v = q[k];
     return Array.isArray(v) ? v[0] : v;
@@ -24,11 +33,29 @@ export function legacyMailTarget(
     return { v: "notices" };
   }
   if (path === "/staffbox") {
-    // 旧页签：alerts → 系统告警；desk/pm → 用户来信；会员会被旧页弹到
-    // /contactstaff，新页按身份渲染，不再需要那次跳转
+    // 旧页签：alerts → 系统告警；pm（管理组私信）→ 管理组回信会话；
+    // desk/ticket → 用户来信，并迁移可表达的 status 2/3 子筛选。
     const view = s("view");
+    let v = "inbox";
+    let f: "2" | "3" | undefined;
+    let notice: "alerts_filters" | undefined;
+    if (view === "alerts") {
+      v = "alerts";
+      const answered = s("answered") ?? "";
+      const cat = s("cat") ?? "";
+      if ((answered && answered !== "0") || cat) {
+        notice = "alerts_filters";
+      }
+    } else if (view === "pm") {
+      v = "replies";
+    } else if (view === "desk" || view === "ticket") {
+      const status = s("status");
+      if (status === "2" || status === "3") f = status;
+    }
     return {
-      v: view === "alerts" ? "alerts" : "inbox",
+      v,
+      ...(f ? { f } : {}),
+      ...(notice ? { notice } : {}),
       ...(hasId ? { id } : {}),
     };
   }
@@ -45,6 +72,8 @@ export function legacyMailHref(
   const p = new URLSearchParams({ v: t.v });
   if (t.id !== undefined) p.set("id", String(t.id));
   if (t.search) p.set("q", t.search);
+  if (t.f) p.set("f", t.f);
+  if (t.notice) p.set("legacy", t.notice);
   return `/mail?${p.toString()}`;
 }
 

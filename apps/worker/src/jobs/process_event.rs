@@ -71,8 +71,7 @@ pub(crate) async fn process_event(
     let g =
         ledger_guard(&mut tx, ev, torrent_id, torrent_size, seed_cap).await?;
     let (anchor_up, anchor_down) = (g.anchor_up, g.anchor_down);
-    let (had_baseline, held_up, held_down) =
-        (g.had_baseline, g.held_up, g.held_down);
+    let had_baseline = g.had_baseline;
     let mut credit_up = g.credit_up;
     let credit_down = g.credit_down;
 
@@ -104,7 +103,7 @@ pub(crate) async fn process_event(
     .fetch_optional(&mut *tx)
     .await?
     .unwrap_or(false);
-    if had_baseline && (held_up > 0 || held_down > 0) && !speed_relax {
+    if super::ledger_guard::should_note_speed(had_baseline, speed_relax, &g) {
         audit_hold::note_speed_if_over_alarm(&mut *tx, ev, torrent_id, &g)
             .await;
     }

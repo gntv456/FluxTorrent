@@ -1,10 +1,16 @@
 "use client";
 
-import { BTN_SM_BOLD, INPUT_CLOUD } from "@/lib/ui-classes";
-
-import { useCallback, useEffect, useState } from "react";
+import {
+  type ComponentProps,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { Modal } from "@/components/modal";
 import { api, ApiError } from "@/lib/api-client";
 import { useI18n } from "@/i18n/client";
+import { fmt } from "@/i18n/config";
 import { ExamUsersPanel } from "@/components/admin-tasks-exams";
 import { TasksTable } from "./admin-tasks-table";
 import { TasksForm } from "./admin-tasks-form";
@@ -21,24 +27,33 @@ import {
  *  考核记录浏览拆出 admin-tasks-exams.tsx；列表拆至 ./admin-tasks-table.tsx；
  *  类型与常量拆至 ./admin-tasks-shared.ts（300 门禁）。 */
 
-/** 圆角描边小按钮（取消编辑） */
-const PLAIN_BTN_CLS = BTN_SM_BOLD;
+/** 新建/编辑共用一份空白草稿（取消、遮罩、ESC、保存成功都重置回它）。 */
+const blankEdit = (): { id: number | null; f: typeof EMPTY } => ({
+  id: null,
+  f: { ...EMPTY },
+});
 
 export function AdminTasks() {
   const { dict } = useI18n();
   const t = dict.adminTasks;
   const [rows, setRows] = useState<TaskRow[]>([]);
-  const [edit, setEdit] = useState<{ id: number | null; f: typeof EMPTY }>({
-    id: null,
-    f: { ...EMPTY },
-  });
+  const [edit, setEdit] = useState<{ id: number | null; f: typeof EMPTY }>(
+    blankEdit,
+  );
+  const [formOpen, setFormOpen] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const savingRef = useRef(false);
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const flash = (m: string) => {
+    if (flashTimer.current) clearTimeout(flashTimer.current);
     setMsg(m);
-    setTimeout(() => setMsg(null), 3000);
+    flashTimer.current = setTimeout(() => setMsg(null), 3000);
   };
+  useEffect(() => () => {
+    if (flashTimer.current) clearTimeout(flashTimer.current);
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -52,7 +67,35 @@ export function AdminTasks() {
     load();
   }, [load]);
 
+  function openNew() {
+    if (busy || savingRef.current) return;
+    setMsg(null);
+    setEdit(blankEdit());
+    setFormOpen(true);
+  }
+
+  /** 列表行「编辑」：回填原数据后打开同一个弹窗。 */
+  const startEdit: ComponentProps<typeof TasksTable>["setEdit"] = (v) => {
+    if (busy || savingRef.current) return;
+    setMsg(null);
+    setEdit(v);
+    setFormOpen(true);
+  };
+
+  /** 取消 / × / 遮罩 / ESC：收起弹窗并把草稿重置为空白。 */
+  function finishForm() {
+    setFormOpen(false);
+    setEdit(blankEdit());
+    setMsg(null);
+  }
+
+  function closeForm() {
+    if (busy || savingRef.current) return;
+    finishForm();
+  }
+
   async function save() {
+    if (savingRef.current) return;
     // 0472 指标可视化：勾选+数值由转换器换算（GB→字节/小时→秒），
     // 六键外的历史手写键经 extra 原样保留
     const metric = toMetricJson(
@@ -68,6 +111,7 @@ export function AdminTasks() {
       flash(t.rangeRequired);
       return;
     }
+    savingRef.current = true;
     setBusy(true);
     try {
       const payload = {
@@ -97,23 +141,21 @@ export function AdminTasks() {
       };
       if (edit.id === null) await api.post("/api/v1/admin/tasks", payload);
       else await api.put(`/api/v1/admin/tasks/${edit.id}`, payload);
+      finishForm();
       flash(t.saved);
-      setEdit({ id: null, f: { ...EMPTY } });
       await load();
     } catch (e) {
       flash(e instanceof ApiError ? e.message : t.actionFail);
     } finally {
+      savingRef.current = false;
       setBusy(false);
     }
   }
 
-  const isExam = edit.f.kind !== "task";
-
   return (
     <>
-      <TasksForm edit={edit} setEdit={setEdit} save={save} busy={busy} />
       <div className="flex flex-col gap-3">
-        {msg && (
+        {msg && !formOpen && (
           <p
             className="rounded-[var(--r-md)] bg-[var(--sky-soft)]
                        p-3 text-sm text-[var(--ink)]"
@@ -121,17 +163,46 @@ export function AdminTasks() {
             {msg}
           </p>
         )}
+        <div className="flex justify-end">
+          <button
+            type="button"
+            className="brand-button"
+            disabled={busy}
+            onClick={openNew}
+          >
+            {t.formTitleNew}
+          </button>
+        </div>
         {/* 任务定义表（拆至 ./admin-tasks-table.tsx） */}
         <TasksTable
           rows={rows}
           busy={busy}
           flash={flash}
           load={load}
-          setEdit={setEdit}
+          setEdit={startEdit}
         />
 
         <ExamUsersPanel flash={flash} />
       </div>
+      <Modal
+        open={formOpen}
+        onClose={closeForm}
+        size="lg"
+        title={
+          edit.id === null
+            ? t.formTitleNew
+            : fmt(t.formTitleEdit, { id: edit.id })
+        }
+      >
+        <TasksForm
+          edit={edit}
+          setEdit={setEdit}
+          save={save}
+          busy={busy}
+          msg={msg}
+          onCancel={closeForm}
+        />
+      </Modal>
     </>
   );
 }

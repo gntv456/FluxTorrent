@@ -11,6 +11,7 @@ use std::sync::Arc;
 
 use crate::dto::ok;
 use crate::errors::{DomainError, DomainResult};
+use crate::features::dressup::avatar_frames::delete_guard;
 use crate::state::AppState;
 
 use crate::admin_p3_http::staff;
@@ -182,23 +183,17 @@ async fn admin_avatar_frame_delete(
     crate::authz::require_perm(&state, &auth, crate::authz::perm::PROP_MANAGE)
         .await?;
     let id = path.into_inner();
-    // 佩戴中不允许物理删（users.avatar_frame_id 外键）：先摘下所有佩戴者再删
-    sqlx::query(
-        "UPDATE users SET avatar_frame_id = NULL WHERE avatar_frame_id = $1",
-    )
-    .bind(id)
-    .execute(&state.repo.db)
-    .await
-    .map_err(|e| DomainError::Internal(e.into()))?;
-    let n = sqlx::query("DELETE FROM avatar_frames WHERE id = $1")
-        .bind(id)
-        .execute(&state.repo.db)
+    // 有有效权益（含未佩戴）时拒绝；通过后清过期残留与展示列并删框，同一事务。
+    let mut tx = state
+        .repo
+        .db
+        .begin()
         .await
-        .map_err(|e| DomainError::Internal(e.into()))?
-        .rows_affected();
-    if n == 0 {
-        return Err(DomainError::NotFound(id as i64));
-    }
+        .map_err(|e| DomainError::Internal(e.into()))?;
+    delete_guard::delete_frame(&mut tx, id).await?;
+    tx.commit()
+        .await
+        .map_err(|e| DomainError::Internal(e.into()))?;
     state
         .repo
         .audit(Some(auth.id), "frame.del", Some(id as i64))

@@ -9,6 +9,12 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api-client";
 import type { NoteRow, ThreadMsg } from "./types";
 
+/** 后端分页上限：会员 /messages/with 最大 200，员工 /messages/staff 夹到 100。 */
+export const THREAD_PAGE_MEMBER = 200;
+export const THREAD_PAGE_STAFF = 100;
+/** 极大会话的请求/内存闸：正常会话应全部取齐，超出时界面按 thread.n 提示截断。 */
+export const THREAD_MAX_PAGES = 25;
+
 export interface Fetched<T> {
   rows: T[] | null;
   error: boolean;
@@ -22,26 +28,63 @@ export function useTicketNotes(
   staff: boolean,
   refreshKey: number,
 ): Fetched<NoteRow> {
-  const [state, setState] = useState<Fetched<NoteRow>>(LOADING);
+  const key = ticketId === null ? null : `${staff}:${ticketId}:${refreshKey}`;
+  const [loaded, setLoaded] = useState<
+    (Fetched<NoteRow> & { key: string }) | null
+  >(null);
   useEffect(() => {
-    setState(LOADING);
-    if (ticketId === null) return;
+    setLoaded(null);
+    if (ticketId === null || key === null) return;
     let alive = true;
     const base = staff
       ? "/api/v1/staffmessages/notes"
       : "/api/v1/me/staffmessages/notes";
     api
       .get<NoteRow[]>(`${base}?id=${ticketId}`)
-      .then((r) => alive && setState({ rows: r, error: false }))
-      .catch(() => alive && setState({ rows: [], error: true }));
+      .then((r) => alive && setLoaded({ key, rows: r, error: false }))
+      .catch(() => alive && setLoaded({ key, rows: [], error: true }));
     return () => {
       alive = false;
     };
-  }, [ticketId, staff, refreshKey]);
-  return state;
+  }, [ticketId, staff, refreshKey, key]);
+  return loaded?.key === key ? loaded : LOADING;
 }
 
-/** 与某人的往来消息（展开一个会话）。
+/** 循环 offset 取全会话；按实际返回数推进（员工每页被后端夹到 100），
+ *  去重后一次性交给受控的按 key 状态缓存，避免逐页 setState 触发重拉。 */
+export async function fetchThreadPages(
+  otherId: number,
+  staff: boolean,
+  alive: () => boolean = () => true,
+): Promise<ThreadMsg[]> {
+  const limit = staff ? THREAD_PAGE_STAFF : THREAD_PAGE_MEMBER;
+  const base = staff ? "/api/v1/messages/staff" : "/api/v1/messages/with";
+  const param = staff ? "with" : "other";
+  const rows: ThreadMsg[] = [];
+  const seen = new Set<number>();
+  let offset = 0;
+  for (let page = 0; page < THREAD_MAX_PAGES; page += 1) {
+    if (!alive()) return [];
+    const got = await api.get<ThreadMsg[]>(
+      `${base}?${param}=${otherId}&limit=${limit}&offset=${offset}`,
+    );
+    if (!alive()) return [];
+    let added = 0;
+    for (const m of got) {
+      if (seen.has(m.id)) continue;
+      seen.add(m.id);
+      rows.push(m);
+      added += 1;
+    }
+    offset += got.length;
+    if (got.length === 0 || got.length < limit) break;
+    // 旧后端忽略 offset：整页全是已见 id，立即停，不能按页数空转。
+    if (added === 0) break;
+  }
+  return rows;
+}
+
+/** 与某人的往来消息（展开一个会话；全量分页合并）。
  *  staff=true ⇒ 管理组回信（`/messages/staff?with=`）；否则会员私信
  *  （`/messages/with?other=`，IA v2.5）。 */
 export function useThread(
@@ -57,13 +100,11 @@ export function useThread(
     setLoaded(null);
     if (otherId === null || key === null) return;
     let alive = true;
-    const path = staff
-      ? `/api/v1/messages/staff?with=${otherId}&limit=200`
-      : `/api/v1/messages/with?other=${otherId}&limit=200`;
-    api
-      .get<ThreadMsg[]>(path)
-      .then((r) => alive && setLoaded({ key, rows: r, error: false }))
-      .catch(() => alive && setLoaded({ key, rows: [], error: true }));
+    void fetchThreadPages(otherId, staff, () => alive).then((r) => {
+      if (alive) setLoaded({ key, rows: r, error: false });
+    }).catch(() => {
+      if (alive) setLoaded({ key, rows: [], error: true });
+    });
     return () => {
       alive = false;
     };

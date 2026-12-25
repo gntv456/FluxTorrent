@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
 import { useI18n } from "@/i18n/client";
 import { dateLocale } from "@/i18n/config";
 import type { ToolTab } from "@/components/staff-tools";
 import { StaffSecPanels } from "./staff-tools-security-panels";
 import { StaffEmailDomainsPanel } from "./staff-tools-security-domains";
+import { BanFormModal } from "./staff-tools-security-ban-form";
+import { MailFormModal } from "./staff-tools-security-mail-form";
 import type {
   BanItem,
   EmailBan,
@@ -34,55 +36,44 @@ export function StaffSecurityPanel({
   const [mails, setMails] = useState<MailItem[]>([]);
   const [emailBans, setEmailBans] = useState<EmailBan[]>([]);
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   // P-619：三张表取数失败曾被演成「暂无封禁/暂无发送/暂无规则」——
   // 复核人员会以为现网零封禁、零群发。失败只换那一格文案。
   const [failed, setFailed] = useState(false);
-
-  const [banIp, setBanIp] = useState("");
-  const [banReason, setBanReason] = useState("");
-  const [mailSubject, setMailSubject] = useState("");
-  const [mailBody, setMailBody] = useState("");
-  // 0499 圈选人群（dev.22 后端加了 audience 前端没控件——功能上线即
-  // 不可达。class:N 里的 N 走单独数字输入，空=不按等级圈）
-  const [audience, setAudience] = useState("all");
-  const [audClassN, setAudClassN] = useState("");
 
   // 只拉当前 tab 需要的数据——本组件对全部 SECURITY_TABS 挂载，
   // 无条件三连拉会让「IP 测试」「域名库」这类无列表页白付 2-3 个请求。
   const load = useCallback(async () => {
     setFailed(false);
-    if (tab === "bans") {
-      api
-        .get<BanItem[]>("/api/v1/admin/bans")
-        .then(setBans)
-        .catch(() => {
-          setBans([]);
-          setFailed(true);
-        });
-    } else if (tab === "mail") {
-      api
-        .get<MailItem[]>("/api/v1/admin/massmail")
-        .then(setMails)
-        .catch(() => {
-          setMails([]);
-          setFailed(true);
-        });
-    } else if (tab === "emailbans") {
-      api
-        .get<EmailBan[]>("/api/v1/admin/emailbans")
-        .then(setEmailBans)
-        .catch(() => {
-          setEmailBans([]);
-          setFailed(true);
-        });
+    try {
+      if (tab === "bans") {
+        setBans(await api.get<BanItem[]>("/api/v1/admin/bans"));
+      } else if (tab === "mail") {
+        setMails(await api.get<MailItem[]>("/api/v1/admin/massmail"));
+      } else if (tab === "emailbans") {
+        setEmailBans(await api.get<EmailBan[]>(
+          "/api/v1/admin/emailbans"
+        ));
+      }
+    } catch {
+      if (tab === "bans") setBans([]);
+      else if (tab === "mail") setMails([]);
+      else if (tab === "emailbans") setEmailBans([]);
+      setFailed(true);
     }
   }, [tab]);
   useEffect(() => {
     load();
   }, [load]);
 
+  function setSharedBusy(next: boolean) {
+    busyRef.current = next;
+    setBusy(next);
+  }
+
   async function guard(fn: () => Promise<void>, ok: string) {
-    setBusy(true);
+    if (busyRef.current) return;
+    setSharedBusy(true);
     try {
       await fn();
       flash(ok);
@@ -90,7 +81,7 @@ export function StaffSecurityPanel({
     } catch (e) {
       flash(e instanceof ApiError ? e.message : dict.common.networkError);
     } finally {
-      setBusy(false);
+      setSharedBusy(false);
     }
   }
 
@@ -99,42 +90,12 @@ export function StaffSecurityPanel({
       {/* 封禁系统 */}
       {tab === "bans" && (
         <>
-          <section className="brand-panel p-4">
-            <h2 className="mb-3 text-base font-bold text-ink">{t.banNew}</h2>
-            <div className="cmgmt-form">
-              <label>
-                {t.fldIp}
-                <input
-                  value={banIp}
-                  onChange={(e) => setBanIp(e.target.value)}
-                  placeholder="203.0.113.10"
-                />
-              </label>
-              <label>
-                {t.fldReason}
-                <input
-                  value={banReason}
-                  onChange={(e) => setBanReason(e.target.value)}
-                />
-              </label>
-              <button
-                className="brand-button self-start"
-                disabled={busy || !banIp.trim()}
-                onClick={() =>
-                  guard(async () => {
-                    await api.post("/api/v1/admin/bans", {
-                      ip: banIp,
-                      reason: banReason,
-                    });
-                    setBanIp("");
-                    setBanReason("");
-                  }, t.banAdded)
-                }
-              >
-                {t.btnBan}
-              </button>
-            </div>
-          </section>
+          <BanFormModal
+            reload={load}
+            flash={flash}
+            locked={busy}
+            onBusyChange={setSharedBusy}
+          />
           <table className="nexus-table">
             <thead>
         <tr>
@@ -161,6 +122,7 @@ export function StaffSecurityPanel({
                   <td className="text-right">
                     <button
                       className="cmgmt-act cmgmt-act--ok"
+                      disabled={busy}
                       onClick={() =>
                         guard(async () => {
                           await api.del(`/api/v1/admin/bans/${b.id}`);
@@ -187,77 +149,12 @@ export function StaffSecurityPanel({
       {/* 批量邮件 */}
       {tab === "mail" && (
         <>
-          <section className="brand-panel p-4">
-            <h2 className="mb-3 text-base font-bold text-ink">{t.mailNew}</h2>
-            <div className="cmgmt-form">
-              <label>
-                {t.fldSubject}
-                <input
-                  value={mailSubject}
-                  onChange={(e) => setMailSubject(e.target.value)}
-                />
-              </label>
-              <label>
-                {t.fldBody}
-                <textarea
-                  rows={6}
-                  value={mailBody}
-                  onChange={(e) => setMailBody(e.target.value)}
-                />
-              </label>
-              <label>
-                {t.fldAudience}
-                <select
-                  value={audience}
-                  onChange={(e) => setAudience(e.target.value)}
-                >
-                  <option value="all">{t.audAll}</option>
-                  <option value="active30">{t.audActive30}</option>
-                  <option value="dormant90">{t.audDormant90}</option>
-                  <option value="vip">{t.audVip}</option>
-                  <option value="class">{t.audClass}</option>
-                </select>
-              </label>
-              {audience === "class" && (
-                <label>
-                  {t.audClass.replace("{n}", "")}
-                  <input
-                    inputMode="numeric"
-                    placeholder="1-12"
-                    value={audClassN}
-                    onChange={(e) => setAudClassN(e.target.value)}
-                  />
-                </label>
-              )}
-              <button
-                className="brand-button self-start"
-                disabled={busy || !mailSubject.trim() || !mailBody.trim()}
-                onClick={() =>
-                  guard(async () => {
-                    // class:N 组装（非法输入回退 all，后端还会白名单校验）
-                    let aud = audience;
-                    if (audience === "class") {
-                      const n = Number(audClassN);
-                      if (!Number.isInteger(n) || n < 1 || n > 12) {
-                        aud = "all";
-                      } else {
-                        aud = `class:${n}`;
-                      }
-                    }
-                    await api.post("/api/v1/admin/massmail", {
-                      subject: mailSubject,
-                      body: mailBody,
-                      audience: aud,
-                    });
-                    setMailSubject("");
-                    setMailBody("");
-                  }, t.mailQueued)
-                }
-              >
-                {t.btnSend}
-              </button>
-            </div>
-          </section>
+          <MailFormModal
+            reload={load}
+            flash={flash}
+            locked={busy}
+            onBusyChange={setSharedBusy}
+          />
           <table className="nexus-table">
             <tbody>
               <tr>
@@ -311,6 +208,8 @@ export function StaffSecurityPanel({
           busy={busy}
           guard={guard}
           flash={flash}
+          reload={load}
+          onBusyChange={setSharedBusy}
         />
       )}
 

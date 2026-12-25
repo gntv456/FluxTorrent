@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { legacyMailHref, legacyMailTarget } from "@/lib/mail-redirect";
 import {
   isStaffFromBadges,
+  resolveIsStaff,
   resolveView,
   visibleViews,
 } from "@/components/mail/types";
@@ -36,6 +37,34 @@ describe("旧信箱路由 → /mail 的转发映射", () => {
 
   it("/contactstaff → 我的工单（会员直接看工单列表）", () => {
     expect(legacyMailTarget("/contactstaff", {})).toEqual({ v: "tickets" });
+  });
+
+  it("旧 staffbox 的 pm 深链落管理组回信，desk 的 status 2/3 落子筛选", () => {
+    expect(legacyMailTarget("/staffbox", { view: "pm" })).toEqual({
+      v: "replies",
+    });
+    expect(legacyMailTarget("/staffbox", {
+      view: "desk", status: "2",
+    })).toEqual({ v: "inbox", f: "2" });
+    expect(legacyMailTarget("/staffbox", {
+      view: "ticket", status: "3", id: "7",
+    })).toEqual({ v: "inbox", f: "3", id: 7 });
+    expect(legacyMailHref("/staffbox", { view: "desk", status: "2" }))
+      .toBe("/mail?v=inbox&f=2");
+  });
+
+  it("旧 alerts 的归档/分类筛选显式降级并带标记", () => {
+    expect(legacyMailTarget("/staffbox", {
+      view: "alerts", answered: "1",
+    })).toEqual({ v: "alerts", notice: "alerts_filters" });
+    expect(legacyMailTarget("/staffbox", {
+      view: "alerts", cat: "cheat",
+    })).toEqual({ v: "alerts", notice: "alerts_filters" });
+    expect(legacyMailTarget("/staffbox", { view: "alerts" }))
+      .toEqual({ v: "alerts" });
+    expect(legacyMailHref("/staffbox", {
+      view: "alerts", answered: "all",
+    })).toBe("/mail?v=alerts&legacy=alerts_filters");
   });
 
   it("选中行 id 透传；非法 id 丢弃", () => {
@@ -93,6 +122,13 @@ describe("员工专属视图对会员回落（P-594 的新居所）", () => {
     expect(isStaffFromBadges({ staff: { staffbox: 0 } })).toBe(true);
     expect(isStaffFromBadges({})).toBe(false);
     expect(isStaffFromBadges(null)).toBe(null);
+  });
+
+  it("权限覆盖优先于 class：badges 明确拒绝/授予时以权限为准", () => {
+    expect(resolveIsStaff(false, true)).toBe(false);
+    expect(resolveIsStaff(true, false)).toBe(true);
+    expect(resolveIsStaff(null, true)).toBe(true);
+    expect(resolveIsStaff(null, null)).toBe(false);
   });
 
   it("侧栏：会员看不到员工两项；员工七项全有（实测 11 个等级只有两种形态）", () => {

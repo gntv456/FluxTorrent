@@ -19,6 +19,24 @@ struct CheatEventsQuery {
     /// status=done 列已处置；缺省只列待处置（2026-10-07 保种组审计：处置待办视图）
     #[serde(default)]
     status: Option<String>,
+    /// grouped=1：返回全部匹配事件供前端按用户折叠，并带真实 total。
+    /// 不能先 LIMIT 再分组——单个高频用户会占满整页、饿死其他用户。
+    #[serde(default)]
+    grouped: Option<String>,
+}
+
+fn grouped_requested(v: Option<&str>) -> bool {
+    matches!(v, Some("1" | "true"))
+}
+
+/// grouped 是“全部匹配行”模式：忽略 limit，否则分组前被截断仍会饿死后面的
+/// 用户。普通模式保留原 50 条默认 / [1,200] clamp。
+fn page_limit(grouped: bool, requested: Option<i64>) -> Option<i64> {
+    if grouped {
+        None
+    } else {
+        Some(requested.unwrap_or(50).clamp(1, 200))
+    }
 }
 
 /// cheat_events 列表（staff 专用）：按最近命中倒序。
@@ -32,8 +50,19 @@ pub async fn cheat_events_list(
 ) -> DomainResult<HttpResponse> {
     let auth = require_auth(&req, &state).await?;
     require_perm(&state, &auth, CHEAT_CASES_MODERATE).await?;
-    let limit = q.limit.unwrap_or(50).clamp(1, 200);
+    let grouped = grouped_requested(q.grouped.as_deref());
+    let limit = page_limit(grouped, q.limit);
     let resolved = q.status.as_deref() == Some("done");
+    let sql = format!(
+        "SELECT c.id, c.user_id, c.agent, c.peer_ip, c.reason, \
+                c.hits, c.first_seen, c.last_seen, c.resolved_at, \
+                u.username \
+             FROM cheat_events c \
+             LEFT JOIN users u ON u.id = c.user_id \
+             WHERE COALESCE(c.resolved_at IS NULL, TRUE) = $1 \
+             ORDER BY c.last_seen DESC{}",
+        if grouped { "" } else { " LIMIT $2" },
+    );
     let rows: Vec<(
         i64,
         i64,
@@ -45,20 +74,16 @@ pub async fn cheat_events_list(
         chrono::DateTime<chrono::Utc>,
         Option<chrono::DateTime<chrono::Utc>>,
         Option<String>,
-    )> = sqlx::query_as(
-        "SELECT c.id, c.user_id, c.agent, c.peer_ip, c.reason, \
-                c.hits, c.first_seen, c.last_seen, c.resolved_at, \
-                u.username \
-             FROM cheat_events c \
-             LEFT JOIN users u ON u.id = c.user_id \
-             WHERE COALESCE(c.resolved_at IS NULL, TRUE) = $2 \
-             ORDER BY c.last_seen DESC LIMIT $1",
-    )
-    .bind(limit)
-    .bind(!resolved)
-    .fetch_all(&state.repo.db)
-    .await
-    .map_err(|e| DomainError::Internal(e.into()))?;
+    )> = {
+        let mut q = sqlx::query_as(&sql).bind(!resolved);
+        if let Some(limit) = limit {
+            q = q.bind(limit);
+        }
+        q.fetch_all(&state.repo.db)
+            .await
+            .map_err(|e| DomainError::Internal(e.into()))?
+    };
+    let total = rows.len();
     let items: Vec<_> = rows
         .into_iter()
         .map(
@@ -84,7 +109,27 @@ pub async fn cheat_events_list(
             },
         )
         .collect();
-    Ok(ok(serde_json::json!({ "items": items })))
+    let mut body = serde_json::json!({ "items": items });
+    if grouped {
+        body["total"] = serde_json::json!(total);
+        body["grouped"] = serde_json::json!(true);
+    }
+    Ok(ok(body))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{grouped_requested, page_limit};
+
+    #[test]
+    fn grouped_mode_ignores_limit_and_legacy_page_still_capped() {
+        assert!(grouped_requested(Some("1")));
+        assert!(grouped_requested(Some("true")));
+        assert!(!grouped_requested(None));
+        assert_eq!(page_limit(true, Some(50)), None);
+        assert_eq!(page_limit(false, Some(50)), Some(50));
+        assert_eq!(page_limit(false, Some(999)), Some(200));
+    }
 }
 
 #[derive(Deserialize)]

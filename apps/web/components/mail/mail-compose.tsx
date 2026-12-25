@@ -112,7 +112,12 @@ function ComposeForm({
       </label>
       {err && <p className="mail__field-error">{err}</p>}
       <div className="mail__compose-foot">
-        <button type="button" className="mail__btn" onClick={onClose}>
+        <button
+          type="button"
+          className="mail__btn"
+          disabled={busy}
+          onClick={onClose}
+        >
           {dict.common.cancel}
         </button>
         <button

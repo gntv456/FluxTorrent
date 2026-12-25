@@ -3,8 +3,10 @@
 import { BTN_SM_BOLD } from "@/lib/ui-classes";
 
 import { useI18n } from "@/i18n/client";
+import { fmt } from "@/i18n/config";
+import { Modal } from "@/components/modal";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
 import { MedalIcon } from "@/components/medal-icon";
 import { MedalRarityChip } from "@/components/medal-rarity-chip";
@@ -21,7 +23,9 @@ import {
 import { MedalHeldPanel } from "./admin-medals-held";
 import type { MedalRow, UserMedalRow } from "./admin-medals-shared";
 import { MedalForm } from "./admin-medals-form";
+import { useMedalUploadSession } from "./admin-medals-asset";
 import { getTypeLabels } from "./admin-medals-shared";
+import { useFlashMsg } from "./use-flash-msg";
 
 /** 第八轮 P2-7：勋章管理（同类站 system/medals 简化口径）
  *  字典 CRUD + 全站持有浏览 + 回收（授予入口在用户详情页）。
@@ -45,8 +49,11 @@ export function AdminMedals() {
   const [edit, setEdit] = useState<{ id: number | null; f: Partial<MedalRow> }>(
     { id: null, f: { name: "", get_type: 2, category_id: 0, limited: false } },
   );
-  const [msg, setMsg] = useState<string | null>(null);
+  const { msg, flash, reset } = useFlashMsg();
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const upload = useMedalUploadSession();
+  const [formOpen, setFormOpen] = useState(false);
   /** 稀有度选「自定义…」时为 true（DB 列是自由文本，允许站长新增稀有度） */
   const [customRarity, setCustomRarity] = useState(false);
   /** 稀有度词表（0143）：下拉候选与列表标签都读它 */
@@ -54,10 +61,6 @@ export function AdminMedals() {
     DEFAULT_MEDAL_RARITIES,
   );
 
-  const flash = (m: string) => {
-    setMsg(m);
-    setTimeout(() => setMsg(null), 3000);
-  };
   const blankForm = {
     id: null,
     f: { name: "", get_type: 2, category_id: 0, limited: false },
@@ -66,6 +69,36 @@ export function AdminMedals() {
     setEdit(blankForm);
     setCustomRarity(false);
   };
+  function openNew() {
+    if (busyRef.current || upload.busyRef.current) return;
+    reset();
+    upload.reset();
+    setFormOpen(true);
+    resetForm();
+  }
+  function startEdit(m: MedalRow) {
+    if (busyRef.current || upload.busyRef.current) return;
+    reset();
+    upload.reset();
+    setFormOpen(true);
+    setEdit({ id: m.id, f: { ...m } });
+    setCustomRarity(false);
+  }
+  function closeForm() {
+    if (busyRef.current || upload.busyRef.current) return;
+    finishClose();
+  }
+  /** 显式取消可中止在途上传并关闭；遮罩/ESC 仍由 closeForm 挡住误关。 */
+  function cancelForm() {
+    if (busyRef.current) return;
+    finishClose();
+  }
+  function finishClose() {
+    upload.reset();
+    setFormOpen(false);
+    resetForm();
+    reset();
+  }
   // 已有值不在候选表里（历史数据 / 站长自定义）→ 自动落到自定义输入
   const rarityIsCustom =
     customRarity ||
@@ -91,22 +124,27 @@ export function AdminMedals() {
     } catch (e) {
       flash(e instanceof ApiError ? e.message : at.loadFail);
     }
-  }, [heldUid]);
+  }, [heldUid, at.loadFail, flash]);
   useEffect(() => {
     load();
   }, [load]);
 
   async function save() {
+    if (busyRef.current || upload.busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     try {
       if (edit.id === null) await api.post("/api/v1/admin/medals", edit.f);
       else await api.put(`/api/v1/admin/medals/${edit.id}`, edit.f);
       flash(at.saved);
       resetForm();
+      upload.reset();
+      setFormOpen(false);
       await load();
     } catch (e) {
       flash(e instanceof ApiError ? e.message : at.opFail);
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   }
@@ -117,58 +155,35 @@ export function AdminMedals() {
 
   return (
     <>
-      <MedalForm
-        edit={edit}
-        setEdit={setEdit}
-        rarities={rarities}
-        customRarity={customRarity}
-        setCustomRarity={setCustomRarity}
-        rarityIsCustom={rarityIsCustom}
-        save={save}
-        resetForm={resetForm}
-        busy={busy}
-        inp={inp}
-        currency={currency}
-        flash={flash}
-        plainBtn={PLAIN_BTN_CLS}
-      />
       <div className="flex flex-col gap-3">
-        {msg && (
+        {msg && !formOpen && (
           <p className="rounded-[var(--r-md)] bg-sky-soft p-3 text-sm text-ink">
             {msg}
           </p>
         )}
+        <div className="flex justify-end">
+          <button
+            type="button"
+            className="brand-button"
+            disabled={busy}
+            onClick={openNew}
+          >
+            {at.formNew}
+          </button>
+        </div>
 
         <table className="nexus-table text-xs">
           <thead>
             <tr>
-              <th scope="col" className="colhead">
-                {at.thId}
-              </th>
-              <th scope="col" className="colhead">
-                {at.thIcon}
-              </th>
-              <th scope="col" className="colhead">
-                {at.thName}
-              </th>
-              <th scope="col" className="colhead">
-                {at.thGetType}
-              </th>
-              <th scope="col" className="colhead">
-                {at.thRarity}
-              </th>
-              <th scope="col" className="colhead">
-                {at.thPrice}
-              </th>
-              <th scope="col" className="colhead">
-                {at.thBonus}
-              </th>
-              <th scope="col" className="colhead">
-                {at.thDuration}
-              </th>
-              <th scope="col" className="colhead">
-                {at.thHeld}
-              </th>
+              <th scope="col" className="colhead">{at.thId}</th>
+              <th scope="col" className="colhead">{at.thIcon}</th>
+              <th scope="col" className="colhead">{at.thName}</th>
+              <th scope="col" className="colhead">{at.thGetType}</th>
+              <th scope="col" className="colhead">{at.thRarity}</th>
+              <th scope="col" className="colhead">{at.thPrice}</th>
+              <th scope="col" className="colhead">{at.thBonus}</th>
+              <th scope="col" className="colhead">{at.thDuration}</th>
+              <th scope="col" className="colhead">{at.thHeld}</th>
               <th scope="col" className="colhead text-right">
                 {at.thAction}
               </th>
@@ -202,10 +217,8 @@ export function AdminMedals() {
                 <td className="text-right">
                   <button
                     className="cmgmt-act"
-                    onClick={() => {
-                      setEdit({ id: m.id, f: { ...m } });
-                      setCustomRarity(false);
-                    }}
+                    disabled={busy}
+                    onClick={() => startEdit(m)}
                   >
                     {at.edit}
                   </button>
@@ -249,6 +262,35 @@ export function AdminMedals() {
           load={load}
         />
       </div>
+      <Modal
+        open={formOpen}
+        onClose={closeForm}
+        title={
+          edit.id === null
+            ? at.formNew
+            : fmt(at.formEdit, { id: edit.id })
+        }
+      >
+        <MedalForm
+          edit={edit}
+          setEdit={setEdit}
+          rarities={rarities}
+          customRarity={customRarity}
+          setCustomRarity={setCustomRarity}
+          rarityIsCustom={rarityIsCustom}
+          save={save}
+          onCancel={cancelForm}
+          busy={busy}
+          uploading={upload.uploading}
+          uploadSession={upload.session}
+          onUploadBusy={upload.setBusy}
+          msg={msg}
+          inp={inp}
+          currency={currency}
+          flash={flash}
+          plainBtn={PLAIN_BTN_CLS}
+        />
+      </Modal>
     </>
   );
 }

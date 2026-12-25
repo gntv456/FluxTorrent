@@ -2,12 +2,9 @@
 
 import { BTN_SM_BOLD } from "@/lib/ui-classes";
 
-import { useState } from "react";
-
 import { useI18n } from "@/i18n/client";
-import { fmt } from "@/i18n/config";
 
-import { EMPTY, type TagRow } from "./admin-tagdict-shared";
+import { type TagRow } from "./admin-tagdict-shared";
 import { tagChipStyle } from "@/lib/tag-style";
 
 /** 第八轮 P1-2：标签管理（从 components/admin-tagdict.tsx 按域拆出）：
@@ -48,12 +45,18 @@ export function TagEditForm({
   modes,
   busy,
   save,
+  msg,
+  onCancel,
 }: {
   edit: TagEdit;
   setEdit: React.Dispatch<React.SetStateAction<TagEdit>>;
   modes: { id: number; name: string }[];
   busy: boolean;
   save: () => void;
+  /** 保存失败等提示：必须画在弹窗里，列表页的 flash 会被遮罩盖住。 */
+  msg: string | null;
+  /** 取消/关闭弹窗：由列表页收起 Modal 并重置草稿。 */
+  onCancel: () => void;
 }) {
   const { dict } = useI18n();
   const at = dict.adminTagdict;
@@ -64,10 +67,18 @@ export function TagEditForm({
   ) => setEdit({ ...edit, f: { ...edit.f, [k]: v } });
 
   return (
-    <section className="brand-panel cmgmt-form p-4">
-      <h2 className="mb-2 text-base font-bold">
-        {edit.id === null ? at.formNew : fmt(at.formEdit, { id: edit.id })}
-      </h2>
+    <div className="cmgmt-form">
+      {msg && (
+        <p
+          role="alert"
+          className={
+            "mb-3 rounded-[var(--r-md)] bg-sky-soft p-3 " +
+            "text-sm text-ink"
+          }
+        >
+          {msg}
+        </p>
+      )}
       <div className="flex flex-wrap items-end gap-2">
         <Field label={at.fName}>
           <input
@@ -196,20 +207,21 @@ export function TagEditForm({
           {at.enabled}
         </label>
         <button
+          type="button"
           className="brand-button"
           disabled={busy || !edit.f.name.trim()}
           onClick={save}
         >
           {at.save}
         </button>
-        {edit.id !== null && (
-          <button
-            className={BTN_CANCEL}
-            onClick={() => setEdit({ id: null, f: { ...EMPTY } })}
-          >
-            {at.cancel}
-          </button>
-        )}
+        <button
+          type="button"
+          className={BTN_CANCEL}
+          disabled={busy}
+          onClick={onCancel}
+        >
+          {at.cancel}
+        </button>
       </div>
       {/* 预览：name 为空时也显示占位字样，样式改了立刻能看到效果 */}
       <p className="mt-3 flex items-center gap-2 text-xs text-sub">
@@ -226,6 +238,6 @@ export function TagEditForm({
           </span>
         </span>
       </p>
-    </section>
+    </div>
   );
 }

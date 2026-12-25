@@ -160,25 +160,15 @@ pub(super) async fn self_unban(
     }
     // 令牌无效 / 过期 / 已焚 / 持有人未被封 / 机会已用——一律同一句：
     // 错码可分辨就是一台令牌试错预言机（reset.rs P-105 同一口径）。
-    let Some((uid, _status, _used)) =
-        repo::lookup_by_token(&state.repo, &body.token)
-            .await
-            .map_err(|e| DomainError::Internal(e.into()))?
+    // 核销 SQL 自己用 token 哈希做条件 UPDATE，不再先查 uid 后按 uid 写。
+    let Some(uid) = repo::redeem_by_token(&state.repo, &body.token)
+        .await
+        .map_err(|e| DomainError::Internal(e.into()))?
     else {
         return Err(DomainError::Validation(
             "链接无效或已过期，请走申诉通道".into(),
         ));
     };
-    // 解封：status 2→0（0001 口径 0=正常 1=禁言 2=封号）+ 标记机会已用 +
-    // 焚令牌，单事务；0 行 = 并发重放或状态已变。
-    let n = repo::redeem(&state.repo, uid)
-        .await
-        .map_err(|e| DomainError::Internal(e.into()))?;
-    if n == 0 {
-        return Err(DomainError::Validation(
-            "链接无效或已过期，请走申诉通道".into(),
-        ));
-    }
     state.user_status_cache.invalidate(uid);
     state.repo.audit(Some(uid), "self_unban", Some(uid)).await;
     Ok(ok(json!({ "unbanned": true })))

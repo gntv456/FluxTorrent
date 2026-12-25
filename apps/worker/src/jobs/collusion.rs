@@ -188,29 +188,34 @@ pub async fn down_under_check(db: &PgPool) -> anyhow::Result<u64> {
 /// 可达无关——不可连接做种者的零上传率 43.5%，可连接的 4.7%（9 倍）。
 /// 做种者与对端双向不可连接时物理上谁也连不上谁，不是捂盘。改两侧都
 /// 要求 tracker 回连实测可达（`connectable = 1`，周期复测的滑动值）。
+///
+/// 需求侧（o）**不能**也要求 connectable=1：connectable 是 tracker 从外
+/// 向内的可达性；NAT 后的 leecher 入站不可达但可主动连可达 seeder 下载，
+/// 仍是真实需求。只用 leeching + 近 7 天活跃。
+///
+/// 已知限制（2026-12-24 未决）：`snatches.connectable` 默认 1，首次
+/// announce 无 conn 时 process_event 也写 COALESCE($12, 1)，所以
+/// `s.connectable=1` 目前不等于“已实测可达”。彻底区分需加探测时间/
+/// untested 状态迁移；本轮不动 schema，仅作粗筛，不可据此自动处罚。
+const BITTHIEF_SQL: &str = r#"
+    SELECT s.user_id
+    FROM snatches s
+    JOIN torrents t ON t.id = s.torrent_id
+    WHERE s.seeding AND s.uploaded = 0
+      AND s.completed_at IS NOT NULL
+      AND s.completed_at < now() - interval '3 days'
+      AND s.last_seen_at > now() - interval '2 days'
+      AND s.connectable = 1
+      AND EXISTS (
+          SELECT 1 FROM snatches o
+          WHERE o.torrent_id = s.torrent_id
+            AND o.user_id <> s.user_id
+            AND o.leeching
+            AND o.last_seen_at > now() - interval '7 days'
+      )
+"#;
 pub async fn bitthief_check(db: &PgPool) -> anyhow::Result<u64> {
-    let rows: Vec<i64> = sqlx::query_scalar(
-        r#"
-        SELECT s.user_id
-        FROM snatches s
-        JOIN torrents t ON t.id = s.torrent_id
-        WHERE s.seeding AND s.uploaded = 0
-          AND s.completed_at IS NOT NULL
-          AND s.completed_at < now() - interval '3 days'
-          AND s.last_seen_at > now() - interval '2 days'
-          AND s.connectable = 1
-          AND EXISTS (
-              SELECT 1 FROM snatches o
-              WHERE o.torrent_id = s.torrent_id
-                AND o.user_id <> s.user_id
-                AND o.leeching
-                AND o.last_seen_at > now() - interval '7 days'
-                AND o.connectable = 1
-          )
-        "#,
-    )
-    .fetch_all(db)
-    .await?;
+    let rows: Vec<i64> = sqlx::query_scalar(BITTHIEF_SQL).fetch_all(db).await?;
     let mut n = 0u64;
     for uid in rows {
         let _ = sqlx::query(
@@ -251,4 +256,19 @@ pub async fn prune_leecher_xreports(db: &PgPool) -> u64 {
     .await
     .map(|r| r.rows_affected())
     .unwrap_or(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::BITTHIEF_SQL;
+
+    /// 需求侧只看活跃，不能再按入站回连可达性误删 NAT leecher。
+    #[test]
+    fn bitthief_demand_is_active_leecher_not_connectable_peer() {
+        assert!(BITTHIEF_SQL.contains("AND o.leeching"));
+        assert!(BITTHIEF_SQL
+            .contains("AND o.last_seen_at > now() - interval '7 days'"));
+        assert!(!BITTHIEF_SQL.contains("o.connectable"));
+        assert!(BITTHIEF_SQL.contains("AND s.connectable = 1"));
+    }
 }

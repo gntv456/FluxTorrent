@@ -10,6 +10,8 @@ use crate::http::require_auth;
 use crate::repo::staff_pm::staff_pm_threads;
 use crate::state::AppState;
 
+mod paging;
+
 /// 三张信箱列表的单页上限。
 pub(crate) const MSG_PAGE_MAX: i64 = 100;
 
@@ -18,16 +20,12 @@ pub(crate) const MSG_PAGE_DEFAULT: i64 = 100;
 
 /// 响应形状：**仍是 `{code, data: [...]}` 数组**，另挂响应头
 /// `X-Total-Count`（同筛选下的总条数）与 `X-Has-More`（本页是否还有下一批）。
-///
-/// 为什么是响应头而不是 `{items, total}`：消息中心、通知中心页、staff-box
-/// 组件三处都直接把 `data` 当数组消费，改形状会同时打断三处，而且前端是
-/// 站方在途件。头是这条链上唯一不破坏既有消费的形状。
 fn page_envelope<T: serde::Serialize>(
     rows: Vec<T>,
     total: i64,
-    limit: i64,
+    offset: i64,
 ) -> actix_web::HttpResponse {
-    let has_more = (rows.len() as i64) >= limit && total > (rows.len() as i64);
+    let has_more = paging::has_more(total, offset, rows.len());
     // 走 ok() 而不是自拼信封：自拼会静默丢掉 task-local 的 request_id。
     let mut resp = ok(rows);
     let hdr = resp.headers_mut();
@@ -113,6 +111,7 @@ pub(crate) async fn message_inbox(
            AND ($4::bool IS NULL OR m.unread = $4) \
            AND ($7::bool IS NULL OR \
                 $7 = (m.sender_id IS NULL OR m.kind IS NOT NULL)) \
+        AND (m.sender_id IS DISTINCT FROM m.receiver_id OR m.kind IS NOT NULL) \
          ORDER BY {order} m.id DESC LIMIT $5 OFFSET $6"
     );
     let rows = sqlx::query_as::<_, MessageRow>(&sql)
@@ -134,7 +133,8 @@ pub(crate) async fn message_inbox(
            AND ($3::text IS NULL OR m.subject ILIKE $3 OR m.body ILIKE $3) \
            AND ($4::bool IS NULL OR m.unread = $4) \
            AND ($5::bool IS NULL OR \
-                $5 = (m.sender_id IS NULL OR m.kind IS NOT NULL))",
+                $5 = (m.sender_id IS NULL OR m.kind IS NOT NULL)) \
+        AND (m.sender_id IS DISTINCT FROM m.receiver_id OR m.kind IS NOT NULL)",
     )
     .bind(auth.id)
     .bind(q.box_id)
@@ -144,7 +144,7 @@ pub(crate) async fn message_inbox(
     .fetch_one(&state.repo.db)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
-    Ok(page_envelope(rows, total, page_limit(q.limit)))
+    Ok(page_envelope(rows, total, q.offset.unwrap_or(0).max(0)))
 }
 
 /// 发件箱 / 管理组信箱的分页参数（#70：这两张表也是硬截断）。
@@ -217,7 +217,7 @@ pub(crate) async fn message_sent(
     .fetch_one(&state.repo.db)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
-    Ok(page_envelope(rows, total, limit))
+    Ok(page_envelope(rows, total, q.offset.unwrap_or(0).max(0)))
 }
 
 /// 管理组信箱（staffbox.php 口径）：与管理组成员（class_id >= 90）互发的短讯。
@@ -246,7 +246,7 @@ pub(crate) async fn message_staff(
     let limit = page_limit(q.limit).min(MSG_PAGE_DEFAULT);
     let offset = q.offset.unwrap_or(0).max(0);
     match (q.view.as_deref(), q.with) {
-        // 会话列表可 offset 翻页；with 一次取齐。不走 page_envelope。
+        // 会话列表与 with 都可 offset 翻页；数组形状不带分页头。
         (Some("threads"), _) => {
             let db = &state.repo.db;
             let rows = staff_pm_threads(
@@ -265,6 +265,7 @@ pub(crate) async fn message_staff(
                 auth.id,
                 other,
                 limit,
+                offset,
             )
             .await?;
             Ok(ok(rows))
@@ -293,7 +294,7 @@ pub(crate) async fn message_staff(
             .fetch_one(&state.repo.db)
             .await
             .map_err(|e| DomainError::Internal(e.into()))?;
-            Ok(page_envelope(rows, total, limit))
+            Ok(page_envelope(rows, total, offset))
         }
     }
 }

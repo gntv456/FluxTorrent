@@ -4,6 +4,7 @@ import { zhCN } from "@/i18n/zh-CN";
 import { defaultNav } from "@/lib/nav-menu";
 import { buildPaletteSections, makeNavKeywords } from "@/lib/nav-keywords";
 import { utilityNavItems } from "@/lib/nav-utility";
+import { reportComposeHref } from "@/lib/mail-redirect";
 import {
   flattenSections,
   matchesQuery,
@@ -74,7 +75,7 @@ describe("⌘K 常用页面分组（2026-12-22）", () => {
       ["设置", "/my"],
       ["规则", "/rules"],
       ["关于", "/about"],
-      ["举报", "/reports"],
+      ["举报", reportComposeHref(null, null)],
       ["我的工单", "/mail?v=tickets"],
       ["订阅", "/getrss"],
       ["收藏", "/me/subscriptions"],

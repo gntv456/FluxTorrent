@@ -31,6 +31,7 @@ use super::staff_alert::{alerted_within_24h, alerted_within_7d, staff_alert};
 use sqlx::PgPool;
 use std::collections::HashMap;
 
+mod hysteresis;
 mod query;
 
 /// 证据窗口：decay(90d, 14d) ≈ 0.0116，满配家族（12.5 分）仅 ≈0.14 分，
@@ -142,6 +143,7 @@ pub async fn risk_score(db: &PgPool, full: bool) -> anyhow::Result<u64> {
     let shadow = shadow_mode(db).await;
     let norm = cfg.f("risk_norm", 8.0).max(0.5);
     let half = cfg.f("risk_decay_days", 14.0).clamp(0.5, 3650.0);
+    let wt = cfg.f("risk_band_watch", 40.0);
 
     // 脏用户集与家族聚合的 SQL 在 query.rs（两种轮次的口径见该文件头注释）。
     let sql = query::aggregate_sql(full);
@@ -151,9 +153,9 @@ pub async fn risk_score(db: &PgPool, full: bool) -> anyhow::Result<u64> {
         return Ok(0);
     }
 
-    // 旧档位（广播比较用；全表一把捞，表只含有过证据的用户，量小）
+    // 旧通知闩（不是展示 band；全表一把捞，只含有过证据的用户，量小）
     let old_bands: HashMap<i64, String> =
-        sqlx::query_as("SELECT user_id, band FROM user_risk_scores")
+        sqlx::query_as("SELECT user_id, notified_band FROM user_risk_scores")
             .fetch_all(db)
             .await?
             .into_iter()
@@ -203,6 +205,9 @@ pub async fn risk_score(db: &PgPool, full: bool) -> anyhow::Result<u64> {
         }
         let score = (total.round() as i32).clamp(0, 100);
         let band = cfg.band(score);
+        let old = old_bands.get(uid).map(String::as_str).unwrap_or("none");
+        let (notified, notify) =
+            hysteresis::next_notified_band(old, band, score, wt);
         let breakdown = serde_json::json!({
             "families": parts,
             "norm": norm,
@@ -211,20 +216,24 @@ pub async fn risk_score(db: &PgPool, full: bool) -> anyhow::Result<u64> {
         });
         let n = sqlx::query(
             "INSERT INTO user_risk_scores \
-               (user_id, score, band, shadow_breakdown, ruleset_ver, \
-                updated_at) \
-             VALUES ($1, $2, $3, $4, $5, now()) \
+               (user_id, score, band, notified_band, shadow_breakdown, \
+                ruleset_ver, updated_at) \
+             VALUES ($1, $2, $3, $4, $5, $6, now()) \
              ON CONFLICT (user_id) DO UPDATE SET score = EXCLUDED.score, \
                band = EXCLUDED.band, \
+               notified_band = EXCLUDED.notified_band, \
                shadow_breakdown = EXCLUDED.shadow_breakdown, \
                ruleset_ver = EXCLUDED.ruleset_ver, \
                updated_at = now() \
              WHERE user_risk_scores.score IS DISTINCT FROM EXCLUDED.score \
-                OR user_risk_scores.band IS DISTINCT FROM EXCLUDED.band",
+                OR user_risk_scores.band IS DISTINCT FROM EXCLUDED.band \
+                OR user_risk_scores.notified_band \
+                   IS DISTINCT FROM EXCLUDED.notified_band",
         )
         .bind(uid)
         .bind(score)
         .bind(band)
+        .bind(&notified)
         .bind(&breakdown)
         .bind(ruleset_ver)
         .execute(db)
@@ -232,18 +241,8 @@ pub async fn risk_score(db: &PgPool, full: bool) -> anyhow::Result<u64> {
         .rows_affected();
         written += n;
 
-        // 档位广播：跨观察名单线与升入 critical 才打扰 staff。跨线加滞回
-        // （±4 分）：分数在 watch 线（40）附近 39↔42 抖动时不发信，
-        // 真升档/真降档仍通知；none↔low 静默。
-        let old = old_bands.get(uid).map(|s| s.as_str()).unwrap_or("none");
-        let watch = |b: &str| matches!(b, "watch" | "high" | "critical");
-        let escalate = band == "critical" && old != "critical";
-        let wt = cfg.f("risk_band_watch", 40.0);
-        let join = !watch(old) && watch(band);
-        let leave = watch(old) && !watch(band);
-        let crossed = (join && (band != "watch" || score as f64 >= wt + 4.0))
-            || (leave && score as f64 <= wt - 4.0);
-        if crossed || escalate {
+        // 档位广播只看独立 notified_band 闩（见 hysteresis.rs），不拿展示 band 当历史。
+        if notify {
             let prefix = format!("[[risk:{uid}:{band}]]");
             // 每用户每日闸（2026-11-15 洪水纠偏）：前缀含 band，进出 watch+
             // 抖动一个来回就两封，3296 条洪水多由此灌出。24h 内已就风险

@@ -1,14 +1,9 @@
 "use client";
 
-/**
- * 信箱页面壳（2026-12-23 重设计）：一个路由 /mail，三栏分栏视图。
- *
- * 侧栏 + 列表 + 阅读窗格都从 useMailState 取数据；写操作集中在
- * useMailActions；弹窗（写信 / 新建工单 / 删除确认）在这里开合。
- * 窄屏（<1024）阅读时列表与侧栏隐藏，返回钮清掉 ?id=。
- */
+/** 信箱壳：三栏（窄屏推入阅读）；写操作经 useMailActions。 */
 
 import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useI18n } from "@/i18n/client";
 import { useMediaQuery } from "@/lib/hooks/use-media";
 import { MailSidebar, navCount } from "./mail-sidebar";
@@ -40,17 +35,18 @@ import type { TextOf } from "./rows";
 import { noticeText } from "@/lib/notice-text";
 import { isPmView, type ListRow, type PmRow } from "./types";
 
-/** `isStaff` 由 RSC 从 /me 的 class_id 算好传入（首帧就有身份，不等
- *  /me/badges 往返）；null = 服务端没取到，hook 内部回落到 badges 推断。 */
+/** `isStaff` 为 RSC class 兜底；/me/badges 返回后以真实权限为准。 */
 export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
   const { dict } = useI18n();
   const t = dict.mail;
+  const sp = useSearchParams();
+  const legacyNotice = sp.get("legacy") === "alerts_filters"
+    ? t.legacyAlertsFilterDropped : null;
   const narrow = useMediaQuery("(max-width: 1023px)", false);
   const st = useMailState(narrow, isStaff);
   const report = useReportCompose();
   const [tick, setTick] = useState(0);
   const act = useMailActions({
-    // quiet：写操作后重拉不清空 raw，阅读窗格不卸载（否则回复草稿丢失）
     onReload: st.reloadQuiet,
     onBadges: st.refreshBadges,
   });
@@ -70,7 +66,6 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
     st.view === "replies",
   );
 
-  // 行摊平是纯函数：原始行变了才重算。系统通知按 kind 现取译文
   const textOf = useMemo<TextOf>(
     () => (m, part) => noticeText(dict.messages, m, part),
     [dict],
@@ -86,13 +81,11 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
     return staffToList(r.rows, t.unassigned);
   }, [st.raw, st.view, t, textOf]);
 
-  /** 写操作后：重拉列表 + 重拉时间线（tick 变化触发按需 hook） */
   const changed = () => {
     setTick((x) => x + 1);
     st.reloadQuiet();
   };
 
-  // 置已读后本地改那一行 + 刷角标（不重拉列表，正文不闪断）
   const markRead = (m: PmRow) => {
     act.markRead(m.id, () => {
       const clear = (x: PmRow) => x.id === m.id ? { ...x, unread: false } : x;
@@ -107,7 +100,6 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
     const id = askDelete;
     setAskDelete(null);
     if (st.raw?.kind === "threads") {
-      // 会话里删一条：等删除落库后再刷时间线（列表由 bulk 的 onReload 刷）。
       void act.remove([id]).then((ok) => ok && setTick((x) => x + 1));
       return;
     }
@@ -121,7 +113,6 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
   };
   const threadView = st.raw?.kind === "threads";
 
-  // 选择模式（设计样图 d2）：勾选 + 批量动作全在 use-mail-selection
   const sel = useMailSelection({
     view: st.view,
     boxId: st.boxId,
@@ -139,6 +130,7 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
     if (ok) {
       setCompose(null);
       if (mode.kind === "reply") st.reload();
+      else if (st.view === "sent") st.reload();
       else st.selectView("sent");
     }
     return ok;
@@ -153,11 +145,15 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
     return ok;
   };
 
-  const { unreadN, unreadIds } = unreadOf(st.raw, st.count, isPmView(st.view));
+  const { unreadN, unreadIds } = unreadOf(st.raw, isPmView(st.view));
   const unreadForToolbar =
     st.view === "notices" || (st.view === "pm" && threadView)
       ? Math.max(unreadN, navCount(st.view, st.badges))
       : unreadN;
+  const markMode = st.view === "notices" ? "notices"
+    : st.view === "pm" && threadView ? "pm" : "selected";
+  const markLabel = markMode === "notices" ? t.markAllNoticesRead
+    : markMode === "pm" ? t.markAllPmRead : t.markSelectedRead;
   const emptyText =
     st.view === "tickets"
       ? t.emptyTickets
@@ -166,7 +162,6 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
         : st.view === "sent"
           ? t.emptySent
           : t.emptyList;
-  // 标题旁的计数带单位（样图「5 待答复」「1 待确认」「3 未读」）
   const countLabel = countLabelOf(t, st.view, st.count, st.inboxFilter);
   const inboxTabs =
     st.view === "inbox" ? (
@@ -200,6 +195,7 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
           error={st.error}
           search={st.search}
           onSearch={st.setSearch}
+          notice={st.view === "alerts" ? legacyNotice : null}
           selectedId={st.selectedId}
           onSelect={(id) => st.selectRow(id)}
           onRetry={st.reload}
@@ -225,13 +221,12 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
             <Toolbar
               view={st.view}
               unreadN={unreadForToolbar}
+              markAllLabel={markLabel}
               busy={act.busy}
               canSelect={sel.canSelect}
               selectMode={sel.selectMode}
               onCompose={() => setCompose({ kind: "new" })}
-              onMarkAll={() => act.markAllRead(
-                unreadIds, st.view === "notices",
-              )}
+              onMarkAll={() => act.markAllRead(unreadIds, markMode)}
               onNewTicket={() => setNewTicket(true)}
               onReport={() => report.show()}
               onToggleSelect={sel.toggleSelectMode}
@@ -264,13 +259,13 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
       <ComposeModal
         mode={compose}
         busy={act.busy}
-        onClose={() => setCompose(null)}
+        onClose={() => { if (!act.busy) setCompose(null); }}
         onSend={send}
       />
       <NewTicketModal
         open={newTicket}
         busy={act.busy}
-        onClose={() => setNewTicket(false)}
+        onClose={() => { if (!act.busy) setNewTicket(false); }}
         onSubmit={createTicket}
       />
       <ReportModal
@@ -278,7 +273,7 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
         open={report.open}
         busy={act.busy}
         preset={report.preset}
-        onClose={report.close}
+        onClose={() => { if (!act.busy) report.close(); }}
         onSubmit={async (type, id, reason) => {
           const ok = await act.submitReport(type, id, reason);
           if (ok) report.close();

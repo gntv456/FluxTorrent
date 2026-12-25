@@ -423,6 +423,7 @@ export const jaPart7 = {
     edTruncated: "先頭500件のみ表示しています。検索で絞り込んでください。",
     edBadJson: "JSON形式が正しくありません",
     rqTitle: "登録クイズ問題集",
+    rqNew: "問題を新規作成",
     rqEditTitle: "問題 #{id} を編集",
     rqNote:
       "登録審査の前段クイズ：reg_quiz_enabled=yes の場合、登録にはサイト規則の問題に正解する必要があります。reg_quiz_pass_required=no の場合は記録のみで通過させます。単一選択、選択肢は2〜6個。",

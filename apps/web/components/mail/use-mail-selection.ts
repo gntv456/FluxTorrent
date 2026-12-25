@@ -10,10 +10,11 @@
 
 import { useEffect, useState } from "react";
 import type { MailView } from "./types";
+import type { MarkReadMode } from "./mail-actions";
 
 /** 批量动作依赖的 act 子集（useMailActions 返回值满足） */
 export interface SelectionAct {
-  markAllRead: (ids: number[]) => void;
+  markAllRead: (ids: number[], mode?: MarkReadMode) => void;
   remove: (ids: number[]) => Promise<boolean>;
   move: (ids: number[], folder: number | null) => void;
   staffAction: (a: "mark" | "delete", ids: number[]) => Promise<void>;
@@ -74,7 +75,7 @@ export function useMailSelection({
   const bulkMarkRead = () => {
     if (selected.length === 0) return;
     if (view === "inbox") void act.staffAction("mark", selected);
-    else act.markAllRead(selected);
+    else act.markAllRead(selected, "selected");
     exitSelect();
   };
   const bulkMove = (folder: number | null) => {

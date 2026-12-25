@@ -15,6 +15,7 @@ import { api } from "@/lib/api-client";
 import {
   isPmView,
   isStaffFromBadges,
+  resolveIsStaff,
   resolveView,
   toMailView,
   type Badges,
@@ -26,6 +27,7 @@ import {
   type TicketRow,
 } from "./types";
 import { sentThreads } from "./rows";
+import { patchMailParams } from "./mail-url";
 import {
   fetchAllMessagePages,
   fetchAllStaffPages,
@@ -42,20 +44,6 @@ export type RawRows =
   | { kind: "staff"; rows: StaffRow[] }
   | { kind: "threads"; rows: ThreadRow[] }
   | null;
-
-/** 一次只改若干 URL 参数，其余保留（返回/分享链接不丢上下文） */
-function patchParams(
-  current: URLSearchParams,
-  patch: Record<string, string | null>,
-): string {
-  const next = new URLSearchParams(current);
-  for (const [k, v] of Object.entries(patch)) {
-    if (v === null || v === "") next.delete(k);
-    else next.set(k, v);
-  }
-  const s = next.toString();
-  return s ? `?${s}` : "?";
-}
 
 /** 员工「用户来信」的子筛选：待答复(0+1) / 待确认(2) / 已关闭(3) */
 export type InboxFilter = "open" | "2" | "3";
@@ -106,6 +94,9 @@ export function useMailState(
   const seqRef = useRef(0);
   const badgeSeq = useRef(0);
   const quietRef = useRef(false);
+  const loadRef = useRef<() => void>(() => {});
+  const locationRef = useRef({ pathname, sp });
+  locationRef.current = { pathname, sp };
   const pageSize = compact ? PAGE.mobile : PAGE.desktop;
 
   const rawView = toMailView(sp.get("v"));
@@ -115,17 +106,22 @@ export function useMailState(
   const fRaw = sp.get("f");
   const inboxFilter: InboxFilter =
     fRaw === "2" ? "2" : fRaw === "3" ? "3" : "open";
-  // 身份：RSC 传入的为准（首帧就有，来自 /me 的 class_id）；没传时才从
-  // badges 推（多一次往返）。两者同口径：class_id ≥ 90 ⇔ badges.staff !== null
-  const isStaff = staffProp ?? isStaffFromBadges(badges) ?? false;
+  // 身份：/me/badges 的权限结果为准（含用户级覆盖）；首帧/未知才用 RSC
+  // 传入的 class_id 兜底。
+  const badgeStaff = isStaffFromBadges(badges);
+  const staffIdentity = badgeStaff ?? staffProp;
+  const isStaff = resolveIsStaff(badgeStaff, staffProp);
   // 员工专属视图对会员回落（见 types.ts resolveView）
-  const view = resolveView(rawView, staffProp ?? isStaffFromBadges(badges));
+  const view = resolveView(rawView, staffIdentity);
 
   const go = useCallback(
     (patch: Record<string, string | null>) => {
-      router.replace(`${pathname}${patchParams(sp, patch)}`, { scroll: false });
+      const cur = locationRef.current;
+      router.replace(`${cur.pathname}${patchMailParams(cur.sp, patch)}`, {
+        scroll: false,
+      });
     },
-    [pathname, router, sp],
+    [router],
   );
   const selectView = useCallback(
     (v: MailView) => go({ v, id: null, box: null, q: null, f: null }),
@@ -245,11 +241,17 @@ export function useMailState(
       setError(e instanceof Error ? e.message : String(e));
     });
   }, [view, boxId, search, pageSize, inboxFilter]);
+  // 异步写操作完成时调用的永远是“当前视图”的加载器，而非发起时旧闭包。
+  loadRef.current = load;
 
   const reloadQuiet = useCallback(() => {
     quietRef.current = true;
-    load();
-  }, [load]);
+    loadRef.current();
+  }, []);
+
+  const reload = useCallback(() => {
+    loadRef.current();
+  }, []);
 
   // 角标 / 文件夹：进页面与每次列表刷新后刷一次（写操作后计数要跟上）
   useEffect(() => {
@@ -281,7 +283,7 @@ export function useMailState(
     loading: raw === null && error === null,
     error,
     selectView, selectBox, setSearch, selectRow,
-    reload: load,
+    reload,
     reloadQuiet,
     refreshBadges,
     patchRaw: setRaw,

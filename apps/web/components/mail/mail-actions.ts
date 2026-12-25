@@ -21,6 +21,9 @@ export type ComposeMode =
   | { kind: "reply"; of: PmRow }
   | { kind: "forward"; of: PmRow };
 
+/** 「全部已读」三类语义：主私信全清 / 通知全清 / 仅所选 id。 */
+export type MarkReadMode = "pm" | "notices" | "selected";
+
 /** 回复 / 转发时的收件人与主题前缀（Re:/Fw: 不重复叠加） */
 export function prefill(mode: ComposeMode): { to: string; subject: string } {
   if (mode.kind === "new") return { to: "", subject: "" };
@@ -67,14 +70,21 @@ export function useMailActions({
     }).catch(toastError);
   };
 
-  /** 通知及私信主列表的「全部已读」由服务端按类别处理。 */
-  const markAllRead = (ids: number[], notices = false) => {
-    const payload = notices ? { all: true, notices } :
-      ids.length ? { ids } : { all: true };
+  /** 通知/主私信按类别清；文件夹/搜索只清传入的可见 id。 */
+  const markAllRead = (ids: number[], mode: MarkReadMode = "selected") => {
+    const payload = mode === "notices"
+      ? { all: true, notices: true }
+      : mode === "pm"
+        ? { all: true }
+        : ids.length ? { ids } : null;
+    if (payload === null) return;
+    const okMsg = mode === "notices"
+      ? t.markAllNoticesReadOk
+      : mode === "pm" ? t.markAllPmReadOk : t.markSelectedReadOk;
     void api
       .post("/api/v1/messages/markread", payload)
       .then(() => {
-        toast.success(t.markAllRead);
+        toast.success(okMsg);
         onReload();
         onBadges();
       })

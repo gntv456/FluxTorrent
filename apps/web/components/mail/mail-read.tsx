@@ -120,6 +120,7 @@ export function MailRead({
       )}
       {ticket && (
         <TicketRead
+          key={ticket.id}
           ticket={ticket}
           notes={notes.rows}
           notesError={notes.error}
@@ -128,6 +129,7 @@ export function MailRead({
       )}
       {staff && (
         <StaffRead
+          key={`${view === "alerts" ? "alert" : "staff"}:${staff.id}`}
           row={staff}
           alerts={view === "alerts"}
           onChanged={onChanged}
@@ -135,6 +137,7 @@ export function MailRead({
       )}
       {thread && (
         <ThreadRead
+          key={`${threadKind}:${thread.other_id}`}
           thread={thread}
           msgs={threadMsgs.rows}
           msgsError={threadMsgs.error}
