@@ -1,6 +1,6 @@
 [package]
 name = "flux-worker"
-version = "0.5.25-dev.30"
+version = "0.5.25-dev.31"
 edition.workspace = true
 
 [dependencies]

@@ -1,5 +1,105 @@
 # 更新日志（Changelog）
 
+## [0.5.25-dev.31] - 2026-12-25
+
+定位：**发版前审查修复批**（覆盖 dev.16 → dev.30 的已发布改动）+ 两处
+工具修复。改 api + worker + web；tracker 只有版本号。**带迁移 0581**
+（水位线 0580 → 0581）。**api + worker + web 必升，且必须同版**——0581 的
+触发器与 worker 读写的新列互相依赖，单升一端会出错。
+
+### 迁移 0581：自助解封令牌生命周期 + 风险通知闩
+
+- `users` 新增触发器 `trg_users_self_unban_token_status`：任何对
+  `status` 的写入（管理员恢复 / 再封、批量与 worker 路径、同状态重写）
+  都会焚掉旧的解封令牌，核销入口不再留下可用凭据。迁移开头先清掉已
+  过期的存量令牌。
+- `user_risk_scores` 新增列 `notified_band`（`text NOT NULL DEFAULT
+  'none'`），按现有 `band` 回填——风险档位通知的滞回状态从此独立存储。
+- **上线前存量（两站实测）**：解封令牌 0 枚（触发器不会焚掉任何人的
+  凭据）；主站 1669 条风险行全部为 `none` 档（回填后无通知洪峰）。
+
+### 信箱 / 开放 API
+
+- **草稿串会话**：写信、新建工单、举报弹窗按会话 / 工单实体的 `key`
+  重挂——A 的草稿、在途发送的回包不再写进 B 的草稿。提交中禁止关闭与
+  取消。
+- **迟到请求覆盖当前视图**：删除 / 发送等旧动作完成后不再把导航倒回
+  旧页、不再把旧视图数据写回；「已发送」视图内发信与转发后刷新列表。
+- **会话分页**：`/messages/with`、`/messages/staff?with` 补 `offset`；
+  前端循环取全量并去重（25 页上限），全量加载后一次标记所有跨页未读，
+  按服务端 `updated` 计数；超大截断有明确提示。
+- **显示与语义**：会话内消息按时间升序；thread 计数由实际行计算；通知
+  与全部私信、勾选批量已读拆分文案与成功提示；员工权限改用
+  `/me/badges` 的权限结果而不是只看 `class_id`；`/staffbox` 旧深链补齐
+  `pm → replies`、`status → f` 与 alerts 降级提示。
+- **工单状态**：没有真实答复的状态变更（关闭、置已答复、重开）不刷新
+  `last_answer_at / answered_by`；存在未答复追问时不吞掉 `note_pending`。
+- **未读口径**：`/messages/inbox` 的 SELECT 与 COUNT 补上自发自收过滤；
+  `X-Has-More` 改按 `offset + returned < total` 计算。
+
+### API / Worker：数据一致性
+
+- **自助解封核销**：改为按 token 哈希一条条件 `UPDATE … RETURNING id`，
+  移除「先查 uid 再核销」的入口。
+- **清空流量并发双扣**：`clear_user_traffic` 先拿与 worker 点刷同一把
+  `announce:user_flush` 事务级咨询锁，再锁用户行、在新语句里读最新权威
+  值。修复前两个并发 clear 各写一条 `-amount`，合计扣两倍。
+- **风险广播滞回**：档位通知改用独立的 `notified_band` 闩（+4 / −4 死区），
+  不再拿展示档位当通知历史——此前第一 Tick 越线后就丢掉记忆。
+  退出评分归零时闩一并清零。
+- **Speed 告警**：去掉 `alarm.max(credit)` 与 `held > 0` 的前置条件，按
+  原始增量 / 真实秒数与独立告警线判定。
+- **BitThief**：去掉 leecher 侧 `connectable = 1` 的错误要求（保留 seeder
+  侧）；默认未测值不据此自动重罚。
+- **作弊事件折叠**：`GET /admin/cheat-events` 新增 `grouped = 1`，待办
+  返回全部匹配事件及真实 `total`；`user_id = 0` 的系统事件按 agent 分组，
+  不渲染 `/users/0`。修复单个用户 50 行把其他用户全部挤出页的问题。
+- **`risk_retire`**：`shadow_breakdown` 为 NULL 的行归零时备注整条丢失
+  （`NULL || jsonb` 仍是 NULL），加 `COALESCE` 兜底。
+
+### 头像框权益：删除守卫
+
+管理员删框、素材包导入 / 回滚时，若存在有效 `user_dressups`（含已购买
+未佩戴、未过期）则整体拒绝并列出被阻挡的用户数；先锁 frame / SKU 再
+校验。上线前主站只读核对：价格不一致 0、孤立展示列 0、过期装扮权益 0、
+重复 active SKU 映射 0——未改已应用的 0580，未做回填。
+
+### 后台弹窗化与页面
+
+勋章、道具、头衔、任务、Tracker、考试、抽奖、街机、员工安全工具等
+后台表单改为弹窗；弹窗保存后焦点归还触发钮；勋章上传带会话 token 与
+中止控制。保种区 / 拯救区：手机端英文标题与主数字重叠、320px 搜索框被
+压窄、种源接力链接的可读文案已修。
+
+### 工具
+
+- `scripts/pt_ci_migration_chain.py`：每条迁移各自包进一个事务（与 sqlx
+  同口径，`-- no-transaction` 开头的迁移除外）。此前用非事务 psql 灌库，
+  0580 的 `CREATE TEMP TABLE … ON COMMIT DROP` 建完即销毁，门禁在 0580
+  处假红。
+
+### 验证
+
+- 实库（一次性 PG 16.15，与生产启动同一条 `sqlx::migrate::Migrator`）：
+  0001 → 0581 **568 / 568**，台账 `all_success = true`。
+- 新增 `#[ignore]` 实库用例 **10 / 10**：`self_unban` 4、`user_traffic`
+  2、头像框删除守卫 2、`risk_retire` 1、worker 共享锁 1。负控：禁用
+  0581 触发器 → 用例红；`risk_retire` 还原为修复前语句 → 用例红。
+- `cargo test --workspace`：**1145 passed / 0 failed**（api 830、shared 47、
+  tracker 123、worker 145；Docker 卷内编译）；web `tsc --noEmit` 通过、
+  vitest 全量 1272 例通过。
+- 门禁：行数 / 行宽、i18n、migration frozen、类型漂移、分层、主题指纹
+  与对比度全部通过；行数基线抬高 0 项。
+
+### 已知未修（沿用上一批的结论）
+
+- 已应用的 0579 回填不可重跑：它无法区分「发件人删除的 `saved = 0`」
+  与「未开启保存的 `saved = 0`」，已回填的 933 行是既成数据，是否撤回
+  待产品决策。
+- 头像框两个放大场景留后续：多条 active SKU 时选到首个售罄行；默认
+  `connectable = 1` 与「已实测可达」未完全分离。当前生产无受影响数据。
+- `nearcap` 的 `uploaded = 0` 长尾召回取舍保留（低误报版本）。
+
 ## [0.5.25-dev.30] - 2026-12-24
 
 定位：**开放 API 未读列表口径修复**（dev.29 发版后端到端实测时发现）。
