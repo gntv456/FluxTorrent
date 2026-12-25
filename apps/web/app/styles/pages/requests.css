@@ -33,6 +33,22 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+/* 搜索在筛选行最右（2026-12-25 站长要求，原在页底）：基准宽 17rem、
+   可伸展——与筛选同行时吃掉右侧剩余空间，放不下被挤到下一行时撑满
+   整行。两种情况都靠右，不靠断点猜。 */
+.request-center__search {
+  display: flex;
+  flex: 1 1 17rem;
+  gap: 8px;
+  min-width: 0;
+}
+.request-center__search input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.request-center__search button {
+  flex: none;
+}
 .request-center__filter {
   display: inline-flex;
   min-height: var(--tap-min);

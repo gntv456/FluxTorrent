@@ -151,7 +151,8 @@ export function RequestBoard({
         </span>
       </header>
 
-      {/* 六个筛选入口（第一个为 primary 添加求种） */}
+      {/* 筛选入口（首个为 primary 添加求种）+ 行尾搜索：搜索原在页底，
+          2026-12-25 挪到筛选行最右，不用滚到底才能搜 */}
       <nav className="request-center__filters" aria-label={t.title}>
         <button
           type="button"
@@ -171,6 +172,30 @@ export function RequestBoard({
             {t[dk]}
           </button>
         ))}
+        <form
+          className="request-center__search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            load(finished, search);
+          }}
+        >
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t.searchPlaceholder}
+            aria-label={t.search}
+            className={TID_INPUT}
+          />
+          <button
+            type="submit"
+            className={`min-h-11 rounded-full bg-[var(--accent-surface-strong)]
+              px-4 text-sm font-bold text-[var(--text-on-accent)]`}
+            disabled={loading}
+          >
+            {t.search}
+          </button>
+        </form>
       </nav>
 
       {showForm && (
@@ -327,33 +352,8 @@ export function RequestBoard({
         </label>
       </ConfirmDialog>
 
-      {/* 搜索 + 分页占位（与旧站底部一致） */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs text-sub">1 - {rows?.length ?? 0}</span>
-        <form
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            load(finished, search);
-          }}
-        >
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t.searchPlaceholder}
-            className={"min-h-11 rounded-[var(--r-sm)] border border-line " +
-              "bg-[var(--surface-card)] px-3 text-sm"}
-          />
-          <button
-            type="submit"
-            className={`min-h-11 rounded-full bg-[var(--accent-surface-strong)]
-              px-4 text-sm font-bold text-[var(--text-on-accent)]`}
-            disabled={loading}
-          >
-            {t.search}
-          </button>
-        </form>
-      </div>
+      {/* 条数计数（搜索已上移到筛选行尾） */}
+      <span className="text-xs text-sub">1 - {rows?.length ?? 0}</span>
     </div>
   );
 }
