@@ -24,6 +24,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/icons";
+import { CommandGlyph } from "@/components/command-glyph";
 import {
   MAX_ROWS,
   flattenSections,
@@ -183,7 +184,8 @@ export function CommandPalette({
         aria-expanded={open}
         onClick={() => setOpen(true)}
       >
-        <Icon name="search" size={18} />
+        {/* ⌘ 而非放大镜：左边紧挨着内容搜索的放大镜，同图标并排分不出（2026-12-25） */}
+        <CommandGlyph size={18} />
         <span className="cp-trigger__hint" aria-hidden="true">
           {shownHint}
         </span>
