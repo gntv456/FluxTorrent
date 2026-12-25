@@ -249,3 +249,56 @@ jobs:
       # 分成只有流水标签）三次发生，CI 层此前无任何拦截。
       - name: Feature visibility guard
         run: node ../../scripts/feature_visibility_guard.mjs
+
+  # 发版闸（2026-12-25）：把「tag 指向的提交必须先过 build-test」变成结构性依赖。
+  # 此前 publish-images 由 tag push 直接触发、不等 build-test——门禁红了镜像
+  # 照样构建，跑完自动建 Release、自动升级百灵（dev.10 / dev.16 / dev.31 三次
+  # 都是先打 tag 后看 CI，dev.31 只能抢在 manifest 合并前取消）。
+  # 现在：本 job 在 rust + web 都成功后，查「指向本次提交的 v* tag」并上传为
+  # artifact；publish-images 改由 build-test 的 workflow_run 触发，取不到 tag
+  # 就整条跳过。门禁红 ⇒ 本 job 不运行 ⇒ 没有 artifact ⇒ 镜像不会构建。
+  release-tag:
+    needs: [rust, web]
+    # 显式检查两个 job 的结果：被 if 跳过的 job 也算 needs 满足，但那不是「过了门禁」
+    if: >
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/master' &&
+      github.actor != 'dependabot[bot]' &&
+      needs.rust.result == 'success' &&
+      needs.web.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      # fetch-depth: 0 取完整历史与全部 tag——`git tag --points-at` 靠它解析注解 tag
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: 找出指向本次提交的发布 tag
+        id: tag
+        run: |
+          # git 原生解析注解 tag（tag 对象 → 提交），零 API 调用。
+          # checkout 的是触发本次 run 的提交；GITHUB_SHA 即它。
+          MATCH=$(git tag --points-at "$GITHUB_SHA" --list 'v*' | xargs)
+          if [ -z "$MATCH" ]; then
+            echo "本次提交没有 v* tag 指向它：普通 master push，不发布"
+            echo "tag=" >> "$GITHUB_OUTPUT"
+          elif [ "$(echo "$MATCH" | wc -w)" -gt 1 ]; then
+            # 多个 tag 指向同一提交是异常（版本号应逐个递增）。不猜取哪个。
+            echo "::error::有多个 tag 指向本次提交，拒绝发布：$MATCH"
+            exit 1
+          else
+            echo "发布 tag：$MATCH"
+            echo "tag=$MATCH" >> "$GITHUB_OUTPUT"
+            # artifact 的文件内容 = tag 名；下游读取后 checkout 该 tag
+            printf '%s\n' "$MATCH" > release-tag.txt
+          fi
+      - name: 上传 release-tag artifact（publish-images 据此决定发布哪个版本）
+        if: steps.tag.outputs.tag != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-tag
+          # 文件内容就是 tag 名本身（下游读取后 checkout 该 tag）
+          path: release-tag.txt
+          retention-days: 7
+          overwrite: true

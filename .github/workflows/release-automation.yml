@@ -19,21 +19,43 @@ permissions:
 jobs:
   release-and-notify:
     runs-on: ubuntu-latest
-    # 仅 publish 成功的 tag 事件（workflow_run 不区分 tag/branch，需自查）
+    # publish-images 成功后运行。tag 名不再从 head_branch 推断——publish-images
+    # 自 2026-12-25 起由 build-test 的 workflow_run 触发，它的 head_branch 是
+    # master；tag 由 publish-images 的 release-handoff 上传为 release-tag artifact，
+    # 取不到 artifact（普通 master push、没有要发布的 tag）就什么都不做。
     if: >
       github.event.workflow_run.conclusion == 'success' &&
-      startsWith(github.event.workflow_run.head_branch, 'v')
+      github.event.workflow_run.event == 'workflow_run'
+    permissions:
+      contents: write
+      actions: read
     steps:
-      - name: 校验 tag 存在（防 draft/分支误触发）
+      # 先查后下（与 publish-images 的 resolve 同一做法）：gh api 列该 run 的
+      # artifacts 是确定性查询，返回空就是没有；gh 调用失败则本步骤失败。
+      - name: 取 release-tag artifact；没有则结束（普通 master push）
         id: tag
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.workflow_run.head_branch }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
-          # GET 即可；--input 会把请求变 PATCH 语义打 404（首跑实测踩坑）
-          if gh api "repos/${{ github.repository }}/git/ref/tags/$TAG" \
-              >/dev/null 2>&1; then
+          set -euo pipefail
+          FOUND=$(gh api "repos/$REPO/actions/runs/$RUN_ID/artifacts" --paginate \
+            --jq '.artifacts[] | select(.name == "release-tag") | .id' | head -1)
+          if [ -z "$FOUND" ]; then
+            echo "publish-images 未产出 release-tag：本次没有发布，跳过 Release 与部署通知"
+            echo "valid=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          DIR="$RUNNER_TEMP/release-tag"
+          rm -rf "$DIR" && mkdir -p "$DIR"
+          gh run download "$RUN_ID" --repo "$REPO" --name release-tag --dir "$DIR"
+          TAG=$(tr -d '[:space:]' < "$DIR/release-tag.txt")
+          [ -n "$TAG" ] || { echo "::error::artifact 里的 tag 为空"; exit 1; }
+          # 校验 tag 仍存在（防 draft/分支误触发）
+          if gh api "repos/$REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then
             echo "valid=true" >> "$GITHUB_OUTPUT"
+            echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           else
             echo "tag $TAG 不存在，跳过" >&2
             echo "valid=false" >> "$GITHUB_OUTPUT"
@@ -42,14 +64,14 @@ jobs:
       - uses: actions/checkout@v4
         if: steps.tag.outputs.valid == 'true'
         with:
-          ref: ${{ github.event.workflow_run.head_branch }}
+          ref: ${{ steps.tag.outputs.tag }}
 
       - name: 取 drafter 草稿正文（有则用）
         if: steps.tag.outputs.valid == 'true'
         id: notes
         env:
           GH_TOKEN: ${{ github.token }}
-          TAGV: ${{ github.event.workflow_run.head_branch }}
+          TAGV: ${{ steps.tag.outputs.tag }}
         run: |
           BODY=$(gh api "repos/${{ github.repository }}/releases" \
             --jq '.[] | select(.draft==true) | .body' 2>/dev/null | head -50 || true)
@@ -78,7 +100,7 @@ jobs:
           # 「syntax error near unexpected token '('」整步炸掉，Release 没
           # 转正、webhook 没发）。
           NOTES: ${{ steps.notes.outputs.body }}
-          TAG: ${{ github.event.workflow_run.head_branch }}
+          TAG: ${{ steps.tag.outputs.tag }}
           REPO: ${{ github.repository }}
         run: |
           # 已有同 tag release 则只补 latest 标记，不重复发。三态：
@@ -106,7 +128,7 @@ jobs:
         env:
           WEBHOOK: ${{ secrets.DEPLOY_WEBHOOK_URL }}
           SECRET: ${{ secrets.DEPLOY_WEBHOOK_SECRET }}
-          TAG: ${{ github.event.workflow_run.head_branch }}
+          TAG: ${{ steps.tag.outputs.tag }}
         run: |
           if [ -z "$WEBHOOK" ]; then
             echo "DEPLOY_WEBHOOK_URL 未配置，跳过部署通知（发版已完成）"

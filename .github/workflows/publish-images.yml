@@ -1,6 +1,16 @@
 # 官方预构建镜像发布 CI（L1：用户 docker compose pull 即升级，无需本机 Rust/Node 工具链）
 # 产物：ghcr.io/<owner>/<repo>/{api,worker,tracker,web}，双 tag：semver + latest
-# 触发：推 semver tag（v*）时构建发布；workflow_dispatch 支持手动指定 ref。
+# 触发：**build-test 成功后**由其 workflow_run 触发（2026-12-25 起不再由 tag push
+# 直接触发——见下）；workflow_dispatch 支持手动指定 ref。
+# 发布闸（2026-12-25）：此前推 tag 就直接构建镜像、不等 build-test，门禁红了
+# 镜像照样构建并发出去（dev.10 / dev.16 / dev.31 三次翻车）。现在 build-test
+# 在 rust + web 都成功后才产出 release-tag artifact；本 workflow 从 artifact 取
+# tag 名，取不到就整条跳过。于是「tag 指向的提交必须先在 master 上过
+# build-test」成为结构性依赖，而不是靠人记住「先 push master 再打 tag」。
+# workflow_run 的限制（GitHub 文档）：被触发的 workflow 里 GITHUB_REF /
+# GITHUB_SHA 解析为默认分支而非触发的 ref，所以 tag 名与提交必须由 artifact 传入；
+# 跨 workflow 不能用 needs.<job>.outputs，只能传 artifact；链最多三层
+# （build-test → publish-images → release-automation，已到上限）。
 # 说明：
 # - geoip mmdb 不入仓库（.gitignore），CI 构建的 api 镜像内无 GeoLite2 文件 → GeoIP 功能静默降级（字段为 null），
 #   与本地构建行为一致（apps/api/src/geo.rs 缺失时降级）。
@@ -14,8 +24,9 @@
 name: publish-images
 
 on:
-  push:
-    tags: ['v*']
+  workflow_run:
+    workflows: [build-test]
+    types: [completed]
   workflow_dispatch:
     inputs:
       ref:
@@ -32,7 +43,68 @@ env:
   REGISTRY: ghcr.io
 
 jobs:
+  # 解析要发布的 tag：手动触发取 inputs.ref；workflow_run 触发取 build-test 上传的
+  # release-tag artifact。所有下游 job 都 needs 本 job，tag / version / sha 只从这里出。
+  resolve:
+    runs-on: ubuntu-latest
+    # build-test 没成功就不解析：下游全部跳过，不会有任何镜像被构建
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success')
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
+      version: ${{ steps.resolve.outputs.version }}
+      sha: ${{ steps.resolve.outputs.sha }}
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      # 先查后下：`gh api …/runs/<id>/artifacts` 是确定性查询，返回空就是没有。
+      # 不用 download-artifact + continue-on-error 再看文件在不在——「下载失败时
+      # 不留文件」这一点 action 的文档没有承诺，不拿它当发布链的支点。
+      # 任何 gh 调用失败都让本步骤失败（set -e），不会被当成「没有 artifact」。
+      - name: 解析 tag / version / sha
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          DISPATCH_REF: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            # 手动发布：inputs.ref 可以是 tag 名、分支名或提交 sha
+            TAG="$DISPATCH_REF"
+            # 用 if 而不是 [ ] && …：set -e 下，条件为假时 `&&` 短路会让整行以 1 结束并终止脚本
+            if [ -z "$TAG" ]; then TAG="${{ github.ref_name }}"; fi
+          else
+            # build-test 没产出 release-tag artifact = 该提交没有 v* tag（普通 master push）
+            FOUND=$(gh api "repos/$REPO/actions/runs/$RUN_ID/artifacts" --paginate \
+              --jq '.artifacts[] | select(.name == "release-tag") | .id' | head -1)
+            if [ -z "$FOUND" ]; then
+              echo "build-test 未产出 release-tag（普通 master push），本次不发布"
+              echo "tag=" >> "$GITHUB_OUTPUT"
+              echo "version=" >> "$GITHUB_OUTPUT"
+              echo "sha=" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            DIR="$RUNNER_TEMP/release-tag"
+            rm -rf "$DIR" && mkdir -p "$DIR"
+            gh run download "$RUN_ID" --repo "$REPO" --name release-tag --dir "$DIR"
+            TAG=$(tr -d '[:space:]' < "$DIR/release-tag.txt")
+          fi
+          [ -n "$TAG" ] || { echo "::error::解析出的 tag 为空"; exit 1; }
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          # 把 ref 解析成提交 sha：镜像的 GIT_SHA 要是 tag 指向的提交，而不是默认分支头
+          SHA=$(gh api "repos/$REPO/commits/$TAG" --jq '.sha')
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "发布 tag=$TAG version=${TAG#v} sha=$SHA"
+
   build-push:
+    needs: [resolve]
+    if: needs.resolve.outputs.tag != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -46,16 +118,17 @@ jobs:
           - { name: tracker, dockerfile: docker/tracker.Dockerfile }
           - { name: web,     dockerfile: docker/web.Dockerfile }
     steps:
+      # checkout 要发布的 tag 指向的提交（workflow_run 下 github.ref 是默认分支，不能用）
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref || github.ref }}
+          ref: ${{ needs.resolve.outputs.sha }}
 
-      - name: 计算版本号（v 前缀去除；dispatch 带 ref 时以 ref 为准——
-          GITHUB_REF_NAME 是触发分支名，直接用会把镜像推成 master tag）
+      # 版本号由 resolve 统一给出（v 前缀去除）。不能用 GITHUB_REF_NAME：
+      # workflow_run 下它是默认分支名（master），直接用会把镜像推成 master tag。
+      - name: 计算版本号
         id: tags
         run: |
-          VER="${{ inputs.ref || github.ref_name }}"
-          echo "version=${VER#v}" >> "$GITHUB_OUTPUT"
+          echo "version=${{ needs.resolve.outputs.version }}" >> "$GITHUB_OUTPUT"
 
       - name: 提取镜像名（ghcr 要求全小写）
         id: repo
@@ -85,7 +158,7 @@ jobs:
             BUILD_VERSION=${{ steps.tags.outputs.version }}
             # 构建指纹（多站防混批）：api.Dockerfile 的 ARG GIT_SHA → about.build_sha。
             # 不传则正式版镜像恒报 unknown，指纹只剩本地 --build 才有值。
-            GIT_SHA=${{ github.sha }}
+            GIT_SHA=${{ needs.resolve.outputs.sha }}
             ${{ inputs.cargo_registry && format('CARGO_REGISTRY={0}', inputs.cargo_registry) || 'CARGO_REGISTRY=' }}
             ${{ inputs.rustup_server && format('RUSTUP_DIST_SERVER={0}', inputs.rustup_server) || 'RUSTUP_DIST_SERVER=' }}
             ${{ inputs.rustup_server && format('RUSTUP_UPDATE_ROOT={0}/rustup', inputs.rustup_server) || 'RUSTUP_UPDATE_ROOT=' }}
@@ -99,8 +172,9 @@ jobs:
   # 失败不阻断 amd64 发布（continue-on-error 由 needs 关系天然保证：manifest 合并 job 单独放行）。
   # dev 测试 tag（*-dev.*）跳过：自有服务器均为 x86_64，arm64 无人消费纯耗时间。
   arm64-native:
+    needs: [resolve]
     runs-on: ubuntu-latest
-    if: ${{ !contains(github.ref_name, '-dev.') }}
+    if: ${{ needs.resolve.outputs.tag != '' && !contains(needs.resolve.outputs.tag, '-dev.') }}
     permissions:
       contents: read
       packages: write
@@ -110,19 +184,17 @@ jobs:
         include:
           - { name: api,     dockerfile: docker/api.Dockerfile }
           - { name: worker,  dockerfile: docker/worker.Dockerfile }
-          - { name: tracker, dockerfile: docker/tracker.Dockerfile }
+          - { name: tracker, docker/tracker.Dockerfile }
           - { name: web,     dockerfile: docker/web.Dockerfile }
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref || github.ref }}
+          ref: ${{ needs.resolve.outputs.sha }}
 
-      - name: 计算版本号（v 前缀去除；dispatch 带 ref 时以 ref 为准——
-          GITHUB_REF_NAME 是触发分支名，直接用会把镜像推成 master tag）
+      - name: 计算版本号（v 前缀去除；由 resolve 统一给出）
         id: tags
         run: |
-          VER="${{ inputs.ref || github.ref_name }}"
-          echo "version=${VER#v}" >> "$GITHUB_OUTPUT"
+          echo "version=${{ needs.resolve.outputs.version }}" >> "$GITHUB_OUTPUT"
 
       - name: 提取镜像名（ghcr 要求全小写）
         id: repo
@@ -151,7 +223,7 @@ jobs:
             ${{ steps.repo.outputs.name }}:${{ steps.tags.outputs.version }}-arm64
           build-args: |
             BUILD_VERSION=${{ steps.tags.outputs.version }}
-            GIT_SHA=${{ github.sha }}
+            GIT_SHA=${{ needs.resolve.outputs.sha }}
           cache-from: type=gha,scope=arm64-${{ matrix.name }}
           cache-to: type=gha,scope=arm64-${{ matrix.name }},mode=max
 
@@ -159,10 +231,12 @@ jobs:
   # 直接复制清单，不再编译一遍）。只在配了 DOCKERHUB_* 密钥时生效。
   dockerhub-sync:
     runs-on: ubuntu-latest
-    needs: [manifest-merge]
+    needs: [resolve, manifest-merge]
     # if 里不能引用 secrets（Actions 语法限制，引用即整条 workflow 报
     # invalid）——只判 vars + 事件；密钥缺失时登录步主动跳过。
-    if: ${{ github.event_name == 'push' && vars.DOCKERHUB_REPO != '' }}
+    # 事件条件：build-test 触发的正常发布（workflow_run）。原为 == 'push'，
+    # 触发方式改成 workflow_run 后它永远不成立，会让本 job 永远被跳过。
+    if: ${{ needs.resolve.outputs.tag != '' && github.event_name == 'workflow_run' && vars.DOCKERHUB_REPO != '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -193,8 +267,9 @@ jobs:
         if: env.HAS_DH == 'true'
         env:
           HAS_DH: ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
+          # workflow_run 下 GITHUB_REF_NAME 是默认分支名（master），不能拿来当版本号
+          V: ${{ needs.resolve.outputs.version }}
         run: |
-          V="${GITHUB_REF_NAME#v}"
           SRC="${REGISTRY}/${GITHUB_REPOSITORY,,}/${{ matrix.name }}"
           DST="docker.io/${{ vars.DOCKERHUB_REPO }}/${{ matrix.name }}"
           docker buildx imagetools create -t "$DST:$V" -t "$DST:latest" "$SRC:$V"
@@ -202,8 +277,9 @@ jobs:
   # 合并多架构 manifest：把 -amd64/-arm64 单架构 tag 收进 semver 与 latest 多架构清单
   manifest-merge:
     runs-on: ubuntu-latest
-    needs: [build-push, arm64-native]
-    if: always() && needs.build-push.result == 'success'
+    needs: [resolve, build-push, arm64-native]
+    # always() 让 arm64 失败不拦合并；但没有要发布的 tag（普通 master push）时绝不能合并
+    if: always() && needs.resolve.outputs.tag != '' && needs.build-push.result == 'success'
     permissions:
       contents: read
       packages: write
@@ -227,8 +303,10 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: 合并多架构 manifest（arm64 失败时仅 amd64）
+        env:
+          # workflow_run 下 GITHUB_REF_NAME 是默认分支名（master），不能拿来当版本号
+          V: ${{ needs.resolve.outputs.version }}
         run: |
-          V="${GITHUB_REF_NAME#v}"
           IMG="${{ steps.repo.outputs.name }}"
           if docker manifest inspect "$IMG:$V-arm64" >/dev/null 2>&1; then
             docker manifest create "$IMG:$V" "$IMG:$V-amd64" "$IMG:$V-arm64"
@@ -240,3 +318,30 @@ jobs:
           fi
           docker manifest push "$IMG:$V"
           docker manifest push "$IMG:latest"
+
+  # 发布完成收尾：四个镜像的 manifest 全部合并成功后，把 tag 名交给
+  # release-automation（它据此建 Release、通知部署端）。只在全部成功时运行——
+  # 任一镜像没合并好就不该发 Release。不能放在 manifest-merge 的矩阵实例里
+  # （四个实例会抢着上传同名 artifact）。
+  release-handoff:
+    runs-on: ubuntu-latest
+    needs: [resolve, manifest-merge]
+    if: always() && needs.resolve.outputs.tag != '' && needs.manifest-merge.result == 'success'
+    permissions:
+      actions: write
+    steps:
+      - name: 写出 tag 名
+        env:
+          TAG: ${{ needs.resolve.outputs.tag }}
+        run: printf '%s\n' "$TAG" > release-tag.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-tag
+          path: release-tag.txt
+          retention-days: 7
+          overwrite: true
+      - name: 总结
+        env:
+          TAG: ${{ needs.resolve.outputs.tag }}
+          VER: ${{ needs.resolve.outputs.version }}
+        run: echo "已发布 $TAG（镜像 tag $VER 与 latest），已交接给 release-automation"
