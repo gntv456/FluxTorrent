@@ -1,11 +1,16 @@
 # 更新日志（Changelog）
 
-## [0.5.25-dev.31] - 2026-12-25
+## [0.5.25-dev.32] - 2026-12-25
 
 定位：**发版前审查修复批**（覆盖 dev.16 → dev.30 的已发布改动）+ 两处
 工具修复。改 api + worker + web；tracker 只有版本号。**带迁移 0581**
 （水位线 0580 → 0581）。**api + worker + web 必升，且必须同版**——0581 的
 触发器与 worker 读写的新列互相依赖，单升一端会出错。
+
+> 本版原编号 dev.31：镜像构建到一半时 CI 的 `design_guard` 报红（后台
+> 弹窗化那批有 25 处语义色类按行号基线被记为新增），已取消发布、镜像
+> 未合并、两站未升级，tag 已删除。随后修正门禁并以 dev.32 重发，内容
+> 即本节。
 
 ### 迁移 0581：自助解封令牌生命周期 + 风险通知闩
 
@@ -77,6 +82,13 @@
   同口径，`-- no-transaction` 开头的迁移除外）。此前用非事务 psql 灌库，
   0580 的 `CREATE TEMP TABLE … ON COMMIT DROP` 建完即销毁，门禁在 0580
   处假红。
+- **设计门禁**：后台弹窗化新加的 6 处提示框（`bg-sky-soft`）改为
+  `bg-[var(--sky-soft)]`（同一个变量，明暗主题照常跟随，视觉不变）；
+  其余 19 处是拆件后行号平移，`design_guard --touch` 定向重新对位 10 个
+  文件。基线 palette 总数 **571 → 571**，未抬高。
+- `packageManager` **pnpm 12.3.4 → 12.10.0**：修 GHSA-jg5c-8mvg-5wph
+  （pnpm < 12.10.0 global-virtual-store 路径穿越，critical）。CI 的
+  `pnpm audit` 因此转绿；`apps/web` 的生产依赖本身无通报。
 
 ### 验证
 
@@ -88,8 +100,9 @@
 - `cargo test --workspace`：**1145 passed / 0 failed**（api 830、shared 47、
   tracker 123、worker 145；Docker 卷内编译）；web `tsc --noEmit` 通过、
   vitest 全量 1272 例通过。
-- 门禁：行数 / 行宽、i18n、migration frozen、类型漂移、分层、主题指纹
-  与对比度全部通过；行数基线抬高 0 项。
+- CI `build-test` 的 web job 共 22 个检查步骤，本机按 workflow 原样逐条
+  执行 **23 / 23 通过**（含 `Next build` 62/62 静态页、`design_guard`、
+  RSC 边界、路由清单、分层、UI 设计 / 五问 / 覆盖率、主题对比度）。
 
 ### 已知未修（沿用上一批的结论）
 
