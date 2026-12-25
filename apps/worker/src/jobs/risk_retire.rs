@@ -30,14 +30,19 @@ const EXCLUDED: &str = "(u.class_id >= 90 OR u.status >= 2)";
 /// 本轮归零的行数：两张表各自实际改写的行数之和。
 pub(crate) async fn retire_excluded(db: &PgPool) -> anyhow::Result<u64> {
     // live 分数行：有分、或不是 none 档，都算「还没归零」
+    // shadow_breakdown 可空、无默认：`NULL || jsonb` 仍是 NULL，备注会整条
+    // 丢失（只在从未被评分轮写过的行上出现）——先兜成空对象再拼接。
     let live = sqlx::query(&format!(
         "UPDATE user_risk_scores s SET score = 0, band = 'none', \
-           shadow_breakdown = shadow_breakdown || jsonb_build_object( \
+           notified_band = 'none', \
+           shadow_breakdown = COALESCE(shadow_breakdown, '{{}}'::jsonb) \
+           || jsonb_build_object( \
              'families', '{{}}'::jsonb, \
              'note', 'retired from scoring: score zeroed, not frozen'), \
            updated_at = now() \
          FROM users u WHERE u.id = s.user_id AND {EXCLUDED} \
-           AND (s.score > 0 OR s.band <> 'none')"
+           AND (s.score > 0 OR s.band <> 'none' \
+                OR s.notified_band <> 'none')"
     ))
     .execute(db)
     .await?
@@ -66,48 +71,4 @@ pub(crate) async fn retire_excluded(db: &PgPool) -> anyhow::Result<u64> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::{EXCLUDED, SCORING_FILTER};
-
-    /// 把 `a < N AND b < M` 这种「AND 连接的列比较」逐项取反、换成 OR。
-    /// 解析不了就返回 None——口径要是改成别的形状，测试应当红而不是假绿。
-    fn negate_conjunction(filter: &str) -> Option<String> {
-        let mut parts = Vec::new();
-        for term in filter.split(" AND ") {
-            let mut it = term.splitn(3, ' ');
-            let col = it.next()?;
-            let cmp = it.next()?;
-            let val = it.next()?.trim();
-            let flipped = match cmp {
-                "<" => format!("{col} >= {val}"),
-                ">=" => format!("{col} < {val}"),
-                _ => return None,
-            };
-            parts.push(flipped);
-        }
-        Some(format!("({})", parts.join(" OR ")))
-    }
-
-    /// EXCLUDED 必须正好是 SCORING_FILTER 的反面。可评分集合与「退出评分」
-    /// 集合必须无缝互补——任何一边改口径而另一边没跟上，这里当场红。
-    #[test]
-    fn excluded_is_exactly_the_negation_of_the_scoring_filter() {
-        let want = negate_conjunction(SCORING_FILTER).unwrap_or_else(|| {
-            panic!("SCORING_FILTER 形状变了，本测试需同步: {SCORING_FILTER}")
-        });
-        assert_eq!(EXCLUDED, want);
-    }
-
-    /// 两个谓词对任意 (class, status) 恰好一个成立：没有账号「既不算分也不归零」，
-    /// 也没有账号被两边同时处理。
-    #[test]
-    fn scoring_and_excluded_partition_all_accounts() {
-        for class in [0, 1, 50, 89, 90, 91, 98, 127, 255] {
-            for status in [0, 1, 2, 3, 127] {
-                let scoring = class < 90 && status < 2;
-                let excluded = class >= 90 || status >= 2;
-                assert_ne!(scoring, excluded, "class={class} status={status}");
-            }
-        }
-    }
-}
+mod tests;
