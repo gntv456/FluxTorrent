@@ -1,9 +1,10 @@
 # 管理组信箱 IA v2.1：三项拍板、六项修正与验收口径
 
 - 拍板日期：2026-12-22（v2 开工前修订；与 v2 冲突处以本文为准）
-- 复核基线：`master`（2026-12-27，含 0582 落地后的实现）
+- 复核基线：`master`（2026-12-27，含 0582 落地与 0583 清理迁移）
 - 范围：只收敛口径与不变量；0577 已在 `cfb219e8` 入库，`alert_state` 随后按
-  另取号在 0582 落地（见第五节），不改 0577 账本。
+  另取号在 0582 落地（见第五节），旧告警列与索引的清理在 0583（见第六节）；
+  不改 0577 账本。
 
 > 落地说明：v2.1 之后，v2.2/v2.3 与信箱重设计继续演进（`24019ab2` → `cfb219e8`
 > → `8a0fb712` → `e485895f`）。下文同时记录 v2.1 的硬约束与当前承载位置；
@@ -141,7 +142,8 @@
 ## 四、承载与复核入口
 
 - 迁移：`apps/api/migrations/0577_staffmessages_alert_category.sql`、
-  `apps/api/migrations/0582_staffmessages_alert_state.sql`（均冻结，勿改）。
+  `apps/api/migrations/0582_staffmessages_alert_state.sql`、
+  `apps/api/migrations/0583_staffmessages_alert_legacy_cleanup.sql`（均冻结，勿改）。
 - API：`community_http/staffbox.rs`、`community_http/staff_answer.rs`、`community_http/ticket.rs`、
   `community_http/staff_write.rs`、`repo/staff_ticket.rs`、`repo/staff_ticket_list.rs`、
   `auth_http/me_badges.rs`。
@@ -161,10 +163,10 @@
 - **回填**：`permission IS NOT NULL AND answered = 1` 的告警置
   `alert_state = 1`；其余默认 0。**不重写**告警行旧 `answered` /
   `ticket_status`（线上已有 `answered=1` 且 `ticket_status=3` 的历史告警行，
-  旧列仅作历史遗留，新旧逻辑都不再把它们当告警状态）。
+  旧列仅作历史遗留，新旧逻辑都不再把它们当告警状态；0583 稳定后清零并加约束）。
 - **索引**：`idx_staffmessages_alert_state ON staffmessages
   (alert_state, alert_category, id DESC) WHERE permission IS NOT NULL`；
-  0577 的旧部分索引保留但不再服务新告警查询。
+  0577 的旧部分索引在 0582 阶段保留但不再服务新告警查询，0583 退役。
 - **写口**：`repo/staff_ticket.rs::archive_alerts_many` 只做
   `alert_state 0 → 1`（`permission IS NOT NULL`），不碰 `answered` /
   `ticket_status`；`staffmsg_write_guard` 同拦 `SET alert_state = …`，白名单
@@ -181,3 +183,22 @@
   `every_ticket_write_port_guards_user_mail_only` / `alerts_default_to_unanswered`；
   `mail-logic` 增系统告警 `alert_state` 口径用例（防旧 `answered=1` 与
   `ticket_status=3` 串味）。
+
+## 六、清理迁移 0583（0582 全量升级稳定后）
+
+`apps/api/migrations/0583_staffmessages_alert_legacy_cleanup.sql`：
+
+- **退役旧索引**：`DROP INDEX IF EXISTS idx_staffmessages_alert_category`
+  （0577 的 `(permission, alert_category, answered, id DESC)` 部分索引已被
+  0582 的 `idx_staffmessages_alert_state` 替代）。
+- **清零遗留值**：告警行（`permission IS NOT NULL`）的 `answered` /
+  `ticket_status` 统一置 0；旧列从此只属于用户来信（`permission IS NULL`）。
+- **双域 CHECK**：`staffmessages_state_split_check`：
+  - 用户来信：`alert_state = 0`；
+  - 系统告警：`answered = 0 AND ticket_status = 0`。
+  旧二进制若再对告警写 `answered` / `ticket_status` 会违反约束；因此
+  **上线顺序必须是 0582 代码全量稳定 → 再应用 0583**。0583 后不回滚到
+  0582 之前的二进制（告警状态只以 `alert_state` 为准）。
+- 不删除 `answered` / `ticket_status` 列，也不动 `idx_staffmessages_answered`
+  / `idx_staffmsg_ticket`（用户来信还在用）。
+- 契约测试：`migration_0583_retires_legacy_alert_state_columns`。

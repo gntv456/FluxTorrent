@@ -179,6 +179,31 @@ fn migration_0582_splits_alert_state() {
     assert!(!sql.contains("ticket_status ="), "不得重写旧 ticket_status");
 }
 
+/// 0583（稳定后）：退役旧告警索引、清零告警行遗留状态列，并用 CHECK 钉死
+/// 用户来信 / 系统告警两域；不得动用户来信还要用的两列及其索引。
+#[test]
+fn migration_0583_retires_legacy_alert_state_columns() {
+    let sql = include_str!(
+        "../../../migrations/0583_staffmessages_alert_legacy_cleanup.sql"
+    );
+    assert!(
+        sql.contains("DROP INDEX IF EXISTS idx_staffmessages_alert_category")
+    );
+    assert!(sql.contains("SET answered = 0,"));
+    assert!(sql.contains("ticket_status = 0"));
+    assert!(sql.contains("AND (answered <> 0 OR ticket_status <> 0)"));
+    assert!(sql.contains("ADD CONSTRAINT staffmessages_state_split_check"));
+    assert!(sql.contains("(permission IS NULL AND alert_state = 0)"));
+    assert!(sql.contains(
+        "(permission IS NOT NULL AND answered = 0 AND ticket_status = 0)"
+    ));
+    // 不删用户来信还要用的列/索引，也不误删 0582 的新索引
+    assert!(!sql.contains("DROP COLUMN"));
+    assert!(!sql.contains("DROP INDEX IF EXISTS idx_staffmessages_answered"));
+    assert!(!sql.contains("DROP INDEX IF EXISTS idx_staffmsg_ticket"));
+    assert!(!sql.contains("DROP INDEX IF EXISTS idx_staffmessages_alert_state"));
+}
+
 /// v2.1 证据 3：分页排序键固定，且有唯一 tie-break。
 #[test]
 fn list_queries_pin_stable_order_keys() {
