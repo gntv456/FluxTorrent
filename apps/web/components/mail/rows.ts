@@ -162,11 +162,19 @@ export function ticketsToList(rows: TicketRow[]): ListRow[] {
   }));
 }
 
+/** 告警是否待处理（0582 alert_state）：0 待处理 / 1 已归档。
+ *  只对告警行用；旧后端没有 alert_state 时回退旧 answered 字段。 */
+export function isAlertPending(s: StaffRow): boolean {
+  return (s.alert_state ?? s.answered) === 0;
+}
+
 export function staffToList(rows: StaffRow[], nobody: string): ListRow[] {
   return rows.map((s) => {
+    const isAlert = !!s.permission;
+    const pending = isAlert ? isAlertPending(s) : s.answered === 0;
     // 被追问的单：摘要换成追问内容（值班员不点开就知道用户补了什么）；
     // 等待时长从追问时间起算（没追问过才从来信时间起算）
-    const hasNote = s.note_pending > 0 && !!s.note_last_body;
+    const hasNote = !isAlert && s.note_pending > 0 && !!s.note_last_body;
     return {
       id: s.id,
       title: s.username ?? nobody,
@@ -174,13 +182,14 @@ export function staffToList(rows: StaffRow[], nobody: string): ListRow[] {
       snippet: clip(hasNote ? s.note_last_body! : s.body),
       // 最新活动时间：追问 > 来信
       time: s.last_note_at ?? s.created_at,
-      unread: s.answered === 0,
-      badge: ticketBadge(s.ticket_status, true),
-      noteN: s.note_n > 0 ? s.note_n : undefined,
-      notePending: s.note_pending > 0,
+      unread: pending,
+      // 告警不进工单四态机：ticket_status 可能是旧遗留值，不拿来画徽标
+      badge: isAlert ? undefined : ticketBadge(s.ticket_status, true),
+      noteN: !isAlert && s.note_n > 0 ? s.note_n : undefined,
+      notePending: !isAlert && s.note_pending > 0,
       noteBody: hasNote,
       waitSince:
-        s.answered === 0 ? (s.last_note_at ?? s.created_at) : undefined,
+        !isAlert && pending ? (s.last_note_at ?? s.created_at) : undefined,
     };
   });
 }

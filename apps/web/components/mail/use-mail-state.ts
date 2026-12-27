@@ -26,7 +26,7 @@ import {
   type ThreadRow,
   type TicketRow,
 } from "./types";
-import { sentThreads } from "./rows";
+import { isAlertPending, sentThreads } from "./rows";
 import { patchMailParams } from "./mail-url";
 import {
   fetchAllMessagePages,
@@ -221,7 +221,7 @@ export function useMailState(
         (rows) => {
           if (seq !== seqRef.current) return;
           setRaw({ kind: "staff", rows });
-          setCount(rows.filter((r) => r.answered === 0).length);
+          setCount(rows.filter((r) => isAlertPending(r)).length);
         },
       );
     } else {

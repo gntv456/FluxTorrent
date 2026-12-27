@@ -11,7 +11,7 @@ import { ALERT_CATS, parseFacets, type AlertCat } from "@/lib/staffbox-view";
 
 /** 系统告警面板（2026-12-22 分栏）：permission 非空的自动告警
  *  （staff_alert 等）只读留档，不再占用户咨询的未答复列表。
- *  IA v2.2：子筛选由 URL 驱动（answered=0 待处理 / 1 已归档 / all 全部；
+ *  IA v2.1：子筛选由 URL 驱动（answered=0 待处理 / 1 已归档 / all 全部；
  *  cat= 分类，0577 alert_category）。分类 chips 的数字来自 `X-Facets`
  *  头（服务端与 total 同 WHERE 算出，Σchips == total 是结构性保证）；
  *  `other` 永远排最后——它是「有未登记 subject」的信号。

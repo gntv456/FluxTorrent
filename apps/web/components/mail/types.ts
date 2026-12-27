@@ -190,6 +190,9 @@ export interface StaffRow {
   subject: string;
   body: string;
   answered: number;
+  /** 告警独立状态（0582）：0 待处理 / 1 已归档；用户来信恒 0、不读。
+   *  旧后端未回该列时告警读取回退 answered。 */
+  alert_state?: number;
   answered_by: string | null;
   answer: string | null;
   answered_at: string | null;

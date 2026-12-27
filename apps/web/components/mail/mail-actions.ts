@@ -159,7 +159,7 @@ export function useMailActions({
     }
   }
 
-  /** 系统告警批量归档（看过了 = answered→1，不删记录） */
+  /** 系统告警批量归档（看过了 = alert_state→1，不删记录） */
   async function staffArchive(ids: number[]) {
     if (ids.length === 0) return;
     setBusy(true);

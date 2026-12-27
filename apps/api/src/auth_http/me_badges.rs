@@ -97,9 +97,9 @@ pub async fn me_badges(
             .fetch_one(db)
             .await
             .unwrap_or(0);
-            // IA v2.2：待处理系统告警数。**不并入 staffbox 数字**（一个数字
-            // 四种含义已证明对不上）——前端只拿它画红点。口径 == GET
-            // /staffmessages?alerts=1 的缺省 total（answered=0）。
+            // 0582：待处理系统告警数（alert_state=0，permission 非空）。
+            // **不并入 staffbox 数字**（一个数字四种含义已证明对不上）——
+            // 前端只拿它画红点。口径 == GET /staffmessages?alerts=1 的缺省 total。
             let alerts = crate::repo::staff_ticket_list::pending_alerts(db)
                 .await
                 .unwrap_or(0);

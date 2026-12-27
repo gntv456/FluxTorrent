@@ -9,8 +9,8 @@
 //! ticket_status，已答复的单永远停在『新』被置顶」。现在规则只在一处。
 //!
 //! 边界：只管 **用户来信**（`permission IS NULL`）；系统告警行不进工单
-//! 状态机（`answered` 对告警行的含义是「已归档」；alert_state 拆分仍未做，
-//! 0578 这个号已被工单追问表 staffmessage_notes 用掉）。
+//! 状态机——告警状态住独立列 `alert_state`（0582：0 待处理 / 1 已归档），
+//! `answered` / `ticket_status` 从此只属于用户来信。
 
 pub(crate) use crate::repo::staff_ticket::{ANSWERED, CLOSED, NEW, PROGRESS};
 

@@ -18,6 +18,8 @@ pub struct StaffMessageRow {
     pub subject: String,
     pub body: String,
     pub answered: i32,
+    /// 系统告警独立状态（0582）：0 待处理 / 1 已归档；用户来信恒 0、不读。
+    pub alert_state: i16,
     pub answered_by: Option<String>,
     pub answer: Option<String>,
     pub answered_at: Option<chrono::DateTime<chrono::Utc>>,
@@ -55,17 +57,25 @@ pub struct TicketRow {
 }
 
 /// 咨询工作台 / 系统告警列表 + 同过滤 total。
-/// `alerts=false`：用户来信（permission IS NULL）；`true`：系统告警。
-/// `answered=None` 不过滤。排序固定 `answered, id DESC`（分页对拍靠它）。
+/// `alerts=false`：用户来信（permission IS NULL），`state_filter` 匹配
+/// `answered`；`true`：系统告警，匹配 `alert_state`（0582）。None 不过滤。
+/// 排序固定 `answered, id DESC`（分页对拍靠它）。
 pub async fn list_staffmessages(
     db: &PgPool,
     alerts: bool,
-    answered: Option<i32>,
+    state_filter: Option<i32>,
     limit: i64,
     offset: i64,
 ) -> Result<(Vec<StaffMessageRow>, i64), sqlx::Error> {
     let (rows, total, _) = list_staffmessages_faceted(
-        db, alerts, answered, None, None, false, limit, offset,
+        db,
+        alerts,
+        state_filter,
+        None,
+        None,
+        false,
+        limit,
+        offset,
     )
     .await?;
     Ok((rows, total))
@@ -82,6 +92,7 @@ pub struct CatCount {
 /// 同上，另返回各类 facets。facets 的 WHERE 与 total **完全相同、只少
 /// cat 过滤**，于是 `Σ facets == total(不带 cat)` 是结构性保证而非巧合。
 /// facets 只在告警面算（咨询面没有类别）。
+/// `state_filter`：告警面匹配 `alert_state`（0582），用户来信面匹配 `answered`；
 /// `status`：IA v2.3 合并页签——用户来信面按工单状态过滤（与
 /// /stafftickets 的 status 同义）；告警面忽略它（告警行不进状态机）。
 /// `open`：只看「待答复」（ticket_status IN (0,1)）；调用方保证与 status
@@ -89,7 +100,7 @@ pub struct CatCount {
 pub async fn list_staffmessages_faceted(
     db: &PgPool,
     alerts: bool,
-    answered: Option<i32>,
+    state_filter: Option<i32>,
     cat: Option<&str>,
     status: Option<i16>,
     open: bool,
@@ -105,7 +116,15 @@ pub async fn list_staffmessages_faceted(
     // 顶部，而不是按首次来信时间沉底。LATERAL 一次取齐每张单的追问数 /
     // 最后追问时间 / 未答复数（未答复 = 晚于最近一次答复，见
     // staff_note::unanswered_n）；告警面没有追问，三列恒 0 / NULL，排序不变。
-    let filt = "FROM staffmessages s \
+    // 状态列按面静态选列：告警只认 alert_state（0582），用户来信只认 answered。
+    // 不把两列包进同一个 CASE 表达式——那会让 alert_state 上的部分索引失效。
+    let state_col = if alerts {
+        "s.alert_state"
+    } else {
+        "s.answered"
+    };
+    let filt = format!(
+        "FROM staffmessages s \
          LEFT JOIN users u ON u.id = s.user_id \
          LEFT JOIN users a ON a.id = s.answered_by \
          LEFT JOIN users n ON n.id = s.assigned_to \
@@ -120,12 +139,13 @@ pub async fn list_staffmessages_faceted(
              WHERE m.staffmessage_id = s.id) q ON TRUE \
          WHERE CASE WHEN $2 THEN s.permission IS NOT NULL \
                     ELSE s.permission IS NULL END \
-           AND ($1::int IS NULL OR s.answered = $1) \
+           AND ($1::int IS NULL OR {state_col} = $1) \
            AND ($5::text IS NULL OR s.alert_category = $5) \
            AND ($6::smallint IS NULL OR s.ticket_status = $6) \
-           AND (NOT $7::bool OR s.ticket_status IN (0, 1))";
+           AND (NOT $7::bool OR s.ticket_status IN (0, 1))"
+    );
     let total: i64 = sqlx::query_scalar(&format!("SELECT count(*) {filt}"))
-        .bind(answered)
+        .bind(state_filter)
         .bind(alerts)
         .bind(limit)
         .bind(offset)
@@ -136,6 +156,7 @@ pub async fn list_staffmessages_faceted(
         .await?;
     let rows = sqlx::query_as::<_, StaffMessageRow>(&format!(
         "SELECT s.id, s.user_id, u.username, s.subject, s.body, s.answered, \
+                s.alert_state, \
                 a.username AS answered_by, s.answer, s.answered_at, \
                 s.last_answer_at, s.permission, s.ticket_status, s.priority, \
                 n.username AS assigned_to, s.created_at, \
@@ -149,7 +170,7 @@ pub async fn list_staffmessages_faceted(
                        ELSE COALESCE(q.note_at, s.created_at) END DESC, \
                   s.id DESC LIMIT $3 OFFSET $4"
     ))
-    .bind(answered)
+    .bind(state_filter)
     .bind(alerts)
     .bind(limit)
     .bind(offset)
@@ -164,7 +185,7 @@ pub async fn list_staffmessages_faceted(
             "SELECT s.alert_category AS cat, count(*) AS n {filt} \
              GROUP BY s.alert_category ORDER BY count(*) DESC, s.alert_category"
         ))
-        .bind(answered)
+        .bind(state_filter)
         .bind(alerts)
         .bind(limit)
         .bind(offset)
@@ -213,10 +234,11 @@ pub async fn list_tickets(
 }
 
 /// 待处理系统告警数（/me/badges.staff.alerts；= alerts 列表缺省 total）。
+/// 0582 起只认独立状态列 `alert_state = 0`（不再借用 answered）。
 pub async fn pending_alerts(db: &PgPool) -> Result<i64, sqlx::Error> {
     sqlx::query_scalar::<_, i64>(
         "SELECT count(*) FROM staffmessages \
-         WHERE answered = 0 AND permission IS NOT NULL",
+         WHERE alert_state = 0 AND permission IS NOT NULL",
     )
     .fetch_one(db)
     .await

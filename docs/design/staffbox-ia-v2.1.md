@@ -1,8 +1,9 @@
 # 管理组信箱 IA v2.1：三项拍板、六项修正与验收口径
 
 - 拍板日期：2026-12-22（v2 开工前修订；与 v2 冲突处以本文为准）
-- 复核基线：`master` @ `b2650337`（2026-12-27 对照当前实现）
-- 范围：只收敛口径与不变量，不新增迁移；0577 已在 `cfb219e8` 入库，当前无待开工迁移。
+- 复核基线：`master`（2026-12-27，含 0582 落地后的实现）
+- 范围：只收敛口径与不变量；0577 已在 `cfb219e8` 入库，`alert_state` 随后按
+  另取号在 0582 落地（见第五节），不改 0577 账本。
 
 > 落地说明：v2.1 之后，v2.2/v2.3 与信箱重设计继续演进（`24019ab2` → `cfb219e8`
 > → `8a0fb712` → `e485895f`）。下文同时记录 v2.1 的硬约束与当前承载位置；
@@ -12,7 +13,7 @@
 
 | # | 拍板结论 | 红线 |
 |---|---|---|
-| 1 | **允许 0577 迁移**，只限 `alert_category` 列 + 回填 + 函数/触发器/索引；`alert_state` 不进 0577，留待以后另取迁移号 | 分类写入必须同源（DB 触发器统一派生），不能只靠回填一次 |
+| 1 | **允许 0577 迁移**，只限 `alert_category` 列 + 回填 + 函数/触发器/索引；`alert_state` 不进 0577，留待以后另取迁移号（已在 0582 落地，见第五节） | 分类写入必须同源（DB 触发器统一派生），不能只靠回填一次 |
 | 2 | **接受**「staff 数字只显示 `staffbox`，告警给红点」 | 不再把告警合并进 staffbox 数字；一个数字只表达一件事 |
 | 3 | **确认** `pm` 本轮只统一命名和深链，不重构布局 | 不改 PM 列表/会话结构 |
 
@@ -139,7 +140,8 @@
 
 ## 四、承载与复核入口
 
-- 迁移：`apps/api/migrations/0577_staffmessages_alert_category.sql`（冻结账本，勿改）。
+- 迁移：`apps/api/migrations/0577_staffmessages_alert_category.sql`、
+  `apps/api/migrations/0582_staffmessages_alert_state.sql`（均冻结，勿改）。
 - API：`community_http/staffbox.rs`、`community_http/staff_answer.rs`、`community_http/ticket.rs`、
   `community_http/staff_write.rs`、`repo/staff_ticket.rs`、`repo/staff_ticket_list.rs`、
   `auth_http/me_badges.rs`。
@@ -148,3 +150,34 @@
 - 门禁/测试：`node scripts/staffmsg_write_guard.mjs`（含 `--selftest`）、
   `node scripts/migrations_frozen_guard.mjs`、`cargo test -p flux-api staff_ticket::tests`、
   `pnpm --filter @fluxtorrent/web exec vitest run tests/staffbox-*.test.* tests/staffbox-view-state.test.ts`。
+
+## 五、后续落地：0582 `alert_state` 拆分（2026-12-27）
+
+0578 已是 `staffmessage_notes`，`alert_state` 按「另取迁移号」落在
+`apps/api/migrations/0582_staffmessages_alert_state.sql`（只新增、不改历史迁移）：
+
+- **列**：`alert_state smallint NOT NULL DEFAULT 0 CHECK (alert_state IN (0, 1))`；
+  `0=待处理`，`1=已归档`。
+- **回填**：`permission IS NOT NULL AND answered = 1` 的告警置
+  `alert_state = 1`；其余默认 0。**不重写**告警行旧 `answered` /
+  `ticket_status`（线上已有 `answered=1` 且 `ticket_status=3` 的历史告警行，
+  旧列仅作历史遗留，新旧逻辑都不再把它们当告警状态）。
+- **索引**：`idx_staffmessages_alert_state ON staffmessages
+  (alert_state, alert_category, id DESC) WHERE permission IS NOT NULL`；
+  0577 的旧部分索引保留但不再服务新告警查询。
+- **写口**：`repo/staff_ticket.rs::archive_alerts_many` 只做
+  `alert_state 0 → 1`（`permission IS NOT NULL`），不碰 `answered` /
+  `ticket_status`；`staffmsg_write_guard` 同拦 `SET alert_state = …`，白名单
+  仍只有 `repo/staff_ticket.rs`。告警行仍不进工单状态机。
+- **读口**：`StaffMessageRow` 带 `alert_state`；告警面 WHERE / total / facets /
+  `pending_alerts` 全部按 `alert_state`。`GET /staffmessages?alerts=1` 缺省
+  `alert_state=0`；规范参数 `state=0|1|all`，`answered=0|1|all` 保留为兼容
+  别名（`state` 优先）；非法值回退 0，不退化成全部。用户来信面 `answered` /
+  `status` 语义不变。
+- **Web**：`StaffRow.alert_state?`；`isAlertPending` 对告警读
+  `alert_state`（旧后端无该列时回退 `answered`）；用户来信仍只看 `answered`。
+  告警列表不再复用 `ticket_status` 画工单徽标 / 追问等待态。
+- **契约测试**：`migration_0582_splits_alert_state`、更新后的
+  `every_ticket_write_port_guards_user_mail_only` / `alerts_default_to_unanswered`；
+  `mail-logic` 增系统告警 `alert_state` 口径用例（防旧 `answered=1` 与
+  `ticket_status=3` 串味）。

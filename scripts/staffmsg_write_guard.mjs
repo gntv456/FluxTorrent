@@ -8,9 +8,10 @@
 // answered 按目标状态派生（>=2 ⇒ 1），
 // 且只碰用户来信（permission IS NULL）——系统告警不进工单状态机。
 //
-// 规则：apps/api/src 与 apps/worker/src、apps/tracker/src 里任何对这两列的赋值
-//   `SET answered …` / `SET ticket_status …`（含大小写、跨行、无 WHERE 的
-//   UPDATE、同一条 UPDATE 里多列的后续赋值）只允许出现在白名单文件；其余拦。
+// 规则：apps/api/src 与 apps/worker/src、apps/tracker/src 里任何对状态列的赋值
+//   `SET answered …` / `SET ticket_status …` / `SET alert_state …`（0582 告警
+//   独立状态；含大小写、跨行、无 WHERE 的 UPDATE、同一条 UPDATE 里多列的后续
+//   赋值）只允许出现在白名单文件；其余拦。
 // 不算违规（它们不描述工单状态）：
 //   - `answered_by` / `answered_at` / `answer`（署名列；删号置空 user_del.rs）
 //   - SELECT / WHERE / ORDER BY / CASE 表达式里的 `answered = 0` 等比较
@@ -193,7 +194,7 @@ function topLevelItems(clause) {
   return items;
 }
 
-const ASSIGN_HEAD = /^"?(answered|ticket_status)"?\s*=(?!=)/i;
+const ASSIGN_HEAD = /^"?(answered|ticket_status|alert_state)"?\s*=(?!=)/i;
 // SET 子句结束于 WHERE / RETURNING / ON CONFLICT / `;` / Rust 字符串收尾引号。
 // 没有 WHERE 的 UPDATE（全表更新）也必须在 `"` 处被切开检查——不能靠 WHERE 兜底。
 const CLAUSE_END = /\b(?:where|returning|on\s+conflict)\b|;|"/i;
@@ -258,6 +259,11 @@ function selftest() {
       name: "SET 里 ticket_status 在前",
       src: '"UPDATE staffmessages SET ticket_status = $2, answered = CASE WHEN $2 >= 2 THEN 1 ELSE 0 END WHERE id = $1"',
       want: 2,
+    },
+    {
+      name: "0582 alert_state 归档赋值也拦",
+      src: '"UPDATE staffmessages SET alert_state = 1 WHERE id = ANY($1) AND permission IS NOT NULL AND alert_state = 0"',
+      want: 1,
     },
     {
       name: "只读 / WHERE 比较 / 署名列不算",

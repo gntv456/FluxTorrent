@@ -5,7 +5,7 @@ import { api } from "@/lib/api-client";
 
 /** 系统告警页签数字（IA v2.2）。
  *
- *  口径 = 待处理系统告警数（permission 非空且 answered=0），两个来源
+ *  口径 = 待处理系统告警数（permission 非空且 alert_state=0，0582），两个来源
  *  同源同数：
  *    ① 垫底：挂载时读 /me/badges.staff.alerts——与顶栏红点是同一个
  *       数。告警视图懒挂载，没点开过就没有列表 total；值班员一进信箱

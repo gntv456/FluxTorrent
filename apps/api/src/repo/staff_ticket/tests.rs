@@ -97,21 +97,34 @@ fn every_ticket_write_port_guards_user_mail_only() {
     }
     let archive = fn_src(code, "archive_alerts_many");
     assert!(archive.contains("permission IS NOT NULL"));
-    assert!(archive.contains("answered = 0"));
+    assert!(archive.contains("SET alert_state = 1"));
+    assert!(archive.contains("alert_state = 0"));
     assert!(
-        !archive.contains("ticket_status"),
-        "告警归档不得推进 ticket_status"
+        !archive.contains("answered") && !archive.contains("ticket_status"),
+        "告警归档不得改 answered / ticket_status（工单投影列只属于用户来信）"
     );
 }
 
-/// v2.1 修正②：alerts=1 缺省只查未答复（answered=0）；all 才解除缺省过滤。
+/// v2.1 修正② + 0582：alerts=1 缺省只查未答复（alert_state=0）；
+/// `state` 为规范参数，`answered` 保留兼容别名；非法值回退 0。
 #[test]
 fn alerts_default_to_unanswered() {
     let src = include_str!("../../community_http/staffbox.rs");
-    assert!(src.contains("q.answered.as_deref().is_some_and(|v| v == \"all\")"));
-    assert!(src.contains("if alerts && !answered_all"));
-    assert!(src.contains("Some(answered_i.unwrap_or(0))"));
+    assert!(src.contains("let raw_alert_state: Option<&str>"));
+    assert!(src.contains("None => Some(0)"));
+    assert!(src.contains("Some(\"all\") => None"));
+    assert!(src.contains("Some(\"1\") | Some(\"true\") => Some(1)"));
+    assert!(src.contains("Some(_) => Some(0)"));
+    assert!(src.contains(
+        "let filter_state = if alerts { alert_state } else { answered_i };"
+    ));
     assert!(src.contains("x-total-count"));
+    let list = include_str!("../staff_ticket_list.rs");
+    assert!(list.contains("WHERE alert_state = 0 AND permission IS NOT NULL"));
+    assert!(list.contains("let state_col = if alerts {"));
+    assert!(list.contains("\"s.alert_state\""));
+    assert!(list.contains("\"s.answered\""));
+    assert!(list.contains("AND ($1::int IS NULL OR {state_col} = $1)"));
 }
 
 /// v2.1 修正① / 拍板 2：badges 不产出 staff.ticket，alerts 不并入 staffbox。
@@ -144,6 +157,26 @@ fn migration_0577_is_category_only_and_trigger_sourced() {
         .contains("NEW.alert_category := flux_alert_category(NEW.permission, NEW.subject)"));
     assert!(sql.contains("ELSE 'other'"));
     assert!(!sql.contains("alert_state"), "alert_state 不得进 0577");
+}
+
+/// 0582：告警独立状态列 + 旧 answered 回填 + 新部分索引；不重写旧列。
+#[test]
+fn migration_0582_splits_alert_state() {
+    let sql =
+        include_str!("../../../migrations/0582_staffmessages_alert_state.sql");
+    assert!(sql.contains(
+        "ADD COLUMN IF NOT EXISTS alert_state smallint NOT NULL DEFAULT 0"
+    ));
+    assert!(sql.contains("CHECK (alert_state IN (0, 1))"));
+    assert!(sql.contains("WHERE permission IS NOT NULL"));
+    assert!(sql.contains("AND answered = 1"));
+    assert!(sql
+        .contains("CREATE INDEX IF NOT EXISTS idx_staffmessages_alert_state"));
+    assert!(
+        sql.contains("ON staffmessages (alert_state, alert_category, id DESC)")
+    );
+    assert!(!sql.contains("SET answered"), "回填不得改写 answered");
+    assert!(!sql.contains("ticket_status ="), "不得重写旧 ticket_status");
 }
 
 /// v2.1 证据 3：分页排序键固定，且有唯一 tie-break。

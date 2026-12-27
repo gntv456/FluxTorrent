@@ -99,8 +99,8 @@ pub(crate) async fn staff_messages(
         crate::authz::perm::STAFF_MESSAGE,
     )
     .await?;
-    // answered 解析：0/1/true/false → Option<i32>（非法值按未过滤处理，不再裸 400）
-    let answered_all = q.answered.as_deref().is_some_and(|v| v == "all");
+    // answered 兼容参数解析：0/1/true/false → Option<i32>（非法值按未过滤处理，
+    // 不再裸 400）。用户来信面仍以 answered 过滤；告警面见下方 alert_state。
     let answered_i: Option<i32> = q.answered.as_deref().and_then(|v| match v {
         "0" | "false" => Some(0),
         "1" | "true" => Some(1),
@@ -110,10 +110,11 @@ pub(crate) async fn staff_messages(
     // alerts=1 单列系统告警（permission 非空：staff_alert 自动告警等）。
     // 此前两者混排，8500+ 条自动告警把真实咨询挤出 LIMIT 100。
     //
-    // IA v2.2（2026-12-22）口径：
-    //   · 咨询面：`answered` 缺省 = 不过滤（前端两子页签各自传 0/1）。
-    //   · 告警面：**缺省只看待处理**（answered=0）；`answered=1` 看归档；
-    //     `answered=all` 看全部。于是 `staff.alerts` 角标 == 缺省 total。
+    // 口径（IA v2.1 + 0582 alert_state）：
+    //   · 咨询面：`answered` 缺省 = 不过滤（前端按 open/status 过滤）。
+    //   · 告警面：状态住独立列 `alert_state`（0 待处理 / 1 已归档）；缺省只看
+    //     待处理（0）；`state=1` 或旧别名 `answered=1` 看归档，`all` 看全部。
+    //     于是 `staff.alerts` 角标 == 缺省 total（alert_state=0）。
     //   · 分页：`per_page`(1..=100，缺省 50) / `page`；`X-Total-Count` 头给
     //     同过滤条件的全表 count——列表仍是数组（既有 4 个脚本/3 个组件
     //     零改动），角标与页码靠 total，不再拿 rows.length 当总数。
@@ -128,11 +129,24 @@ pub(crate) async fn staff_messages(
             .and_then(|v| v.parse::<i64>().ok())
             .unwrap_or(50),
     );
-    let answered_i = if alerts && !answered_all {
-        Some(answered_i.unwrap_or(0))
+    // 告警状态过滤：`state` 是规范参数名；`answered` 保留为旧深链/脚本的
+    // 兼容别名。两者都缺省 → 0（只查待处理）；非法值同样回退 0，不退化成全部。
+    let raw_alert_state: Option<&str> = if let Some(v) = q.state.as_deref() {
+        Some(v)
+    } else if alerts {
+        q.answered.as_deref()
     } else {
-        answered_i
+        None
     };
+    let alert_state: Option<i32> = match raw_alert_state {
+        None => Some(0),
+        Some("all") => None,
+        Some("1") | Some("true") => Some(1),
+        Some("0") | Some("false") => Some(0),
+        Some(_) => Some(0),
+    };
+    // 同一过滤槽按面分流：告警面 = alert_state；用户来信面 = answered。
+    let filter_state = if alerts { alert_state } else { answered_i };
     // SQL 住 repo::staff_ticket_list（FRAME §2：H 层禁 SQL）；total 与 rows
     // 同 WHERE。`cat` 只对告警面有意义（0577 alert_category）；拼错的 cat
     // 由 repo 白名单回落为「不过滤」——与 answered 非法值同口径，不 400。
@@ -155,7 +169,7 @@ pub(crate) async fn staff_messages(
         crate::repo::staff_ticket_list::list_staffmessages_faceted(
             &state.repo.db,
             alerts,
-            answered_i,
+            filter_state,
             q.cat.as_deref(),
             status,
             open,
@@ -205,6 +219,9 @@ struct StaffMsgQuery {
     /// 告警分类（0577 alert_category）：cheat/traffic/infra/torrent/
     /// security/other；只对 alerts=1 生效。
     cat: Option<String>,
+    /// 告警状态（0582 alert_state）：0 待处理 / 1 已归档 / all 全部；
+    /// 只对 alerts=1 生效，缺省 0，非法值回退 0。
+    state: Option<String>,
     /// IA v2.3：用户来信面按工单状态过滤（0..3，与 /stafftickets 同义）。
     status: Option<String>,
     /// IA v2.3：用户来信面只看「待答复」（ticket_status IN (0,1)）；

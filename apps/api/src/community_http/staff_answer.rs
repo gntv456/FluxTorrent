@@ -178,10 +178,10 @@ pub(crate) async fn staff_delete(
     Ok(ok(serde_json::json!({ "deleted": n })))
 }
 
-/// 批量归档系统告警（IA v2.3）：`/staffmessages/mark` 对告警行按设计
+/// 批量归档系统告警（IA v2.3 / 0582）：`/staffmessages/mark` 对告警行按设计
 /// 静默跳过（WHERE permission IS NULL，不把告警当工单推进），告警面
-/// 此前因此没有任何批量动作。归档 = 看过了（answered → 1），不删记录。
-/// 只碰告警行：来信 id 混进来时静默跳过（写口 WHERE 守卫）。
+/// 此前因此没有任何批量动作。归档 = 看过了（alert_state 0 → 1），不删记录，
+/// 也不碰 answered / ticket_status。只碰告警行：来信 id 混进来时静默跳过。
 #[utoipa::path(
     post,
     path = "/api/v1/staffmessages/alerts/archive",

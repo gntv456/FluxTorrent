@@ -5,8 +5,10 @@
 //! H 层那件里声明，SQL 只在这里出现一次。
 //!
 //! 约定：
-//!   - 只碰 **用户来信**（`permission IS NULL`）；系统告警行不进工单
-//!     状态机，传告警 id 进来返回 0 行。
+//!   - 工单写口只碰 **用户来信**（`permission IS NULL`）；系统告警行不进
+//!     工单状态机，传告警 id 进来返回 0 行。
+//!   - 系统告警状态只住独立列 `alert_state`（0582：0 待处理 / 1 已归档）；
+//!     归档写口只改 alert_state，不碰 answered / ticket_status。
 //!   - `answered` 的派生规则只在 SQL 里出现一次：`ticket_status >= 2`。
 //!   - 写口门禁 scripts/staffmsg_write_guard.mjs 的白名单是本文件。
 //!   - 列表读（/staffmessages /stafftickets + total）在同目录
@@ -115,10 +117,11 @@ pub async fn advance_many(
     Ok(n)
 }
 
-/// 批量归档系统告警（IA v2.3：告警面此前只读，积压后只能逐条点）。
-/// 只碰告警行（`permission IS NOT NULL`）：用户来信 id 混进 ids 时静默
-/// 跳过——归档告警是「看过了」，不是「答复了」，绝不能把来信推成已答复。
-/// 已归档的（answered=1）不动；返回实际归档条数。
+/// 批量归档系统告警（IA v2.3 / 0582 alert_state）。
+/// 只碰告警行（`permission IS NOT NULL`）且只把 `alert_state` 0 → 1；
+/// 用户来信 id 混进 ids 时静默跳过——归档告警是「看过了」，不是「答复了」，
+/// 绝不能把来信推成已答复，也不能改告警的 answered / ticket_status（旧列）。
+/// 已归档的（alert_state=1）不动；返回实际归档条数。
 pub async fn archive_alerts_many(
     db: &sqlx::PgPool,
     ids: &[i64],
@@ -127,8 +130,8 @@ pub async fn archive_alerts_many(
         return Ok(0);
     }
     let n = sqlx::query(
-        "UPDATE staffmessages SET answered = 1 \
-         WHERE id = ANY($1) AND permission IS NOT NULL AND answered = 0",
+        "UPDATE staffmessages SET alert_state = 1 \
+         WHERE id = ANY($1) AND permission IS NOT NULL AND alert_state = 0",
     )
     .bind(ids)
     .execute(db)
