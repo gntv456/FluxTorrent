@@ -1,5 +1,56 @@
 # 更新日志（Changelog）
 
+## [0.5.25-dev.35] - 2026-12-27
+
+定位：**系统告警状态拆分（0582 / 0583）+ `/mail` 告警筛选接回 + 工单写口
+门禁加固**。api / web 必升，worker 同批切换；**含 2 个迁移**。
+
+### 0582 / 0583：系统告警独立状态 `alert_state`
+
+- 告警此前借用 `answered` 表达归档，而 `answered` 同时是用户来信工单状态
+  （`ticket_status>=2`）的物化投影——两套语义共用一列。0582 把告警状态拆到
+  独立列 `alert_state`（0=待处理，1=已归档），按告警行旧的 `answered=1` 回填。
+- 0583 退役 0577 的旧告警索引 `idx_staffmessages_alert_category`、清零告警行
+  遗留的 `answered` / `ticket_status`，并加 CHECK 钉死两个域（用户来信
+  `alert_state=0`；告警 `answered=0 AND ticket_status=0`）。
+- 应用层只允许 `repo/staff_ticket.rs::archive_alerts_many` 写 `alert_state`，
+  `staffmsg_write_guard` 与 `answered` / `ticket_status` 同守。
+- **上线约束**：只有 api 在启动时跑迁移，worker / tracker 不跑；会向告警行写
+  旧状态列的写口只有 api 与 worker，`update.sh` 默认清单一次切换全部服务，
+  没有新旧二进制混跑窗口。0583 之后不要回滚到 0582 之前的二进制。
+- 迁移冻结基线登记 0582 / 0583；契约测试 11 项（含 0583 不误删用户来信
+  索引）。
+
+### `/mail` 系统告警：状态 + 分类筛选，旧深链原样带入
+
+- 新参数 `/mail?v=alerts&state=0|1|all&cat=cheat|traffic|infra|torrent|security|other`；
+  缺省 `state=0`（待处理）不写 URL。旧别名 `answered=0|1|all` 仍可解析。
+- 旧 `/staffbox?view=alerts&answered=…&cat=…` 深链映射为
+  `/mail?v=alerts&state=…&cat=…`，不再降级提示。
+- 新增 `components/mail/alerts-filter.ts`（解析 / 查询串 / `fetchAllAlertPages`）
+  与 `components/mail/mail-alert-filters.tsx`（状态页签 + 分类 chips）。
+- 告警总数与各分类计数改读响应头 `X-Total-Count` / `X-Facets`，按总数翻完
+  所有页；不再用 `rows.length` 当总数或分类数。
+- 列表未读按 `alert_state` 判；已归档告警的「归档」按钮禁用；归档数为 0
+  不再弹「已归档 0 条」。切换视图时清空告警筛选参数。
+- 拆出 `components/mail/mail-state-types.ts` 保持 `use-mail-state.ts` 在行数
+  门禁内。
+
+### 工单写口门禁加固
+
+- `staffmsg_write_guard.mjs`：对 `answered` / `ticket_status` / `alert_state`
+  赋值的拦截补上大小写、跨行、无 WHERE 的 UPDATE、同一条 UPDATE 里多列的
+  后续赋值；白名单写死在脚本内。新增 `--selftest` 红/绿夹具（拆在
+  `staffmsg_write_guard_cases.mjs`，10 例）。
+
+### 验证
+
+- mail / staffbox 测试 23 个文件、167 项全过（新增 `mail-alert-filters.test.tsx`）；
+  `tsc --noEmit` 通过；改动文件 ESLint 通过。
+- `cargo test -p flux-api staff_ticket::tests`：11 项通过。
+- `line_limit_guard` 3290 文件全绿（基线 586 条）；写口门禁 10 例 + 1096 文件；
+  i18n 门禁通过。
+
 ## [0.5.25-dev.34] - 2026-12-25
 
 定位：**一处顶栏图标 + 一处仓库卫生**。只改 web；api / worker / tracker
