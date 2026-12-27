@@ -26,6 +26,7 @@
 //       必须被拦并报文件:行；无 WHERE 的写法同样拦。
 import { readFileSync } from "node:fs";
 import { globCompat as globSync } from "./lib/glob_compat.mjs";
+import { SELFTEST_CASES } from "./staffmsg_write_guard_cases.mjs";
 import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -234,60 +235,8 @@ function scanFile(rel) {
 }
 
 function selftest() {
-  const cases = [
-    {
-      name: "单行 SET answered",
-      src: 'sqlx::query("UPDATE staffmessages SET answered = 1 WHERE id = $1")',
-      want: 1,
-    },
-    {
-      name: "小写 set 也拦",
-      src: 'sqlx::query("update staffmessages set answered = 1 where id = $1")',
-      want: 1,
-    },
-    {
-      name: "无 WHERE 的 UPDATE 也拦",
-      src: 'sqlx::query("UPDATE staffmessages SET answered = 1")',
-      want: 1,
-    },
-    {
-      name: "跨行多列",
-      src: 'sqlx::query("UPDATE staffmessages SET \\\n answered = 1, \\\n ticket_status = 2 \\\n WHERE id = $1")',
-      want: 2,
-    },
-    {
-      name: "SET 里 ticket_status 在前",
-      src: '"UPDATE staffmessages SET ticket_status = $2, answered = CASE WHEN $2 >= 2 THEN 1 ELSE 0 END WHERE id = $1"',
-      want: 2,
-    },
-    {
-      name: "0582 alert_state 归档赋值也拦",
-      src: '"UPDATE staffmessages SET alert_state = 1 WHERE id = ANY($1) AND permission IS NOT NULL AND alert_state = 0"',
-      want: 1,
-    },
-    {
-      name: "只读 / WHERE 比较 / 署名列不算",
-      src: '"SELECT answered FROM staffmessages WHERE answered = 0 AND ticket_status = 2; UPDATE x SET answered_by = NULL WHERE id=$1; UPDATE x SET answer = $1 WHERE id=$2"',
-      want: 0,
-    },
-    {
-      name: "RHS CASE 内的比较不算赋值",
-      src: '"UPDATE staffmessages SET ticket_status = CASE WHEN answered = 0 THEN 2 ELSE 3 END, priority = 1 WHERE id = $1"',
-      want: 1,
-    },
-    {
-      name: "注释里的 SET 不算",
-      src: '// UPDATE staffmessages SET answered = 1 WHERE id = $1\n/* SET ticket_status = 2 */\nfn x() {}',
-      want: 0,
-    },
-    {
-      name: "cfg(test) 内的 SQL 不算",
-      src: 'fn prod() {}\n#[cfg(test)]\nmod tests {\n  const SQL: &str = "UPDATE staffmessages SET answered = 1 WHERE id = $1";\n}',
-      want: 0,
-    },
-  ];
   let bad = 0;
-  for (const c of cases) {
+  for (const c of SELFTEST_CASES) {
     const got = scanSource(stripTestModules(stripComments(c.src)));
     const ok = got.length === c.want;
     console.log(
@@ -296,7 +245,9 @@ function selftest() {
     if (!ok) bad++;
   }
   if (bad) process.exit(1);
-  console.log(`staffmsg_write_guard --selftest: 通过（${cases.length} 例）`);
+  console.log(
+    `staffmsg_write_guard --selftest: 通过（${SELFTEST_CASES.length} 例）`,
+  );
 }
 
 function main() {
@@ -326,7 +277,8 @@ function main() {
   }
   if (bad === 0) {
     console.log(
-      `staffmsg_write_guard: 通过（扫描 ${scanned} 文件；唯一写口 ${[...ALLOW].join(", ")}）`,
+      `staffmsg_write_guard: 通过（扫描 ${scanned} 文件；唯一写口 ` +
+        `${[...ALLOW].join(", ")}）`,
     );
   }
   process.exit(bad === 0 ? 0 : 1);

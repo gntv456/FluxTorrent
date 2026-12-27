@@ -153,8 +153,11 @@ fn migration_0577_is_category_only_and_trigger_sourced() {
     assert!(sql.contains(
         "BEFORE INSERT OR UPDATE OF permission, subject, alert_category"
     ));
-    assert!(sql
-        .contains("NEW.alert_category := flux_alert_category(NEW.permission, NEW.subject)"));
+    let trigger = concat!(
+        "NEW.alert_category := flux_alert_category(",
+        "NEW.permission, NEW.subject)"
+    );
+    assert!(sql.contains(trigger));
     assert!(sql.contains("ELSE 'other'"));
     assert!(!sql.contains("alert_state"), "alert_state 不得进 0577");
 }
@@ -201,7 +204,10 @@ fn migration_0583_retires_legacy_alert_state_columns() {
     assert!(!sql.contains("DROP COLUMN"));
     assert!(!sql.contains("DROP INDEX IF EXISTS idx_staffmessages_answered"));
     assert!(!sql.contains("DROP INDEX IF EXISTS idx_staffmsg_ticket"));
-    assert!(!sql.contains("DROP INDEX IF EXISTS idx_staffmessages_alert_state"));
+    assert!(!sql.contains(concat!(
+        "DROP INDEX IF EXISTS ",
+        "idx_staffmessages_alert_state"
+    )));
 }
 
 /// v2.1 证据 3：分页排序键固定，且有唯一 tie-break。
