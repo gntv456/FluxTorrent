@@ -10,7 +10,7 @@ import type { PmRow, StaffRow, ThreadRow } from "./types";
 
 /** 与服务端 THREADS_MAX / 单封收件箱 limit 缺省一致 */
 export const MAIL_PAGE = 100;
-const MAX_PAGES = 50;
+export const MAX_PAGES = 50;
 
 /** /messages/threads 及 /messages/staff?view=threads 的全量会话。 */
 export async function fetchAllThreads(

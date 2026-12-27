@@ -34,10 +34,10 @@ describe("接口路径前缀守卫（components/mail）", () => {
     const bad = hits.filter((h) => !h.path.startsWith("/api/v1/"));
     expect(bad.map((b) => `${b.file}: ${b.path}`)).toEqual([]);
   });
-  // 自检：合并批量已读 / 员工追问改走 hooks 后，仍应覆盖全部 28 条路径字面量。
-  it("守卫自检：抓到全部 28 条路径，分布在 6 个文件", () => {
+  // 自检：告警筛选拆到 alerts-filter.ts 后，仍覆盖全部 28 条路径字面量。
+  it("守卫自检：抓到全部 28 条路径，分布在 7 个文件", () => {
     expect(hits.length).toBe(28);
-    expect(new Set(hits.map((h) => h.file)).size).toBe(6);
+    expect(new Set(hits.map((h) => h.file)).size).toBe(7);
   });
   it("源码里没有残缺的 /api/v1// 或 post\" 垃圾（sed 事故的残迹）", () => {
     for (const f of files) {

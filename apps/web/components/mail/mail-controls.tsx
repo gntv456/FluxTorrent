@@ -9,7 +9,7 @@
 import { Icon } from "@/components/icons";
 import { useI18n } from "@/i18n/client";
 import type { MailView } from "./types";
-import type { InboxFilter } from "./use-mail-state";
+import type { InboxFilter } from "./mail-state-types";
 
 /** 列表栏工具钮：写消息 / 举报 / 新建工单 / 全部已读（私信类有未读时）/ 选择 */
 export function Toolbar({

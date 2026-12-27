@@ -21,64 +21,26 @@ import {
   type Badges,
   type MailView,
   type PmBox,
-  type PmRow,
-  type StaffRow,
   type ThreadRow,
   type TicketRow,
 } from "./types";
-import { isAlertPending, sentThreads } from "./rows";
+import {
+  alertListPath,
+  fetchAllAlertPages,
+  parseAlertCat,
+  parseAlertState,
+} from "./alerts-filter";
+import { sentThreads } from "./rows";
 import { patchMailParams } from "./mail-url";
 import {
   fetchAllMessagePages,
   fetchAllStaffPages,
   fetchAllThreads,
 } from "./fetch-all";
-
+import type { InboxFilter, MailState, RawRows } from "./mail-state-types";
+export type { InboxFilter, MailState, RawRows } from "./mail-state-types";
 /** 列表每页条数（手机 30 / 桌面 100，沿用旧页口径） */
 const PAGE = { mobile: 30, desktop: 100 };
-
-/** 列表当前页的原始行（阅读窗格按 id 从这里取，不另发请求） */
-export type RawRows =
-  | { kind: "pm"; rows: PmRow[] }
-  | { kind: "tickets"; rows: TicketRow[] }
-  | { kind: "staff"; rows: StaffRow[] }
-  | { kind: "threads"; rows: ThreadRow[] }
-  | null;
-
-/** 员工「用户来信」的子筛选：待答复(0+1) / 待确认(2) / 已关闭(3) */
-export type InboxFilter = "open" | "2" | "3";
-
-export interface MailState {
-  view: MailView;
-  /** 员工视角（class_id ≥ 90 ⇔ badges.staff !== null，与头像工具行同一枚开关） */
-  isStaff: boolean;
-  badges: Badges | null;
-  boxes: PmBox[];
-  boxId: number | null;
-  search: string;
-  selectedId: number | null;
-  raw: RawRows;
-  /** 列表标题旁的计数（未读 / 待答复 / 待确认，按视图取） */
-  count: number | null;
-  /** 员工「用户来信」子筛选（URL `?f=`，缺省 open=待答复） */
-  inboxFilter: InboxFilter;
-  setInboxFilter: (f: InboxFilter) => void;
-  loading: boolean;
-  error: string | null;
-  selectView: (v: MailView) => void;
-  selectBox: (id: number | null) => void;
-  setSearch: (q: string) => void;
-  selectRow: (id: number | null) => void;
-  reload: () => void;
-  /** 重拉但不清空旧 raw：阅读窗格不卸载，员工答复草稿不会被刷没 */
-  reloadQuiet: () => void;
-  refreshBadges: () => void;
-  /** 本地改行（置已读 / 删一行），不发请求不重拉 */
-  patchRaw: (fn: (r: RawRows) => RawRows) => void;
-  /** 会话消息置已读成功后，同步列表与角标 */
-  markThreadRead: (thread: ThreadRow, readN: number) => void;
-}
-
 export function useMailState(
   compact: boolean,
   staffProp: boolean | null,
@@ -106,6 +68,9 @@ export function useMailState(
   const fRaw = sp.get("f");
   const inboxFilter: InboxFilter =
     fRaw === "2" ? "2" : fRaw === "3" ? "3" : "open";
+  const alertState =
+    parseAlertState(sp.get("state") ?? sp.get("answered"));
+  const alertCat = parseAlertCat(sp.get("cat"));
   // 身份：/me/badges 的权限结果为准（含用户级覆盖）；首帧/未知才用 RSC
   // 传入的 class_id 兜底。
   const badgeStaff = isStaffFromBadges(badges);
@@ -124,7 +89,18 @@ export function useMailState(
     [router],
   );
   const selectView = useCallback(
-    (v: MailView) => go({ v, id: null, box: null, q: null, f: null }),
+    (v: MailView) =>
+      go({
+        v,
+        id: null,
+        box: null,
+        q: null,
+        f: null,
+        state: null,
+        cat: null,
+        answered: null,
+        legacy: null,
+      }),
     [go],
   );
   const setInboxFilter = useCallback(
@@ -217,11 +193,12 @@ export function useMailState(
         setCount(rows.filter((t) => t.needs_reply).length);
       });
     } else if (view === "alerts") {
-      req = fetchAllStaffPages("/api/v1/staffmessages?alerts=1").then(
-        (rows) => {
+      const path = alertListPath(alertState, alertCat);
+      req = fetchAllAlertPages(path).then(
+        ({ rows, total, facets }) => {
           if (seq !== seqRef.current) return;
-          setRaw({ kind: "staff", rows });
-          setCount(rows.filter((r) => isAlertPending(r)).length);
+          setRaw({ kind: "staff", rows, alertFacets: facets });
+          setCount(total ?? rows.length);
         },
       );
     } else {
@@ -240,7 +217,7 @@ export function useMailState(
       if (seq !== seqRef.current) return;
       setError(e instanceof Error ? e.message : String(e));
     });
-  }, [view, boxId, search, pageSize, inboxFilter]);
+  }, [view, boxId, search, pageSize, inboxFilter, alertState, alertCat]);
   // 异步写操作完成时调用的永远是“当前视图”的加载器，而非发起时旧闭包。
   loadRef.current = load;
 
@@ -279,7 +256,7 @@ export function useMailState(
   return {
     view, isStaff, badges, boxes, boxId, search, selectedId, raw,
     count: listCount,
-    inboxFilter, setInboxFilter,
+    inboxFilter, setInboxFilter, alertState, alertCat,
     loading: raw === null && error === null,
     error,
     selectView, selectBox, setSearch, selectRow,

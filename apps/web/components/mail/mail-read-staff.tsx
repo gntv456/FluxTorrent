@@ -129,7 +129,7 @@ export function StaffRead({
               <button
                 type="button"
                 className="mail__btn"
-                disabled={busy}
+                disabled={busy || row.alert_state === 1}
                 onClick={() => void archive()}
               >
                 {t.archive}

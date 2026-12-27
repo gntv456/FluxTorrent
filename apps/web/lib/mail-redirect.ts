@@ -5,13 +5,17 @@
  * 串各有各的方言，这里收成一份纯函数——转发页只调它，单测钉住每条映射。
  */
 
+import { ALERT_CATS } from "@/lib/staffbox-view";
+
 export interface LegacyMailTarget {
   v: string;
   id?: number;
   search?: string;
   f?: "2" | "3";
-  /** 旧 alerts 的归档/分类筛选在新页无对应实现，保留显式降级标记。 */
-  notice?: "alerts_filters";
+  /** 旧 alerts 的归档/全部状态筛选（0 待处理是缺省，不写进 URL） */
+  state?: "1" | "all";
+  /** 旧 alerts 的告警分类（只透传合法类名） */
+  cat?: string;
 }
 
 /** 纯函数：旧路径 + 旧查询串 → /mail 的视图 / 选中行 / 子筛选 / 降级标记 */
@@ -33,18 +37,20 @@ export function legacyMailTarget(
     return { v: "notices" };
   }
   if (path === "/staffbox") {
-    // 旧页签：alerts → 系统告警；pm（管理组私信）→ 管理组回信会话；
-    // desk/ticket → 用户来信，并迁移可表达的 status 2/3 子筛选。
+    // 旧页签：alerts → 系统告警（状态/分类筛选原样带入新页）；
+    // pm → 管理组回信会话；desk/ticket → 用户来信并迁移 status 2/3。
     const view = s("view");
     let v = "inbox";
     let f: "2" | "3" | undefined;
-    let notice: "alerts_filters" | undefined;
+    let state: "1" | "all" | undefined;
+    let cat: string | undefined;
     if (view === "alerts") {
       v = "alerts";
-      const answered = s("answered") ?? "";
-      const cat = s("cat") ?? "";
-      if ((answered && answered !== "0") || cat) {
-        notice = "alerts_filters";
+      const answered = s("answered") || s("state") || "";
+      if (answered === "1" || answered === "all") state = answered;
+      const rawCat = (s("cat") ?? "").trim();
+      if ((ALERT_CATS as readonly string[]).includes(rawCat)) {
+        cat = rawCat;
       }
     } else if (view === "pm") {
       v = "replies";
@@ -55,7 +61,8 @@ export function legacyMailTarget(
     return {
       v,
       ...(f ? { f } : {}),
-      ...(notice ? { notice } : {}),
+      ...(state ? { state } : {}),
+      ...(cat ? { cat } : {}),
       ...(hasId ? { id } : {}),
     };
   }
@@ -73,7 +80,8 @@ export function legacyMailHref(
   if (t.id !== undefined) p.set("id", String(t.id));
   if (t.search) p.set("q", t.search);
   if (t.f) p.set("f", t.f);
-  if (t.notice) p.set("legacy", t.notice);
+  if (t.state) p.set("state", t.state);
+  if (t.cat) p.set("cat", t.cat);
   return `/mail?${p.toString()}`;
 }
 

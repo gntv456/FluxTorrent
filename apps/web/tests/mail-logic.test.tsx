@@ -8,7 +8,6 @@ import { splitNotes } from "@/components/mail/mail-timeline";
 import { prefill } from "@/components/mail/mail-actions";
 import { badgeText, rowTime } from "@/components/mail/mail-list";
 import {
-  isAlertPending,
   pmToList,
   staffToList,
   threadsToList,
@@ -209,38 +208,6 @@ describe("pmToList / staffToList / threadsToList：三种源摊成一种行", ()
     )[0];
     expect(plain.snippet).toBe("b");
     expect(plain.waitSince).toBe(T(1));
-  });
-
-  it("系统告警：待处理/归档只认 alert_state（0582），旧 answered 不串味", () => {
-    const base: StaffRow = {
-      id: 7, user_id: 9, username: "u", subject: "s", body: "b",
-      answered: 0, alert_state: 1, answered_by: null, answer: null,
-      answered_at: null, last_answer_at: null, permission: "cheater",
-      ticket_status: 3, priority: 0, assigned_to: null, created_at: T(1),
-      note_n: 0, note_pending: 0, note_last_body: null, last_note_at: null,
-    };
-    expect(isAlertPending(base)).toBe(false);
-    const archived = staffToList([base], "?")[0];
-    expect(archived.unread).toBe(false);
-    // 告警不进工单四态：旧 ticket_status=3 不画「已关闭」，也不挂追问/等待
-    expect(archived.badge).toBeUndefined();
-    expect(archived.notePending).toBe(false);
-    expect(archived.waitSince).toBeUndefined();
-    // 待处理：即使旧 answered=1（历史遗留），alert_state=0 仍算未读
-    const pendingRow = { ...base, answered: 1, alert_state: 0 };
-    expect(isAlertPending(pendingRow)).toBe(true);
-    expect(staffToList([pendingRow], "?")[0].unread).toBe(true);
-    // 旧后端无 alert_state：告警面回退旧 answered
-    expect(isAlertPending({ ...base, alert_state: undefined, answered: 0 }))
-      .toBe(true);
-    // 用户来信仍只看 answered，不被 alert_state 的默认 0 串味
-    const mail: StaffRow = {
-      ...base, answered: 1, alert_state: 0, permission: null,
-      ticket_status: 2,
-    };
-    const r = staffToList([mail], "?")[0];
-    expect(r.unread).toBe(false);
-    expect(r.badge?.kind).toBe("done");
   });
 
   it("管理组回信：待回复提醒；标题 = 对方", () => {

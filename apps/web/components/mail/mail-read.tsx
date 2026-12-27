@@ -14,7 +14,7 @@ import { StaffRead } from "./mail-read-staff";
 import { ThreadRead } from "./mail-read-thread";
 import type { TextOf } from "./rows";
 import type { Fetched } from "./use-mail-fetch";
-import type { RawRows } from "./use-mail-state";
+import type { RawRows } from "./mail-state-types";
 import type { MailView, NoteRow, PmRow, ThreadMsg, ThreadRow } from "./types";
 
 export function MailRead({

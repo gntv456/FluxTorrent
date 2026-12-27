@@ -53,18 +53,27 @@ describe("旧信箱路由 → /mail 的转发映射", () => {
       .toBe("/mail?v=inbox&f=2");
   });
 
-  it("旧 alerts 的归档/分类筛选显式降级并带标记", () => {
+  it("旧 alerts 的归档/全部/分类筛选原样带入 /mail（不再降级）", () => {
     expect(legacyMailTarget("/staffbox", {
       view: "alerts", answered: "1",
-    })).toEqual({ v: "alerts", notice: "alerts_filters" });
+    })).toEqual({ v: "alerts", state: "1" });
     expect(legacyMailTarget("/staffbox", {
       view: "alerts", cat: "cheat",
-    })).toEqual({ v: "alerts", notice: "alerts_filters" });
+    })).toEqual({ v: "alerts", cat: "cheat" });
     expect(legacyMailTarget("/staffbox", { view: "alerts" }))
       .toEqual({ v: "alerts" });
     expect(legacyMailHref("/staffbox", {
       view: "alerts", answered: "all",
-    })).toBe("/mail?v=alerts&legacy=alerts_filters");
+    })).toBe("/mail?v=alerts&state=all");
+    expect(legacyMailHref("/staffbox", {
+      view: "alerts", answered: "1", cat: "cheat",
+    })).toBe("/mail?v=alerts&state=1&cat=cheat");
+    expect(legacyMailHref("/staffbox", {
+      view: "alerts", answered: "0", cat: "bogus",
+    })).toBe("/mail?v=alerts");
+    expect(legacyMailTarget("/staffbox", {
+      view: "alerts", state: "all",
+    })).toEqual({ v: "alerts", state: "all" });
   });
 
   it("选中行 id 透传；非法 id 丢弃", () => {

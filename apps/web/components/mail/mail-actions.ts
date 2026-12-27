@@ -169,7 +169,7 @@ export function useMailActions({
         { ids },
       );
       const n = r?.archived ?? ids.length;
-      toast.success(t.archiveOk.replace("{n}", String(n)));
+      if (n > 0) toast.success(t.archiveOk.replace("{n}", String(n)));
       onReload();
       onBadges();
     } catch (e) {

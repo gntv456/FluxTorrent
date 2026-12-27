@@ -289,12 +289,4 @@ describe("MailShell 异步竞态与视图流", () => {
     expect(ok).toHaveBeenCalledWith(zhCN.mail.markSelectedReadOk);
   });
 
-  it("旧 alerts 筛选降级在信箱列表上给出可见提示", async () => {
-    mocks.params = new URLSearchParams(
-      "v=alerts&legacy=alerts_filters",
-    );
-    render(<MailShell isStaff />);
-    await screen.findByText(zhCN.mail.legacyAlertsFilterDropped);
-  });
-
 });

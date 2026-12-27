@@ -14,8 +14,8 @@ import type {
   ThreadRow,
   TicketRow,
 } from "./types";
-import type { RawRows } from "./use-mail-state";
-import type { InboxFilter } from "./use-mail-state";
+import type { AlertStateFilter } from "./alerts-filter";
+import type { InboxFilter, RawRows } from "./mail-state-types";
 
 const clip = (s: string, n = 80) => s.replace(/\s+/g, " ").trim().slice(0, n);
 
@@ -35,6 +35,7 @@ export function countLabelOf(
   view: MailView,
   count: number | null,
   inboxFilter: InboxFilter,
+  alertState: AlertStateFilter = "0",
 ): string | null {
   if (count === null || count === 0) return null;
   const n = String(count);
@@ -51,6 +52,7 @@ export function countLabelOf(
           : d.closedCount;
     return tpl.replace("{n}", n);
   }
+  if (view === "alerts" && alertState !== "0") return null;
   return d.unhandledCount.replace("{n}", n);
 }
 

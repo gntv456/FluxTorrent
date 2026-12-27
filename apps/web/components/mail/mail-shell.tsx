@@ -3,12 +3,12 @@
 /** 信箱壳：三栏（窄屏推入阅读）；写操作经 useMailActions。 */
 
 import { useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
 import { useI18n } from "@/i18n/client";
 import { useMediaQuery } from "@/lib/hooks/use-media";
 import { MailSidebar, navCount } from "./mail-sidebar";
 import { MailList } from "./mail-list";
 import { MailRead } from "./mail-read";
+import { AlertFilters } from "./mail-alert-filters";
 import { ComposeModal } from "./mail-compose";
 import { NewTicketModal } from "./mail-new-ticket";
 import { MailDeleteConfirms } from "./mail-confirms";
@@ -39,9 +39,6 @@ import { isPmView, type ListRow, type PmRow } from "./types";
 export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
   const { dict } = useI18n();
   const t = dict.mail;
-  const sp = useSearchParams();
-  const legacyNotice = sp.get("legacy") === "alerts_filters"
-    ? t.legacyAlertsFilterDropped : null;
   const narrow = useMediaQuery("(max-width: 1023px)", false);
   const st = useMailState(narrow, isStaff);
   const report = useReportCompose();
@@ -117,7 +114,7 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
     view: st.view,
     boxId: st.boxId,
     search: st.search,
-    inboxFilter: st.inboxFilter,
+    inboxFilter: `${st.inboxFilter}:${st.alertState}:${st.alertCat}`,
     threadView,
     rowIds: (rows ?? []).map((r) => r.id),
     act,
@@ -162,10 +159,14 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
         : st.view === "sent"
           ? t.emptySent
           : t.emptyList;
-  const countLabel = countLabelOf(t, st.view, st.count, st.inboxFilter);
+  const countLabel =
+    countLabelOf(t, st.view, st.count, st.inboxFilter, st.alertState);
   const inboxTabs =
     st.view === "inbox" ? (
       <InboxTabs value={st.inboxFilter} onChange={st.setInboxFilter} />
+    ) : st.view === "alerts" ? (
+      <AlertFilters state={st.alertState} cat={st.alertCat}
+        facets={st.raw?.kind === "staff" ? st.raw.alertFacets : undefined} />
     ) : undefined;
 
   return (
@@ -195,7 +196,6 @@ export function MailShell({ isStaff = null }: { isStaff?: boolean | null }) {
           error={st.error}
           search={st.search}
           onSearch={st.setSearch}
-          notice={st.view === "alerts" ? legacyNotice : null}
           selectedId={st.selectedId}
           onSelect={(id) => st.selectRow(id)}
           onRetry={st.reload}
