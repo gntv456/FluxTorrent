@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api, hasSessionCookie } from "@/lib/api-client";
 import { MAIL_UNREAD_EVENT } from "@/lib/mail-event";
+import { setStaffPending } from "./staff-pending-store";
 
 export function useMenuUnread(
   initial: number | undefined,
@@ -25,11 +26,13 @@ export function useMenuUnread(
       es.addEventListener("unread", (ev) => {
         if (stream !== es) return;
         try {
-          const { count } = JSON.parse((ev as MessageEvent).data);
+          const { count, staff } = JSON.parse((ev as MessageEvent).data);
           if (Number.isSafeInteger(count) && count >= 0) {
             version++;
             setLive(count);
           }
+          // 同一帧顺带广播员工待办数（后端对无 staff.message 的会话恒 0）
+          if (Number.isSafeInteger(staff) && staff >= 0) setStaffPending(staff);
         } catch {
           /* 忽略无效帧 */
         }
@@ -43,6 +46,8 @@ export function useMenuUnread(
     const refresh = () => {
       const current = ++version;
       close();
+      // 员工待办数只信 SSE 帧（后端单一口径），回读不自己加——refresh 里的
+      // connect() 连上即推首帧，会把 staff 一并刷新。
       void api.get<{ unread: number }>("/api/v1/me/badges")
         .then(({ unread }) => {
           if (current === version && Number.isSafeInteger(unread)) {

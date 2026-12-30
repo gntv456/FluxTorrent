@@ -146,7 +146,8 @@ export function AdminNavGroups({
   badges: Record<string, number>;
   /** 当前工具 tab_key（决定自动展开哪个分组） */
   tool: string;
-  onTool: (t: string) => void;
+  /** 选中工具；带触发事件，便于区分鼠标点击与键盘回车（detail === 0） */
+  onTool: (t: string, ev: React.MouseEvent<HTMLButtonElement>) => void;
   /** 搜索关键词为空（true=折叠态生效；false=全展开） */
   kwEmpty: boolean;
   labelOf: (e: PanelEntry) => string;
@@ -177,7 +178,7 @@ export function AdminNavGroups({
           if (i < 0) nav.querySelector("input")?.focus();
           else list[i]?.focus();
         }}
-        onClick={() => onTool(e.tab_key)}
+        onClick={(event) => onTool(e.tab_key, event)}
         title={tipOf(e)}
         aria-current={active ? "page" : undefined}
         className={`ux-nav-item flex min-h-11 items-center justify-between

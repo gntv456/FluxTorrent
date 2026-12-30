@@ -243,3 +243,19 @@ pub async fn pending_alerts(db: &PgPool) -> Result<i64, sqlx::Error> {
     .fetch_one(db)
     .await
 }
+
+/// 员工待办总数（SSE 帧的 staff 字段，顶栏常驻指示器）：未答复用户来信 +
+/// 待处理举报 + 待处理系统告警，三项口径与 /me/badges 的
+/// staff.{staffbox,reports,alerts} 一致。一条 SQL 算完，15s 一查。
+pub async fn pending_staff_duty(db: &PgPool) -> Result<i64, sqlx::Error> {
+    sqlx::query_scalar::<_, i64>(
+        "SELECT \
+           (SELECT count(*) FROM staffmessages \
+            WHERE answered = 0 AND permission IS NULL) \
+         + (SELECT count(*) FROM reports WHERE status = 0) \
+         + (SELECT count(*) FROM staffmessages \
+            WHERE alert_state = 0 AND permission IS NOT NULL)",
+    )
+    .fetch_one(db)
+    .await
+}

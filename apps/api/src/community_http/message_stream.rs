@@ -21,27 +21,26 @@ const PING: Duration = Duration::from_secs(30);
 /// 单连接生命周期上限：到点流正常结束，前端 EventSource 自动重连
 const MAX_LIFE: Duration = Duration::from_secs(600);
 
-/// 主收件箱未读数：谓词与 /me（auth_http/me.rs 的 unread 查询）一字不差——
-/// `unread + location=1 + folder IS NULL`（角标数字必须等于点进主收件箱
-/// 看到的条数，两处口径分叉会在同一屏上出现两个「未读数」）
+/// 主收件箱未读数：SQL 住 repo/message_box.rs（谓词与 /me 一字不差——
+/// `unread + location=1 + folder IS NULL`，角标数字必须等于点进主收件箱
+/// 看到的条数）。2026-12-30 从本文件下沉（H 层禁 SQL 棘轮）。
 async fn unread_inbox(db: &sqlx::PgPool, uid: i64) -> i64 {
-    sqlx::query_scalar(
-        "SELECT count(*) FROM messages WHERE receiver_id = $1 AND \
-         unread = true AND location = 1 AND folder IS NULL \
-         AND (sender_id IS DISTINCT FROM receiver_id \
-              OR kind IS NOT NULL)",
-    )
-    .bind(uid)
-    .fetch_one(db)
-    .await
-    .unwrap_or(0)
+    crate::repo::message_box::unread_inbox(db, uid).await
 }
 
-/// 待答复工单数：staffmessages 无 unread 谓词（答复状态走 ticket_status），
-/// 与 messages 的未读谓词不同域，故 staff 字段恒 0 占位——事件签名与
-/// /me 约定一致，后续如需工单角标在此换真查询
-async fn staff_pending(_db: &sqlx::PgPool, _uid: i64) -> i64 {
-    0
+/// 员工待办数（2026-12-30）：未答复用户来信 + 待处理举报 + 待处理系统告警，
+/// 三项口径与 /me/badges 的 staff.{staffbox,reports,alerts} 一致（SQL 住
+/// repo/staff_ticket_list.rs）。只对持 staff.message 的会话算（建流时判一次，
+/// 流生命周期 10 分钟内视为不变）；普通用户恒 0——角标不是他们的，不查、不推。
+/// 此前恒 0 占位（「后续如需工单角标在此换真查询」）。站长反馈「待办只有进
+/// 后台才看得到，管理不可能天天把后台每一项点开看」——顶栏常驻指示器靠它。
+async fn staff_pending(db: &sqlx::PgPool, staff: bool) -> i64 {
+    if !staff {
+        return 0;
+    }
+    crate::repo::staff_ticket_list::pending_staff_duty(db)
+        .await
+        .unwrap_or(0)
 }
 
 /// SSE 帧：unread 事件 + JSON 单行 data（前端按事件名分发后 JSON.parse）
@@ -71,6 +70,11 @@ pub(crate) async fn message_stream(
     let auth = require_auth(&req, &state).await?;
     let db = state.repo.db.clone();
     let uid = auth.id;
+    // 员工身份建流时判一次；权限中途变化在下一次重连（≤10 分钟）时生效。
+    // 无权限不硬拒：普通用户照常拿 unread，staff 恒 0。
+    let staff =
+        crate::authz::can(&state, &auth, crate::authz::perm::STAFF_MESSAGE)
+            .await;
     Ok(HttpResponse::Ok()
         .content_type("text/event-stream")
         // no-transform：web 容器（Next 15）内置 gzip 会把 text/* 压成
@@ -81,13 +85,14 @@ pub(crate) async fn message_stream(
         // 声明不可变换；X-Accel-Buffering 只管 nginx，管不到 Next。
         .insert_header(("Cache-Control", "no-cache, no-transform"))
         .insert_header(("X-Accel-Buffering", "no"))
-        .streaming(unfold_stream(db, uid)))
+        .streaming(unfold_stream(db, uid, staff)))
 }
 
 /// unfold 状态：上次已推的 (count, staff)（None = 首帧必推）+ 下次心跳时刻
 struct StreamState {
     db: sqlx::PgPool,
     uid: i64,
+    staff: bool,
     last: Option<(i64, i64)>,
     next_ping: tokio::time::Instant,
     deadline: tokio::time::Instant,
@@ -100,12 +105,14 @@ struct StreamState {
 fn unfold_stream(
     db: sqlx::PgPool,
     uid: i64,
+    staff: bool,
 ) -> impl Stream<Item = Result<Bytes, actix_web::Error>> {
     let poll = tokio::time::interval(POLL);
     let now = tokio::time::Instant::now();
     let st = StreamState {
         db,
         uid,
+        staff,
         last: None,
         next_ping: now + PING,
         deadline: now + MAX_LIFE,
@@ -126,7 +133,7 @@ fn unfold_stream(
                 }
             }
             let n = unread_inbox(&st.db, st.uid).await;
-            let m = staff_pending(&st.db, st.uid).await;
+            let m = staff_pending(&st.db, st.staff).await;
             if st.last != Some((n, m)) {
                 st.last = Some((n, m));
                 return Some((Ok(unread_frame(n, m)), (st, poll)));

@@ -783,3 +783,42 @@
 .thsw--purple-you-night {
   background: linear-gradient(135deg, #0f0a17, #1d0f27, #2d0f3c);
 }
+
+/* 顶栏常驻员工待办指示器（IA v2.7）：有待办才渲染。配色复用 .usermenu__dot
+   （危险色压深 62%，白字三主题 ≥5.2），不新增色值；热区 44 高（触控门禁）。 */
+.staffduty {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--danger) 62%, #000);
+  color: var(--on-dark);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: var(--shadow-card);
+  transition: transform 120ms ease, filter 120ms ease;
+}
+.staffduty:hover {
+  filter: brightness(1.08);
+}
+.staffduty:active {
+  transform: scale(0.97);
+}
+.staffduty__icon {
+  flex: none;
+}
+.staffduty__num {
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .staffduty {
+    transition: none;
+  }
+  .staffduty:active {
+    transform: none;
+  }
+}

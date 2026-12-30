@@ -721,6 +721,8 @@ export const jaPart2 = {
     reportBox: "通報ボックス",
     cheatersReports: "通報待ち",
     staffBox: "運営メッセージボックス",
+    staffDuty: "スタッフ未処理",
+    staffDutyHint: "未処理が {n} 件あります：ユーザーからのメッセージ / 通報 / システム警告。クリックで管理画面へ",
     socialList: "ソーシャルリスト",
     getRss: "RSSを取得",
     reportOk: "✓ 通報を送信しました。運営ができるだけ早く対応します",

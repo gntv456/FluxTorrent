@@ -284,7 +284,7 @@
   "apps/api/src/community_http/message_box.rs": 7,
   "apps/api/src/community_http/message_folders.rs": 2,
   "apps/api/src/community_http/message_send.rs": 10,
-  "apps/api/src/community_http/message_stream.rs": 5,
+  "apps/api/src/community_http/message_stream.rs": 4,
   "apps/api/src/community_http/networks.rs": 6,
   "apps/api/src/community_http/network_subs.rs": 4,
   "apps/api/src/community_http/notice.rs": 3,

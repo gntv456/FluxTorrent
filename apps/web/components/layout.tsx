@@ -10,6 +10,7 @@ import { ExamCapsule } from "@/components/exam-capsule";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { DensityToggle } from "@/components/density-toggle";
 import { UserMenu } from "@/components/user-menu";
+import { StaffDutyBadge } from "@/components/staff-duty-badge";
 import { MainMenu } from "@/components/main-menu";
 import { CustomMenu } from "@/components/custom-menu";
 import { Icon } from "@/components/icons";
@@ -174,6 +175,10 @@ export async function Header() {
                 exams 模块关闭时 /me/exams 回 4101，挂载了就是每页一次
                 必然失败的请求——与导航同一把模块闸。 */}
             {mod("exams") && <ExamCapsule />}
+            {/* 员工待办常驻指示器（IA v2.7）：数据来自 UserMenu 那条 SSE 的
+                staff 字段，所以必须挂在 UserMenu 旁边、同屏渲染；无待办或
+                非员工时返回 null，顶栏不多东西。 */}
+            <StaffDutyBadge />
             {/* 头像弹窗（0147）：点击头像展开用户下拉（摘要/数据/快捷/信箱） */}
             <UserMenu
               loginLabel={dict.common.login}

@@ -66,7 +66,8 @@ export function AdminShell({
 }: {
   entries: PanelEntry[];
   tool: string;
-  onTool: (t: string) => void;
+  /** 选中工具；带触发事件（鼠标 / 键盘），见 useAdminTool */
+  onTool: (t: string, ev: React.MouseEvent<HTMLButtonElement>) => void;
   badges: Record<string, number>;
   role: string;
   classId?: number;
@@ -146,10 +147,10 @@ export function AdminShell({
     : undefined;
 
   const matches = grouped.reduce((n, g) => n + g.items.length, 0);
-  const select = (key: string) => {
+  const select = (key: string, ev: React.MouseEvent<HTMLButtonElement>) => {
     setQ("");
     setNavOpen(false);
-    onTool(key);
+    onTool(key, ev);
   };
   // 两种尺寸共用搜索规则，抽屉只在打开时挂载。
   const navBody = (inputRef: typeof desktop) => (

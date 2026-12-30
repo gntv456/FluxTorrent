@@ -32,3 +32,22 @@ pub async fn mark_all_read(
     .rows_affected();
     Ok(n)
 }
+
+/// 主收件箱未读数（SSE 角标 + /me）。
+/// 谓词与 /me（auth_http/me.rs 的 unread 查询）一字不差——
+/// `unread + location=1 + folder IS NULL`（角标数字必须等于点进主收件箱
+/// 看到的条数，两处口径分叉会在同一屏上出现两个「未读数」）。
+/// 2026-12-30 从 community_http/message_stream.rs 下沉：该文件 H 层
+/// 存量 5 处 sqlx，IA v2.7 加员工待办计数时一并把这条挪出来，基线 5→3。
+pub async fn unread_inbox(db: &PgPool, uid: i64) -> i64 {
+    sqlx::query_scalar(
+        "SELECT count(*) FROM messages WHERE receiver_id = $1 AND \
+         unread = true AND location = 1 AND folder IS NULL \
+         AND (sender_id IS DISTINCT FROM receiver_id \
+              OR kind IS NOT NULL)",
+    )
+    .bind(uid)
+    .fetch_one(db)
+    .await
+    .unwrap_or(0)
+}
