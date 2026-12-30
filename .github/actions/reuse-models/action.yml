@@ -1,0 +1,51 @@
+# 复用上版 DouZero 模型（v0.5.25-dev.40 发布实录）
+# api 镜像的模型此前每次构建都从 hf-mirror.com 拉；镜像站部分坏（landlord.onnx
+# 校验失败、另两个正常）即卡死发版，随后整站 502。外部镜像站不能是发版单点。
+#
+# 做法：从 latest 镜像（本 job 的 push 在后面，此刻仍是上版）抠出经 sha256 守卫
+# 的三件，放进构建上下文 docker/models/doudizhu/，Dockerfile 走 COPY 分支零外网。
+# 哈希单一真值 = Dockerfile 里钉的三行（grep 出来，不在此手抄）。
+# 抠取/校验任何一环失败 → 清空目录走下载分支（Dockerfile 内守卫仍兜底），不阻断。
+# 模型是架构无关的 ONNX：arm64 job 在 amd64 runner 上拉 latest 的 amd64 层即可。
+name: 复用上版模型
+inputs:
+  image:
+    description: 不带 tag 的镜像名，如 ghcr.io/owner/repo/api
+    required: true
+  version:
+    description: 本次要发布的版本号（第二候选 tag）
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: 从上版镜像抠出模型并校验
+      shell: bash
+      run: |
+        set -u
+        mkdir -p docker/models/doudizhu
+        SRC=""
+        for ref in "${{ inputs.image }}:latest" "${{ inputs.image }}:${{ inputs.version }}"; do
+          if docker pull -q "$ref" >/dev/null 2>&1; then SRC="$ref"; break; fi
+        done
+        if [ -z "$SRC" ]; then
+          echo "::notice::上版 api 镜像不可用，模型走下载分支"
+          exit 0
+        fi
+        echo "上版镜像=$SRC digest=$(docker image inspect -f '{{.Id}}' "$SRC")"
+        cid=$(docker create "$SRC") || { echo "::notice::docker create 失败，模型走下载分支"; exit 0; }
+        for f in landlord landlord_down landlord_up; do
+          docker cp "$cid:/app/models/doudizhu/$f.onnx" "docker/models/doudizhu/$f.onnx" 2>/dev/null \
+            || { echo "::notice::$f.onnx 抠取失败，模型走下载分支"; rm -f docker/models/doudizhu/*.onnx; docker rm -f "$cid" >/dev/null; exit 0; }
+        done
+        docker rm -f "$cid" >/dev/null
+        grep -oE '[0-9a-f]{64}  apps/api/models/doudizhu/[a-z_]+\.onnx' docker/api.Dockerfile \
+          | sed 's#apps/api/models/doudizhu/#docker/models/doudizhu/#' > /tmp/dz.sha
+        [ "$(wc -l < /tmp/dz.sha)" -eq 3 ] \
+          || { echo "::warning::Dockerfile 哈希行数≠3，模型走下载分支"; cat /tmp/dz.sha; rm -f docker/models/doudizhu/*.onnx; exit 0; }
+        if sha256sum -c /tmp/dz.sha; then
+          echo "::notice::已复用上版模型（sha256 一致，零外网）"
+        else
+          echo "::warning::上版模型校验失败，模型走下载分支"
+          rm -f docker/models/doudizhu/*.onnx
+        fi
+        ls -la docker/models/doudizhu

@@ -142,6 +142,18 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # 复用上版模型（v0.5.25-dev.40 发布实录）：api 镜像的 DouZero 模型此前每次构建
+      # 都从 hf-mirror.com 拉，镜像站部分坏（landlord.onnx 校验失败、另两个正常）即
+      # 卡死发版。改为从 latest 镜像抠出上版经 sha256 守卫的文件放进构建上下文，
+      # Dockerfile 的 COPY 分支零外网；抠取/校验失败则清空目录走下载分支（不阻断）。
+      # latest 此刻仍是上版（本 job 的 push 在后面），镜像 digest 留痕便于追溯。
+      - name: 复用上版模型（仅 api）
+        if: matrix.name == 'api'
+        uses: ./.github/actions/reuse-models
+        with:
+          image: ${{ steps.repo.outputs.name }}
+          version: ${{ steps.tags.outputs.version }}
+
       # amd64 用 provenance 附平台清单；arm64 由独立 job 追加（见 arm64-native）
       - uses: docker/build-push-action@v6
         with:
@@ -211,6 +223,14 @@ jobs:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      # 复用上版模型（与 amd64 job 同一 composite；模型是架构无关 ONNX）
+      - name: 复用上版模型（仅 api）
+        if: matrix.name == 'api'
+        uses: ./.github/actions/reuse-models
+        with:
+          image: ${{ steps.repo.outputs.name }}
+          version: ${{ steps.tags.outputs.version }}
+
 
       - uses: docker/build-push-action@v6
         with:

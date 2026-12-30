@@ -1,5 +1,30 @@
 # 更新日志（Changelog）
 
+## [0.5.25-dev.41] - 2026-12-30
+
+> 原编号 dev.40 的 `publish-images` 在 api 镜像构建红了：Dockerfile 每次构建都从
+> hf-mirror.com 拉 DouZero 模型，镜像站对 `landlord.onnx` 返回了坏内容（sha256
+> 守卫拦下，另两个正常），随后整站 502。发布链兜底未产出镜像与 Release，tag
+> 删除后以 dev.41 重发。两版业务内容相同（员工待办指示器三态）。
+
+定位：**发版链去外部单点**——api 镜像的斗地主模型不再依赖 HF 镜像站。api / web
+必升，worker 同批切换；**无迁移**。
+
+### api 镜像：DouZero 模型从上版镜像复用，不再每次外网拉取
+
+- `docker/api.Dockerfile`：构建上下文带 `docker/models/doudizhu/*.onnx` 时走
+  `COPY`（零外网）；上下文没有才走原来的 wget 下载分支。**sha256 守卫两条
+  路径都原样跑**，错一个字节仍断构建。哨兵 `docker/models/.gitkeep` 入库
+  保证目录非空——BuildKit 不传空目录，通配 `COPY` 零文件会 `lstat` 失败
+  （本机实测踩到），所以 `COPY` 的是整个 `docker/models/`、搬运在 `RUN` 里做。
+- `.github/actions/reuse-models`（新 composite）：`publish-images` 的 amd64 与
+  arm64 两个 api job 构建前，从 `latest` 镜像抠出上版经守卫的三件模型放进
+  构建上下文；抠取/校验任何一环失败则清空目录走下载分支，不阻断发布。
+  哈希单一真值 = Dockerfile 里钉的三行（grep 出来，不在 workflow 手抄）。
+- 实证（真实 Dockerfile 的 COPY+RUN 块）：有模型走搬运分支三件 `OK`、零外网；
+  只有哨兵走下载分支、镜像不可达时 `exit 4` 断构建；BuildKit 前端检查无警告；
+  本机三文件哈希与 Dockerfile 钉值逐字一致。
+
 ## [0.5.25-dev.40] - 2026-12-30
 
 定位：**员工待办指示器补一态**——待办为 0 时显示低调图标。api / web 必升；

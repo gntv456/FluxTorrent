@@ -60,7 +60,12 @@ RUN FLUX_BUILD_SHA=${GIT_SHA} cargo build --release -p flux-api --features douze
 # GeoLite2 离线库不入仓库（.gitignore）；CI 上下文无此目录时补空目录，
 # 保证下方 COPY 可复现——空目录 = geo.rs 找不到 mmdb，GeoIP 字段静默降级为 null
 RUN mkdir -p apps/api/geoip
-# DouZero 模型权重不入仓库（.gitignore，Apache-2.0）；构建时从 HF 镜像拉取。
+# DouZero 模型权重不入仓库（.gitignore，Apache-2.0）。来源二选一：
+#   (a) 构建上下文自带（docker/models/doudizhu/*.onnx）——CI 从上一版已发布 api 镜像
+#       抠出（publish-images.yml「复用上版模型」步），零外网依赖；
+#   (b) 上下文没有 → 从 HF 镜像拉（本地构建 / 镜像站恢复后的首次发布）。
+# v0.5.25-dev.40 发布实录：hf-mirror.com 构建期对 landlord.onnx 返回坏内容（sha256 守卫
+# 拦下，另两个文件正常——部分坏比全挂更隐蔽），随后整站 502；外部镜像站不能是发版单点。
 # sha256 逐一核对（错一个字节即断构建），三件齐才放行——此前 `|| rm -f` 掩错
 # 使失败层被缓存固化（空目录进镜像，2026-11-26 dev.48 双站实测踩坑）。
 # 缺模型时运行时静默回落启发式 ai_choose，不阻塞启动。
@@ -70,11 +75,20 @@ ARG MODEL_CACHE_BUST=2
 # rust slim 无 wget（127 not found——上一轮 ||rm 掩错把这也盖住了）
 RUN apt-get update && apt-get install -y --no-install-recommends wget ca-certificates \
     && rm -rf /var/lib/apt/lists/*
+# * 复用分支：COPY 整个 docker/models/（哨兵 .gitkeep 保证目录非空——BuildKit 不传
+#   空目录，通配 COPY 零文件会 lstat 失败，dev.41 实测）。RUN 里有 onnx 就搬进构建
+#   目录，不碰外网；COPY 的是「上版镜像里经同一守卫的文件」，守卫下面原样再跑一遍。
+# * 下载分支（上下文无 onnx）：目录为空则逐个 wget，失败即断（不加 `|| rm -f`）。
+COPY docker/models/ /build/_models_ctx/
 RUN mkdir -p apps/api/models/doudizhu \
-    && for f in landlord landlord_down landlord_up; do \
-         wget -q "https://${HF_MIRROR}/palemoky/douzero-baselines/resolve/main/models_onnx/douzero_WP/$f.onnx" \
-           -O "apps/api/models/doudizhu/$f.onnx"; \
-       done \
+    && if [ -n "$(ls _models_ctx/doudizhu/*.onnx 2>/dev/null)" ]; then \
+         mv _models_ctx/doudizhu/*.onnx apps/api/models/doudizhu/; \
+       else \
+         for f in landlord landlord_down landlord_up; do \
+           wget -q "https://${HF_MIRROR}/palemoky/douzero-baselines/resolve/main/models_onnx/douzero_WP/$f.onnx" \
+             -O "apps/api/models/doudizhu/$f.onnx"; \
+         done; \
+       fi \
     && echo "5ba2f1bb414483a3ecdf0d000159c1322b02e2d096e6d83be8a18765b56d6d32  apps/api/models/doudizhu/landlord.onnx" > /tmp/dz.sha \
     && echo "9b816457615f8007dd3a657dde1f78dac4fec7c3b0041f6f89321a1c6335cbd1  apps/api/models/doudizhu/landlord_down.onnx" >> /tmp/dz.sha \
     && echo "244ec62a549a0141c6532dffd02bee7675621d095cb194362b47c8a923c95883  apps/api/models/doudizhu/landlord_up.onnx" >> /tmp/dz.sha \
