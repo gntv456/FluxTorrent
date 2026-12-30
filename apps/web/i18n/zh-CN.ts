@@ -1831,6 +1831,7 @@ const zhCnBase = {
     staffBox: "管理组信箱",
     staffDuty: "员工待办",
     staffDutyHint: "有 {n} 项待处理：用户来信 / 举报 / 系统告警。点击进入后台",
+    staffDutyIdle: "员工待办：当前没有待处理项",
     socialList: "社交名单",
     getRss: "获取RSS",
     reportOk: "✓ 举报已提交，管理组会尽快处理",

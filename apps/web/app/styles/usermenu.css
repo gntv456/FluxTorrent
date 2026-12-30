@@ -784,8 +784,10 @@
   background: linear-gradient(135deg, #0f0a17, #1d0f27, #2d0f3c);
 }
 
-/* 顶栏常驻员工待办指示器（IA v2.7）：有待办才渲染。配色复用 .usermenu__dot
-   （危险色压深 62%，白字三主题 ≥5.2），不新增色值；热区 44 高（触控门禁）。 */
+/* 顶栏常驻员工待办指示器（IA v2.7）。有待办：红色药丸，配色复用 .usermenu__dot
+   （危险色压深 62%，白字三主题 ≥5.2），不新增色值；热区 44 高（触控门禁）。
+   队列空（.staffduty--idle）：低调灰图标，让员工能确认「功能在、此刻没待办」——
+   第一版 0 时不渲染，站长待办清零后反馈「没看到红色药丸」。 */
 .staffduty {
   display: inline-flex;
   align-items: center;
@@ -801,6 +803,19 @@
   white-space: nowrap;
   box-shadow: var(--shadow-card);
   transition: transform 120ms ease, filter 120ms ease;
+}
+.staffduty--idle {
+  padding: 0 8px;
+  background: transparent;
+  color: var(--text-sub);
+  box-shadow: none;
+  border: 1px solid transparent;
+}
+.staffduty--idle:hover {
+  background: var(--surface-raised);
+  color: var(--text-brand);
+  filter: none;
+  border-color: var(--line);
 }
 .staffduty:hover {
   filter: brightness(1.08);

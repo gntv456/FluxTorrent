@@ -13,17 +13,35 @@ import { useStaffPending } from "./staff-pending-store";
  * 「管理不可能天天把后台每一项点开看」。此前员工角标只在头像下拉
  * 打开时拉一次 /me/badges，不打开就永远不知道。
  *
- * 数据：/me/messages/stream 的 SSE 帧 staff 字段（后端只对持
- * staff.message 的会话算，普通用户恒 0），15s 一查、变化即推。
- * 渲染：undefined（首帧未到）或 0 时不渲染——平时顶栏不多东西，
- * 有待办才出现，所以它是「提醒」而不是「常驻装饰」。
+ * 数据：/me/messages/stream 的 SSE 帧 staff 字段（15s 一查、变化即推）。
+ * 三态：
+ *   undefined（首帧未到）/ null（非员工）→ 不渲染，顶栏不多东西
+ *   0（员工、队列空）→ 低调灰图标：能确认「功能在、此刻没待办」——
+ *     第一版只在 >0 时渲染，站长待办清零后反馈「没看到红色药丸」，
+ *     分不清是没生效还是真没待办（2026-12-30）
+ *   >0 → 红色药丸 + 数字（>99 折 99+）
  * 点击：进后台总览（有权限的分组会自动展开并带徽章）。
  */
 export function StaffDutyBadge() {
   const { dict } = useI18n();
   const t = dict.usertools;
   const n = useStaffPending();
-  if (!n || n <= 0) return null;
+  // undefined / null：不是员工或还不知道 → 不渲染
+  if (n === undefined || n === null) return null;
+  if (n <= 0) {
+    return (
+      <Link
+        href="/admin"
+        className="staffduty staffduty--idle"
+        title={t.staffDutyIdle}
+        data-testid="staff-duty"
+        data-idle="1"
+      >
+        <Icon name="shield" size={16} className="staffduty__icon" />
+        <span className="sr-only">{t.staffDutyIdle}</span>
+      </Link>
+    );
+  }
   const label = fmt(t.staffDutyHint, { n });
   return (
     <Link

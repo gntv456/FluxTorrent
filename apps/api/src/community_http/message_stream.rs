@@ -31,22 +31,30 @@ async fn unread_inbox(db: &sqlx::PgPool, uid: i64) -> i64 {
 /// 员工待办数（2026-12-30）：未答复用户来信 + 待处理举报 + 待处理系统告警，
 /// 三项口径与 /me/badges 的 staff.{staffbox,reports,alerts} 一致（SQL 住
 /// repo/staff_ticket_list.rs）。只对持 staff.message 的会话算（建流时判一次，
-/// 流生命周期 10 分钟内视为不变）；普通用户恒 0——角标不是他们的，不查、不推。
+/// 流生命周期 10 分钟内视为不变）；**非员工返回 None**——帧里是 `null`，
+/// 前端据此区分「不是员工，别画入口」与「员工、队列空（画低调图标）」。
 /// 此前恒 0 占位（「后续如需工单角标在此换真查询」）。站长反馈「待办只有进
 /// 后台才看得到，管理不可能天天把后台每一项点开看」——顶栏常驻指示器靠它。
-async fn staff_pending(db: &sqlx::PgPool, staff: bool) -> i64 {
+async fn staff_pending(db: &sqlx::PgPool, staff: bool) -> Option<i64> {
     if !staff {
-        return 0;
+        return None;
     }
-    crate::repo::staff_ticket_list::pending_staff_duty(db)
-        .await
-        .unwrap_or(0)
+    Some(
+        crate::repo::staff_ticket_list::pending_staff_duty(db)
+            .await
+            .unwrap_or(0),
+    )
 }
 
-/// SSE 帧：unread 事件 + JSON 单行 data（前端按事件名分发后 JSON.parse）
-fn unread_frame(n: i64, m: i64) -> Bytes {
+/// SSE 帧：unread 事件 + JSON 单行 data（前端按事件名分发后 JSON.parse）。
+/// staff 为 None 时输出 `null`（非员工）；Some(n) 输出裸数字（员工，含 0）。
+fn unread_frame(n: i64, m: Option<i64>) -> Bytes {
+    let staff = match m {
+        Some(v) => v.to_string(),
+        None => "null".to_string(),
+    };
     Bytes::from(format!(
-        "event: unread\ndata: {{\"count\":{n},\"staff\":{m}}}\n\n"
+        "event: unread\ndata: {{\"count\":{n},\"staff\":{staff}}}\n\n"
     ))
 }
 
@@ -93,7 +101,7 @@ struct StreamState {
     db: sqlx::PgPool,
     uid: i64,
     staff: bool,
-    last: Option<(i64, i64)>,
+    last: Option<(i64, Option<i64>)>,
     next_ping: tokio::time::Instant,
     deadline: tokio::time::Instant,
 }
@@ -150,7 +158,7 @@ mod tests {
     /// SSE 帧格式契约：前端 EventSource 按 `event: unread` 分发、JSON.parse(data)
     #[test]
     fn unread_frame_shape() {
-        let f = unread_frame(3, 0);
+        let f = unread_frame(3, Some(0));
         let s = String::from_utf8(f.to_vec()).unwrap();
         assert!(s.starts_with("event: unread\n"));
         assert!(s.contains("\"count\":3"));
@@ -180,10 +188,23 @@ mod tests {
     /// `last != Some((n, m))`，这里直接断言该表达式对 (0,0) 成立
     #[test]
     fn first_frame_always_emits() {
-        let last: Option<(i64, i64)> = None;
-        assert!(last != Some((0, 0)));
-        // 推过一次 (0,0) 后：值未变不再推（变化才推的口径）
-        let last = Some((0, 0));
-        assert!(!last.filter(|l| *l != (0, 0)).is_some());
+        let last: Option<(i64, Option<i64>)> = None;
+        assert!(last != Some((0, Some(0))));
+        // 推过一次后：值未变不再推（变化才推的口径）
+        let last = Some((0, Some(0)));
+        assert!(!last.filter(|l| *l != (0, Some(0))).is_some());
+    }
+
+    /// 非员工帧契约：staff 为 None 时序列化成 JSON `null`（不是 0）——前端据此
+    /// 区分「不是员工，不画入口」与「员工、队列空，画低调图标」。
+    #[test]
+    fn non_staff_frame_emits_null() {
+        let s = String::from_utf8(unread_frame(5, None).to_vec()).unwrap();
+        assert!(s.contains("\"staff\":null"), "{s}");
+        assert!(!s.contains("\"staff\":0"), "{s}");
+        // 员工 0 待办仍是裸 0，不能和 null 混
+        let s0 = String::from_utf8(unread_frame(5, Some(0)).to_vec()).unwrap();
+        assert!(s0.contains("\"staff\":0"), "{s0}");
+        assert!(!s0.contains("null"), "{s0}");
     }
 }

@@ -31,8 +31,12 @@ export function useMenuUnread(
             version++;
             setLive(count);
           }
-          // 同一帧顺带广播员工待办数（后端对无 staff.message 的会话恒 0）
-          if (Number.isSafeInteger(staff) && staff >= 0) setStaffPending(staff);
+          // 同一帧顺带广播员工待办数：数字 = 员工（含 0 = 队列空），
+          // null = 非员工（后端对无 staff.message 的会话推 null）。其它形态不动。
+          if (staff === null) setStaffPending(null);
+          else if (Number.isSafeInteger(staff) && staff >= 0) {
+            setStaffPending(staff);
+          }
         } catch {
           /* 忽略无效帧 */
         }

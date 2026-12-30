@@ -1944,6 +1944,7 @@ const enBase: Omit<
     staffBox: "Staff inbox",
     staffDuty: "Staff to-do",
     staffDutyHint: "{n} item(s) pending: user mail / reports / system alerts. Click to open the admin panel",
+    staffDutyIdle: "Staff to-do: nothing pending",
     socialList: "Friends",
     getRss: "Get RSS",
     reportOk: "✓ Report submitted; staff will review it soon",

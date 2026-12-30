@@ -76,18 +76,34 @@ afterEach(() => {
 });
 
 describe("StaffDutyBadge（顶栏常驻员工待办）", () => {
-  it("首帧未到 / staff=0 / 字段缺失时不渲染——平时顶栏不多东西", async () => {
+  it("首帧未到 / 字段缺失 / staff=null（非员工）时不渲染——普通用户永远看不到", async () => {
     renderTopbar();
     await waitFor(() => expect(FakeEventSource.instances.length).toBe(1));
     const es = FakeEventSource.instances[0]!;
     expect(badge()).toBeNull();
-    await act(async () => { es.emit("unread", { count: 0, staff: 0 }); });
-    expect(badge()).toBeNull();
     await act(async () => { es.emit("unread", { count: 3 }); });
+    expect(badge()).toBeNull();
+    await act(async () => { es.emit("unread", { count: 3, staff: null }); });
     expect(badge()).toBeNull();
   });
 
-  it("SSE 帧 staff>0 时出现，显示数字与可访问名；归零后消失", async () => {
+  it("staff=0（员工、队列空）渲染低调灰图标——能确认「功能在、没待办」", async () => {
+    renderTopbar();
+    await waitFor(() => expect(FakeEventSource.instances.length).toBe(1));
+    const es = FakeEventSource.instances[0]!;
+    await act(async () => { es.emit("unread", { count: 0, staff: 0 }); });
+    const el = badge();
+    expect(el).not.toBeNull();
+    expect(el!.getAttribute("data-idle")).toBe("1");
+    expect(el!.getAttribute("href")).toBe("/admin");
+    expect(el!.className).toContain("staffduty--idle");
+    // 不带数字、不带 role=status（空队列不该对读屏播报）
+    expect(el!.getAttribute("role")).toBeNull();
+    expect(el!.textContent).not.toMatch(/\d/);
+    expect(el!.getAttribute("title")).toContain("没有待处理");
+  });
+
+  it("SSE 帧 staff>0 时出现红色药丸，显示数字与可访问名；归零后转为低调态", async () => {
     renderTopbar();
     await waitFor(() => expect(FakeEventSource.instances.length).toBe(1));
     const es = FakeEventSource.instances[0]!;
@@ -101,7 +117,12 @@ describe("StaffDutyBadge（顶栏常驻员工待办）", () => {
     expect(el!.getAttribute("title")).toContain("来信");
     expect(el!.getAttribute("role")).toBe("status");
     await act(async () => { es.emit("unread", { count: 0, staff: 0 }); });
-    expect(badge()).toBeNull();
+    // 归零：不消失，转为低调态（不再有数字、不再 role=status）
+    const idle = badge();
+    expect(idle).not.toBeNull();
+    expect(idle!.getAttribute("data-idle")).toBe("1");
+    expect(idle!.getAttribute("role")).toBeNull();
+    expect(idle!.textContent).not.toMatch(/\d/);
   });
 
   it("超过 99 显示 99+（与信箱角标同口径）", async () => {

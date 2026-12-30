@@ -1883,6 +1883,7 @@ const zhTwBase: Omit<
     staffBox: "管理組信箱",
     staffDuty: "員工待辦",
     staffDutyHint: "有 {n} 項待處理：使用者來信 / 檢舉 / 系統警報。點擊進入後台",
+    staffDutyIdle: "員工待辦：目前沒有待處理項",
     socialList: "社交名單",
     getRss: "獲取RSS",
     reportOk: "✓ 舉報已提交，管理組會盡快處理",
