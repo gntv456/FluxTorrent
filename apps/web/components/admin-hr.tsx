@@ -183,12 +183,15 @@ export function AdminHr() {
               className={r.status === "violated" ? "bg-coral/5" : ""}
             >
               <td>
+                <label className="ux-check-cell">
                 <input
                   type="checkbox"
+                  aria-label={key(r)}
                   checked={sel.has(key(r))}
                   onChange={() => toggle(r)}
                   disabled={r.status === "pardoned" || r.status === "satisfied"}
                 />
+                </label>
               </td>
               <td>
                 <a

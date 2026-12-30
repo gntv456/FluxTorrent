@@ -15,7 +15,7 @@ import {
  *
  *  每格三行：节气/节日标记（红=节气、绿=节日）、阳历日、农历日+日干支。
  *  历法数据由 lunar-javascript 现算（见 home-almanac.ts 的口径注释），
- *  签到状态只对当前月有效（/api/v1/attendance 只回近 30 天）。 */
+ *  签到状态来自首页或独立签到页提供的逐月标记。 */
 
 function pad2(n: number): string {
   return n < 10 ? `0${n}` : String(n);
@@ -68,15 +68,27 @@ export function AlmanacCalendar({
   return (
     <div className="alm-cal">
       <div className="alm-cal__bar">
-        <button type="button" className="alm-cal__mv" onClick={prev}>
+        <button
+          type="button"
+          className="alm-cal__mv"
+          aria-label={dict.home2.prevMonth}
+          disabled={year === 1900 && month === 1}
+          onClick={prev}
+        >
           ‹
         </button>
-        <span className="alm-cal__title">
+        <span className="alm-cal__title" aria-live="polite">
           {t.calTitle
             .replace("{y}", String(year))
             .replace("{m}", String(month))}
         </span>
-        <button type="button" className="alm-cal__mv" onClick={next}>
+        <button
+          type="button"
+          className="alm-cal__mv"
+          aria-label={dict.home2.nextMonth}
+          disabled={year === 2100 && month === 12}
+          onClick={next}
+        >
           ›
         </button>
       </div>
@@ -102,7 +114,9 @@ export function AlmanacCalendar({
               key={c.key}
               className={cls.join(" ")}
               onClick={() => onPick(c.key)}
-              aria-label={`${year}-${month}-${c.d}`}
+              aria-label={done ? `${c.key} · ${t.signed}` : c.key}
+              aria-pressed={c.key === selected}
+              aria-current={c.key === today ? "date" : undefined}
             >
               <em className={mk?.isTerm ? "is-term" : ""}>
                 {mk?.mark ?? ""}

@@ -1,9 +1,12 @@
+import "@/app/styles/pt-tasks.css";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cache } from "react";
 import { api } from "@/lib/api-client";
+import { getSiteProfile } from "@/lib/site-profile";
 import { getDict } from "@/i18n/server";
 import { fmt } from "@/i18n/config";
+import { PageHeader } from "@/components/ui/page-header";
 import { PANEL_BRAND } from "@/lib/ui-classes";
 import "@/app/styles/ux-product.css";
 
@@ -35,7 +38,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HelpPage() {
   const { dict } = await getDict();
-  const docs = await loadDocs();
+  const [docs, profile] = await Promise.all([loadDocs(), getSiteProfile()]);
   const u = dict.uxOpt;
 
   // 按 group 聚合，组内保持后端给定的 doc_sort 顺序
@@ -48,21 +51,23 @@ export default async function HelpPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* 页头刻意留手写 .pghd（结构与 PageHeader 原语一致：眉题 / h1 /
-          副标题同列堆叠 + 右侧槽）。迁进原语要重算 design_guard 的 h1 台账，
-          而那份基线此刻正被另一路改动编辑，不替它记账。 */}
-      <div className="pghd">
-        <div>
-          <div className="pg-eyebrow">{dict.help.eyebrow}</div>
-          <h1 className="font-display text-2xl">{dict.help.title}</h1>
-          <p className="mt-1 text-xs text-sub">{dict.help.subtitle}</p>
-        </div>
-        <div className="aside">
+      <PageHeader
+        eyebrow={dict.help.eyebrow}
+        title={dict.help.title}
+        sub={dict.help.subtitle}
+        aside={
           <span className="sticker">
             {fmt(dict.help.docCount, { n: docs.length })}
           </span>
-        </div>
-      </div>
+        }
+      />
+
+      <nav className="pt-context" aria-label={dict.help.title}>
+        <Link href="/faq">{dict.faq.title}</Link>
+        {profile.modules.messages !== false && (
+          <Link href="/mail?v=tickets">{dict.contactstaff.title}</Link>
+        )}
+      </nav>
 
       {/* PM-1：新手生存速览——不依赖 DB 导入，空站也有可执行的三红线解释。
           锚点 #survival 供首页驾驶舱与新手卡直达。 */}
@@ -160,7 +165,6 @@ rounded-lg px-3 py-2 hover:bg-soft"
         </div>
         <ul className="flex flex-col divide-y divide-line">
           {[
-            { href: "/faq", label: dict.faq.title },
             { href: "/rules", label: dict.rules.title },
             { href: "/ban-log", label: dict.banlog.title },
             { href: "/clients", label: dict.clients.title },

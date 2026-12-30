@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { api } from "@/lib/api-client";
+import { api, hasSessionCookie } from "@/lib/api-client";
 import { useI18n } from "@/i18n/client";
 
 /** 考核进度顶栏胶囊（0427，同类站 UI 对标采纳③）。
@@ -70,6 +70,7 @@ export function ExamCapsule() {
   } | null>(null);
 
   useEffect(() => {
+    if (!hasSessionCookie()) return;
     let alive = true;
     api
       .get<ExamRow[]>("/api/v1/me/exams")

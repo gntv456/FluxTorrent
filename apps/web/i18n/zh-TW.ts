@@ -132,7 +132,7 @@ const zhTwBase: Omit<
     backHome: "回首頁",
     notFoundTitle: "404 · 頁面不存在",
     notFoundDesc:
-      "連結可能已失效，或資源已被刪除。種子頁地址形如 /torrent/{id}，可回首頁搜尋關鍵詞找到同類資源。",
+      "連結可能已失效，或內容已被移除。請檢查網址，或前往資源庫搜尋。",
     notFoundHintGames: "娛樂屋頁面地址形如 /games/遊戲名，可回娛樂屋大廳選擇玩法。",
     notFoundHintPreserve: "保種區頁面地址形如 /preserve，可回首頁從頂欄「保種區」進入。",
     notFoundHintRescue: "拯救區頁面地址形如 /resurrections，可回首頁從頂欄「保種區 ▾ → 拯救區」進入。",
@@ -213,13 +213,15 @@ const zhTwBase: Omit<
       "/avatar-frames=frame frames 頭像掛件 掛件 頭像框;" +
       "/contests=contest 大賽 比賽 競賽;" +
       "/gomoku=gomoku 五子棋 棋;" +
-      "/messages=message pm 訊息 私訊;" +
+      "/mail=mail mailbox 信箱 訊息 站內信;" +
+      "/mail?v=pm=message pm inbox 私訊 收件匣;" +
+      "/mail?v=sent=sent 寄件匣 已傳送;" +
       "/friends=friend social 社交 好友 朋友;" +
       "/clients=client 用戶端 指南 下載器;" +
       "/faq=faq help 常見問題 說明 教學;" +
       "/rules=rule 規則 站規 版規;" +
       "/wiki=wiki 文件 百科 教學 規則;" +
-      "/myhr=hr hit and run 我的H&R 違規 做種契約;" +
+      "/myhr=hr hit and run 我的H&R 違規;" +
       "/contracts=contract 做種契約 契約;" +
       "/magic-pool=pool 站免池 魔力池 種子池 free;" +
       "/my-spark=spark bonus 火花 我的魔力 我的火花 積分 魔力;" +
@@ -237,15 +239,16 @@ const zhTwBase: Omit<
       "/users=users user member members profile 會員 會員列表 成員 用戶 資料;" +
       "/my=me my 我的 個人中心 帳戶 設定 偏好 選項;" +
       "/upload=upload 發布 上傳 發種;" +
-      "/notifications=notification 通知 通知中心 訊息 未讀 提醒;" +
+      "/mail?v=notices=notification 通知 通知中心 系統訊息 未讀 提醒;" +
       "/help=help docs guide 幫助 幫助中心 教學 指南;" +
       "/collections=collection series 合集 系列 合集與系列 作品;" +
       "/about=about 關於 關於本站 站點資訊;" +
-      "/reports=report reports feedback 檢舉 舉報 舉報信箱 回報 投訴;" +
-      "/contactstaff=contact staff 聯繫管理組 管理組 工單 客服;" +
+      "/mail?compose=report=report reports feedback 檢舉 舉報 舉報信箱 回報 投訴;" +
+      "/mail?v=tickets=contact staff 聯繫管理組 聯絡管理組 工單 客服;" +
       "/getrss=rss subscribe 訂閱 取得rss 種子訂閱;" +
       "/api-docs=api docs 介面 文件 api文件;" +
-      "/staffbox=staff 管理 後台 工單",
+      "/my?tab=security=security 2fa 安全設定 修改密碼 變更密碼 信箱驗證 兩步驗證 雙重驗證;" +
+      "/me/subscriptions?tab=bookmarks=bookmark 書籤 收藏夾 我的收藏;",
     library: "資源庫",
     eduRes: "教育資源",
     eduIntro: "按學段瀏覽教材、教輔與課程，也可以直接搜尋教育資源。",
@@ -465,6 +468,8 @@ const zhTwBase: Omit<
     checklistTitle: "開站檢查清單",
     chkReg: "註冊模式：",
     chkRegOpen: "（開放註冊）",
+    copyFailed: "無法複製，請手動選取上方邀請碼並複製。",
+    purgedCount: "已清理 {n} 筆示範資料",
   },
   mod: {
     disabledTitle: "本站未開放此功能",
@@ -536,7 +541,8 @@ const zhTwBase: Omit<
     batchDownload: "打包下載",
     batchClear: "清除",
     batchSelectAll: "全選本頁",
-    batchSkipped: "已略過 {n} 項（無權限或不存在）",
+    batchSkipped: "已略過 {n} 項，請核對餘額、價格和資源可用性。",
+    batchConfirm: "本批最多扣 {n} {magic}，確認打包下載？",
     colType: "類型",
     colTitle: "標題",
     colComments: "評論",
@@ -548,7 +554,7 @@ const zhTwBase: Omit<
     colOwner: "發佈者",
     colActions: "操作",
     colSettings: "欄位設定",
-    colSettingsHint: "勾選要隱藏的欄位（僅對你生效，站點級隱藏欄位不可改）",
+    colSettingsHint: "勾選要顯示的欄位。僅對你生效，站台隱藏的欄位無法選取。",
     colSave: "儲存",
     colSaving: "儲存中…",
     colNames: {
@@ -731,7 +737,7 @@ const zhTwBase: Omit<
     forgotLink: "找回密碼",
     passkey: "Passkey 登入",
     introTagline: "分享 · 交流 · 共建",
-    introDesc: "資源分享社群，邀請制註冊",
+    introDesc: "分享 · 交流 · 共建",
     securityNote: "登入即代表同意社區規則",
     welcome: "歡迎回來",
     subtitle: "種子等你很久啦",
@@ -742,6 +748,7 @@ const zhTwBase: Omit<
     fail: "登入失敗，請稍後重試",
     reset: "重置",
     advancedOptions: "進階選項",
+    verificationCode: "6 位驗證碼",
     twoStepCode: "兩步驗證",
     twoStepTooltip: "如有設定必須填寫",
     remainingTries: "還可嘗試 {n} 次（超出將暫時限流）",
@@ -1020,7 +1027,7 @@ const zhTwBase: Omit<
   },
   upload: {
     title: "發布資源",
-    subtitle: "發布進入待審核，通過後全站可見",
+    subtitle: "提交後可在「我的發布」查看進度，符合免審條件的資源會直接發布。",
     fileLabel: ".torrent 檔案",
     smallDescr: "副標題",
     smallDescrPlaceholder: "一句話簡介（選填，≤120 字）",
@@ -1113,6 +1120,23 @@ const zhTwBase: Omit<
     recommendHint: "置頂與推薦需管理組權限；促銷跟隨站點自動策略，無需在此設置",
     bbColor: "顏色",
     bbFont: "字體",
+    bbFontSimSun: "宋體",
+    bbFontKaiTi: "楷體",
+    bbColorBlack: "黑",
+    bbColorGray: "灰",
+    bbColorWhite: "白",
+    bbColorRed: "紅",
+    bbColorCrimson: "深紅",
+    bbColorOrange: "橙",
+    bbColorYellow: "黃",
+    bbColorGold: "金",
+    bbColorGreen: "綠",
+    bbColorTeal: "青綠",
+    bbColorBlue: "藍",
+    bbColorIndigo: "靛",
+    bbColorPurple: "紫",
+    bbColorPink: "粉",
+    bbColorBrown: "棕",
     bbFontSimHei: "黑體",
     bbFontMono: "等寬",
     bbColorSky: "天藍",
@@ -1142,7 +1166,7 @@ const zhTwBase: Omit<
     newsMore: "還有 {n} 條公告",
     viewNews: "查看公告",
     moreNews: "更多社區公告",
-    attendanceTitle: "簽到得魔力",
+    attendanceTitle: "每日簽到",
     attendanceSub: "每日簽到領魔力，連續簽到獎勵更多",
     attended: "今日已簽到",
     checkinNow: "立即簽到",
@@ -1227,7 +1251,7 @@ const zhTwBase: Omit<
     heroMsHit: "已過",
     heroCardNote: "補簽卡 {cards} 張 · 漏簽可補近 30 天",
     mhomeNote:
-      "每天簽到領魔力，連簽天數越多獎勵越多。累計簽到 {total} 天、連續 {streak} 天；漏簽可選取近 30 天內的日期補簽（補簽卡 {cards} 張）。",
+      "每天簽到領取獎勵。累計簽到 {total} 天、連續 {streak} 天；漏簽可選取近 30 天內的日期補簽（補簽卡 {cards} 張）。",
     closeModal: "關閉公告彈窗",
   },
   tsplit: {
@@ -1297,7 +1321,7 @@ const zhTwBase: Omit<
     quickInvite: "邀請",
     quickGames: "娛樂屋",
     gaugeLow: "分享率 {ratio} 低於觀察期閾值 {threshold}，還差 {gap}",
-    gaugeOk: "分享率 {ratio} 高於觀察期閾值 {threshold}",
+    gaugeOk: "分享率 {ratio} 達到觀察期閾值 {threshold}",
   },
   fsheet: {
     alive: "存活",
@@ -1962,7 +1986,7 @@ const zhTwBase: Omit<
   },
   linkapply: {
     eyebrow: "幫助與介面 / 友站連結",
-    subtitle: "linksmanage 口徑：提交互換連結",
+    subtitle: "送出後由管理組審核，通過後會在首頁顯示。",
     headCount: "已收錄 {n} 站",
     scopeTitle: "友情链接說明",
     scopeBody:
@@ -2205,10 +2229,10 @@ const zhTwBase: Omit<
   },
   myhr2: {
     stPardoned: "已免罪",
-    pardonBtn: "{magic}免罪",
-    pardonConfirm: "消耗 20000 {magic}免除該條 H&R 違規，確認？",
+    pardonBtn: "{price} {magic}免罪",
+    pardonConfirm: "消耗 {price} {magic}免除該條 H&R 違規，確認？",
     pardonOk: "已免罪",
-    pardonNote: "消耗 20000 {magic}自助免除一條 H&R 違規",
+    pardonNote: "消耗 {price} {magic}自助免除一條 H&R 違規",
   },
   forums2: {
     allNodes: "版塊",
@@ -2276,6 +2300,7 @@ const zhTwBase: Omit<
     latestPhrase: "在 {forum} 回覆了 {topic}",
     /** 編輯器工具欄（editor-toolbar，2026-11-13 收編 i18n 門禁） */
     etTitle: "標題",
+    etUnderline: "底線",
     etBold: "加粗",
     etItalic: "斜體",
     etStrike: "刪除線",
@@ -2649,7 +2674,7 @@ const zhTwBase: Omit<
     tabCompleted: "已完成",
     tabUploads: "我的發佈",
     empty: "暫無記錄",
-    truncated: "僅顯示最近 {n} 條。",
+    truncated: "已顯示到第 {n} 條，可繼續翻頁。",
     colName: "標題",
     colSize: "大小",
     colSeeders: "做種",
@@ -2660,7 +2685,7 @@ const zhTwBase: Omit<
     badgeLeeching: "下載中",
     badgePending: "待審",
     badgeRejected: "被拒",
-    note: "僅自己可見；列表最多展示最近 100 條。",
+    note: "僅自己可見。",
   },
   my: {
     title: "我的",
@@ -2858,6 +2883,8 @@ const zhTwBase: Omit<
   buyDialog: {
     title: "確認購買",
     qty: "數量",
+    decrease: "減少數量",
+    increase: "增加數量",
     fixedOne: "該商品單次購買 1 件",
     noRefund: "道具購買後不可退，請確認數量與總價",
     total: "合計",
@@ -3022,6 +3049,7 @@ const zhTwBase: Omit<
     torrentInsertTitle: "引用種子",
     torrentSearchPh: "搜尋種子標題，選取後插入引用卡…",
     torrentGone: "種子不存在或不可見",
+    myBoards: "我管理的版塊",
     modBarTitle: "🛡 版主模式",
     modPicked: "已選 {n} 項",
     modSticky: "置頂",
@@ -3442,7 +3470,9 @@ const zhTwBase: Omit<
     uploadBusy: "上傳中…",
     downloadOk: "已下載 {title}",
     resetBtn: "重置",
-    searchLabel: "給我搜",
+    initialLabel: "首字母", clearFilters: "清除篩選",
+    noMatches: "沒有符合的字幕，請換個關鍵字或清除篩選。",
+    searchLabel: "搜尋字幕標題",
     allLangs: "(所有語言)",
     colLang: "語言",
     colTitle: "標題",
@@ -3504,7 +3534,7 @@ const zhTwBase: Omit<
     aiTip: "AI 生成字幕",
     aiProofreadTip: "AI 初翻 + 人工校對",
     aiFilterLabel: "AI 篩選",
-    aiFilterAll: "全部",
+    aiFilterAll: "全部來源",
     aiFilterHuman: "僅人工",
     aiFilterOnly: "僅 AI",
     goldTip: "金字幕",
@@ -3622,9 +3652,9 @@ const zhTwBase: Omit<
     filterMy: "查看我發布的",
     colName: "名稱",
     colLatestBounty: "最新出價",
-    colBounty: "原始出價",
+    colBounty: "懸賞池",
     colComments: "評論數",
-    colBids: "應求數",
+    colBids: "加價人次",
     colRequester: "求種者",
     colTime: "時間",
     colStatus: "狀態",
@@ -3831,7 +3861,7 @@ const zhTwBase: Omit<
       statLeft: "剩餘局數",
       histWin: "中獎",
       histLose: "未中",
-      poolNote: "獎池與後端同源：機率與倍率由伺服器獎池下發，站長改檔位後此處自動同步",
+      poolNote: "刮開銀色塗層揭曉倍率，也可一鍵全開",
       tabPool: "獎池機率",
       winRate: "中獎率 {pct}%",
       bannerTagline: "好運一刮即揭曉",
@@ -4071,7 +4101,7 @@ const zhTwBase: Omit<
       drawing: "開獎中…",
       prizePool: "獎池（後端下發）",
       poolNote:
-        "獎池與後端實作同源：站長調整賠率後此處自動同步，不再出現展示與實作不符",
+        "九格燈牌隨機停駐，各檔機率見上方明細",
       winRate: "中獎率 {pct}%",
       jackpot: "🎉 恭喜「{prize}」淨賺 +{net} {magic}！",
       statPlays: "今日局數",
@@ -4099,7 +4129,7 @@ const zhTwBase: Omit<
       go: "拉桿下注",
       drawing: "滾輪轉動中…",
       prizePool: "老虎機獎池",
-      poolNote: "獎池與後端同源，站長改檔位後此處自動同步",
+      poolNote: "滾輪停穩後按命中符號倍率結算，以停穩畫面為準",
       win: "轉出「{prize}」，淨賺 +{net} {magic}！",
       jackpot: "🎰 三格同中「{prize}」，淨賺 +{net} {magic}！",
       again: "「再來一次」，票價已返還",
@@ -4122,7 +4152,7 @@ const zhTwBase: Omit<
       go: "投幣開機",
       drawing: "燈排跑動中…",
       prizePool: "水果機獎池",
-      poolNote: "獎池與後端同源，站長改檔位後此處自動同步",
+      poolNote: "燈牌停穩後揭曉本局獎勵，各檔倍率見下方牌表",
       win: "落下「{prize}」，淨賺 +{net} {magic}！",
       jackpot: "🍒 滿屏水果「{prize}」，淨賺 +{net} {magic}！",
       again: "「再來一次」，票價已返還",
@@ -4137,7 +4167,7 @@ const zhTwBase: Omit<
       spinning: "轉動中…",
       tap: "點擊開始",
       prizePool: "轉盤獎池",
-      poolNote: "扇區與後端獎池同源，站長改檔位後此處自動同步",
+      poolNote: "指針停駐的扇區即為本局獎勵，倍率見獎池",
       win: "指針停在「{prize}」，淨賺 +{net} {magic}！",
       itemWin: "獲得「{prize}」，價值 {value} {magic}",
       fallback: "獎品格暫缺，已按規則回落",
@@ -4163,7 +4193,7 @@ const zhTwBase: Omit<
       metaItemQty: "×{n} 件",
       metaMiss: "未中獎",
       metaMult: "×{n} 倍率",
-      recordsNote: "扇區與後端獎池同源，站長改檔位後此處自動同步",
+      recordsNote: "單局結果以指針停穩扇區為準，歷史記錄僅供參考",
       hundredGo: "百連",
       autoGo: "一直抽",
       autoStop: "停止連抽",
@@ -4184,7 +4214,7 @@ const zhTwBase: Omit<
       poolPicked: "高價值獎池",
       poolGrid: "地鼠獎池 · 每次冒頭機率",
       poolEmpty: "獎池尚未配置，等站長開檔後再來",
-      poolNote: "洞陣與後端獎池同源：機率按每次冒頭計，站長改檔位後此處自動同步",
+      poolNote: "優先敲擊高分目標，誤敲炸彈會扣分",
       bombName: "炸彈",
       bombNote: "每局固定 {n} 隻炸彈，敲中倒扣；炸彈不進獎池，故不在上方權重裡",
       ceiling: "滿盤全中約 {n} 魔力：手速再快也回不了本，金鼠大獎是唯一的翻盤口",
@@ -4208,7 +4238,7 @@ const zhTwBase: Omit<
       statNet: "今日淨收",
       combo: "連擊 {n}",
       holeLabel: "地鼠洞",
-      recordsNote: "洞陣與後端獎池同源，站長改檔位後此處自動同步",
+      recordsNote: "單局得分含連擊加成，誤敲炸彈按檔位扣分",
       autoGo: "一直打",
       autoStop: "停下",
       noticeNoPlays: "今日局數已用完，明天再來～",
@@ -4229,7 +4259,7 @@ const zhTwBase: Omit<
       win: "釣到「{prize}」，淨賺 +{net} {magic}！",
       jackpot: "🎉 釣到稀有「{prize}」，淨賺 +{net} {magic}！",
       prizePool: "魚塘獎池",
-      poolNote: "魚檔與後端獎池同源，站長改檔位後此處自動同步",
+      poolNote: "浮漂劇烈抖動時及時起竿，升級魚竿可延長反應窗口",
       fish: "魚獲",
       bait: "魚餌 {n}",
       hintIdle: "選好魚餌，拋竿",
@@ -4307,7 +4337,7 @@ const zhTwBase: Omit<
       fedCoupon: "口糧券餵飽啦！經驗 +{n}",
       feedCoupon: "投餵（用券）",
       customBtn: "命名 / 換種",
-      penCap: "我的寵舍（更多欄位敬請期待）",
+      penCap: "目前夥伴",
       customTitle: "寵物檔案",
       nameLabel: "名字（最長 12 字）",
       namePh: "給牠取個名字",
@@ -4646,6 +4676,12 @@ const zhTwBase: Omit<
     mySubsEmpty: "還沒有訂閱任何出品方",
   },
   artists: {
+    authors: "作者",
+    studios: "製作公司",
+    emptyOther: "暫無收錄",
+    noTorrents: "暫無關聯種子",
+    backOther: "返回列表",
+    torrentCount: "種子 ",
     title: "藝人",
     subtitle: "按藝人聚合其全部發行",
     countPrefix: "發行 ",
@@ -5017,7 +5053,39 @@ const zhTwBase: Omit<
     navSearchPlaceholder: "搜尋工具…（Ctrl/⌘ + K）",
     navSearchLabel: "搜尋管理工具",
     navEmpty: "沒有符合的工具",
-    navToggle: "導覽",
+    navToggle: "管理工具",
+    inboxHint: "使用者工單、客服諮詢與待答覆來信",
+    clearTools: "清除搜尋",
+    toolMatches: "找到 {n} 個工具",
+    postponedTotal: "暫緩 {n} 筆",
+    toolUnavailable: "工具不存在，或目前帳號沒有存取權限。",
+    toolAliases: {
+      reviews: "審種 待審",
+      reports: "處理檢舉",
+      appeals: "解封申訴",
+      users: "查用戶 找用戶 帳號管理",
+      perm: "分配權限 授權",
+      settings: "站點設置 系統設定",
+      "staff-inbox": "客服工單",
+      "staff-alerts": "警報",
+      roles: "任命職務 任命管理組",
+      torrents: "查種子 搜種",
+      resetpass: "忘記密碼 改密碼",
+      userlogs: "改名記錄",
+      forums: "版主管理 版塊管理",
+      hrpardon: "免除HR 免HR 豁免HR",
+      freeleech: "全站免費 全站free",
+      ops: "備份 維護 維護面板",
+      ipcheck: "查重IP 同IP",
+      applications: "入站審核 入站申請",
+    },
+    quickTools: "常用工具",
+    reasonRequired: "請填寫理由",
+    noActivity: "暫無操作紀錄",
+    pickPage: "全選本頁使用者",
+    allRoles: "全部角色",
+    noPerms: "沒有符合的權限",
+    filterPerms: "篩選權限",
     navAriaLabel: "管理功能導覽",
     crumbAdmin: "後台",
     navTitle: "後台職能導覽",
@@ -5484,7 +5552,7 @@ const zhTwBase: Omit<
     clearcache: { label: "清除快取", tip: "清除快取的資料" },
     seedstats: {
       label: "保種統計",
-      tip: "保種時長分布 / 完成率 / 各等級保種排行",
+      tip: "做種人數、條目數、平均時長與使用者排行",
     },
     bans: { label: "禁止 IP", tip: "禁止 / 取消禁止 IP" },
     testip: { label: "IP 測試", tip: "測試 IP 是否被禁止" },
@@ -8037,6 +8105,10 @@ const zhTwBase: Omit<
     packSaved: "自訂站型包已保存",
     packApplied: "已套用「{name}」類型包",
     packCurrent: "使用中",
+    packRename: "{n} 個種子所屬的分類將改名",
+    packAddCat: "新增分類：{name}",
+    packKeepCat: "保留此分類與 {n} 個在用種子，改由站點自行維護",
+    packUnset: "未設定",
     packDiffHead: "將變更 {n} 項：\n",
     packNoDiff: "無設定差異（分類重建仍會執行）",
     packAppliesTitle: "站型應用記錄",
@@ -8404,7 +8476,7 @@ const zhTwBase: Omit<
     emptyFilter: "沒有符合該稀有度的勳章。",
   },
   torrentCurate: {
-    title: "策展",
+    title: "合集與版本組",
     collectionAria: "選擇合集",
     noCollections: "（還沒有合集）",
     pickCollection: "選已有合集",
@@ -8424,6 +8496,8 @@ const zhTwBase: Omit<
     reloadHint: "收錄/歸組後需重新整理本頁才會出現對應板块",
   },
   tdetail: {
+    backToResults: "返回結果",
+    rootDirectory: "根目錄",
     sparkReward: "{magic}值獎勵",
     thankSparkOk: "已答謝 +{n} {magic}",
     heatViews: "檢視",

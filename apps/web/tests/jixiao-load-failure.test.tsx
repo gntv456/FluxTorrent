@@ -2,6 +2,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 
 import JixiaoPage from "@/app/(main)/jixiao/_inner";
+import {
+  JixiaoClaimTable,
+} from "@/app/(main)/jixiao/_parts/jixiao-claim-table";
 import { LocaleProvider } from "@/i18n/client";
 import { zhCN } from "@/i18n/zh-CN";
 
@@ -71,5 +74,26 @@ describe("绩效页失败与空态", () => {
     mount();
     const cell = await screen.findByText(zhCN.jixiao2.myEmpty);
     expect(cell.closest("table")?.className ?? "").not.toContain("sr-only");
+  });
+
+  it("桌面记录表保持合法 table 结构，避免 hydration mismatch", () => {
+    render(
+      <LocaleProvider dict={zhCN} locale="zh-CN">
+        <JixiaoClaimTable
+          claims={[{
+            id: 1,
+            type_name: "值班",
+            period: "2026-12",
+            amount: 100,
+            source: "worker",
+            claimed_at: "2026-12-26T00:00:00Z",
+          }]}
+          emptyLabel={zhCN.jixiao2.myEmpty}
+        />
+      </LocaleProvider>,
+    );
+    const table = screen.getByRole("table");
+    expect(table.querySelector("thead")).not.toBeNull();
+    expect(table.querySelector("tbody > thead")).toBeNull();
   });
 });

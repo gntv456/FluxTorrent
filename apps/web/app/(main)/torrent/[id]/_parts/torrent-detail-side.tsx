@@ -118,8 +118,13 @@ export function TorrentSideFiles({
           </div>
         ))}
       </div>
-      {files.length > shown.length && (
-        <a className="td-files-mini__more" href="#td-files">
+      {files.length > 3 && (
+        <a
+          className={`td-files-mini__more ${
+            files.length <= shown.length ? "td-files-mini__tablet" : ""
+          }`}
+          href="#td-files"
+        >
           {dict.torrent.filesAll.replace("{n}", String(files.length))}
         </a>
       )}

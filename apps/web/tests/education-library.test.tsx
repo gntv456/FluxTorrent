@@ -9,6 +9,18 @@ import { TorrentsSearchBox }
 import { TorrentWorks } from "../app/(main)/torrents/_parts/torrents-works";
 import { withParam } from "../app/(main)/torrents/_parts/torrents-utils";
 
+vi.mock("next/navigation", async (load) => ({
+  ...await load<typeof import("next/navigation")>(),
+  useRouter: () => ({
+    push: vi.fn(),
+    replace: vi.fn(),
+    back: vi.fn(),
+    forward: vi.fn(),
+    prefetch: vi.fn(),
+    refresh: vi.fn(),
+  }),
+}));
+
 const categories = [
   { id: 42, key: "general_edu", name: "教育资源" },
   { id: 102, parent_id: 42, name: "小学" },

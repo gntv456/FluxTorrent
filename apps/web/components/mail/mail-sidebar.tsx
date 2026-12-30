@@ -9,6 +9,7 @@
  * 徽标只在需要动手时出现）。窄屏同一份数据渲染成顶部横向胶囊。
  */
 
+import { useEffect, useRef } from "react";
 import { Icon } from "@/components/icons";
 import { useI18n } from "@/i18n/client";
 import type { Badges, MailView, PmBox } from "./types";
@@ -61,11 +62,33 @@ export function MailSidebar({
   const top = views.filter((v) => isPmView(v));
   const staffGroup = views.filter((v) => !isPmView(v));
   const folders = boxes ?? [];
+  const active = useRef<HTMLButtonElement>(null);
+  // 只移动侧栏自身。深链、角标或文件夹异步到达时，保持当前项在视野内。
+  useEffect(() => {
+    const el = active.current;
+    const nav = el?.closest("nav");
+    if (!nav || !el) return;
+    const reveal = () => {
+      if (nav.scrollWidth <= nav.clientWidth) return;
+      const item = el.getBoundingClientRect();
+      const bounds = nav.getBoundingClientRect();
+      if (item.left < bounds.left || item.right > bounds.right) {
+        nav.scrollLeft += item.left - bounds.left -
+          (bounds.width - item.width) / 2;
+      }
+    };
+    reveal();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(reveal);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [view, boxId, badges, boxes, isStaff]);
   return (
     <>
       {top.map((v) => (
         <NavBtn
           key={v}
+          activeRef={active}
           view={v}
           current={view === v && (v !== "pm" || boxId === null)}
           label={viewLabel(t, v)}
@@ -79,6 +102,7 @@ export function MailSidebar({
           {folders.map((b) => (
             <NavBtn
               key={`b${b.id}`}
+              activeRef={active}
               view="pm"
               current={view === "pm" && boxId === b.id}
               label={b.name}
@@ -92,6 +116,7 @@ export function MailSidebar({
       {staffGroup.map((v) => (
         <NavBtn
           key={v}
+          activeRef={active}
           view={v}
           current={view === v}
           label={viewLabel(t, v)}
@@ -127,6 +152,7 @@ export function viewLabel(
 }
 
 function NavBtn({
+  activeRef,
   view,
   current,
   label,
@@ -134,6 +160,7 @@ function NavBtn({
   onClick,
   sub,
 }: {
+  activeRef: React.RefObject<HTMLButtonElement | null>;
   view: MailView;
   current: boolean;
   label: string;
@@ -143,6 +170,7 @@ function NavBtn({
 }) {
   return (
     <button
+      ref={current ? activeRef : undefined}
       type="button"
       className={`mail__nav${sub ? " mail__nav--sub" : ""}`}
       aria-current={current ? "page" : undefined}

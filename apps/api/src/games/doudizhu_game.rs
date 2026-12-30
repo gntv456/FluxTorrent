@@ -303,9 +303,9 @@ impl GameState {
             score: None,
             cards: cards.to_vec(),
         });
-        // 进加倍环节：三家从座位 0 起轮流表态
+        // 首叫者先加倍：同一物理玩家在三份镜像里的座号不同。
         self.phase = Phase::Double;
-        self.turn = 0;
+        self.turn = self.bids.first().map_or(0, |&(s, _)| s);
         Ok(())
     }
 
@@ -325,7 +325,7 @@ impl GameState {
             score: Some(level as i64),
             cards: Vec::new(),
         });
-        if self.turn == 2 {
+        if self.events.iter().filter(|e| e.action == "double").count() == 3 {
             // 三票齐：进出牌，地主首出
             self.phase = Phase::Playing;
             self.last = None;

@@ -45,6 +45,7 @@ export function buildTorrentChips(opts: {
     "1": t2.areaDescr,
     "3": t2.areaUploader,
     "4": "IMDb",
+    "5": t2.areaFiles,
   };
   if (sp.search) chip("search", `${t2.keywordPh}：${sp.search}`);
   if (sp.search_area && sp.search_area !== "0") {

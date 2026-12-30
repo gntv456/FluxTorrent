@@ -124,7 +124,7 @@ export function AdminJixiao() {
             {msg}
           </p>
         )}
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {(
             [
               ["overview", at.tabOverview],
@@ -138,6 +138,7 @@ export function AdminJixiao() {
                 "min-h-11 rounded-full px-4 text-xs font-bold " +
                 `${tab === k ? TAB_ON_CLS : "border border-line"}`
               }
+              aria-pressed={tab === k}
               onClick={() => setTab(k)}
             >
               {label}
@@ -152,8 +153,8 @@ export function AdminJixiao() {
                   setPeriod(e.target.value);
                   load(e.target.value || undefined);
                 }}
-                className="min-h-9 rounded-[var(--r-sm)] border border-line
-                  bg-cloud px-2 text-xs"
+                className="min-h-11 rounded-[var(--r-sm)] border border-line
+                  bg-[var(--surface-page)] px-2 text-xs"
               >
                 <option value="">
                   {fmt(at.periodLabel, { period: ov.period })}

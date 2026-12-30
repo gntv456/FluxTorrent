@@ -1,5 +1,7 @@
 "use client";
 
+import { useAdminPermission } from "./use-admin-directory";
+
 import { useEffect, useState } from "react";
 
 import { Modal } from "@/components/modal";
@@ -40,6 +42,7 @@ export function AdminDenyDialog({
   onDone: (msg: string) => void;
 }) {
   const { dict } = useI18n();
+  const canRead = useAdminPermission("settings.manage");
   const at = dict.adminTorrents;
   const [rows, setRows] = useState<DenyReason[] | null>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
@@ -56,6 +59,7 @@ export function AdminDenyDialog({
     setPicked(null);
     setNote("");
     setErr(null);
+    if (!canRead) { setRows([]); return; }
     api
       .get<DenyReason[]>("/api/v1/admin/deny-reasons")
       .then((r) => {
@@ -68,7 +72,7 @@ export function AdminDenyDialog({
       });
     // at 是字典快照（整页换语言会重挂），不必进依赖
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, torrentId]);
+  }, [open, torrentId, canRead]);
 
   const list = rows ?? [];
   const failed = loadErr !== null;
@@ -77,7 +81,7 @@ export function AdminDenyDialog({
   // 但只有第一种能在界面上说「本站还没配拒绝原因」：把读失败也说成没配置，
   // 就是拿假解释盖住真故障。
   const needNote = failed || empty || picked === OTHER;
-  const okToSubmit = busy
+  const okToSubmit = busy || (canRead && rows === null)
     ? false
     : needNote
       ? note.trim().length > 0
@@ -113,7 +117,9 @@ export function AdminDenyDialog({
             {at.denyLoadFail}：{loadErr}
           </p>
         )}
-        {!failed && empty ? (
+        {!canRead ? null : rows === null ? (
+          <p role="status" aria-busy>{dict.common.loading}</p>
+        ) : !failed && empty ? (
           <p className="text-xs text-sub">{at.denyEmptyDict}</p>
         ) : (
           <span className="flex flex-col gap-1">

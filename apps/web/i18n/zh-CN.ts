@@ -107,7 +107,7 @@ const zhCnBase = {
     backHome: "回首页",
     notFoundTitle: "404 · 页面不存在",
     notFoundDesc:
-      "链接可能已失效，或资源已被删除。种子页地址形如 /torrent/{id}，可回首页搜索关键词找到同类资源。",
+      "链接可能已失效，或内容已被移除。请检查地址，或前往资源库搜索。",
     notFoundHintGames: "娱乐屋页面地址形如 /games/游戏名，可回娱乐屋大厅选择玩法。",
     notFoundHintPreserve: "保种区页面地址形如 /preserve，可回首页从顶栏「保种区」进入。",
     notFoundHintRescue: "拯救区页面地址形如 /resurrections，可回首页从顶栏「保种区 ▾ → 拯救区」进入。",
@@ -193,13 +193,15 @@ const zhCnBase = {
       "/avatar-frames=frame frames 头像挂件 挂件 头像框;" +
       "/contests=contest 大赛 比赛 竞赛;" +
       "/gomoku=gomoku 五子棋 棋;" +
-      "/messages=message pm 消息 私信;" +
+      "/mail=mail mailbox 信箱 消息 站内信;" +
+      "/mail?v=pm=message pm inbox 私信 收件箱;" +
+      "/mail?v=sent=sent 发件箱 已发送;" +
       "/friends=friend social 社交 好友 朋友;" +
       "/clients=client 客户端 指南 下载器;" +
       "/faq=faq help 常见问题 帮助 教程;" +
       "/rules=rule 规则 站规 版规;" +
       "/wiki=wiki 文档 百科 教程 规则;" +
-      "/myhr=hr hit and run 我的H&R 违规 做种契约;" +
+      "/myhr=hr hit and run 我的H&R 违规;" +
       "/contracts=contract 做种契约 契约;" +
       "/magic-pool=pool 站免池 魔力池 种子池 free;" +
       "/my-spark=spark bonus 火花 我的魔力 我的火花 积分 魔力;" +
@@ -217,15 +219,16 @@ const zhCnBase = {
       "/users=users user member members profile 会员 会员列表 成员 用户 资料;" +
       "/my=me my 我的 个人中心 账户 设置 偏好 配置;" +
       "/upload=upload 发布 上传 发种;" +
-      "/notifications=notification 通知 通知中心 消息 未读 提醒;" +
+      "/mail?v=notices=notification 通知 通知中心 系统消息 未读 提醒;" +
       "/help=help docs guide 帮助 帮助中心 教程 指南;" +
       "/collections=collection series 合集 系列 合集与系列 作品;" +
       "/about=about 关于 关于本站 站点信息;" +
-      "/reports=report reports feedback 举报 举报信箱 反馈 投诉;" +
-      "/contactstaff=contact staff 联系管理组 管理组 工单 客服;" +
+      "/mail?compose=report=report reports feedback 举报 举报信箱 反馈 投诉;" +
+      "/mail?v=tickets=contact staff 联系管理组 工单 客服;" +
       "/getrss=rss subscribe 订阅 获取rss 种子订阅;" +
       "/api-docs=api docs 接口 文档 api文档;" +
-      "/staffbox=staff 管理 后台 工单",
+      "/my?tab=security=security 2fa 安全设置 修改密码 改密 邮箱 两步验证 双重验证 通行密钥;" +
+      "/me/subscriptions?tab=bookmarks=bookmark 书签 收藏夹 我的收藏;",
     library: "资源库",
     eduRes: "教育资源",
     eduIntro: "按学段浏览教材、教辅与课程，也可以直接搜索教育资源。",
@@ -447,6 +450,8 @@ const zhCnBase = {
     checklistTitle: "开站检查清单",
     chkReg: "注册模式：",
     chkRegOpen: "（开放注册）",
+    copyFailed: "无法复制，请手动选择上方邀请码并复制。",
+    purgedCount: "已清理 {n} 条演示数据",
   },
   mod: {
     disabledTitle: "本站未开放此功能",
@@ -518,7 +523,8 @@ const zhCnBase = {
     batchDownload: "打包下载",
     batchClear: "清除",
     batchSelectAll: "全选本页",
-    batchSkipped: "已跳过 {n} 项（无权限或不存在）",
+    batchSkipped: "已跳过 {n} 项，请核对余额、价格和资源可用性。",
+    batchConfirm: "本批最多扣 {n} {magic}，确认打包下载？",
     colType: "类型",
     colTitle: "标题",
     colComments: "评论",
@@ -531,7 +537,7 @@ const zhCnBase = {
     colActions: "操作",
     // 用户级列设置（0316）
     colSettings: "列设置",
-    colSettingsHint: "勾选要隐藏的列（仅对你生效，站点级隐藏列不可改）",
+    colSettingsHint: "勾选要显示的列。仅对你生效，站点隐藏的列不可选。",
     colSave: "保存",
     colSaving: "保存中…",
     colNames: {
@@ -658,7 +664,7 @@ const zhCnBase = {
     loginTitle: "用户登录",
     forgotLink: "找回密码",
     introTagline: "分享 · 交流 · 共建",
-    introDesc: "资源分享社区，邀请制注册",
+    introDesc: "分享 · 交流 · 共建",
     securityNote: "登录即代表同意社区规则",
     remember: "记住登录",
     passkey: "Passkey 登录",
@@ -671,6 +677,7 @@ const zhCnBase = {
     fail: "登录失败，请稍后重试",
     reset: "重置",
     advancedOptions: "高级选项",
+    verificationCode: "6 位验证码",
     twoStepCode: "两步验证",
     twoStepTooltip: "如有设置必须填写",
     remainingTries: "还可尝试 {n} 次（超出将临时限流）",
@@ -957,7 +964,7 @@ const zhCnBase = {
   },
   upload: {
     title: "发布资源",
-    subtitle: "发布进入待审核，通过后全站可见",
+    subtitle: "提交后可在“我的发布”查看进度，符合免审条件的资源会直接发布。",
     fileLabel: ".torrent 文件",
     smallDescr: "副标题",
     smallDescrPlaceholder: "一句话简介（选填，≤120 字）",
@@ -1048,6 +1055,23 @@ const zhCnBase = {
     recommendHint: "置顶与推荐需管理组权限；促销跟随站点自动策略，无需在此设置",
     bbColor: "颜色",
     bbFont: "字体",
+    bbFontSimSun: "宋体",
+    bbFontKaiTi: "楷体",
+    bbColorBlack: "黑",
+    bbColorGray: "灰",
+    bbColorWhite: "白",
+    bbColorRed: "红",
+    bbColorCrimson: "深红",
+    bbColorOrange: "橙",
+    bbColorYellow: "黄",
+    bbColorGold: "金",
+    bbColorGreen: "绿",
+    bbColorTeal: "青绿",
+    bbColorBlue: "蓝",
+    bbColorIndigo: "靛",
+    bbColorPurple: "紫",
+    bbColorPink: "粉",
+    bbColorBrown: "棕",
     bbFontSimHei: "黑体",
     bbFontMono: "等宽",
     bbColorSky: "天蓝",
@@ -1079,7 +1103,7 @@ const zhCnBase = {
     newsMore: "还有 {n} 条公告",
     viewNews: "查看公告",
     moreNews: "更多社区公告",
-    attendanceTitle: "签到得魔力",
+    attendanceTitle: "每日签到",
     attendanceSub: "每日签到领魔力，连续签到奖励更多",
     attended: "今日已签到",
     checkinNow: "立即签到",
@@ -1165,7 +1189,7 @@ const zhCnBase = {
     heroMsHit: "已过",
     heroCardNote: "补签卡 {cards} 张 · 漏签可补近 30 天",
     mhomeNote:
-      "每天签到领魔力，连签天数越多奖励越多。累计签到 {total} 天、连续 {streak} 天；漏签可选取近 30 天内的日期补签（补签卡 {cards} 张）。",
+      "每天签到领取奖励。累计签到 {total} 天、连续 {streak} 天；漏签可选取近 30 天内的日期补签（补签卡 {cards} 张）。",
     closeModal: "关闭公告弹窗",
   },
   tsplit: {
@@ -1235,7 +1259,7 @@ const zhCnBase = {
     quickInvite: "邀请",
     quickGames: "娱乐屋",
     gaugeLow: "分享率 {ratio} 低于观察期阈值 {threshold}，还差 {gap}",
-    gaugeOk: "分享率 {ratio} 高于观察期阈值 {threshold}",
+    gaugeOk: "分享率 {ratio} 达到观察期阈值 {threshold}",
   },
   fsheet: {
     alive: "存活",
@@ -1910,7 +1934,7 @@ const zhCnBase = {
   },
   linkapply: {
     eyebrow: "帮助与接口 / 友情链接",
-    subtitle: "linksmanage 口径：提交互换链接",
+    subtitle: "提交后由管理组审核，通过后会在首页显示。",
     headCount: "已收录 {n} 站",
     scopeTitle: "友情链接说明",
     scopeBody:
@@ -2156,10 +2180,10 @@ const zhCnBase = {
   },
   myhr2: {
     stPardoned: "已免罪",
-    pardonBtn: "{magic}免罪",
-    pardonConfirm: "消耗 20000 {magic}免除该条 H&R 违规，确认？",
+    pardonBtn: "{price} {magic}免罪",
+    pardonConfirm: "消耗 {price} {magic}免除该条 H&R 违规，确认？",
     pardonOk: "已免罪",
-    pardonNote: "消耗 20000 {magic}自助免除一条 H&R 违规",
+    pardonNote: "消耗 {price} {magic}自助免除一条 H&R 违规",
   },
   forums2: {
     allNodes: "版块",
@@ -2326,6 +2350,7 @@ const zhCnBase = {
     /** 回复/发帖编辑器工具栏（editor-toolbar，2026-11-13 收编 i18n 门禁）：
      *  11 键提示 + 6 占位文字。键位清单只收渲染器真支持的语法。 */
     etTitle: "标题",
+    etUnderline: "下划线",
     etBold: "加粗",
     etItalic: "斜体",
     etStrike: "删除线",
@@ -2664,7 +2689,7 @@ const zhCnBase = {
     tabCompleted: "已完成",
     tabUploads: "我的发布",
     empty: "暂无记录",
-    truncated: "仅显示最近 {n} 条。",
+    truncated: "已显示到第 {n} 条，可继续翻页。",
     colName: "标题",
     colSize: "大小",
     colSeeders: "做种",
@@ -2675,7 +2700,7 @@ const zhCnBase = {
     badgeLeeching: "下载中",
     badgePending: "待审",
     badgeRejected: "被拒",
-    note: "仅自己可见；列表最多展示最近 100 条。",
+    note: "仅自己可见。",
   },
   my: {
     title: "我的",
@@ -2874,6 +2899,8 @@ const zhCnBase = {
   buyDialog: {
     title: "确认购买",
     qty: "数量",
+    decrease: "减少数量",
+    increase: "增加数量",
     fixedOne: "该商品单次购买 1 件",
     noRefund: "道具购买后不可退，请确认数量与总价",
     total: "合计",
@@ -3039,6 +3066,7 @@ const zhCnBase = {
     torrentSearchPh: "搜索种子标题，选中后插入引用卡…",
     torrentGone: "种子不存在或不可见",
     // 版主批量工具栏（forum-mod-bar.tsx）
+    myBoards: "我管理的版块",
     modBarTitle: "🛡 版主模式",
     modPicked: "已选 {n} 项",
     modSticky: "置顶",
@@ -3462,7 +3490,9 @@ const zhCnBase = {
     uploadBusy: "上传中…",
     downloadOk: "已下载 {title}",
     resetBtn: "重置",
-    searchLabel: "给我搜",
+    initialLabel: "首字母", clearFilters: "清除筛选",
+    noMatches: "没有匹配的字幕，试试其他关键词或清除筛选。",
+    searchLabel: "搜索字幕标题",
     allLangs: "(所有语言)",
     colLang: "语言",
     colTitle: "标题",
@@ -3476,7 +3506,6 @@ const zhCnBase = {
     reportFail: "举报失败，请稍后再试",
     noAccount: "(无此帐户)",
     totalUploaded: "总上传量",
-    // 0146 增补：元数据表单 / 分页 / 求字幕 / kind=lyric 差异化
     fpsLabel: "FPS",
     sourceLabel: "来源",
     sources: ["原创翻译", "校订翻译", "市售DVD", "官方译本", "其他"],
@@ -3525,7 +3554,7 @@ const zhCnBase = {
     aiTip: "AI 生成字幕",
     aiProofreadTip: "AI 初翻 + 人工校对",
     aiFilterLabel: "AI 筛选",
-    aiFilterAll: "全部",
+    aiFilterAll: "全部来源",
     aiFilterHuman: "仅人工",
     aiFilterOnly: "仅 AI",
     goldTip: "金字字幕",
@@ -3643,9 +3672,9 @@ const zhCnBase = {
     filterMy: "查看我发布的",
     colName: "名称",
     colLatestBounty: "最新出价",
-    colBounty: "原始出价",
+    colBounty: "悬赏池",
     colComments: "评论数",
-    colBids: "应求数",
+    colBids: "加价人次",
     colRequester: "求种者",
     colTime: "时间",
     colStatus: "状态",
@@ -3853,7 +3882,7 @@ const zhCnBase = {
       statLeft: "剩余局数",
       histWin: "中奖",
       histLose: "未中",
-      poolNote: "奖池与后端同源：概率与倍率由服务端奖池下发，站长改档位后此处自动同步",
+      poolNote: "刮开银色涂层揭晓倍率，也可一键全开",
       tabPool: "奖池概率",
       winRate: "中奖率 {pct}%",
       bannerTagline: "好运一刮即揭晓",
@@ -4094,7 +4123,7 @@ const zhCnBase = {
       drawing: "开奖中…",
       prizePool: "奖池（后端下发）",
       poolNote:
-        "奖池与后端实现同源：站长调整赔率后此处自动同步，不再出现展示与实现不符",
+        "九格灯牌随机停驻，各档概率见上方明细",
       winRate: "中奖率 {pct}%",
       jackpot: "🎉 恭喜「{prize}」净赚 +{net} {magic}！",
       statPlays: "今日局数",
@@ -4122,7 +4151,7 @@ const zhCnBase = {
       go: "拉杆下注",
       drawing: "滚轮转动中…",
       prizePool: "老虎机奖池",
-      poolNote: "奖池与后端同源，站长改档位后此处自动同步",
+      poolNote: "滚轮停稳后按命中符号倍率结算，以停稳画面为准",
       win: "转出「{prize}」，净赚 +{net} {magic}！",
       jackpot: "🎰 三格同中「{prize}」，净赚 +{net} {magic}！",
       again: "「再来一次」，票价已返还",
@@ -4145,7 +4174,7 @@ const zhCnBase = {
       go: "投币开机",
       drawing: "灯排跑动中…",
       prizePool: "水果机奖池",
-      poolNote: "奖池与后端同源，站长改档位后此处自动同步",
+      poolNote: "灯牌停稳后揭晓本局奖励，各档倍率见下方牌表",
       win: "落下「{prize}」，净赚 +{net} {magic}！",
       jackpot: "🍒 满屏水果「{prize}」，净赚 +{net} {magic}！",
       again: "「再来一次」，票价已返还",
@@ -4160,7 +4189,7 @@ const zhCnBase = {
       spinning: "转动中…",
       tap: "点击开始",
       prizePool: "转盘奖池",
-      poolNote: "扇区与后端奖池同源，站长改档位后此处自动同步",
+      poolNote: "指针停驻的扇区即为本局奖励，倍率见奖池",
       win: "指针停在「{prize}」，净赚 +{net} {magic}！",
       itemWin: "获得「{prize}」，价值 {value} {magic}",
       fallback: "奖品格暂缺，已按规则回落",
@@ -4186,7 +4215,7 @@ const zhCnBase = {
       metaItemQty: "×{n} 件",
       metaMiss: "未中奖",
       metaMult: "×{n} 倍率",
-      recordsNote: "扇区与后端奖池同源，站长改档位后此处自动同步",
+      recordsNote: "单局结果以指针停稳扇区为准，历史记录仅供参考",
       hundredGo: "百连",
       autoGo: "一直抽",
       autoStop: "停止连抽",
@@ -4207,7 +4236,7 @@ const zhCnBase = {
       poolPicked: "高价值奖池",
       poolGrid: "地鼠奖池 · 每次冒头概率",
       poolEmpty: "奖池尚未配置，等站长开档后再来",
-      poolNote: "洞阵与后端奖池同源：概率按每次冒头计，站长改档位后此处自动同步",
+      poolNote: "优先敲击高分目标，误敲炸弹会扣分",
       bombName: "炸弹",
       bombNote: "每局固定 {n} 只炸弹，敲中倒扣；炸弹不进奖池，故不在上方权重里",
       ceiling: "满盘全中约 {n} 魔力：手速再快也回不了本，金鼠大奖是最后的翻盘机会",
@@ -4231,7 +4260,7 @@ const zhCnBase = {
       statNet: "今日净收",
       combo: "连击 {n}",
       holeLabel: "地鼠洞",
-      recordsNote: "洞阵与后端奖池同源，站长改档位后此处自动同步",
+      recordsNote: "单局得分含连击加成，误敲炸弹按档位扣分",
       autoGo: "一直打",
       autoStop: "停下",
       noticeNoPlays: "今日局数已用完，明天再来～",
@@ -4252,7 +4281,7 @@ const zhCnBase = {
       win: "钓到「{prize}」，净赚 +{net} {magic}！",
       jackpot: "🎉 钓到稀有「{prize}」，净赚 +{net} {magic}！",
       prizePool: "鱼塘奖池",
-      poolNote: "鱼档与后端奖池同源，站长改档位后此处自动同步",
+      poolNote: "浮漂剧烈抖动时及时起竿，升级鱼竿可延长反应窗口",
       fish: "鱼获",
       bait: "鱼饵 {n}",
       hintIdle: "选好鱼饵，抛竿",
@@ -4330,7 +4359,7 @@ const zhCnBase = {
       fedCoupon: "口粮券喂饱啦！经验 +{n}",
       feedCoupon: "投喂（用券）",
       customBtn: "起名 / 换种",
-      penCap: "我的宠舍（更多栏位敬请期待）",
+      penCap: "当前伙伴",
       customTitle: "宠物档案",
       nameLabel: "名字（最长 12 字）",
       namePh: "给它起个名字",
@@ -4669,6 +4698,12 @@ const zhCnBase = {
     mySubsEmpty: "还没有订阅任何出品方",
   },
   artists: {
+    authors: "作者",
+    studios: "制作公司",
+    emptyOther: "暂无收录",
+    noTorrents: "暂无关联种子",
+    backOther: "返回列表",
+    torrentCount: "种子 ",
     title: "艺人",
     subtitle: "按艺人聚合其全部发行",
     countPrefix: "发行 ",
@@ -5044,7 +5079,39 @@ const zhCnBase = {
     navSearchPlaceholder: "搜索工具…（Ctrl/⌘ + K）",
     navSearchLabel: "搜索管理工具",
     navEmpty: "没有匹配的工具",
-    navToggle: "导航",
+    navToggle: "管理工具",
+    inboxHint: "用户工单、客服咨询与待答复来信",
+    clearTools: "清除搜索",
+    toolMatches: "找到 {n} 个工具",
+    postponedTotal: "暂缓 {n} 条",
+    toolUnavailable: "工具不存在，或当前账号没有访问权限。",
+    toolAliases: {
+      reviews: "审种 待审",
+      reports: "处理举报",
+      appeals: "解封申诉",
+      users: "查用户 找用户 账号管理",
+      perm: "分配权限 授权",
+      settings: "站点设置 系统设置",
+      "staff-inbox": "客服工单",
+      "staff-alerts": "告警",
+      roles: "任命职务 任命管理组",
+      torrents: "查种子 搜种",
+      resetpass: "忘记密码 改密码",
+      userlogs: "改名记录",
+      forums: "版主管理 版块管理",
+      hrpardon: "免除HR 免HR 豁免HR",
+      freeleech: "全站免费 全站free",
+      ops: "备份 维护 维护面板",
+      ipcheck: "查重IP 同IP",
+      applications: "入站审核 入站申请",
+    },
+    quickTools: "常用工具",
+    reasonRequired: "请填写理由",
+    noActivity: "暂无操作记录",
+    pickPage: "全选本页用户",
+    allRoles: "全部角色",
+    noPerms: "没有匹配的权限",
+    filterPerms: "筛选权限",
     navAriaLabel: "管理功能导航",
     /** 页头面包屑首段（样图 § pg-head「后台 / 工作台」） */
     crumbAdmin: "后台",
@@ -5519,7 +5586,7 @@ const zhCnBase = {
     clearcache: { label: "清除缓存", tip: "清除缓存的数据" },
     seedstats: {
       label: "保种统计",
-      tip: "保种时长分布 / 完成率 / 各等级保种排行",
+      tip: "做种人数、条目数、平均时长与用户排行",
     },
     bans: { label: "禁止 IP", tip: "禁止 / 取消禁止 IP" },
     testip: { label: "IP 测试", tip: "测试 IP 是否被禁止" },
@@ -8083,6 +8150,10 @@ const zhCnBase = {
     packSaved: "自定义站型包已保存",
     packApplied: "已应用「{name}」类型包",
     packCurrent: "使用中",
+    packRename: "{n} 个种子所属的分类将改名",
+    packAddCat: "新增分类：{name}",
+    packKeepCat: "保留此分类及 {n} 个在用种子，改由站点自行维护",
+    packUnset: "未设置",
     packDiffHead: "将变更 {n} 项：\n",
     packNoDiff: "无配置差异（分类重建仍会执行）",
     packAppliesTitle: "站型应用记录",
@@ -8451,7 +8522,7 @@ const zhCnBase = {
     emptyFilter: "没有匹配该稀有度的勋章。",
   },
   torrentCurate: {
-    title: "策展",
+    title: "合集与版本组",
     collectionAria: "选择合集",
     noCollections: "（还没有合集）",
     pickCollection: "选已有合集",
@@ -8471,6 +8542,8 @@ const zhCnBase = {
     reloadHint: "收录/归组后需刷新本页才会出现对应板块",
   },
   tdetail: {
+    backToResults: "返回结果",
+    rootDirectory: "根目录",
     sparkReward: "{magic}值奖励",
     thankSparkOk: "已答谢 +{n} {magic}",
     heatViews: "查看",

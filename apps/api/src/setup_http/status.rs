@@ -110,8 +110,7 @@ pub(super) async fn setup_status(
             })
         }).collect::<Vec<_>>(),
         "checklist": {
-            "announce_local": announce.contains("127.0.0.1")
-                || announce.contains("localhost"),
+            "announce_local": !super::validation::valid_base(announce.trim()),
             "smtp_unset": smtp_host.trim().is_empty(),
             "registration_mode": reg_mode,
         },

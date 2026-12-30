@@ -20,9 +20,14 @@ import { api } from "@/lib/api-client";
  * 取不到（未登录/网络）一律放行，交由各页面原有的 401/404 口径处理。
  */
 export interface MeOverview {
+  id?: number;
   username?: string;
   class_name?: string;
   uploaded?: number;
+  downloaded?: number;
+  spark_balance?: number;
+  seeding?: number;
+  hr_unresolved?: number;
   avatar_url?: string | null;
   /** V-08：持有高危权限但未开两步验证（受限会话） */
   twofa_restricted?: boolean;

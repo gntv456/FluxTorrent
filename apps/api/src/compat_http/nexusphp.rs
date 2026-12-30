@@ -362,11 +362,11 @@ async fn compat_np_download(
     ensure_downloadable(&state.repo.db, user_id)
         .await
         .map_err(actix_web::Error::from)?;
-    // 付费种子（0086）与网页下载同口径扣费：兼容端点不得绕过 charge_for_download
-    charge_for_download(&state.repo.db, user_id, q.id)
+    let body = build_torrent_bytes(&state, user_id, q.id).await?;
+    charge_for_download(&state.repo.db, user_id, q.id, None)
         .await
         .map_err(actix_web::Error::from)?;
-    let body = build_torrent_bytes(&state, user_id, q.id).await?;
+    crate::publish_http::record_delivered(&state, user_id, q.id).await;
     // .torrent 内嵌本人 announce（含 passkey）：禁止中间层缓存
     Ok(crate::openapi_http::no_store(
         HttpResponse::Ok()

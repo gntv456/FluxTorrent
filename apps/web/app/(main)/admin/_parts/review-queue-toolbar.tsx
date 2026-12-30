@@ -23,7 +23,7 @@ export function ReviewQueueToolbar({
   status,
   onStatus,
 }: {
-  total: number;
+  total: number | null;
   offset: number;
   pageSize: number;
   /** 本页条目数：0 时禁批量按钮（与旧口径一致，免打空批量吃 400） */
@@ -49,25 +49,33 @@ export function ReviewQueueToolbar({
     "font-bold text-[var(--danger-text)] disabled:opacity-40";
   return (
     <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
-      <span className="text-sub">{fmt(a.queueTotal, { n: total })}</span>
+      {total !== null && <span className="text-sub">
+        {fmt(postponed ? a.postponedTotal : a.queueTotal, { n: total })}
+      </span>}
       {/* 0306：待审/暂缓双视图。暂缓只是挂起不是终态——
           旧版暂缓后种从台上消失，审核员再也找不回它 */}
-      <span className="flex gap-1">
+      <span className="flex flex-wrap gap-1">
         <button
+          aria-pressed={!postponed}
           onClick={() => onStatus(0)}
           className={
             postponed
               ? "rounded border border-line px-2 py-1 text-sub"
-              : "rounded border border-mint px-2 py-1 font-bold text-mint"
+              : "rounded border " +
+                "border-[var(--tone-success)] px-2 py-1 " +
+                "font-bold text-[var(--tone-success)]"
           }
         >
           {a.queueViewPending}
         </button>
         <button
+          aria-pressed={postponed}
           onClick={() => onStatus(4)}
           className={
             postponed
-              ? "rounded border border-sun px-2 py-1 font-bold text-ink"
+              ? "rounded border " +
+                "border-[var(--tone-warn)] px-2 py-1 " +
+                "font-bold text-ink"
               : "rounded border border-line px-2 py-1 text-sub"
           }
         >
@@ -77,6 +85,7 @@ export function ReviewQueueToolbar({
       {!postponed && (
         <>
           <select
+            aria-label={a.rejectReason}
             className="rounded border border-line bg-transparent px-2 py-1"
             value={denyReasonId ?? ""}
             onChange={(e) =>
@@ -91,7 +100,7 @@ export function ReviewQueueToolbar({
             ))}
           </select>
           {/* 0306：批量裁决后端早已就绪（0288），积压时审核员此前仍只能逐条点 */}
-          <span className="flex gap-1">
+          <span className="flex flex-wrap gap-1">
             <button
               disabled={itemCount === 0}
               onClick={() => onBatch(true)}
@@ -118,7 +127,7 @@ export function ReviewQueueToolbar({
           {a.queuePrev}
         </button>
         <button
-          disabled={offset + pageSize >= total}
+          disabled={total === null || offset + pageSize >= total}
           onClick={() => onPage(offset + pageSize)}
           className="rounded border border-line px-2 py-1 disabled:opacity-40"
         >

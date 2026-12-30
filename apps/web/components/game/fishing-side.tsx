@@ -148,8 +148,6 @@ export function FishingSide({
                   </span>
                 ))}
               </div>
-              <p className="mt-2 text-xs text-sub">{tf.poolNote}</p>
-
               <h2 className="mb-2 mt-3 font-display text-base">
                 {tf.rodTitle}
               </h2>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useI18n } from "@/i18n/client";
 import { Badge } from "@/components/ui/badge";
 
@@ -17,6 +18,7 @@ export function SiteNewsBanner({
   top: { id: number; title: string } | null;
 }) {
   const { dict } = useI18n();
+  const path = usePathname();
   const [dismissed, setDismissed] = useState(true); // SSR 不渲染，等 localStorage 判定
   useEffect(() => {
     if (!top) return;
@@ -28,7 +30,7 @@ export function SiteNewsBanner({
       setDismissed(false);
     }
   }, [top]);
-  if (!top || dismissed) return null;
+  if (!top || dismissed || path === "/") return null;
   return (
     <div
       role="status"
@@ -39,7 +41,7 @@ export function SiteNewsBanner({
     >
       <Badge tone="warn">{dict.siteNews.label}</Badge>
       <Link
-        href="/"
+        href="/#news"
         className="text-link truncate min-h-[44px] inline-flex items-center"
       >
         {top.title}

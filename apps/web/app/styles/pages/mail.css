@@ -861,12 +861,14 @@
   .mail__side {
     flex-direction: row;
     flex-wrap: nowrap;
-    gap: 6px;
-    padding: 0 0 8px;
+    gap: 4px;
+    padding: 4px;
     overflow-x: auto;
     overflow-y: hidden;
     border-right: 0;
-    background: transparent;
+    background: var(--surface-sunken);
+    border-radius: var(--r-lg);
+    margin-bottom: 8px;
     scrollbar-width: none;
   }
   .mail__side-title,
@@ -876,11 +878,16 @@
   }
   .mail__nav {
     flex: none;
-    min-height: 36px;
-    padding: 6px 12px;
-    border: 1px solid var(--line);
-    background: var(--surface-card);
+    min-height: 44px;
+    max-width: 100%;
+    padding: 6px 10px;
+    gap: 5px;
+    background: transparent;
     white-space: nowrap;
+  }
+  .mail__nav:focus-visible {
+    outline: 2px solid var(--sky-text);
+    outline-offset: -2px;
   }
   /* 管理组子项在手机同为一枚胶囊（样图 m1 的芯片含「我的工单」）；
    * 不能隐藏——否则会员在手机上没有入口进我的工单 */
@@ -889,7 +896,11 @@
     font-size: 0.8125rem;
   }
   .mail__nav[aria-current="page"] {
-    border-color: var(--sky-soft);
+    background: var(--sc-solid);
+    color: var(--text-brand);
+    box-shadow: var(--shadow-card);
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
   }
   .mail__nav-icon {
     color: var(--sky-text);

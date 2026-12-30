@@ -1,0 +1,109 @@
+/* 首页资源架。使用容器可用宽度，适配站长配置的单栏或跨栏板块。 */
+.latest-resources {
+  padding: 4px 12px 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-lg);
+  background: var(--sc-solid);
+}
+.latest-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: 6px;
+}
+.latest-heading h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: var(--text-strong);
+}
+.latest-heading a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.875rem;
+  color: var(--sky-text);
+}
+.latest-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  column-gap: 20px;
+}
+.latest-grid li {
+  min-width: 0;
+  border-top: 1px solid var(--border-soft);
+}
+.latest-grid .poster-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 100%;
+  padding: 10px 6px;
+  border-radius: var(--r-md);
+  color: var(--text-strong);
+  text-decoration: none;
+}
+.latest-grid .poster-card:is(:focus-visible, :hover) {
+  background: var(--surface-hover);
+  color: var(--text-brand);
+}
+.latest-grid .poster-card:focus-visible {
+  outline: 2px solid var(--sky-text);
+  outline-offset: 1px;
+}
+.latest-cover {
+  width: 44px;
+  flex: none;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+}
+.latest-mark {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  color: var(--text-brand);
+  background: var(--sky-soft);
+}
+.latest-info { min-width: 0; }
+.latest-info b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.latest-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.latest-rating { color: var(--sun-text); }
+/* 小屏保留一排滑轨，含无封面资源。DOM、键盘次序和管理端显隐只有一份。 */
+@media (width < 1024px) {
+  .latest-heading h2 { font-size: 1rem; }
+  .latest-grid {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    padding: 3px;
+    margin: -3px;
+    scrollbar-width: thin;
+  }
+  .latest-grid li {
+    flex: 0 0 min(85%, 17rem);
+    scroll-snap-align: start;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--r-md);
+  }
+  .latest-grid .poster-card { gap: 9px; padding: 8px; }
+  .latest-details { column-gap: 8px; }
+}

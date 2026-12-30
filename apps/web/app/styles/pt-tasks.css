@@ -1,0 +1,113 @@
+/* 手机把个人任务放在分享率下，保留社区快捷条原来的顺序。 */
+.mhome-pt {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 8px -4px -6px;
+  border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+}
+.mhome-pt a,
+.uc-pt a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 0;
+  gap: 6px;
+  padding: 4px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  border-radius: var(--r-sm);
+}
+.mhome-pt a {
+  flex: 1 0 5rem;
+  color: var(--text-on-accent);
+  justify-content: center;
+}
+.uc-pt {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+}
+.uc-pt h3 {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--text-strong);
+  margin-bottom: 6px;
+}
+.uc-pt > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 12px;
+}
+.uc-pt a {
+  color: var(--text-strong);
+  border-top: 1px solid var(--border-soft);
+  border-radius: 0;
+}
+.uc-pt a span:first-of-type { flex: 1; }
+.uc-pt svg,
+.mhome-pt svg { flex: none; }
+.uc-pt svg,
+.uc-pt b { color: var(--sky-text); }
+.uc-pt a span:last-child { color: var(--text-muted); }
+.uc-pt a:is(:hover, :active) { background: var(--sky-soft); }
+.mhome-pt a:is(:hover, :active) { background: var(--accent-surface); }
+@media (max-width: 30rem) {
+  .uc-pt { padding: 10px; }
+  .uc-pt > div { column-gap: 6px; }
+}
+.uc-pt { container-type: inline-size; }
+@container (width < 15rem) {
+  .uc-pt > div { grid-template-columns: minmax(0, 1fr); }
+}
+
+.pt-pager .ui-pager,
+.pt-pager .ui-pager > div,
+.pt-review {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pt-review > :first-child { margin-right: auto; }
+.pt-review > * { white-space: normal; overflow-wrap: anywhere; }
+.pt-edit,
+.pt-pager a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+.pt-edit:is(:hover, :active) { text-decoration: underline; }
+
+/* 与当前任务相关的下一步；版本号作为补充信息靠后。 */
+.pt-context {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  padding: 0 8px;
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  border: 1px solid var(--border-soft);
+  overflow-wrap: anywhere;
+}
+.pt-context a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 6px;
+  border-radius: var(--r-sm);
+  color: var(--sky-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.pt-context a:is(:hover, :active) { background: var(--sky-soft); }
+.pt-context span { margin-left: auto; padding-block: 6px; }
+#survival { scroll-margin-top: 6rem; }

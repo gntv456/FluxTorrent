@@ -1,5 +1,4 @@
 "use client";
-
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
 import { apiErrorMessage, useI18n } from "@/i18n/client";
@@ -10,12 +9,9 @@ import { SubtitleRequestCards } from "@/components/subtitle-request-cards";
 import { useIsCompact } from "@/lib/hooks/use-media";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toast";
-
 /** 求字幕悬赏 + 工作流（0146 pots → 0148 认领/交稿/验收/协作/free）。
  *  从 subtitle-board.tsx 按域拆出（300 行门禁）；附件上传共用件在尾部。 */
-
 type LangItem = { code: string; name: string; flag: string };
-
 export function SubtitleRequestPanel({
   langs,
   fixedTorrentId,
@@ -48,7 +44,6 @@ export function SubtitleRequestPanel({
     row: SubtitleRequestRow;
   } | null>(null);
   const [input, setInput] = useState("");
-
   const loadReqs = useCallback(async () => {
     setFailed(false);
     try {
@@ -179,7 +174,7 @@ export function SubtitleRequestPanel({
   })();
 
   return (
-    <section className="mt-6">
+    <section id="subtitle-requests" tabIndex={-1} className="mt-6 scroll-mt-28">
       <h2 className="mb-2 text-base font-bold">{t.reqTitle}</h2>
       <form
         className="mb-2 flex flex-wrap items-center gap-2"
@@ -207,7 +202,8 @@ export function SubtitleRequestPanel({
           value={rBounty}
           onChange={(e) => setRBounty(e.target.value.replace(/\D/g, ""))}
           placeholder={t.reqBountyPh?.replace("{magic}", currency)}
-        />        <label className="flex items-center gap-1 text-sm">
+        />
+        <label className="flex items-center gap-1 text-sm">
           <input
             type="checkbox"
             checked={rFree}
@@ -245,7 +241,9 @@ export function SubtitleRequestPanel({
                   <td className="num">
                     {r.bounty} {currency}
                     {r.offer_free && (
-                      <span className="ml-1 text-xs text-mint">Free</span>
+                      <span className="text-[var(--success-text)]">
+                        Free
+                      </span>
                     )}
                   </td>
                   <SubtitleRequestActions

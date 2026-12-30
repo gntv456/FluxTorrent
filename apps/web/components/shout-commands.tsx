@@ -42,7 +42,17 @@ export function ShoutCommands({
   }, [open]);
 
   return (
-    <div ref={box} className="relative">
+    <div
+      ref={box}
+      className="relative"
+      onKeyDown={e => {
+        if (!open || e.key !== "Escape") return;
+        e.preventDefault();
+        e.stopPropagation();
+        setOpen(false);
+        box.current?.querySelector("button")?.focus();
+      }}
+    >
       <button
         type="button"
         aria-label={t.commandsTitle}
@@ -50,7 +60,8 @@ export function ShoutCommands({
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         className={
-          "flex h-11 shrink-0 items-center gap-0.5 rounded-lg border " +
+          "flex h-11 min-w-11 shrink-0 items-center justify-center " +
+          "rounded-lg border " +
           "border-line px-2 text-sm font-bold text-[var(--sky-text)] " +
           "hover:border-[var(--sky)] disabled:opacity-50"
         }
@@ -59,7 +70,7 @@ export function ShoutCommands({
       </button>
       {open && (
         <div
-          role="menu"
+          role="group"
           aria-label={t.commandsTitle}
           className={
             "absolute bottom-full left-0 z-30 mb-1 flex w-max " +
@@ -71,12 +82,15 @@ export function ShoutCommands({
             <button
               key={c.cmd}
               type="button"
-              role="menuitem"
               disabled={busy}
               onClick={() => {
                 setOpen(false);
-                if (c.cmd.startsWith("/me ")) onFill(`${c.cmd} `);
-                else onRun(c.cmd);
+                // 清单中的「动作」是占位说明，不是实际发言的一部分。
+                if (c.cmd.startsWith("/me ")) onFill("/me ");
+                else {
+                  box.current?.querySelector("button")?.focus();
+                  onRun(c.cmd);
+                }
               }}
               className={
                 "flex min-h-11 items-center gap-2 rounded-lg border " +

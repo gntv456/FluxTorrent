@@ -1,6 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Icon } from "./icons";
+import { useSearchParams } from "next/navigation";
+import {
+  subtitleFilters,
+  subtitleQuery,
+  SUBTITLE_PAGE_SIZES,
+  type SubtitleFilters,
+} from "@/lib/subtitle-filters";
+import { SubtitleSearch } from "./subtitle-search";
 import { api } from "@/lib/api-client";
 import { useI18n } from "@/i18n/client";
 import { useDebounced } from "@/lib/hooks/use-debounced";
@@ -9,8 +18,6 @@ import type {
   SubtitleRow,
 } from "@/components/subtitle-board-shared";
 import {
-  LETTERS,
-  fmtKB,
   boldRule,
   loadLangDict,
   SubtitleListTable,
@@ -24,11 +31,11 @@ import { SubtitlePager } from "@/components/subtitle-pager";
 // 标题条 → 规则卡（按 kind 切影视/歌词两套）→ 上传表单（元数据 + kind 显隐）
 // → 筛选条 → 分页列表（评分/真实大小/坏字幕标记）→ 求字幕悬赏（pots）。
 
-const PER_PAGES = [25, 50, 100];
-
 export function SubtitleBoard({
   fixedTorrentId,
-}: { fixedTorrentId?: number }) {
+}: {
+  fixedTorrentId?: number;
+}) {
   const { dict } = useI18n();
   const t = dict.subtitles;
   const [kind, setKind] = useState<"subtitle" | "lyric">("subtitle");
@@ -37,14 +44,26 @@ export function SubtitleBoard({
   >([]);
   const [rows, setRows] = useState<SubtitleRow[]>([]);
   const [total, setTotal] = useState(0);
-  const [totalSize, setTotalSize] = useState(0);
-  const [searchDraft, setSearch] = useState("");
-  const search = useDebounced(searchDraft, 400);
-  const [langCode, setLangCode] = useState("");
-  const [letter, setLetter] = useState("");
-  const [aiFilter, setAiFilter] = useState("");
-  const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(50);
+  const params = useSearchParams();
+  const [filters, setFilters] = useState(() => subtitleFilters(params));
+  const update = (patch: Partial<SubtitleFilters>) =>
+    setFilters((prev) => ({ ...prev, page: 1, ...patch }));
+  const {
+    search: draft,
+    lang: langCode,
+    ai: aiFilter,
+    letter,
+    page,
+    per: perPage,
+  } = filters;
+  const search = useDebounced(draft, 400);
+  const [loading, setLoading] = useState(true);
+  const listQuery = subtitleQuery({ ...filters, search });
+  useEffect(() => {
+    if (fixedTorrentId || draft !== search || location.search === listQuery)
+      return;
+    window.history.replaceState(null, "", location.pathname + listQuery);
+  }, [fixedTorrentId, listQuery, draft, search]);
   // 上传表单
   const [msg, setMsg] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -60,8 +79,11 @@ export function SubtitleBoard({
       .catch(() => {});
   }, []);
 
+  const query = useRef(0);
   const load = useCallback(async () => {
+    const current = ++query.current;
     setFailed(false);
+    setLoading(true);
     try {
       const params = new URLSearchParams();
       if (search.trim()) params.set("search", search.trim());
@@ -76,6 +98,7 @@ export function SubtitleBoard({
       const resp = await api.get<SubtitleListResp | SubtitleRow[]>(
         `/api/v1/subtitles?${params.toString()}`,
       );
+      if (current !== query.current) return;
       if (Array.isArray(resp)) {
         setRows(resp);
         setTotal(resp.length);
@@ -84,29 +107,23 @@ export function SubtitleBoard({
         setTotal(resp.total);
       }
     } catch {
+      if (current !== query.current) return;
       setRows([]);
       setTotal(0);
       // P-314：读列表失败不能再演成「暂无字幕 / 共 0 条」。本文件的 msg state
       // 从来没被渲染（只有声明与写入），故用真的会渲染到屏幕的 failed 状态。
       setFailed(true);
+    } finally {
+      if (current === query.current) setLoading(false);
     }
   }, [search, langCode, letter, aiFilter, page, perPage, fixedTorrentId]);
 
   useEffect(() => {
-    load();
-  }, [load]);
-
-  useEffect(() => {
-    // 页头总上传量（全量口径，不受筛选影响）
-    api
-      .get<SubtitleListResp>("/api/v1/subtitles?per_page=100")
-      .then((r) =>
-        setTotalSize(
-          (r.items ?? []).reduce((acc, x) => acc + (x.size ?? 0), 0),
-        ),
-      )
-      .catch(() => {});
-  }, [reloadKey]);
+    if (search === draft) void load();
+    else query.current++;
+  }, [load, draft, search]);
+  const pending = loading || search !== draft;
+  const filtered = !!(search || langCode || letter || aiFilter);
 
   const rules = kind === "lyric" ? (t.lyricRules ?? t.rules) : t.rules;
 
@@ -114,16 +131,17 @@ export function SubtitleBoard({
 
   return (
     <div className="subtitles-wrap">
-      {/* 标题条：字 字幕区 | 上传字幕(按钮弹窗) - 总上传量 */}
       <header className="subtitles-head">
         <span className="subtitles-head__mark" aria-hidden="true">
-          字
+          <Icon name="subtitle" />
         </span>
         <strong>{t.title}</strong>
-        <small>
-          {t.totalUploaded} {fmtKB(totalSize)}
-        </small>
-        <span className="ml-auto">
+        <span className="subtitle-actions">
+          {!fixedTorrentId && (
+            <a className="text-link" href="#subtitle-requests">
+              {t.reqTitle}
+            </a>
+          )}
           <SubtitleUploadForm
             kind={kind}
             langs={langs}
@@ -137,24 +155,15 @@ export function SubtitleBoard({
         </span>
       </header>
 
-      {/* P0：msg state 此前声明了、传给三处 onMsg，但从未渲染——
-          上传/举报/删除/编辑/评分全部「点了像没点」，玩家会重复点击。
-          现在以 status/alert 行内播报（成功/失败分色）。 */}
       {msg && (
         <p
           role="status"
           className="mx-4 mt-2 rounded-[var(--r-sm)] px-3 py-2
-                                   text-sm text-mint"
+            text-sm text-[var(--text-strong)]"
         >
           {msg}
         </p>
       )}
-      {failed && (
-        <p role="alert" className="px-4 text-xs text-sub">
-          {dict.common.loadFailed}
-        </p>
-      )}
-
       {/* 规则卡（kind 两套）：收进 details 折叠（2026-11-15——六条规则
           整块平铺把搜索条和列表往下挤一屏，规则是发上传前才需要读的辅线；
           与保种区工具抽屉同款交互） */}
@@ -177,98 +186,58 @@ export function SubtitleBoard({
         </p>
       </details>
 
-      {/* 上传表单已收进标题条按钮弹窗（2026-11-15）：页面上不再平铺十行输入 */}
-
-      {/* 搜索：关键词 + 语言下拉 + AI 筛选 + 每页 */}
-      <form
-        className="subtitles-search-form"
-        onSubmit={(e) => e.preventDefault()}
-      >
-        <label htmlFor="subtitles-search">{t.searchLabel}</label>
-        <input
-          id="subtitles-search"
-          type="text"
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(1);
-          }}
-        />
-        <select
-          value={langCode}
-          onChange={(e) => {
-            setLangCode(e.target.value);
-            setPage(1);
-          }}
-          aria-label={t.lang}
-        >
-          <option value="">{t.allLangs}</option>
-          {langs.map((l) => (
-            <option key={l.code} value={l.code}>
-              {l.flag} {l.name}
-            </option>
-          ))}
-        </select>
-        <select
-          value={perPage}
-          onChange={(e) => {
-            setPerPage(Number(e.target.value));
-            setPage(1);
-          }}
-          aria-label={t.perPageLabel}
-        >
-          {PER_PAGES.map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </select>
-        <select
-          value={aiFilter}
-          onChange={(e) => {
-            setAiFilter(e.target.value);
-            setPage(1);
-          }}
-          aria-label={t.aiFilterLabel}
-        >
-          <option value="">{t.aiFilterAll}</option>
-          <option value="no">{t.aiFilterHuman}</option>
-          <option value="only">{t.aiFilterOnly}</option>
-        </select>
-      </form>
-
-      {/* 首字母条 */}
-      <nav className="subtitles-letters" aria-label="A-Z">
-        {LETTERS.map((l) => (
-          <button
-            key={l}
-            type="button"
-            data-active={letter === l ? "true" : undefined}
-            onClick={() => {
-              setLetter(letter === l ? "" : l);
-              setPage(1);
-            }}
+      <SubtitleSearch filters={filters} update={update} langs={langs} />
+      <div className="subtitle-results">
+        <span role="status">
+          {pending
+            ? dict.common.loading
+            : !failed &&
+              dict.common.totalItems.replace("{n}", String(total))}
+        </span>
+        <label>
+          {t.perPageLabel}
+          <select
+            value={perPage}
+            onChange={(e) => update({ per: Number(e.target.value) })}
           >
-            {l}
-          </button>
+            {SUBTITLE_PAGE_SIZES.map((n) => (
+              <option key={n}>{n}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {!pending &&
+        (failed ? (
+          <div className="subtitle-state" role="alert">
+            {dict.common.loadFailed}
+            <button type="button" className="btn2" onClick={load}>
+              {dict.common.retry}
+            </button>
+          </div>
+        ) : rows.length === 0 ? (
+          <p role="status" className="subtitle-state">
+            {filtered ? t.noMatches : t.empty}
+          </p>
+        ) : (
+          <SubtitleListTable
+            rows={rows}
+            query={listQuery}
+            onMsg={setMsg}
+            onReload={load}
+            langs={langs}
+          />
         ))}
-      </nav>
-
-      {/* 字幕列表（七列） */}
-      <SubtitleListTable
-        rows={rows}
-        onMsg={setMsg}
-        onReload={load}
-        langs={langs}
-      />
-
-      {/* 分页条（A7：count 同谓词，翻页不重叠） */}
-      {pages > 1 && (
+      {!pending && !failed && (pages > 1 || page > 1) && (
         <SubtitlePager
           page={page}
           pages={pages}
           total={total}
-          onPage={setPage}
+          onPage={(n) => {
+            update({ page: Math.min(n, pages) });
+            document
+              .querySelector(".subtitles-search-form")
+              ?.scrollIntoView();
+          }}
         />
       )}
 

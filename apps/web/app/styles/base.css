@@ -180,7 +180,7 @@
      写死 58px 在带 Home 条的机型上会被菜单盖掉 34px。
      只在 <lg 有菜单；引用它的规则都包在窄屏媒体查询里，桌面不受影响。
      2026-12-09：菜单**真实高度**（自身定位、贴着它的装饰用它）。 */
-  --tabbar-h: calc(58px + env(safe-area-inset-bottom, 0px));
+  --tabbar-h: calc(40px + 1.125rem + env(safe-area-inset-bottom, 0px));
   /* 底栏避让高度（2026-12-09 各等级 UI 实测）：中间「发布」圆钮用 -mt-6
      向上凸起，实测 320~767 六档视口恒为高出菜单顶 23px。贴在菜单上方的
      固定条（详情页操作条 / 发布页提交条）、悬浮钮、页脚留白原先只避
@@ -1343,12 +1343,20 @@ h2 {
 /* 面包屑（阳光口径） */
 .td-crumbs {
   display: flex;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
   align-items: center;
   gap: 8px;
   font-size: 0.75rem;
   color: var(--text-faint);
 }
 .td-crumbs a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin-block: -7px;
   color: var(--text-muted);
   text-decoration: none;
 }
@@ -1363,15 +1371,6 @@ h2 {
   /* 面包屑条上的种子 ID：继承来的淡墨位压半透明条底，9 档日间主题实测只有 4.2–4.4；
      取 --text-muted 在 brand 档又正好擦线（4.48）。条底随页面内容微变，直接取正文位。 */
   color: var(--text-body);
-}
-/* 手机版审计 2026-12-06：面包屑链接实测 36×17，窄屏提到 44px 命中区
-   （垂直 padding + 负 margin，视觉位置不变）。 */
-@media not all and (min-width: 768px) {
-  .td-crumbs a {
-    display: inline-block;
-    padding: 14px 0;
-    margin: -14px 0;
-  }
 }
 
 /* 海报头卡（本地完善版样图：hero 网格直接在 .td-head 上，规格条是主栏
@@ -1453,6 +1452,7 @@ h2 {
 }
 .td-head__main {
   min-width: 0;
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1463,7 +1463,7 @@ h2 {
   font-size: 1.375rem;
   font-weight: 600;
   line-height: 1.35;
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 .td-head__sub {
   color: var(--text-muted);
@@ -1474,6 +1474,13 @@ h2 {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+}
+.td-head__badges:empty { display: none; }
+.td-head__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
 }
 .td-head__left {
   font-size: 0.75rem;
@@ -1518,6 +1525,9 @@ h2 {
    那里下载钮本来就是最宽的一枚，不受此影响。 */
 @media (min-width: 768px) {
   .td-head__actions .td-dl-btn {
+    background: var(--accent-surface);
+    max-width: 100%;
+    justify-content: center;
     min-height: 48px;
     padding: 0 28px;
     font-size: 1rem;
@@ -1592,17 +1602,43 @@ h2 {
    修法：head 行用 min-content（增长上限=自身，不再被撑高），剩余高度全部
    落到 main 行——main 内容顶对齐，多出来的空白落在左栏末尾，肉眼不可见。 */
 .td-layout {
+  --td-header-h: 72px;
+  --td-anchor-h: 57px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
   grid-template-areas:
     "head rail"
     "main rail";
   grid-template-rows: min-content 1fr;
-  gap: 0 20px;
+  gap: 14px 20px;
   align-items: start;
 }
 .td-head {
   grid-area: head;
+}
+.td-head:has(.td-head__img--fallback) { grid-template-columns: minmax(0, 1fr); }
+.td-head__poster:has(.td-head__img--fallback) { display: none; }
+.td-head .td-head__cat { max-width: 100%; }
+@media (min-width: 768px) {
+  .td-head .td-head__actions { flex-flow: row wrap; align-items: center; }
+}
+@media (max-width: 768px) {
+  .td-head .td-head__name { font-size: 1.125rem; }
+  .td-head .td-head__links { gap: 4px 10px; }
+  .td-head .td-guides a + a { margin-inline-start: 4px; }
+  .td-head .td-spec { padding-inline: 6px; }
+  .td-head:has(.td-head__poster img) .td-head__main { display: contents; }
+  .td-head:has(.td-head__poster img) .td-head__poster { grid-row: 1 / span 2; }
+  .td-head:has(.td-head__poster img) .td-head__main > * {
+    grid-column: 1 / -1;
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  .td-head:has(.td-head__poster img) .td-head__main > :is(h1, .td-specs) {
+    grid-column: 2;
+  }
+  .td-head:has(.td-head__poster img) .td-specs { grid-row: 2; }
+  .td-head:has(.td-head__poster img) { row-gap: 6px; }
 }
 .td-main {
   grid-area: main;
@@ -1794,7 +1830,10 @@ h2 {
   color: var(--text-faint);
 }
 .td-files-mini__more {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
   margin-top: 8px;
   text-align: center;
   font-size: 0.75rem;
@@ -1838,18 +1877,13 @@ h2 {
   text-decoration: underline;
 }
 
-/* 规格徽章条（本地完善版样图 .td-specs：主栏首张独立卡，数值 chip
-   横排折行；卡片视觉与 .td-fold 同口径） */
+/* 规格紧随资源标题，避免与头卡重复套边框。 */
 .td-specs {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--surface-card);
-  box-shadow: var(--shadow-card);
+  gap: 6px;
+  min-width: 0;
 }
 .td-spec {
   display: flex;
@@ -1860,10 +1894,6 @@ h2 {
   border: 1px solid var(--line);
   background: var(--surface-sunken);
   min-width: 0;
-  transition: background 0.12s ease;
-}
-.td-spec:hover {
-  background: var(--surface-hover);
 }
 .td-spec b {
   font-size: 0.8125rem;
@@ -1957,6 +1987,7 @@ h2 {
     align-items: center;
   }
   .td-vitals__grid {
+    grid-column: 1 / -1;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 4px;
   }
@@ -2049,7 +2080,7 @@ h2 {
     grid-area: anchor;
     display: flex;
     position: sticky;
-    top: 72px;
+    top: var(--td-header-h);
     z-index: var(--z-sticky);
     gap: 6px;
     overflow-x: auto;
@@ -2086,9 +2117,9 @@ h2 {
     font-size: 0.75rem;
     opacity: 0.72;
   }
-  /* 锚点落点避让吸顶条：72 顶栏 + ~42 条高 + 间距 */
+  /* 预留导航实测高度与阅读间距 */
   .td-fold {
-    scroll-margin-top: 124px;
+    scroll-margin-top: calc(var(--td-header-h) + var(--td-anchor-h) + 10px);
   }
 }
 
@@ -2173,17 +2204,20 @@ h2 {
 /* 策展口（批 C：收录进合集 / 归入版本组）：右栏卡底部一行控件，
    只对种主与职员渲染；后端拒绝时它回的中文原样显示在 msg 行 */
 .td-curate {
-  padding: 10px 12px;
+  padding: 2px 14px;
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   background: var(--surface-card);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
 }
+.td-curate__body { display: grid; gap: 10px; padding-bottom: 12px; }
+.td-curate__row select { width: 100%; }
+.td-curate__row input { flex: 1 1 8rem; }
 .td-curate__head {
   margin: 0;
-  font-size: 0.75rem;
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: 12px;
+  font-size: 0.875rem;
   font-weight: 800;
   color: var(--text-strong);
 }
@@ -2283,23 +2317,11 @@ h2 {
 .td-tags-inline:empty {
   display: none;
 }
-/* M5.9 规格网格窄屏瘦身：须放在 .td-specs 基础规则之后，
-   否则同特异性下会被后面的基础定义覆盖回去。
-   M6.3 横滑化（规格多时不折行，单行横滑）；M6.4 本地完善版：
-   padding 回到 8px 12px、gap 不覆盖（走基础 8px） */
+/* 规格随标题栏可用宽度换行，保留完整字段。 */
 @media (max-width: 640px) {
-  .td-specs {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding: 8px 12px;
-  }
-  .td-specs::-webkit-scrollbar {
-    display: none;
-  }
   .td-spec {
-    flex: none;
-    padding: 6px 8px;
+    max-width: 100%;
+    padding: 4px 6px;
   }
   .td-spec b {
     font-size: 0.875rem;
@@ -2474,6 +2496,26 @@ button.td-tag--off {
 .td-files tr:hover td {
   background: var(--surface-hover);
 }
+#td-files .brand-wide-table-scroll {
+  container-type: inline-size;
+}
+#td-files .td-files tbody { display: table; width: 100%; }
+#td-files .td-files td:first-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  width: auto;
+}
+#td-files .td-files td.num { white-space: nowrap; width: 1%; }
+#td-files .td-files__dir button { flex-wrap: wrap; }
+@container (width < 18rem) {
+  #td-files .td-files :is(tbody, tr, td) { display: block; }
+  #td-files .td-files td.num {
+    text-align: start;
+    width: auto;
+    padding-top: 0;
+    font-size: 0.75rem;
+  }
+}
 
 /* 折叠分区（同类站通用口径 + 设计稿 §6 .fold：16px 圆角白卡） */
 .td-fold {
@@ -2533,6 +2575,7 @@ button.td-tag--off {
    视觉与 <768 锚点条同语言（sky-soft 胶囊 / sky-deep 激活），但桌面
    常态渲染；panel 顶线接 tab 条底边，内衬与折叠卡 body 同口径 */
 .td-tabs {
+  scroll-margin-top: 88px;
   border: 1px solid var(--line);
   border-radius: var(--r-lg, 16px);
   background: var(--surface-card);
@@ -2583,6 +2626,7 @@ button.td-tag--off {
   opacity: 0.72;
 }
 .td-tabs__panel {
+  scroll-margin-top: 156px;
   padding: 16px 18px;
 }
 /* 平铺回落（≤768，TorrentSectionTabs compact 分支）：各段回到
@@ -2929,8 +2973,6 @@ button.td-tag--off {
   .gsearch__btn,
   .thmenu__trigger,
   .density-toggle,
-  .tsb-submit,
-  .tsb-adv-btn,
   .torrents-colset__btn,
   .ux-facets__save-btn {
     min-height: 32px !important;

@@ -89,6 +89,8 @@ export function OverviewTab({ ov, loading }: OverviewProps) {
       {/* 资料卡 */}
       <ProfileCard ov={ov} t={t} dict={dict} locale={locale} />
 
+      <ActivityPanel ov={ov} dict={dict} />
+
       {/* 分享率概况 */}
       <RatioCard
         ov={ov}
@@ -97,9 +99,6 @@ export function OverviewTab({ ov, loading }: OverviewProps) {
         dict={dict}
         currency={currency}
       />
-
-      {/* 当前活动（样图 § overview-grid 第二张：做种 / 下载 / 累计发布） */}
-      <ActivityPanel ov={ov} dict={dict} />
 
       {/* 登录活跃趋势（30 天柱状图） */}
       <section className="uc-trend-card">

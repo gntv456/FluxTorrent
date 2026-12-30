@@ -16,6 +16,21 @@ export interface NewsItem {
   date: string;
 }
 
+/** 正文已由 API 清洗。预览只输出文本，保留段落间隔，避免把实体再转义一层。 */
+function preview(html: string) {
+  const entities: Record<string, string> = {
+    amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", "#39": "'", nbsp: " ",
+  };
+  const text = html
+    .replace(/<\/?(?:p|br|li|div|h[1-6]|td|tr)\b[^>]*>/gi, " ")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&(amp|lt|gt|quot|apos|#39|nbsp);/g, (_, name) => entities[name])
+    .replace(/\s+/g, " ")
+    .trim();
+  const chars = Array.from(text);
+  return chars.length > 160 ? `${chars.slice(0, 160).join("")}…` : text;
+}
+
 export function HomeNewsPanel({
   items,
   onOpen,
@@ -32,7 +47,8 @@ export function HomeNewsPanel({
   const { dict } = useI18n();
   const t = dict.home2;
   const [headline, ...rest] = items;
-  const plain = headline?.body.replace(/<[^>]+>/g, "").slice(0, 160) ?? "";
+  if (!headline) return null;
+  const plain = preview(headline.body);
   return (
     <section className="brand-panel home-news">
       <header className="brand-panel__head brand-panel__head--ribbon">
@@ -45,36 +61,48 @@ export function HomeNewsPanel({
           brand={brand || dict.common.brand}
           items={rest.slice(0, 3).map((n) => ({ id: n.id, title: n.title }))}
         />
-        <div className="home-news__content">
-          {headline && (
-            <article className="home-news__summary">
-              <strong>{headline.title}</strong>
-              <p>{plain}…</p>
-              <div className="home-news__summary-footer">
-                <button
-                  type="button"
-                  className="brand-button"
-                  onClick={() => onOpen(headline.id)}
-                >
-                  {t.viewNews}
-                </button>
-              </div>
-            </article>
-          )}
-          <div aria-label={t.moreNews} className="home-news__list">
-            {rest.map((n) => (
+        <div className="home-news__content min-w-0 wrap-anywhere">
+          <article className="home-news__summary">
+            <strong>{headline.title}</strong>
+            {plain && <p>{plain}</p>}
+            <div className="home-news__summary-footer flex flex-wrap
+                            items-center gap-2">
               <button
-                key={n.id}
                 type="button"
-                className="home-news__item"
-                onClick={() => onOpen(n.id)}
+                className="brand-button"
+                aria-haspopup="dialog"
+                onClick={() => onOpen(headline.id)}
               >
-                <span className="home-news__badge">{n.badge}</span>
-                <strong>{n.title}</strong>
-                <time>{n.date}</time>
+                {t.viewNews}
               </button>
-            ))}
-          </div>
+              <time className="text-xs text-sub">{headline.date}</time>
+            </div>
+          </article>
+          {rest.length > 0 && (
+            <div
+              role="group"
+              aria-label={t.moreNews}
+              className="home-news__list"
+            >
+              {rest.map((n) => (
+                <button
+                  key={n.id}
+                  type="button"
+                  className="home-news__item min-h-11"
+                  aria-haspopup="dialog"
+                  onClick={() => onOpen(n.id)}
+                >
+                  {n.badge && (
+                    <span className="home-news__badge max-w-1/3 truncate">
+                      {n.badge}
+                    </span>
+                  )}
+                  <strong>{n.title}</strong>
+                  <time className="shrink-0">{n.date}</time>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </section>

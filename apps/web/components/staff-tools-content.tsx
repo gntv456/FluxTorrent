@@ -1,5 +1,7 @@
 "use client";
 
+import { useAdminPermission } from "./use-admin-directory";
+
 import { BTN_SM_BOLD } from "@/lib/ui-classes";
 import { ContentRulesTab } from "./staff-tools-content-rules";
 
@@ -55,12 +57,13 @@ export function StaffContentPanel({
   const [catName, setCatName] = useState("");
   const [catParent, setCatParent] = useState<number | "">("");
 
+  const packsAllowed = useAdminPermission("sitepacks.manage");
   const load = useCallback(async () => {
-    api
+    if (tab === "faq") return api
       .get<FaqItem[]>("/api/v1/faq")
       .then(setFaqs)
       .catch(() => setFaqs([]));
-    api
+    if (tab === "rules") return api
       .get<RuleItem[]>("/api/v1/rules-content")
       .then(setRules)
       .catch(() => setRules([]));
@@ -69,6 +72,7 @@ export function StaffContentPanel({
       .get<CatItem[]>("/api/v1/admin/categories")
       .then(setCats)
       .catch(() => setCats([]));
+    if (!packsAllowed) return;
     api
       .get<TypePack[]>("/api/v1/admin/site-type-packs")
       .then(setPacks)
@@ -81,7 +85,7 @@ export function StaffContentPanel({
       .get<{ site_type: string }>("/api/v1/site-profile")
       .then((p) => setCurSiteType(p.site_type ?? ""))
       .catch(() => {});
-  }, []);
+  }, [tab, packsAllowed]);
   useEffect(() => {
     load();
   }, [load]);

@@ -61,9 +61,43 @@ export function TorrentAnchorBar({
 
   const [on, setOn] = useState<string | null>(null);
   const vis = useRef<Set<string>>(new Set());
+  const bar = useRef<HTMLElement>(null);
+  const retry = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [bottom, setBottom] = useState(129);
+  const reduced = useMediaQuery("(prefers-reduced-motion: reduce)", false);
 
-  // 滚动高亮：rootMargin 顶部 -120px 避开吸顶条（72 顶栏 + ~42 条高），
-  // 底部 -40% 让首屏下方区块也进判定；items 顺序即文档序
+  useEffect(() => {
+    const nav = bar.current;
+    if (!nav) return;
+    const layout = nav.closest<HTMLElement>(".td-layout");
+    const header = document.querySelector<HTMLElement>(".tide-header");
+    const measure = () => {
+      const top = header?.offsetHeight ?? 72;
+      setBottom(top + nav.offsetHeight);
+      layout?.style.setProperty("--td-header-h", `${top}px`);
+      layout?.style.setProperty("--td-anchor-h", `${nav.offsetHeight}px`);
+    };
+    measure();
+    const observer = typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver(measure) : null;
+    observer?.observe(nav);
+    if (header) observer?.observe(header);
+    const cancel = () => clearTimeout(retry.current);
+    window.addEventListener("wheel", cancel);
+    window.addEventListener("touchstart", cancel);
+    window.addEventListener("keydown", cancel);
+    return () => {
+      cancel();
+      observer?.disconnect();
+      layout?.style.removeProperty("--td-anchor-h");
+      layout?.style.removeProperty("--td-header-h");
+      window.removeEventListener("wheel", cancel);
+      window.removeEventListener("touchstart", cancel);
+      window.removeEventListener("keydown", cancel);
+    };
+  }, [compact, items.length]);
+
+  // 以吸顶条下缘为阅读起点，避免前一张卡片的尾部抢占高亮。
   useEffect(() => {
     if (!compact || items.length === 0) return;
     vis.current = new Set();
@@ -76,39 +110,27 @@ export function TorrentAnchorBar({
         const first = items.find((i) => vis.current.has(i.id));
         setOn(first ? first.id : null);
       },
-      { rootMargin: "-120px 0px -40% 0px" },
+      { rootMargin: `-${bottom + 6}px 0px -40% 0px` },
     );
     for (const it of items) {
       const el = document.getElementById(it.id);
       if (el) io.observe(el);
     }
     return () => io.disconnect();
-  }, [compact, items]);
+  }, [compact, items, bottom]);
 
-  // 点击：收起态的折叠卡先展开（details 的 open 由 React 以
-  // open={!compact} 控制但无本地 state，直接置 DOM 属性即生效，
-  // 断点翻转时才会被重置），再滚动到区块；落点避让见 base.css
-  // .td-fold 的 scroll-margin-top（<768 加大到 124px）。
-  // 滚动健壮性（2026-11-12 移动端实测）：嵌入式 webview 的 smooth
-  // 通道会静默不执行（真实滚动 0px；后台节流下 rAF 也不回调，故不
-  // 能用 rAF 延后）——起滚后采样，没动就 instant 兜底；真实浏览器
-  // 的平滑动画不受影响。
+  // WebView 偶尔中止平滑滚动。只补偿最后一次定位，用户手动滚动即让位。
   const jump = (id: string) => {
+    clearTimeout(retry.current);
     const el = document.getElementById(id);
     if (!el) return;
     if (el instanceof HTMLDetailsElement && !el.open) el.open = true;
     setOn(id);
-    const before = scrollY;
-    el.scrollIntoView({ behavior: "smooth", block: "start" });
-    setTimeout(() => {
-      if (Math.abs(scrollY - before) < 4) {
-        el.scrollIntoView({ behavior: "auto", block: "start" });
-      }
-    }, 350);
-    // 二段兜底：有的 webview 把 smooth 掐死在半途（滚了但没到落点），
-    // 700ms 时按 scroll-margin 复核，偏差大就 instant 校正到位；
-    // 真实浏览器 smooth 完成后落点≈0，不会触发。
-    setTimeout(() => {
+    el.scrollIntoView({
+      behavior: reduced ? "instant" : "smooth", block: "start",
+    });
+    if (reduced) return;
+    retry.current = setTimeout(() => {
       const margin =
         parseFloat(getComputedStyle(el).scrollMarginTop || "0") || 0;
       const offset = el.getBoundingClientRect().top - margin;
@@ -120,13 +142,14 @@ export function TorrentAnchorBar({
 
   if (!compact || items.length === 0) return null;
   return (
-    <nav className="td-anchor" aria-label={dict.anchorNav}>
+    <nav ref={bar} className="td-anchor" aria-label={dict.anchorNav}>
       {items.map((it) => (
         <button
           key={it.id}
           type="button"
           className={`td-anchor__tab${on === it.id ? " is-on" : ""}`}
           aria-current={on === it.id ? "true" : undefined}
+          aria-controls={it.id}
           onClick={() => jump(it.id)}
         >
           {it.label}

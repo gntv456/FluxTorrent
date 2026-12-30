@@ -1,10 +1,11 @@
-import type { ApiEnvelope, Page, PageParams } from "@fluxtorrent/domain-types";
+import type { Page, PageParams } from "@fluxtorrent/domain-types";
 import { LOCALE_COOKIE } from "@/i18n/config";
 import { ApiError, isRetryableNetError } from "@/lib/api-error";
 
 export { ApiError, isRetryableNetError };
 import { apiServerBase } from "@/lib/api-upstream";
-import { blobRequest, toApiError } from "@/lib/blob-error";
+import { blobRequest } from "@/lib/blob-error";
+import { readEnvelope } from "@/lib/api-envelope";
 import { netMsg } from "@/lib/net-msg";
 import { maybeNotifyAvatarChanged } from "@/lib/avatar-event";
 import { maybeNotifyMailUnreadChanged } from "@/lib/mail-event";
@@ -24,26 +25,23 @@ export { netMsg };
  *  require_auth 已接受 Cookie 凭证，见 token_from_request）。 */
 export const SESSION_COOKIE = "flux.session";
 
-/** 匿名可访问的页面：401 交调用方渲染空态/错误态，不做全局「会话过期」跳转。
- *  封禁用户本来就不能登录，/appeals 与 /ban-log 是他们唯一的申诉通道。 */
+/** 与 middleware 的 PUBLIC_PATHS 对齐；公开页面的 401 交调用方处理。 */
 const ANON_PAGES = [
-  "/appeals",
-  "/ban-log",
-  "/login",
-  "/register",
-  "/forgot",
-  "/rules",
-  "/faq",
+  "/login", "/register", "/forgot", "/reset", "/email-verify",
+  "/apply", "/offline", "/appeals", "/ban-log", "/self-unban",
+  "/rules", "/faq", "/help", "/setup", "/maintenance",
 ];
 
-/** 浏览器侧是否存在会话标记。匿名请求拿到 401 属于正常权限结果，不是会话过期。 */
-function hasSession(): boolean {
-  return (
-    typeof document !== "undefined" &&
-    document.cookie
-      .split(";")
-      .some((c) => c.trim().startsWith(`${SESSION_COOKIE}=`))
-  );
+function handleExpiredSession(path: string) {
+  if (typeof window === "undefined" || !hasSessionCookie()) return;
+  const { pathname, search } = window.location;
+  if (
+    path.startsWith("/api/v1/auth/") || pathname.startsWith("/p/") ||
+    ANON_PAGES.includes(pathname)
+  ) return;
+  setSessionCookie(false);
+  const next = encodeURIComponent(pathname + search);
+  window.location.assign(`/login?next=${next}&expired=1`);
 }
 
 /** CSRF 双提交 cookie 名（后端 csrf.rs 的契约，后端改这里要同步）。 */
@@ -61,14 +59,25 @@ export function csrfToken(): string | null {
   return m ? decodeURIComponent(m[1]) : null;
 }
 
-/** 浏览器侧 CSRF 按需续期（缺 cookie 时去后端要一份）。
- *
- *  后端 `csrf_mw` 的判据是「非安全方法 + /api/v1 + 带了非空会话 cookie」就必须
- *  cookie 与 `X-CSRF-Token` 逐字相等；而全站唯一下发 `flux_csrf` 的口是
- *  `GET /api/v1/me/csrf`（`csrf::set_cookie` 在后端零调用点，登录响应也不带），
- *  前端此前从不打这个口 ⇒ 浏览器里所有写操作回 403「无权限」（2026-10-16 实测：
- *  真表单登录后 cookie 只有 flux.locale/flux_token/flux.session）。这里在首次写之前
- *  续期一次，界面写口才可用；续期失败仍照原样发出，让后端那句出声。 */
+// /me/csrf 会轮换 cookie。同一浏览器上下文内并发首写必须共用一次续期。
+let renewing: Promise<void> | undefined;
+async function renewCsrf(bearer: string | null) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 5_000);
+  try {
+    await fetch(`${baseUrl()}/api/v1/me/csrf`, {
+      credentials: "same-origin",
+      cache: "no-store",
+      signal: ctrl.signal,
+      headers: bearer ? { Authorization: `Bearer ${bearer}` } : {},
+    });
+  } catch {
+    // 无 cookie 时仍只发送一次业务请求，由后端判定是否需登录或拒绝。
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function csrfHeaderAsync(
   method: string | undefined,
   bearer: string | null,
@@ -79,15 +88,8 @@ export async function csrfHeaderAsync(
   if (t) return { [CSRF_HEADER]: t };
   // 服务端 RSC 走 Bearer 直连、不带会话 cookie，闸本身不会触发
   if (typeof window === "undefined") return {};
-  try {
-    await fetch(`${baseUrl()}/api/v1/me/csrf`, {
-      credentials: "same-origin",
-      cache: "no-store",
-      headers: bearer ? { Authorization: `Bearer ${bearer}` } : {},
-    });
-  } catch {
-    /* 不吞出声：拿不到 cookie 就照原样发，由后端回 403 给界面显示 */
-  }
+  renewing ??= renewCsrf(bearer).finally(() => { renewing = undefined; });
+  await renewing;
   const fresh = csrfToken();
   return fresh ? { [CSRF_HEADER]: fresh } : {};
 }
@@ -96,11 +98,11 @@ export async function csrfHeaderAsync(
  *  JS 不可读；浏览器侧以 flux.session 标记 cookie 判断。 */
 export function hasSessionCookie(): boolean {
   if (typeof document === "undefined") return false;
-  return document.cookie
-    .split("; ")
-    .some(
-      (c) => c.startsWith("flux.session=") && c.length > "flux.session=".length,
-    );
+  const prefix = `${SESSION_COOKIE}=`;
+  return document.cookie.split(";").some(part => {
+    const cookie = part.trim();
+    return cookie.startsWith(prefix) && cookie.length > prefix.length;
+  });
 }
 
 /** ttl 传登录响应里那枚票的剩余秒数（见 lib/session-ttl）：「记住登录」
@@ -189,12 +191,7 @@ async function request<T>(
     },
     ...(serverCache ? {} : { cache: "no-store" as const }),
   });
-  // 非 JSON 响应（网关错误页等）归一化为 ApiError；带响应头 request_id
-  const ctype = res.headers.get("content-type") ?? "";
-  if (!ctype.includes("application/json")) {
-    throw await toApiError(res, netMsg(lang, "httpServerError"));
-  }
-  const body = (await res.json()) as ApiEnvelope<T>;
+  const body = await readEnvelope<T>(res, lang);
   // 分页头（X-Total-Count / X-Has-More）：部分列表接口把总数放在响应头里
   // 而不是改 body 形状（body 形状被多个消费方共享，改了就打断它们）。
   if (meta) {
@@ -202,35 +199,6 @@ async function request<T>(
     meta.total = tc === null ? null : Number(tc);
     meta.hasMore = res.headers.get("x-has-more") === "1";
     meta.facets = res.headers.get("x-facets");
-  }
-  if (body.code !== 0) {
-    // 全局 401（P0-1 修复）：只在**确有会话标记**且当前页要求登录时才按
-    // 「会话过期」跳登录。匿名请求（含封禁用户访问 /appeals）的 401 是
-    // 正常权限结果，交由页面 catch 渲染空态；auth/* 与匿名页一律不跳。
-    if (
-      body.code === 2001 &&
-      typeof window !== "undefined" &&
-      !path.startsWith("/api/v1/auth/") &&
-      hasSession() &&
-      !ANON_PAGES.some(
-        (p) =>
-          window.location.pathname === p ||
-          window.location.pathname.startsWith(`${p}/`),
-      )
-    ) {
-      setSessionCookie(false);
-      const next = encodeURIComponent(
-        window.location.pathname + window.location.search,
-      );
-      window.location.assign(`/login?next=${next}&expired=1`);
-    }
-    throw new ApiError(
-      body.code,
-      body.message,
-      body.data,
-      res.status,
-      body.request_id,
-    );
   }
   // 成功的写操作通知顶栏刷新余额、头像或未读数。spark-event 是客户端模块，
   // 从也供 RSC 使用的 API 客户端动态加载。
@@ -241,6 +209,9 @@ async function request<T>(
     maybeNotifyMailUnreadChanged(path, init?.method);
   }
   return body.data;
+  } catch (e) {
+    if (e instanceof ApiError && e.code === 2001) handleExpiredSession(path);
+    throw e;
   } finally {
     if (timer !== undefined) clearTimeout(timer);
   }

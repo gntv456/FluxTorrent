@@ -1,5 +1,4 @@
 "use client";
-
 /**
  * 信箱状态（2026-12-23 重设计）：URL `?v=` 是视图唯一事实源，选中行
  * `?id=`。一个 hook 管七种视图的加载——侧栏 / 列表 / 阅读窗格三块都从
@@ -8,10 +7,9 @@
  * 并发守卫沿用 message-center 的 seqRef 手法：慢响应后到不覆盖新响应。
  * 写操作后只改内存里那一行（patchRaw），不重拉——重拉会让整表塌成骨架。
  */
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { api } from "@/lib/api-client";
+import { api, ApiError } from "@/lib/api-client";
 import {
   isPmView,
   isStaffFromBadges,
@@ -60,7 +58,6 @@ export function useMailState(
   const locationRef = useRef({ pathname, sp });
   locationRef.current = { pathname, sp };
   const pageSize = compact ? PAGE.mobile : PAGE.desktop;
-
   const rawView = toMailView(sp.get("v"));
   const boxId = sp.get("box") ? Number(sp.get("box")) : null;
   const search = sp.get("q") ?? "";
@@ -78,7 +75,6 @@ export function useMailState(
   const isStaff = resolveIsStaff(badgeStaff, staffProp);
   // 员工专属视图对会员回落（见 types.ts resolveView）
   const view = resolveView(rawView, staffIdentity);
-
   const go = useCallback(
     (patch: Record<string, string | null>) => {
       const cur = locationRef.current;
@@ -117,14 +113,12 @@ export function useMailState(
     (id: number | null) => go({ id: id === null ? null : String(id) }),
     [go],
   );
-
   const refreshBadges = useCallback(() => {
     const seq = ++badgeSeq.current;
     void api.get<Badges>("/api/v1/me/badges").then((b) => {
       if (seq === badgeSeq.current) setBadges(b);
     }).catch(() => {});
   }, []);
-
   const markThreadRead = useCallback((thread: ThreadRow, readN: number) => {
     const remaining = Math.max(0, thread.unread - readN);
     setRaw((r) => r?.kind === "threads" ? {
@@ -137,7 +131,6 @@ export function useMailState(
     } : r);
     refreshBadges();
   }, [refreshBadges]);
-
   const load = useCallback(() => {
     const seq = ++seqRef.current;
     const quiet = quietRef.current;
@@ -145,15 +138,26 @@ export function useMailState(
     if (!quiet) setRaw(null);
     setError(null);
     const qs = new URLSearchParams({ limit: String(pageSize) });
+    const fallbackMessages = (
+      path: "/api/v1/messages/inbox" | "/api/v1/messages/sent",
+    ) => fetchAllMessagePages(`${path}?limit=${pageSize}&is_system=false`);
     let req: Promise<unknown>;
     if (view === "pm" || view === "notices") {
       // 私信主列表 = 会话（按对方聚合，IA v2.5）；进文件夹 / 搜索是信件维度，
       // 仍走单封列表（一个文件夹里可能有来自多个人的信，按人聚合反而找不到）
       if (view === "pm" && boxId === null && !search.trim()) {
-        req = fetchAllThreads("/api/v1/messages/threads").then((rows) => {
+        req = fetchAllThreads("/api/v1/messages/threads")
+          .then((rows) => {
             if (seq !== seqRef.current) return;
             setRaw({ kind: "threads", rows });
             setCount(rows.reduce((n, t) => n + t.unread, 0));
+          })
+          .catch(async (e: unknown) => {
+            if (!(e instanceof ApiError) || e.status !== 404) throw e;
+            const rows = await fallbackMessages("/api/v1/messages/inbox");
+            if (seq !== seqRef.current) return;
+            setRaw({ kind: "pm", rows });
+            setCount(rows.filter((m) => m.unread).length);
           });
       } else {
         if (view === "notices") qs.set("is_system", "true");
@@ -170,10 +174,18 @@ export function useMailState(
       // 已发送也是会话：按对方聚合，展开看我发过的和对方回的
       req = fetchAllThreads("/api/v1/messages/threads", {
         sent_only: "true",
-      }).then((rows) => {
+      })
+        .then((rows) => {
           if (seq !== seqRef.current) return;
           // 在服务端截断前筛选；客户端过滤兼容旧 API。
           setRaw({ kind: "threads", rows: sentThreads(rows) });
+          setCount(null);
+        })
+        .catch(async (e: unknown) => {
+          if (!(e instanceof ApiError) || e.status !== 404) throw e;
+          const rows = await fallbackMessages("/api/v1/messages/sent");
+          if (seq !== seqRef.current) return;
+          setRaw({ kind: "pm", rows });
           setCount(null);
         });
     } else if (view === "tickets") {

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useMediaQuery, usePosture } from "@/lib/hooks/use-media";
 import { useI18n } from "@/i18n/client";
+import { useLibraryOrigin } from "@/components/library-return";
 
 /** 种子页双栏排布（M4，方案 §6/§4.4）：md–lg1（含折叠展开一档）启用
  *  「列表-详情」双栏：左栏列表（本页 items 由父级传入渲染）+ 右栏详情
@@ -20,6 +21,7 @@ export function TorrentSplitView({
   children: React.ReactNode;
 }) {
   const renderList = children;
+  useLibraryOrigin();
   const { dict } = useI18n();
   const tr = dict.tsplit;
   const sp = useSearchParams();

@@ -163,7 +163,8 @@ export function BatchBar(props: BatchBarProps) {
       >
         {at.setPick}
       </button>
-      <label className="flex flex-wrap items-center gap-1 pb-1 text-xs">
+      {tags.some(t => t.enabled) && <>
+      <div className="flex flex-wrap items-center gap-1 pb-1 text-xs">
         {at.fTags}
         {tags
           .filter((t) => t.enabled)
@@ -182,7 +183,7 @@ export function BatchBar(props: BatchBarProps) {
               {t.name}
             </label>
           ))}
-      </label>
+      </div>
       <button
         disabled={busy || tagIds.size === 0}
         onClick={() => batch("set_tags", { tag_ids: [...tagIds] })}
@@ -190,6 +191,7 @@ export function BatchBar(props: BatchBarProps) {
       >
         {at.setTags}
       </button>
+      </>}
       <button
         disabled={busy}
         onClick={() => batch("clear_tags", { tag_ids: [...tagIds] })}
@@ -211,6 +213,7 @@ export function BatchBar(props: BatchBarProps) {
       >
         {at.actions.unhr}
       </button>
+      {cats.length > 0 && <>
       <label className="flex flex-col gap-1 text-xs">
         {at.actions.change_category}
         <select
@@ -235,6 +238,7 @@ export function BatchBar(props: BatchBarProps) {
       >
         {at.actions.change_category}
       </button>
+      </>}
       <button
         disabled={busy}
         onClick={() => {

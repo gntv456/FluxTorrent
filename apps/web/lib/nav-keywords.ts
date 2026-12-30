@@ -18,7 +18,10 @@
  */
 
 import type { NavGroup, NavItem } from "@/lib/nav-menu";
-import type { PaletteSection } from "@/components/command-palette-core";
+import type {
+  PaletteItem,
+  PaletteSection,
+} from "@/components/command-palette-core";
 
 /** 一条别名：`[路径前缀, 别名串]` */
 export type AliasEntry = [prefix: string, words: string];
@@ -31,7 +34,8 @@ export type AliasEntry = [prefix: string, words: string];
 export function parseAlias(spec: string): AliasEntry[] {
   const out: AliasEntry[] = [];
   for (const part of spec.split(";")) {
-    const eq = part.indexOf("=");
+    // 路径可带查询串（如 /mail?v=notices），最后一个等号才分隔别名。
+    const eq = part.lastIndexOf("=");
     if (eq <= 0) continue;
     const prefix = part.slice(0, eq).trim();
     const words = part.slice(eq + 1).trim();
@@ -50,7 +54,8 @@ export function makeNavKeywords(spec: string): (href: string) => string {
         if (href === "/") return words;
         continue;
       }
-      if (href === p || href.startsWith(p + "/") || href.startsWith(p + "?")) {
+      if (href === p || href.startsWith(p + "/") ||
+          href.startsWith(p + (p.includes("?") ? "&" : "?"))) {
         return words;
       }
     }
@@ -58,14 +63,12 @@ export function makeNavKeywords(spec: string): (href: string) => string {
   };
 }
 
-type Kid = { href: string; label: string; hint?: string; keywords?: string };
-
 /** 追加分组（2026-12-22）：⌘K 的「常用页面」——收录不在主导航树里的
  *  工具页（通知/个人中心/会员/规则/举报/API 文档等），同 href 已在前段
  *  出现时跳过（由面板 flattenSections 再全局去重）。 */
 export type PaletteExtra = {
   group: string;
-  items: { href: string; label: string }[];
+  items: PaletteItem[];
 };
 
 /**
@@ -84,23 +87,36 @@ export function buildPaletteSections(
   navKeywords: (href: string) => string,
   extra?: PaletteExtra,
 ): PaletteSection[] {
+  // 只给实际分类、学段和科目匹配自己的名字与祖先路径。
+  // 继承 /torrents 的别名会让搜「电影」时音乐、文学也一起命中。
+  const descend = (nodes: NavItem[], trail: string[]): PaletteItem[] =>
+    nodes.flatMap((node) => [
+      { href: node.href, label: node.label, hint: trail.join(" · "),
+        searchOnly: true },
+      ...descend(node.children ?? [], [...trail, node.label]),
+    ]);
   const main: PaletteSection = {
     group: mainGroup,
     items: primary.flatMap((it) => {
       const self = toItem(navKeywords)(it);
-      const kids: Kid[] = [];
+      const kids: PaletteItem[] = [];
       const seen = new Set<string>([it.href]);
       for (const s of it.sub ?? []) {
-        if (s.href === it.href || seen.has(s.href)) continue;
-        seen.add(s.href);
-        kids.push({ ...toItem(navKeywords)(s), hint: it.label });
+        if (!seen.has(s.href)) {
+          seen.add(s.href);
+          kids.push({ href: s.href, label: s.label, hint: it.label,
+            keywords: navKeywords(s.href.split("?")[0] === it.href
+              ? "" : s.href) });
+        }
+        // 「全部」与父项共用地址，仍须继续向下收录分类。
+        kids.push(...descend(s.items ?? [], [it.label, s.label]));
       }
-      return [self, ...kids];
+      return [self, ...kids, ...descend(it.children ?? [], [it.label])];
     }),
   };
   const rest = groups.map((g): PaletteSection => {
     const items = g.items.flatMap((it) => {
-      const kids: Kid[] = [];
+      const kids: PaletteItem[] = [];
       for (const s of it.sub ?? []) {
         kids.push({ ...toItem(navKeywords)(s), hint: it.label });
         for (const leaf of s.items ?? []) {
@@ -122,16 +138,16 @@ export function buildPaletteSections(
     const seen = new Set(
       out.flatMap((sec) => sec.items.map((it) => it.href)),
     );
-    const items: Kid[] = extra.items
+    const items = extra.items
       .filter((it) => Boolean(it.href) && !seen.has(it.href))
-      .map((it) => ({ ...toItem(navKeywords)(it), hint: "" }));
+      .map((it) => ({ ...toItem(navKeywords)(it), ...it }));
     if (items.length) out.push({ group: extra.group, items });
   }
   return out;
 }
 
 function toItem(navKeywords: (href: string) => string) {
-  return (it: Pick<NavItem, "href" | "label">): Kid => ({
+  return (it: Pick<NavItem, "href" | "label">): PaletteItem => ({
     href: it.href,
     label: it.label,
     keywords: navKeywords(it.href),

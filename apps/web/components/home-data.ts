@@ -18,8 +18,10 @@ export interface HomeData {
     checked_today: boolean;
     calendar: { date: string; day: number; done: boolean; reward: number }[];
     makeup_cards?: number;
-    /** 今日首签可得（attendance_first，利益前置角签用；已签不渲染） */
-    first_reward?: number;
+    /** 首次签到基础奖励，不代表今天可得。 */
+    first_reward?: number | null;
+    /** 未签且服务端可算出今日实得时才显示。 */
+    today_reward?: number | null;
   };
   resource_stats: {
     today: number;
@@ -45,7 +47,8 @@ export interface HomeData {
     total_download: number;
     total_size: number;
   };
-  lucky_draw: { user: string; kind: string; amount: number }[];
+  lucky_draw_available?: boolean;
+  lucky_draw: { user: string; kind: string; amount: number; prize?: string }[];
   friend_links: { name: string; url: string; title: string | null }[];
   /** 首页排版（0089）：JSON 数组字符串或空串（空 = 默认布局） */
   home_layout?: string;

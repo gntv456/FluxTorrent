@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTorrentDownload } from "@/components/use-torrent-download";
 import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api-client";
 import { apiErrorMessage, useI18n } from "@/i18n/client";
@@ -37,7 +38,9 @@ export function TorrentActions({
   const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(
     null,
   );
-  const [busy, setBusy] = useState(false);
+  const [working, setBusy] = useState(false);
+  const dlAction = useTorrentDownload(torrentId, torrentName || `${torrentId}`);
+  const busy = working || dlAction.busy;
   const [askDelete, setAskDelete] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
   const menuRef = useRef<HTMLSpanElement>(null);
@@ -167,53 +170,18 @@ export function TorrentActions({
     }
   }
 
-  /** 付费种下载前先确认（列表行此前看不到价格，点 ⬇ 直接扣费） */
-  const [askDownload, setAskDownload] = useState(false);
-  function onDownloadClick() {
-    if ((price ?? 0) > 0) setAskDownload(true);
-    else void downloadRow();
-  }
-  /** 列表行下载：与详情页同口径走 getBlob（带 Bearer）；裸 <a href> 无鉴权头必 401 */
-  async function downloadRow() {
-    setBusy(true);
-    try {
-      const data = await api.getBlob(`/api/v1/torrents/${torrentId}/download`);
-      const url = URL.createObjectURL(
-        new Blob([data], { type: "application/x-bittorrent" }),
-      );
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${torrentId}.torrent`;
-      a.click();
-      URL.revokeObjectURL(url);
-      toast.success(dict.review.downloadStarted, { desc: torrentName });
-    } catch (e) {
-      const noauth = e instanceof ApiError && e.code === 2001;
-      toast.error(
-        noauth
-          ? dict.torrent.downloadNoauth
-          : e instanceof ApiError
-            ? (apiErrorMessage(dict, e))
-            : dict.common.networkError,
-        { requestId: e instanceof ApiError ? e.requestId : undefined },
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
     <span className="torrents-actions" ref={ref}>
       <TorrentActionButtons
         busy={busy}
-        dlLabel={dlLabel}
+        dlLabel={price ? `${dlLabel} · ${price} ${currency}` : dlLabel}
         copyLabel={dict.torrents.copyDlLink}
         moreLabel={dict.torrents.moreActions}
         open={open}
         menuPos={menuPos}
         menuRef={menuRef}
         moreBtnRef={moreBtnRef}
-        onDownload={onDownloadClick}
+        onDownload={dlAction.download}
         onCopy={copyDlLink}
         onToggleMenu={() => (open ? setOpen(false) : openMenu())}
       >
@@ -254,21 +222,7 @@ export function TorrentActions({
         requireText={torrentName}
         busy={busy}
       />
-      {/* 付费种二次确认：价格此前只在详情页可见，列表点 ⬇ 会静默扣费 */}
-      <ConfirmDialog
-        open={askDownload}
-        onClose={() => setAskDownload(false)}
-        onConfirm={() => {
-          setAskDownload(false);
-          void downloadRow();
-        }}
-        title={dict.torrents.download}
-        message={dict.review.downloadWillCharge
-        .replace("{n}", String(price ?? 0))
-        .replace("{magic}", currency)}
-        confirmLabel={dict.torrents.download}
-        busy={busy}
-      />
+      {dlAction.dialog}
     </span>
   );
 }

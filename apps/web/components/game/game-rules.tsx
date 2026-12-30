@@ -6,7 +6,7 @@ import { SwRules } from "@/components/game/sw-enrich";
 
 /**
  * 玩法规则条：fishing 已有 SwRules，scratch/jgg/slot/fruit/wheel
- * 统一挂这条。文案 = 该玩法 dict 的 poolNote（奖池口径一句），
+ * 统一挂这条。文案 = 该玩法 dict 的 poolNote（玩法小贴士一句），
  * 右链固定指 /games/odds（概率公示，波1 起覆盖 7/9 玩法）。
  * 侧栏一行挂载：<GameRules game="wheel" />，不动被行数基线钉死的 _inner。
  */

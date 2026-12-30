@@ -16,6 +16,7 @@ import { TorrentManageLazy } from "@/components/torrent-detail-lazy";
 import { PromoBuyButton } from "@/components/promo-buy-button";
 import { Descr } from "@/components/torrent-detail-parts";
 import { TorrentHead } from "@/components/torrent-detail-head";
+import { BookmarkProvider } from "@/components/torrent-bookmark";
 import { TorrentPreviews } from "@/components/torrent-previews";
 import { TorrentAnchorBar } from "@/components/torrent-anchor";
 import { TorrentActionBarMount } from "@/components/torrent-actionbar-mount";
@@ -36,6 +37,7 @@ import { isStaffClass } from "@/lib/domain/user-class";
 import { TorrentDutyNotice } from "@/components/torrent-duty-notice";
 import { TorrentReviewBar } from "@/components/torrent-review-bar";
 import { RecentViewTracker } from "@/components/recent-view-tracker";
+import { LibraryReturn } from "@/components/library-return";
 import { requireActiveSession } from "@/components/session-gate";
 import type { Aggregate } from "./_parts/torrent-detail-metadata";
 import "@/app/styles/ux-product.css";
@@ -97,7 +99,7 @@ export default async function TorrentDetailPage({
 
   // 当前用户（0184 编辑表单推荐位 staff 判定 + 元数据源口径）；第二段并发
   const [me, profile, secDictAll] = await Promise.all([
-    api.get<{ class_id?: number }>("/api/v1/me").catch(() => null),
+    api.get<{ id?: number; class_id?: number }>("/api/v1/me").catch(() => null),
     getSiteProfile().catch(() => null),
     api
       .get<
@@ -155,11 +157,12 @@ export default async function TorrentDetailPage({
   const relTime = (iso: string) => rel(iso, d);
 
   return (
+    <BookmarkProvider key={t.id} id={t.id} initial={!!ext?.bookmarked}>
     <article className="td-page">
-      <RecentViewTracker torrentId={t.id} name={t.name} />
+      <RecentViewTracker userId={me?.id} torrentId={t.id} name={t.name} />
       {/* ===== 面包屑（阳光口径：资源库 / 分类 · ID） ===== */}
       <nav className="td-crumbs" aria-label={dict.review.ariaBreadcrumb}>
-        <a href="/torrents">{dict.nav.library}</a>
+        <LibraryReturn />
         <span aria-hidden>›</span>
         <a href={`/torrents?category_id=${t.category_id}`}>{category}</a>
         <span className="td-crumbs__id">#{t.id}</span>
@@ -168,11 +171,13 @@ export default async function TorrentDetailPage({
       {/* staff：待审种子详情页审核条（审核 / 一键通过） */}
       {isStaff && <TorrentReviewBar id={t.id} status={t.approval_status} />}
 
-      {/* ===== 双栏骨架（设计稿 §4：head 通栏 + 左主栏 + 右信息栏） ===== */}
       <div className="td-layout">
-        {/* ===== 海报头（同类站通用口径：左海报 + 右主信息 + 操作行） ===== */}
       <TorrentHead
         t={t} ext={ext} dict={dict} locale={locale} left={left}
+        specs={
+          <TorrentSpecs t={t} ext={ext} category={category} dict={dict} />
+        }
+        wishlist={profile?.modules?.wishlist !== false}
         category={category}
         categoryColor={catC}
         relTime={relTime} ripLogs={agg.logs}
@@ -215,21 +220,14 @@ export default async function TorrentDetailPage({
         }
       />
 
-      {/* ===== 移动端锚点条（样图网格行，常驻吸顶；桌面返回 null，
-          导航由右信息栏承担；dict 传 5 键切片 anchorDict 防 RSC 泄漏） ===== */}
       <TorrentAnchorBar
         descr={sectOn("descr") && !!ext?.descr}
         files={sectOn("files") && files.length > 0 ? files.length : null}
         subtitles={subOn}
-        comments={sectOn("comments") ? comments.length : null}
+        comments={sectOn("comments") ? t.comments ?? comments.length : null}
         dict={anchorDict(dict)}
       />
       <div className="td-main">
-      {/* ===== 规格徽章条（本地完善版：独立卡片，置主栏首位） ===== */}
-      <TorrentSpecs t={t} ext={ext} category={category} dict={dict} />
-
-      {/* 标签（0173 移入头部） */}
-      {/* ===== 简介（桌面展开；移动端 M5.8 收进折叠条降噪） ===== */}
       {sectOn("descr") && ext?.descr && (
         <FoldMobile title={dict.torrent.descrTitle} id="td-sec-descr">
           <div className="td-descr__body">
@@ -278,7 +276,8 @@ export default async function TorrentDetailPage({
       {/* ===== 右信息栏（rail）：同列 flex 紧排——根治网格跨行均摊致 rel 下坠 ===== */}
       <div className="td-rail">
         <TorrentDetailSide
-          t={t} ext={ext} files={files} category={category} staff={isStaff}
+          t={t} ext={ext} files={sectOn("files") ? files : []}
+          category={category} staff={isStaff}
           inCollections={inCollections} dict={dict} locale={locale}
           relTime={relTime}
         />
@@ -289,12 +288,12 @@ export default async function TorrentDetailPage({
         </div>
       </div>
       </div>
-      {/* M3：<md 底部固定操作条（收藏/复制/下载/更多，键盘弹出自动让位） */}
       <TorrentActionBarMount
         torrentId={t.id} name={t.name}
         price={ext?.price} purchased={ext?.purchased} isOwner={ext?.is_owner}
-        labels={{ fav: "☆", copy: "⧉", download: "⬇" }}
+        labels={{ copy: dict.getrss.copy, download: dict.torrents.download }}
       />
     </article>
+    </BookmarkProvider>
   );
 }

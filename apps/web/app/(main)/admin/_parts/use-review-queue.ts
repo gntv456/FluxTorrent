@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api-client";
 import type { DenyReason } from "@/components/admin-torrents-shared";
 import type { PendingTorrent } from "./admin-shared";
@@ -24,6 +24,7 @@ export interface ReviewQueueState {
   reload: () => Promise<void>;
   /** P0-4：取数失败标识——区分「队列真的空」与「接口挂了」 */
   failed: boolean;
+  loading: boolean;
   /** 0306：审核态视图——0=待审（默认）· 4=暂缓（可取回、可恢复）。
    *  旧口径只拉 status=0，暂缓完的种从台上消失，审核员再也找不回它。 */
   status: number;
@@ -40,7 +41,9 @@ interface QueueEnvelope {
   items: PendingTorrent[];
 }
 
-export function useReviewQueue(): ReviewQueueState {
+export function useReviewQueue(
+  enabled: boolean, canReadReasons: boolean,
+): ReviewQueueState {
   const [items, setItems] = useState<PendingTorrent[]>([]);
   const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
@@ -49,34 +52,47 @@ export function useReviewQueue(): ReviewQueueState {
   const [reasonId, setReasonId] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
   const pageSize = 50;
+  const [loading, setLoading] = useState(true);
+  const sequence = useRef(0);
 
   // 取数抽成带参函数：resume 要在 setStatus 后立刻按新态重拉，
   // 不能依赖会随 state 重建的 reload 闭包（否则拿到旧 status 的列表）。
   const fetchQueue = useCallback(async (off: number, st: number) => {
+    const id = ++sequence.current;
+    setLoading(true);
+    setFailed(false);
     try {
       const d = await api.get<QueueEnvelope>(
         `/api/v1/admin/reviews?limit=${pageSize}` +
           `&offset=${off}&status=${st}`,
       );
+      if (id !== sequence.current) return;
+      if (off > 0 && off >= d.total) {
+        setOffset(Math.max(0, off - pageSize));
+        return;
+      }
       setItems(d.items ?? []);
       setTotal(d.total ?? 0);
       setFailed(false);
-    } catch (e) {
+    } catch {
+      if (id !== sequence.current) return;
       // P0-4：此前调用方 .catch(() => {}) 吞掉错误 → 空 items 被读成「没人待审」
       setFailed(true);
       setItems([]);
       setTotal(0);
-      throw e;
+    } finally {
+      if (id === sequence.current) setLoading(false);
     }
   }, []);
 
   const reload = useCallback(async () => {
-    await fetchQueue(offset, status);
-  }, [fetchQueue, offset, status]);
+    if (enabled) await fetchQueue(offset, status);
+  }, [enabled, fetchQueue, offset, status]);
 
   useEffect(() => {
-    // failed 已在 fetchQueue 内设置，这里只吞掉未处理的 rejection
-    void reload().catch(() => {});
+    void reload();
+    const counter = sequence;
+    return () => { counter.current++; };
   }, [reload]);
   // 视图切换重置分页：否则在第 N 页切视图会用旧 offset 拉新列表 → 假空态
   const setStatusReset = useCallback(
@@ -87,13 +103,15 @@ export function useReviewQueue(): ReviewQueueState {
     [],
   );
 
-  // 拒因字典只在审核台用得到，但仍一次性拉取（7 条，几毫秒）
   useEffect(() => {
+    if (!enabled || !canReadReasons) return;
+    let live = true;
     api
       .get<DenyReason[]>("/api/v1/admin/deny-reasons")
-      .then(setReasons)
+      .then(rows => { if (live) setReasons(rows); })
       .catch(() => {});
-  }, []);
+    return () => { live = false; };
+  }, [enabled, canReadReasons]);
 
   const resume = useCallback(
     async (torrentId: number) => {
@@ -103,10 +121,9 @@ export function useReviewQueue(): ReviewQueueState {
       });
       setOffset(0);
       setStatus(0);
-      await fetchQueue(0, 0);
       return true;
     },
-    [fetchQueue],
+    [],
   );
 
   return {
@@ -117,7 +134,7 @@ export function useReviewQueue(): ReviewQueueState {
     reasons,
     reasonId,
     setReasonId,
-    failed,
+    failed, loading,
     setPage: setOffset,
     reload,
     status,

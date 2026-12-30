@@ -294,11 +294,11 @@ async fn download_key_fetch(
     crate::torrents::ensure_downloadable(&state.repo.db, user_id)
         .await
         .map_err(actix_web::Error::from)?;
-    // 付费种子（0086）与网页下载同口径扣费：凭证下载不得绕过 charge_for_download
-    charge_for_download(&state.repo.db, user_id, torrent_id)
+    let body = build_torrent_bytes(&state, user_id, torrent_id).await?;
+    charge_for_download(&state.repo.db, user_id, torrent_id, None)
         .await
         .map_err(actix_web::Error::from)?;
-    let body = build_torrent_bytes(&state, user_id, torrent_id).await?;
+    crate::publish_http::record_delivered(&state, user_id, torrent_id).await;
     // .torrent 内嵌本人 announce（含 passkey）：禁止中间层缓存
     Ok(crate::openapi_http::no_store(
         HttpResponse::Ok()

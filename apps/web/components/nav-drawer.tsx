@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useI18n } from "@/i18n/client";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { StaffLinks } from "./staff-links";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import type { Locale } from "@/i18n/config";
 import { useFocusTrap } from "@/lib/use-focus-trap";
@@ -171,11 +172,7 @@ export function NavDrawer({
   const tree = useMemo(
     () => buildNavTree(primary, groups, dict.nav.more),
     [primary, groups, dict.nav.more]);
-  // 选中态 query 部分：挂载后读真实地址（避开 useSearchParams 的 Suspense 要求）
-  const [search, setSearch] = useState("");
-  useEffect(() => {
-    setSearch(window.location.search);
-  }, [pathname]);
+  const search = useSearchParams().toString();
   const sp = useMemo(() => new URLSearchParams(search), [search]);
   const claimed = useMemo(
     () => claimedPaths(leavesOf(tree), sp), [tree, sp]);
@@ -195,15 +192,16 @@ export function NavDrawer({
   // 打开时自动展开当前页所在链（首屏就能看到「你在这里」）
   useEffect(() => {
     if (!open) return;
-    setOpenIds(
-      new Set(pathToActive(tree, (n) => n.href !== "" && active(n.href))));
+    const path = pathToActive(tree, (n) => active(n.href));
+    // 抽屉本身已有足够宽度显示任务组，免去再猜一次「更多」。
+    setOpenIds(new Set(["more", ...path]));
   }, [open, tree, active]);
 
   // 路由变化自动收起
   useEffect(() => {
     onClose();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname]);
+  }, [pathname, search]);
 
   // ESC（滚动锁见 useBodyScrollLock，与 Modal / 搜索弹窗共用计数）
   useEffect(() => {
@@ -265,6 +263,7 @@ export function NavDrawer({
         {/* 抽屉搜索已移除（2026-12-06 站长口径）：顶栏搜索钮在手机端常驻
             （且已改为纯图标），这里是重复入口。 */}
         <nav className="navdrawer__body" aria-label={dict.nav.ariaPrimary}>
+          {summary && <StaffLinks drawer />}
           <p className="navdrawer__gtitle">{dict.nav.ariaPrimary}</p>
           <ul className="navdrawer__tree">
             {tree.map((n) => (

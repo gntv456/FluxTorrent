@@ -38,12 +38,13 @@ interface ReviewAgg {
 }
 
 export function ReviewDetailDialog({
-  torrentId,
+  torrentId, readOnly,
   onClose,
   onApprove,
   onReject,
 }: {
   torrentId: number | null;
+  readOnly: boolean;
   onClose: () => void;
   onApprove: (id: number) => void;
   onReject: (id: number) => void;
@@ -89,15 +90,16 @@ export function ReviewDetailDialog({
           <p className="text-sm text-sub">{a.reviewDetailLoading}</p>
         }
       >
+        {t && d && (
         <div className="flex max-h-[70vh] flex-col gap-2 overflow-y-auto">
-          <h4 className="text-base font-bold">{t!.name}</h4>
+          <h4 className="text-base font-bold">{t.name}</h4>
           <p className="text-xs text-sub">
-            #{t!.id} · {formatBytes(t!.size)} · ↓{t!.seeders} ↑{t!.leechers}
+            #{t.id} · {formatBytes(t.size)} · ↓{t.seeders} ↑{t.leechers}
             {" "}
-            · {t!.owner_name ?? "—"}
+            · {t.owner_name ?? "—"}
           </p>
-          {t!.small_descr && (
-            <p className="text-sm">{t!.small_descr}</p>
+          {t.small_descr && (
+            <p className="text-sm">{t.small_descr}</p>
           )}
           {secs.length > 0 && (
             <p className="text-xs text-sub">
@@ -109,10 +111,10 @@ export function ReviewDetailDialog({
                 .join(" · ")}
             </p>
           )}
-          {d!.descr && (
+          {d.descr && (
             <section>
               <h5 className="text-xs font-bold">{a.reviewDetailDescr}</h5>
-              <Descr text={d!.descr} />
+              <Descr text={d.descr} />
             </section>
           )}
           <section>
@@ -130,23 +132,23 @@ export function ReviewDetailDialog({
               ))}
             </ul>
           </section>
-          <div className="flex justify-end gap-2">
+          {!readOnly && <div className="flex justify-end gap-2">
             <button
               type="button"
               className="ui-btn ui-btn--primary"
-              onClick={() => onApprove(t!.id)}
+              onClick={() => onApprove(t.id)}
             >
               {a.reviewDetailApprove}
             </button>
             <button
               type="button"
               className="ui-btn ui-btn--danger"
-              onClick={() => onReject(t!.id)}
+              onClick={() => onReject(t.id)}
             >
               {a.reject}
             </button>
-          </div>
-        </div>
+          </div>}
+        </div>)}
       </StatePanel>
     </Modal>
   );

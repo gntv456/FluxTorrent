@@ -165,7 +165,7 @@ export function SettingsClient({ initialSchema }: { initialSchema: SettingsSchem
     });
   }
 
-  const groups = schema?.groups ?? [];
+  const groups = useMemo(() => schema?.groups ?? [], [schema]);
   const kw = q.trim().toLowerCase();
   const searching = kw.length > 0;
 
@@ -218,7 +218,6 @@ export function SettingsClient({ initialSchema }: { initialSchema: SettingsSchem
       />
 
       <div className="flex flex-col gap-4 md:flex-row md:items-start">
-        {/* 左导航（≤768px 变横向滚动 Chip 条） */}
         <SettingsGroupNav
           schema={schema}
           active={active}
@@ -233,6 +232,7 @@ export function SettingsClient({ initialSchema }: { initialSchema: SettingsSchem
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
+            aria-label={s.search}
             placeholder={s.search}
             className="min-h-[44px] rounded-[var(--r-sm)] border border-line bg-[var(--surface-card)] px-3 text-sm md:hidden"
           />

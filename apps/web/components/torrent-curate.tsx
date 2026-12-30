@@ -28,6 +28,7 @@ export function TorrentCurate({
 }) {
   const { dict } = useI18n();
   const t = dict.torrentCurate;
+  const [revealed, setRevealed] = useState(false);
   const [cols, setCols] = useState<Col[]>([]);
   const [picked, setPicked] = useState("");
   const [newCol, setNewCol] = useState("");
@@ -36,7 +37,7 @@ export function TorrentCurate({
   const [msg, setMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!can) return;
+    if (!can || !revealed) return;
     api
       .get<{ items?: Col[] } | Col[]>("/api/v1/collections")
       .then((r) => setCols(Array.isArray(r) ? r : (r.items ?? [])))
@@ -48,7 +49,7 @@ export function TorrentCurate({
       });
     // t 是字典快照（整页语言切换会重挂），不必进依赖
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [can]);
+  }, [can, revealed]);
 
   if (!can) return null;
 
@@ -102,57 +103,75 @@ export function TorrentCurate({
   const FLD =
     "rounded-[var(--r-sm)] border border-line px-2 py-1 text-xs";
   return (
-    <div className="td-curate">
-      <p className="td-curate__head">{t.title}</p>
-      <div className="td-curate__row">
-        <select
-          className={FLD}
-          value={picked}
-          onChange={(e) => setPicked(e.target.value)}
-          aria-label={t.collectionAria}
-        >
-          <option value="">
-            {cols.length === 0 ? t.noCollections : t.pickCollection}
-          </option>
-          {cols.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.kind === "series" ? `★ ${c.name}` : c.name}
+    <details
+      className="td-curate"
+      onToggle={e => { if (e.currentTarget.open) setRevealed(true); }}
+    >
+      <summary className="td-curate__head">{t.title}</summary>
+      {revealed && <div className="td-curate__body">
+        <div className="td-curate__row">
+          <select
+            className={FLD}
+            value={picked}
+            disabled={busy}
+            onChange={(e) => {
+              setPicked(e.target.value);
+              if (e.target.value) setNewCol("");
+            }}
+            aria-label={t.collectionAria}
+          >
+            <option value="">
+              {cols.length === 0 ? t.noCollections : t.pickCollection}
             </option>
-          ))}
-        </select>
-        <input
-          className={FLD}
-          value={newCol}
-          placeholder={t.newCollection}
-          onChange={(e) => setNewCol(e.target.value)}
-        />
-        <button
-          type="button"
-          className="td-curate__btn"
-          disabled={busy}
-          onClick={() => void onCollect()}
-        >
-          {t.collect}
-        </button>
-      </div>
-      <div className="td-curate__row">
-        <input
-          className={FLD}
-          value={groupName}
-          placeholder={t.groupPlaceholder}
-          onChange={(e) => setGroupName(e.target.value)}
-        />
-        <button
-          type="button"
-          className="td-curate__btn"
-          disabled={busy}
-          onClick={() => void onGroup()}
-        >
-          {t.group}
-        </button>
-      </div>
-      {msg && <p className="td-curate__msg">{msg}</p>}
-      <p className="td-curate__hint">{t.reloadHint}</p>
-    </div>
+            {cols.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.kind === "series" ? `★ ${c.name}` : c.name}
+              </option>
+            ))}
+          </select>
+          <input
+            className={FLD}
+            value={newCol}
+            disabled={busy}
+            aria-label={t.newCollection}
+            placeholder={t.newCollection}
+            onChange={(e) => {
+              setNewCol(e.target.value);
+              if (e.target.value.trim()) setPicked("");
+            }}
+          />
+          <button
+            type="button"
+            className="td-curate__btn"
+            disabled={busy}
+            onClick={() => void onCollect()}
+          >
+            {t.collect}
+          </button>
+        </div>
+        <div className="td-curate__row">
+          <input
+            className={FLD}
+            value={groupName}
+            disabled={busy}
+            aria-label={t.groupPlaceholder}
+            placeholder={t.groupPlaceholder}
+            onChange={(e) => setGroupName(e.target.value)}
+          />
+          <button
+            type="button"
+            className="td-curate__btn"
+            disabled={busy}
+            onClick={() => void onGroup()}
+          >
+            {t.group}
+          </button>
+        </div>
+        {msg && (
+          <p className="td-curate__msg" role="status">{msg}</p>
+        )}
+        <p className="td-curate__hint">{t.reloadHint}</p>
+      </div>}
+    </details>
   );
 }

@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { api, ApiError, hasSessionCookie } from "@/lib/api-client";
 import { apiErrorMessage, useI18n } from "@/i18n/client";
 import { fmt } from "@/i18n/config";
-import { toast } from "@/components/ui/toast";
 import {
   REPLY_EVENT,
   type ReplyTarget,
@@ -12,13 +11,10 @@ import {
 
 /** 种子详情页互动区（M07 社区互动；M6.5 按本地完善版样图拆两件）：
  *  - ThankButton：「感谢发布者」单钮，常驻头部行 2（样图头部四钮之一）
- *  - TorrentSocial：收藏 + 评论表单 + 魔力答谢组，收进「更多操作」
- *    面板（全断点同一面板——桌面不再内联铺开，样图头部只有
- *    下载/心愿单/感谢/更多 四钮）
+ *  - TorrentSocial：评论表单与魔力答谢，收藏由详情页统一处理。
  *  0156 嵌套回复：监听回复按钮的 flux:comment-reply 事件设置目标，
  *  发表时随 body 带 parent_id 提交，提交/取消后自清
- *  W-17 乐观更新：收藏按钮点击瞬间 UI 翻转（不等网络），失败时
- *  翻回 + toast.optimistic 自动改口成错误提示（含 request_id） */
+ */
 
 /** 感谢成功广播：头部与面板各有一枚 ThankButton（断点互斥），
  *  任一处成功后其余实例立即同步——否则第二处点下去必回 5002 */
@@ -104,19 +100,16 @@ export function ThankButton({
   );
 }
 
-/** 收藏 + 评论表单 + 魔力答谢（进「更多操作」面板；感谢单钮在头部） */
+/** 评论表单 + 魔力答谢（进「更多操作」面板；感谢单钮在头部） */
 export function TorrentSocial({
   torrentId,
-  initialBookmarked = false,
   initialThanked = false,
 }: {
   torrentId: number;
-  initialBookmarked?: boolean;
   initialThanked?: boolean;
 }) {
   const { dict, currency } = useI18n();
   const t = dict.tdetail;
-  const [bookmarked, setBookmarked] = useState(initialBookmarked);
   const [thanked, setThanked] = useState(initialThanked);
   useThankedSync(torrentId, setThanked);
   const [comment, setComment] = useState("");
@@ -168,22 +161,6 @@ export function TorrentSocial({
     }
   }
 
-  async function toggleBookmark() {
-    // W-17 乐观更新：先翻转 UI + 成功态 toast，失败由 optimistic 改口
-    // （错误 toast 带 request_id），UI 翻回由返回值驱动
-    const on = !bookmarked;
-    setBookmarked(on);
-    const ok = await toast.optimistic(
-      on ? dict.torrent.bookmarkOk : dict.torrent.unbookmarkOk,
-      {
-        run: () =>
-          api.put(`/api/v1/torrents/${torrentId}/bookmark`, { on }),
-        rollbackMessage: dict.ui.optimisticRollback,
-      },
-    );
-    if (!ok) setBookmarked(!on);
-  }
-
   async function submitComment(e: React.FormEvent) {
     e.preventDefault();
     if (!comment.trim()) return;
@@ -217,12 +194,6 @@ export function TorrentSocial({
   return (
     <div className="flex w-full flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
-        <button
-          onClick={toggleBookmark}
-          className="min-h-[44px] rounded-full border border-line px-5 text-sm font-bold text-ink transition-transform active:scale-[0.97]"
-        >
-          {bookmarked ? dict.torrent.bookmarked : dict.torrent.bookmark}
-        </button>
         <form onSubmit={submitComment} className="flex min-w-0 flex-1 gap-2">
           {replyTo && (
             <span className="td-reply-banner">
@@ -247,12 +218,16 @@ export function TorrentSocial({
             placeholder={dict.torrent.commentPlaceholder}
             aria-label={dict.torrent.commentSubmit}
             maxLength={2000}
-            className="min-h-[44px] min-w-0 flex-1 rounded-full border border-line bg-cloud px-4 text-sm outline-none focus:border-sky"
+            className="min-h-11 min-w-0 flex-1 rounded-full border border-line
+              bg-[var(--surface-sunken)] px-4 text-sm
+              focus:border-[var(--sky-text)]"
           />
           <button
             type="submit"
             disabled={busy}
-            className="min-h-[44px] shrink-0 rounded-full bg-sky-deep px-5 text-sm font-bold text-[var(--text-on-accent)] active:scale-[0.97] disabled:opacity-50"
+            className="min-h-11 shrink-0 rounded-full bg-[var(--accent-surface)]
+              px-5 text-sm font-bold text-[var(--text-on-accent)]
+              active:scale-[0.97] disabled:opacity-50"
           >
             {busy ? dict.torrent.commentBusy : dict.torrent.commentSubmit}
           </button>

@@ -8,6 +8,7 @@ use actix_web::{post, web, HttpRequest, HttpResponse};
 use serde::Deserialize;
 
 mod status;
+mod validation;
 
 use crate::dto::ok;
 use crate::errors::{DomainError, DomainResult};
@@ -122,18 +123,11 @@ async fn setup_finish(
             "需确认已了解娱乐玩法（机会类游戏）的本地合规要求".into(),
         ));
     }
-    // 1) demo 清理（幂等：重复执行零行）
-    let purged: Vec<(String, i64)> =
-        sqlx::query_as("SELECT kind, removed FROM purge_demo_data()")
-            .fetch_all(&state.repo.db)
-            .await
-            .map_err(|e| DomainError::Internal(e.into()))?;
-    // 2) 站型完整应用（二审 G6 修复：与 /admin/site-type-packs/apply 同一条
-    //    pack_core::apply_pack_full 链路——分类/module_*/sections/tags/extras/
-    //    字幕口径全部落地；空库无种子，replace 模式重建分类安全）
-    let mut extras_applied: Vec<(String, i64)> = Vec::new();
-    let mut applied_pack: Option<String> = None;
-    if !body.pack.is_empty() {
+    // 清理不可逆，必须先检查全部输入并读取站型包。
+    validation::check(&body.announce_url, &body.onboarding_preset)?;
+    let pack = if body.pack.is_empty() {
+        None
+    } else {
         let pack: Option<crate::staff_http::setup_bridge::PackRef> =
             sqlx::query_as(
                 "SELECT code, name, description, brand, categories, modules, \
@@ -147,12 +141,25 @@ async fn setup_finish(
         let Some(pack) = pack else {
             return Err(DomainError::Validation("站型包不存在".into()));
         };
+        Some(pack)
+    };
+    // 1) demo 清理（幂等：重复执行零行）
+    let purged: Vec<(String, i64)> =
+        sqlx::query_as("SELECT kind, removed FROM purge_demo_data()")
+            .fetch_all(&state.repo.db)
+            .await
+            .map_err(|e| DomainError::Internal(e.into()))?;
+    // 2) 与后台站型包共用完整应用链路。
+    let mut extras_applied: Vec<(String, i64)> = Vec::new();
+    let mut applied_pack: Option<String> = None;
+    if let Some(pack) = pack {
         let (_cats, extras) = crate::staff_http::setup_bridge::apply_pack_full(
             &state.repo.db,
             &pack,
             "replace",
         )
         .await?;
+        crate::admin_p3_http::invalidate_section_dict_cache(&state).await;
         extras_applied = extras;
         applied_pack = Some(body.pack.clone());
     }
@@ -169,17 +176,9 @@ async fn setup_finish(
         .await
         .map_err(|e| DomainError::Internal(e.into()))?;
     }
-    // 3b) announce_url（可选但强烈引导；P0-2.1）。仅拒绝「仍是本地回环」的
-    // 显式填入——不填视为「保持现状」（幂等重入不炸老站），留给 checklist 兜底警示。
+    // 3b) 地址已校验，留空保持现状。
     if !body.announce_url.trim().is_empty() {
         let a = body.announce_url.trim();
-        if a.contains("127.0.0.1") || a.contains("localhost") {
-            return Err(DomainError::Validation(
-                "announce 地址不能是 127.0.0.1/localhost——请填写你站点的公网地址 \
-                 （其他用户下载种子后通过它连接你的 Tracker）"
-                    .into(),
-            ));
-        }
         // 同上：$1 起绑参，且失败不再吞（写不进去要当场报错，不能静默回退）
         sqlx::query(
             "INSERT INTO site_settings (name, value) VALUES ('announce_url', \
@@ -196,11 +195,6 @@ async fn setup_finish(
     //     覆盖；空 = 跳过维持现状）。
     if !body.onboarding_preset.is_empty() {
         let preset = body.onboarding_preset.as_str();
-        if !matches!(preset, "strict" | "lenient") {
-            return Err(DomainError::Validation(
-                "onboarding_preset 仅支持 strict / lenient".into(),
-            ));
-        }
         let inner = OnboardingApplyBodyRepr {
             preset: preset.to_string(),
         };

@@ -8,7 +8,9 @@
 
 export { AttendanceStrip } from "./home-attendance-strip";
 export { AttendanceSheet } from "./home-attendance-sheet";
-export { attOf, todayStr } from "./home-attendance-shared";
+export {
+  applyResub, attOf, todayReward, todayStr,
+} from "./home-attendance-shared";
 export { AlmanacCalendar, AlmanacDetailPanel } from "./home-almanac-panel";
 export { CheckinPage } from "./checkin-page";
 export { UserCheckin } from "./user-checkin";

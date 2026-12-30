@@ -243,10 +243,6 @@ export function UsercpPanel({
 
   return (
     <div className="usercp-wrap">
-      {/* 侧边导航（对齐样图集 § ucp-side）：样图的侧栏**没有分组标题**，
-          直接从「账户概览」开始，末尾以红字「退出登录」收尾。原先的
-          ⚙「控制面板」橙色渐变小标题既是装饰也占一行，且容易被误读成
-          当前选中项，按样图去掉。 */}
       <aside ref={navRef} className="usercp-nav" data-scroll-edge={navEdge}>
         {(nav ?? USERCP_NAV).map((n) => (
           <Link
@@ -254,6 +250,7 @@ export function UsercpPanel({
             href={
               n.key === "overview" ? "/my?tab=overview" : `/my?tab=${n.key}`
             }
+            aria-current={tab === n.key ? "page" : undefined}
             data-active={tab === n.key ? "true" : undefined}
             onClick={(e) => {
               e.preventDefault();

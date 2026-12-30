@@ -6,12 +6,14 @@
 //! - 补签卡持有数走双源（商店未消耗订单 + 娱乐屋发放−消耗，0262），
 //!   只数商店订单会让刮刮乐抽到的卡在首页显示 0（P-91）。
 
+use crate::economy_checkin::{checkin_reward, CheckInParams};
 use crate::errors::{DomainError, DomainResult};
 
 /// 签到日历个人段（0152 拆出）：当月逐日 + 连签/累计 + 补签卡。
 pub async fn attendance_json(
     db: &sqlx::PgPool,
     uid: i64,
+    rules: Option<&CheckInParams>,
 ) -> DomainResult<serde_json::Value> {
     let makeup_cards: i64 = sqlx::query_scalar(
         "SELECT (SELECT count(*) FROM shop_orders o \
@@ -86,15 +88,10 @@ pub async fn attendance_json(
     ) as i32;
     let total_days = att.len() as i32;
     let checked_today = att.iter().any(|(d, _, _, _)| *d == today);
-    // 利益前置（2026-11-15）：今日首签可得（attendance_first，缺省 10 与
-    // CheckInParams::default 同源）。手机端签到条按钮直接标「+N」，已签不渲染。
-    let first_reward: i64 = sqlx::query_scalar(
-        "SELECT COALESCE(NULLIF((SELECT value FROM site_settings \
-         WHERE name = 'attendance_first'), '')::bigint, 10)",
-    )
-    .fetch_one(db)
-    .await
-    .unwrap_or(10);
+    // 首次奖励仅适用于从未签过到的会员。复用结算函数，包含循环加送和封顶。
+    let today_reward = rules.filter(|_| !checked_today).map(|params| {
+        checkin_reward(i64::from(streak) + 1, att.is_empty(), params).total
+    });
     // 0425 签到热力足迹（同类站对标 B 批）：近 12 个月逐月签到天数。
     // att 已是本人全量行（按日升序），直接分桶，无新查询。
     let year_ago = today - chrono::Duration::days(365);
@@ -117,9 +114,8 @@ pub async fn attendance_json(
         // 0425：12 个月热力 + 今日风云榜（TOP3 + 本人次序）
         "heatmap": heatmap,
         "today_board": today_board(db, today).await,
-        // 利益前置（2026-11-15）：今日首签可得（attendance_first，缺省 10
-        // 与 CheckInParams::default 同源）；手机端签到条按钮直接标「+N」
-        "first_reward": first_reward,
+        "first_reward": rules.map(|p| p.first),
+        "today_reward": today_reward,
     }))
 }
 

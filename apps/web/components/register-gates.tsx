@@ -48,24 +48,27 @@ export function RegisterCaptcha({
     ) : null;
   }
   return (
-    <FormField
-      name="captcha"
-      label={dict.register.captcha}
-      required
-      error={error}
-    >
-      {/* a11y：aria-* 只许落在表单控件上——Lighthouse aria-allowed-attr
-       * 拦过 wrapper div 带 aria-required 的形态（axe：非控件元素不得
-       * 持有控件态）。input 从 FormField 继承关联，wrapper 是纯布局。 */}
-      <div className="flex items-center gap-2">
+    <div className="ui-field">
+      <label className="ui-field__label" htmlFor="field-captcha">
+        {dict.register.captcha}
+        <span className="ui-field__req" aria-hidden>*</span>
+      </label>
+      <div className="ui-field__ctl auth-captcha">
         <span
+          id="captcha-question"
+          aria-live="polite"
           className="num min-h-[44px] flex items-center
-            rounded-[var(--r-sm)] border border-line bg-cloud px-3
+            rounded-[var(--r-sm)] border border-line px-3
+            bg-[var(--surface-sunken)]
             font-bold"
         >
           {captcha?.question ?? "…"}
         </span>
         <input
+          id="field-captcha"
+          aria-invalid={!!error}
+          aria-describedby={error ?
+            "captcha-question field-captcha-err" : "captcha-question"}
           type="text"
           inputMode="numeric"
           value={answer}
@@ -84,7 +87,12 @@ export function RegisterCaptcha({
           ↻
         </button>
       </div>
-    </FormField>
+      {error && (
+        <p className="ui-field__err" id="field-captcha-err" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { useAdminPermission } from "./use-admin-directory";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
 import { useI18n } from "@/i18n/client";
@@ -167,12 +169,14 @@ export function AdminUsers({ classes }: { classes: [number, string][] }) {
     load();
   }, [load]);
 
+  const readFields = useAdminPermission("userfields.manage");
   useEffect(() => {
+    if (!readFields) return;
     api
       .get<{ key: string; label: string }[]>("/api/v1/admin/user-fields")
       .then((rs) => setFields(rs.filter((r) => r.key)))
       .catch(() => {});
-  }, []);
+  }, [readFields]);
 
   const totalPages = data
     ? Math.max(1, Math.ceil(data.total / data.per_page))
@@ -249,7 +253,8 @@ export function AdminUsers({ classes }: { classes: [number, string][] }) {
   return (
     <div className="flex flex-col gap-3">
       {msg && (
-        <p className="rounded-[var(--r-md)] bg-sky-soft p-3 text-sm text-ink">
+        <p className="rounded-[var(--r-md)] bg-[var(--accent-soft)]
+          p-3 text-sm text-ink">
           {msg}
         </p>
       )}

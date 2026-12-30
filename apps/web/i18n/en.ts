@@ -135,7 +135,7 @@ const enBase: Omit<
     backHome: "Back to home",
     notFoundTitle: "404 · Page not found",
     notFoundDesc:
-      "The link may have expired, or the resource was removed. Torrent URLs look like /torrent/{id}; go back home and search for similar resources.",
+      "The link may have expired or the page was removed. Check the address or search the library.",
     notFoundHintGames:
       "Arcade pages look like /games/game-name; pick a game from the arcade hall.",
     notFoundHintPreserve:
@@ -221,13 +221,15 @@ const enBase: Omit<
       "/avatar-frames=frame frames avatar frame border;" +
       "/contests=contest competition tournament event;" +
       "/gomoku=gomoku five in a row board;" +
-      "/messages=message pm mail inbox;" +
+      "/mail=mail mailbox messages;" +
+      "/mail?v=pm=message pm private messages inbox;" +
+      "/mail?v=sent=sent outbox;" +
       "/friends=friend social contacts buddy;" +
       "/clients=client downloader guide software;" +
       "/faq=faq help tutorial guide;" +
       "/rules=rule rules policy;" +
       "/wiki=wiki docs manual guide;" +
-      "/myhr=hr hit and run hnr seeding contract;" +
+      "/myhr=hr hit and run hnr;" +
       "/contracts=contract seeding contract;" +
       "/magic-pool=pool magic pool bonus pool free;" +
       "/my-spark=spark bonus points my magic wallet balance;" +
@@ -245,15 +247,16 @@ const enBase: Omit<
       "/users=users user member members profile member list;" +
       "/my=me my account personal center settings preferences config;" +
       "/upload=upload publish share;" +
-      "/notifications=notification notice unread alerts notifications;" +
+      "/mail?v=notices=notification notice unread alerts notifications;" +
       "/help=help docs guide tutorial;" +
       "/collections=collection series curated works;" +
       "/about=about site info;" +
-      "/reports=report reports feedback complaint;" +
-      "/contactstaff=contact staff support admin tickets;" +
+      "/mail?compose=report=report reports feedback complaint;" +
+      "/mail?v=tickets=contact staff support admin tickets;" +
       "/getrss=rss subscribe feed;" +
       "/api-docs=api docs documentation endpoints;" +
-      "/staffbox=staff admin panel tickets support",
+      "/my?tab=security=security change password email 2fa two factor passkey;" +
+      "/me/subscriptions?tab=bookmarks=bookmark bookmarks favorites;",
     library: "Library",
     eduRes: "Education",
     eduIntro: "Browse textbooks, study materials and courses by school level.",
@@ -360,7 +363,7 @@ const enBase: Omit<
     helpCenter: "Help Center",
     collections: "Collections & Series",
     fun: "Fun",
-    tabbarMessages: "Messages",
+    tabbarMessages: "Mail",
     gachaDisclosure: "Gacha Rates",
     wiki: "Wiki",
   },
@@ -481,6 +484,8 @@ const enBase: Omit<
     checklistTitle: "Launch checklist",
     chkReg: "Registration mode: ",
     chkRegOpen: "(open registration)",
+    copyFailed: "Copy failed. Select and copy the invite code above.",
+    purgedCount: "Demo records removed: {n}",
   },
   mod: {
     disabledTitle: "This feature is not enabled",
@@ -489,8 +494,8 @@ const enBase: Omit<
   },
   tabbar: {
     home: "Home",
-    search: "Resources",
-    publish: "Publish",
+    search: "Browse",
+    publish: "Post",
     my: "Me",
     shop: "Shop",
     ariaBottom: "Bottom navigation",
@@ -553,7 +558,8 @@ const enBase: Omit<
     batchDownload: "Download zip",
     batchClear: "Clear",
     batchSelectAll: "Select all",
-    batchSkipped: "Skipped {n} items (no permission or missing)",
+    batchSkipped: "Skipped {n}. Check balance, prices and availability.",
+    batchConfirm: "This batch may charge up to {n} {magic}. Continue?",
     colType: "Type",
     colTitle: "Title",
     colComments: "Comments",
@@ -566,7 +572,8 @@ const enBase: Omit<
     colActions: "Actions",
     colSettings: "Columns",
     colSettingsHint:
-      "Uncheck columns to hide (only affects you; site-level hidden columns cannot be changed)",
+      "Select columns to show. This only affects you. " +
+      "Columns hidden by the site are unavailable.",
     colSave: "Save",
     colSaving: "Saving…",
     colNames: {
@@ -755,7 +762,7 @@ const enBase: Omit<
     forgotLink: "Forgot password",
     passkey: "Passkey sign-in",
     introTagline: "Share · Connect · Build",
-    introDesc: "An invite-only resource sharing community",
+    introDesc: "Share, discover, and connect",
     securityNote: "Signing in means you accept the community rules",
     welcome: "Welcome back",
     subtitle: "Your seeds have been waiting for you",
@@ -766,6 +773,7 @@ const enBase: Omit<
     fail: "Sign-in failed, please try again",
     reset: "Reset",
     advancedOptions: "Advanced options",
+    verificationCode: "6-digit code",
     twoStepCode: "Two-step verification",
     twoStepTooltip: "Required if enabled",
     remainingTries: "{n} attempts remaining (rate-limited beyond)",
@@ -1068,7 +1076,7 @@ const enBase: Omit<
   },
   upload: {
     title: "Publish",
-    subtitle: "Submissions enter review before going public",
+    subtitle: "Track progress in My uploads. Eligible submissions skip review.",
     fileLabel: ".torrent file",
     smallDescr: "Subtitle",
     smallDescrPlaceholder: "One-line description (optional, ≤120 chars)",
@@ -1171,6 +1179,23 @@ const enBase: Omit<
       "Sticky/recommendation requires staff; promotion follows the site's auto policy",
     bbColor: "Color",
     bbFont: "Font",
+    bbFontSimSun: "SimSun",
+    bbFontKaiTi: "KaiTi",
+    bbColorBlack: "Black",
+    bbColorGray: "Gray",
+    bbColorWhite: "White",
+    bbColorRed: "Red",
+    bbColorCrimson: "Crimson",
+    bbColorOrange: "Orange",
+    bbColorYellow: "Yellow",
+    bbColorGold: "Gold",
+    bbColorGreen: "Green",
+    bbColorTeal: "Teal",
+    bbColorBlue: "Blue",
+    bbColorIndigo: "Indigo",
+    bbColorPurple: "Purple",
+    bbColorPink: "Pink",
+    bbColorBrown: "Brown",
     bbFontSimHei: "SimHei",
     bbFontMono: "Monospace",
     bbColorSky: "Sky blue",
@@ -1202,7 +1227,7 @@ const enBase: Omit<
     newsMore: "{n} more",
     viewNews: "View announcement",
     moreNews: "More announcements",
-    attendanceTitle: "Daily Bonus",
+    attendanceTitle: "Daily check-in",
     attendanceSub: "Check in daily for bonus — keep a streak for more",
     attended: "Checked in today",
     checkinNow: "Check in",
@@ -1281,7 +1306,7 @@ const enBase: Omit<
     heroMsHit: "Passed",
     heroCardNote: "{cards} makeup cards · covers the last 30 days",
     mhomeNote:
-      "Sign in daily for points; longer streaks earn more. {total} days total, {streak}-day streak. Missed days within the last 30 can be made up with a makeup card ({cards} held).",
+      "Check in daily to earn rewards. {total} days total, {streak}-day streak. Missed days within the last 30 can be made up with a makeup card ({cards} held).",
     closeModal: "Close announcement",
   },
   tsplit: {
@@ -1351,7 +1376,7 @@ const enBase: Omit<
     quickInvite: "Invites",
     quickGames: "Games",
     gaugeLow: "Ratio {ratio} is below the {threshold} threshold ({gap} to go)",
-    gaugeOk: "Ratio {ratio} is above the {threshold} threshold",
+    gaugeOk: "Ratio {ratio} meets the {threshold} threshold",
   },
   fsheet: {
     alive: "Availability",
@@ -2023,7 +2048,7 @@ const enBase: Omit<
   },
   linkapply: {
     eyebrow: "Help & API / Friend links",
-    subtitle: "Link exchange request (linksmanage)",
+    subtitle: "Approved links appear on the home page after staff review.",
     headCount: "{n} sites listed",
     scopeTitle: "Link policy",
     scopeBody:
@@ -2273,10 +2298,10 @@ const enBase: Omit<
   },
   myhr2: {
     stPardoned: "Pardoned",
-    pardonBtn: "Pardon (20k {magic})",
-    pardonConfirm: "Spend 20,000 {magic} to pardon this H&R violation?",
+    pardonBtn: "Pardon ({price} {magic})",
+    pardonConfirm: "Spend {price} {magic} to pardon this H&R violation?",
     pardonOk: "Pardoned",
-    pardonNote: "Self-pardon one H&R violation for 20,000 {magic}",
+    pardonNote: "Self-pardon one H&R violation for {price} {magic}",
   },
   forums2: {
     allNodes: "Boards",
@@ -2344,6 +2369,7 @@ const enBase: Omit<
     latestPhrase: "replied in {forum}: {topic}",
     /** Editor toolbar (editor-toolbar, i18n gate 2026-11-13) */
     etTitle: "Heading",
+    etUnderline: "Underline",
     etBold: "Bold",
     etItalic: "Italic",
     etStrike: "Strikethrough",
@@ -2732,7 +2758,7 @@ const enBase: Omit<
     tabCompleted: "Completed",
     tabUploads: "Uploads",
     empty: "No records yet",
-    truncated: "Showing the most recent {n} rows.",
+    truncated: "Showing through row {n}. More on the next page.",
     colName: "Title",
     colSize: "Size",
     colSeeders: "Seeders",
@@ -2743,7 +2769,7 @@ const enBase: Omit<
     badgeLeeching: "Leeching",
     badgePending: "Pending",
     badgeRejected: "Rejected",
-    note: "Visible only to you; up to 100 latest rows.",
+    note: "Only visible to you.",
   },
   my: {
     title: "Me",
@@ -2943,6 +2969,8 @@ const enBase: Omit<
   buyDialog: {
     title: "Confirm purchase",
     qty: "Quantity",
+    decrease: "Decrease quantity",
+    increase: "Increase quantity",
     fixedOne: "One item per purchase",
     noRefund: "Purchases are final — check quantity and total",
     total: "Total",
@@ -3113,6 +3141,7 @@ const enBase: Omit<
     torrentInsertTitle: "Reference torrent",
     torrentSearchPh: "Search torrent titles, pick one to insert a card…",
     torrentGone: "Torrent unavailable or not visible",
+    myBoards: "Boards I moderate",
     modBarTitle: "🛡 Mod mode",
     modPicked: "{n} picked",
     modSticky: "Sticky",
@@ -3546,7 +3575,9 @@ const enBase: Omit<
     uploadBusy: "Uploading…",
     downloadOk: "Downloaded {title}",
     resetBtn: "Reset",
-    searchLabel: "Search",
+    initialLabel: "Initial", clearFilters: "Clear filters",
+    noMatches: "No matches. Try another keyword or clear the filters.",
+    searchLabel: "Search subtitle titles",
     allLangs: "(all languages)",
     colLang: "Language",
     colTitle: "Title",
@@ -3615,7 +3646,7 @@ const enBase: Omit<
     aiTip: "AI-generated subtitle",
     aiProofreadTip: "AI draft + human proofread",
     aiFilterLabel: "AI filter",
-    aiFilterAll: "All",
+    aiFilterAll: "All sources",
     aiFilterHuman: "Human only",
     aiFilterOnly: "AI only",
     goldTip: "Golden subtitle",
@@ -3733,9 +3764,9 @@ const enBase: Omit<
     filterMy: "Mine",
     colName: "Name",
     colLatestBounty: "Latest bid",
-    colBounty: "Original bid",
+    colBounty: "Bounty pool",
     colComments: "Comments",
-    colBids: "Bids",
+    colBids: "Bid count",
     colRequester: "Requester",
     colTime: "Time",
     colStatus: "Status",
@@ -3947,7 +3978,7 @@ const enBase: Omit<
       histWin: "Win",
       histLose: "Miss",
       poolNote:
-        "The pool shares one source with the payout logic — odds and multipliers are served by the backend and update automatically when the admin adjusts the tiers.",
+        "Scratch the foil or reveal all to claim your prize",
       tabPool: "Pool odds",
       winRate: "Hit rate {pct}%",
       bannerTagline: "Luck reveals with one scratch",
@@ -4187,7 +4218,7 @@ const enBase: Omit<
       drawing: "Drawing…",
       prizePool: "Prize pool (from server)",
       poolNote:
-        "The pool is generated from the same source as the payout logic — odds changed by the admin show up here automatically.",
+        "Nine tiles, one stop — check the prize table above",
       winRate: "{pct}% win rate",
       jackpot: "🎉 「{prize}」 net +{net} {magic}!",
       statPlays: "Rounds today",
@@ -4208,7 +4239,7 @@ const enBase: Omit<
       drawing: "Reels spinning…",
       prizePool: "Slot pool",
       poolNote:
-        "The pool shares one source with the payout logic — admin edits sync here.",
+        "Reels stop on weighted symbols; payouts follow the pool",
       win: "Reels land on 「{prize}」 — net +{net} {magic}!",
       jackpot: "🎰 Three-of-a-kind 「{prize}」 — net +{net} {magic}!",
       again: "「Play again」 ticket refunded",
@@ -4232,7 +4263,7 @@ const enBase: Omit<
       drawing: "Lights running…",
       prizePool: "Fruit pool",
       poolNote:
-        "The pool shares one source with the payout logic — admin edits sync here.",
+        "The chase light settles on a prize; check the pay table",
       win: "Fruit 「{prize}」 drops — net +{net} {magic}!",
       jackpot: "🍒 Full fruits 「{prize}」 — net +{net} {magic}!",
       again: "「Play again」 ticket refunded",
@@ -4256,7 +4287,7 @@ const enBase: Omit<
       spinning: "Spinning…",
       prizePool: "Wheel pool",
       poolNote:
-        "Sectors share one source with the payout logic — admin edits sync here.",
+        "The sector where the pointer stops is your prize",
       win: "Pointer on 「{prize}」 — net +{net} {magic}!",
       itemWin: "Got 「{prize}」 — value {value} {magic}",
       fallback: "Prize out of stock — settled per fallback rule",
@@ -4283,7 +4314,7 @@ const enBase: Omit<
       metaMiss: "No win",
       metaMult: "×{n} multiplier",
       recordsNote:
-        "Sectors share one source with the payout logic — edits sync here.",
+        "Each spin settles independently on the sector shown",
       hundredGo: "×100",
       autoGo: "Auto spin",
       autoStop: "Stop auto",
@@ -4305,7 +4336,7 @@ const enBase: Omit<
       poolGrid: "Mole pool · odds per pop",
       poolEmpty: "Pool not configured yet — check back later",
       poolNote:
-        "The board reads the backend pool; odds are per pop and follow any tier change.",
+        "Whack high-value targets and avoid score-penalty bombs",
       bombName: "Bomb",
       bombNote:
         "{n} bombs every round cost you when hit; they are not part of the weighted pool above.",
@@ -4332,7 +4363,7 @@ const enBase: Omit<
       combo: "Combo {n}",
       holeLabel: "Hole",
       recordsNote:
-        "Same pool as the backend; odds follow any tier change.",
+        "Scores include combo bonuses; bombs deduct points",
       autoGo: "Keep playing",
       autoStop: "Stop",
       noticeNoPlays: "Out of rounds for today — come back tomorrow",
@@ -4354,7 +4385,7 @@ const enBase: Omit<
       jackpot: "🎉 Rare 「{prize}」 — net +{net} {magic}!",
       prizePool: "Pond pool",
       poolNote:
-        "Catches share one source with the payout logic — admin edits sync here.",
+        "Reel in on a bite; better rods give a wider window",
       fish: "Catch",
       bait: "Bait {n}",
       hintIdle: "Pick your bait, then cast",
@@ -4435,7 +4466,7 @@ const enBase: Omit<
       fedCoupon: "Fed with a coupon! EXP +{n}",
       feedCoupon: "Feed (use coupon)",
       customBtn: "Name / species",
-      penCap: "My pen (more slots coming soon)",
+      penCap: "Current partner",
       customTitle: "Pet profile",
       nameLabel: "Name (max 12 chars)",
       namePh: "Name your pet",
@@ -4777,6 +4808,12 @@ const enBase: Omit<
     mySubsEmpty: "Not subscribed to any network yet",
   },
   artists: {
+    authors: "Authors",
+    studios: "Studios",
+    emptyOther: "No entries yet",
+    noTorrents: "No linked torrents",
+    backOther: "Back to list",
+    torrentCount: "Torrents: ",
     title: "Artists",
     subtitle: "Everything by each artist",
     countPrefix: "",
@@ -5151,7 +5188,39 @@ const enBase: Omit<
     navSearchPlaceholder: "Search tools… (Ctrl/⌘ + K)",
     navSearchLabel: "Search staff tools",
     navEmpty: "No matching tools",
-    navToggle: "Nav",
+    navToggle: "Staff tools",
+    inboxHint: "Support tickets and unanswered messages",
+    clearTools: "Clear search",
+    toolMatches: "{n} tools found",
+    postponedTotal: "Deferred: {n}",
+    toolUnavailable: "Tool unavailable or access denied.",
+    toolAliases: {
+      reviews: "review queue",
+      reports: "handle reports",
+      appeals: "unban appeals",
+      users: "find user",
+      perm: "assign permissions",
+      settings: "site settings",
+      "staff-inbox": "support tickets",
+      "staff-alerts": "alerts",
+      roles: "assign roles",
+      torrents: "find torrent",
+      resetpass: "forgot password",
+      userlogs: "rename history",
+      forums: "moderators",
+      hrpardon: "forgive hr",
+      freeleech: "sitewide freeleech",
+      ops: "backup",
+      ipcheck: "duplicate IP",
+      applications: "applications",
+    },
+    quickTools: "Quick access",
+    reasonRequired: "Enter a reason",
+    noActivity: "No activity yet",
+    pickPage: "Select all users on this page",
+    allRoles: "All roles",
+    noPerms: "No matching permissions",
+    filterPerms: "Filter permissions",
     navAriaLabel: "Staff tools navigation",
     crumbAdmin: "Admin",
     navTitle: "Staff navigation",
@@ -5647,7 +5716,7 @@ const enBase: Omit<
     clearcache: { label: "Clear Cache", tip: "Flush cached data" },
     seedstats: {
       label: "Seeding Stats",
-      tip: "Seed duration / completion rate / ranking by class",
+      tip: "Seeders, torrents, average seeding time and top users",
     },
     bans: { label: "IP Bans", tip: "Ban or unban IP addresses" },
     testip: { label: "IP Test", tip: "Check whether an IP is banned" },
@@ -8309,6 +8378,10 @@ const enBase: Omit<
     packSaved: "Custom type pack saved",
     packApplied: 'Applied "{name}" type pack',
     packCurrent: "Active",
+    packRename: "Renames the category for {n} torrents",
+    packAddCat: "Add category: {name}",
+    packKeepCat: "Keep this category and {n} torrents outside the pack",
+    packUnset: "Not set",
     packDiffHead: "{n} changes:\n",
     packNoDiff: "No config diff (category rebuild still runs)",
     packAppliesTitle: "Pack apply history",
@@ -8679,7 +8752,7 @@ const enBase: Omit<
     emptyFilter: "No medals of this rarity.",
   },
   torrentCurate: {
-    title: "Curate",
+    title: "Collections and version groups",
     collectionAria: "Pick a collection",
     noCollections: "(no collections yet)",
     pickCollection: "Existing collection",
@@ -8699,6 +8772,8 @@ const enBase: Omit<
     reloadHint: "Reload this page to show the new section",
   },
   tdetail: {
+    backToResults: "Back to results",
+    rootDirectory: "Root folder",
     sparkReward: "{magic} reward",
     thankSparkOk: "Rewarded +{n} {magic}",
     heatViews: "Views",

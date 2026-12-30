@@ -8,6 +8,8 @@ import { getDict } from "@/i18n/server";
 import { PageHeader } from "@/components/ui/page-header";
 import { PublishChecklist } from "@/components/publish-checklist";
 import { UploadTrackerHint } from "@/components/upload-tracker-hint";
+import Link from "next/link";
+import { BTN_SM_BOLD } from "@/lib/ui-classes";
 
 export default async function UploadPage({
   searchParams,
@@ -23,6 +25,11 @@ export default async function UploadPage({
         eyebrow={`${dict.my.homeCrumb} / ${dict.upload.title}`}
         title={dict.upload.title}
         sub={dict.upload.subtitle}
+        aside={
+          <Link href="/my/torrentlist?kind=uploads" className={BTN_SM_BOLD}>
+            {dict.mytl.tabUploads}
+          </Link>
+        }
       />
       <UploadTrackerHint />
       {/* 发布前自查是纯提示，不阻断提交——手机默认收起，首屏留给表单 */}

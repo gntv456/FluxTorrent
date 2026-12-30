@@ -103,15 +103,14 @@ export function Modal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-sm font-bold">{title}</h3>
-          {/* 2026-12-06 手机版审计：关闭钮是全站弹窗唯一的退出路径，28px
-              偏小——窄屏 36px，md 起维持 28px。带框圆钮，框即可见区。 */}
+          <h3 className="min-w-0 break-words text-base font-bold">{title}</h3>
           <button
             type="button"
             onClick={onClose}
             aria-label={dict.review.ariaClose}
-            className="flex h-9 w-9 items-center justify-center rounded-full
-              border border-line text-base text-sub md:h-7 md:w-7 md:text-xs"
+            className="flex size-11 shrink-0 items-center justify-center
+              rounded-full bg-[var(--surface-sunken)] text-xl text-sub
+              hover:text-ink lg:size-8 lg:text-lg pointer-coarse:size-11"
           >
             ×
           </button>

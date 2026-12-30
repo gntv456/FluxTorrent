@@ -64,10 +64,12 @@ export default function ApplyPage() {
       title={dict.apply.title}
       heroTag={dict.apply.heroTag}
       heroDesc={dict.apply.heroDesc}
-      badge={open === false ? undefined : dict.apply.badge}
-      notice={open === false ? undefined : dict.apply.notice}
+      badge={open ? dict.apply.badge : undefined}
+      notice={open ? dict.apply.notice : undefined}
     >
-      {open === false ? (
+      {open === null ? (
+        <p role="status">{dict.common.loading}</p>
+      ) : !open ? (
         <div className="flex flex-col gap-3">
           <p className="text-sm text-sub">{dict.apply.closedNote}</p>
         </div>
@@ -77,6 +79,7 @@ export default function ApplyPage() {
             <span className="text-sm text-sub">{dict.apply.usernameLabel}</span>
             <input
               value={username}
+              autoComplete="username"
               onChange={(e) => setUsername(e.target.value)}
               required
               minLength={3}
@@ -89,6 +92,7 @@ export default function ApplyPage() {
             <span className="text-sm text-sub">{dict.apply.emailLabel}</span>
             <input
               type="email"
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -125,7 +129,7 @@ export default function ApplyPage() {
             </p>
           )}
           {okMsg && (
-            <p role="status" className="text-sm text-mint">
+            <p role="status" className="text-sm text-[var(--success-text)]">
               {okMsg}
             </p>
           )}

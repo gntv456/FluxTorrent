@@ -1,3 +1,4 @@
+import "@/app/styles/pt-tasks.css";
 import Link from "next/link";
 import { TorrentListClient } from "@/components/torrent-list-client";
 import { getDict } from "@/i18n/server";
@@ -14,9 +15,11 @@ export const dynamic = "force-dynamic";
 export default async function MyTorrentlistPage({
   searchParams,
 }: {
-  searchParams: Promise<{ kind?: string }>;
+  searchParams: Promise<{ kind?: string; page?: string }>;
 }) {
-  const { kind } = await searchParams;
+  const { kind, page: raw } = await searchParams;
+  const n = Number(raw);
+  const page = Number.isInteger(n) && n > 0 && n <= 10000 ? n : 1;
   const { dict } = await getDict();
   const t = dict.mytl;
   const k = kind === "completed" || kind === "uploads" ? kind : "seeding";
@@ -51,7 +54,14 @@ export default async function MyTorrentlistPage({
       />
 
       <TabPanel idPrefix="mtl" tabKey={k}>
-        <TorrentListClient kind={k} emptyText={t.empty} />
+        <nav className="pt-context mb-2" aria-label={t.title}>
+          <Link href="/myhr">{dict.myhr.title}</Link>
+          <Link href="/contracts">{dict.contracts.title}</Link>
+          <Link href="/clients">{dict.clients.title}</Link>
+        </nav>
+        <TorrentListClient
+          key={`${k}:${page}`} kind={k} page={page} emptyText={t.empty}
+        />
       </TabPanel>
       <p className="text-xs text-sub">{t.note}</p>
     </div>

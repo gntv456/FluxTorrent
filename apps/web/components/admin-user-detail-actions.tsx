@@ -1,6 +1,8 @@
 "use client";
 
 import { BTN_SM_BOLD } from "@/lib/ui-classes";
+import { useContext } from "react";
+import { AdminAccess } from "./use-admin-directory";
 
 /**
  * 后台用户详情·管理操作面板（从 components/admin-user-detail.tsx 按域拆出）：
@@ -19,7 +21,7 @@ import { PunitiveActions } from "./admin-user-detail-punitive";
 import { useI18n } from "@/i18n/client";
 
 /** 面板切换按钮（激活/默认）样式 */
-const ON_CLS = "bg-sky text-[var(--text-on-accent)]";
+const ON_CLS = "bg-[var(--tone-brand-strong)] text-[var(--tone-on-accent)]";
 const OFF_CLS = "border border-line";
 
 /** 圆角描边小按钮（普通/danger 文案用） */
@@ -113,67 +115,46 @@ export interface AdminActionsProps {
 }
 
 export function AdminActions(props: AdminActionsProps) {
-  const { d, busy, dict, panel, setPanel, adjust, setAdjust } = props;
+  const { busy, dict, panel, setPanel, adjust, setAdjust } = props;
   const u = useI18n().dict.userDetail;
+  const perms = useContext(AdminAccess);
+  const can = (key: string) => perms.includes(key);
+  const adjustAllowed = can("user.adjust");
+  const resetAllowed = can("user.resetpass");
+  const panels = [
+    ["class", u.btnClass, can("user.class")],
+    ["role", u.btnRole, can("roles.manage")],
+    ["perm", u.btnPerm, can("user.class") && can("settings.manage")],
+    ["medal", u.btnMedal, can("medal.manage")],
+    ["item", u.btnItem, can("prop.manage") || adjustAllowed],
+    ["jixiao", u.btnJixiao, can("jixiao.assign")],
+  ] as const;
+  const punitive = can("user.status") || can("user.flags") || adjustAllowed ||
+    (can("user.delete_disabled") && props.d.status >= 2);
+  if (!panels.some(x => x[2]) && !resetAllowed && !punitive) return null;
   // 操作按钮按语义分组（P2）：12+ 个按钮平铺一行折行，扫读性差。
   // 数值与身份是高频低危操作；惩戒/封禁是危险区，视觉隔开降低误触。
   const atomic = (
     <>
+      {panels.map(([key, label, visible]) => visible && (
+        <button
+          key={key}
+          disabled={busy}
+          aria-expanded={panel === key}
+          className={`${TAB_BTN_CLS}${panel === key ? ON_CLS : OFF_CLS}`}
+          onClick={() => {
+            setPanel(panel === key ? "" : key);
+            props.setRenameOpen(false);
+            setAdjust(false);
+          }}
+        >
+          {label}
+        </button>
+      ))}
+      {resetAllowed && <>
       <button
-        className={`${TAB_BTN_CLS}${panel === "class" ? ON_CLS : OFF_CLS}`}
-        onClick={() => {
-          setPanel(panel === "class" ? "" : "class");
-          setAdjust(false);
-        }}
-      >
-        {u.btnClass}
-      </button>
-      <button
-        className={`${TAB_BTN_CLS}${panel === "role" ? ON_CLS : OFF_CLS}`}
-        onClick={() => {
-          setPanel(panel === "role" ? "" : "role");
-          setAdjust(false);
-        }}
-      >
-        {u.btnRole}
-      </button>
-      <button
-        className={`${TAB_BTN_CLS}${panel === "perm" ? ON_CLS : OFF_CLS}`}
-        onClick={() => {
-          setPanel(panel === "perm" ? "" : "perm");
-          setAdjust(false);
-        }}
-      >
-        {u.btnPerm}
-      </button>
-      <button
-        className={`${TAB_BTN_CLS}${panel === "medal" ? ON_CLS : OFF_CLS}`}
-        onClick={() => {
-          setPanel(panel === "medal" ? "" : "medal");
-          setAdjust(false);
-        }}
-      >
-        {u.btnMedal}
-      </button>
-      <button
-        className={`${TAB_BTN_CLS}${panel === "item" ? ON_CLS : OFF_CLS}`}
-        onClick={() => {
-          setPanel(panel === "item" ? "" : "item");
-          setAdjust(false);
-        }}
-      >
-        {u.btnItem}
-      </button>
-      <button
-        className={`${TAB_BTN_CLS}${panel === "jixiao" ? ON_CLS : OFF_CLS}`}
-        onClick={() => {
-          setPanel(panel === "jixiao" ? "" : "jixiao");
-          setAdjust(false);
-        }}
-      >
-        {u.btnJixiao}
-      </button>
-      <button
+        disabled={busy}
+        aria-expanded={props.renameOpen}
         className={`${TAB_BTN_CLS}${props.renameOpen ? ON_CLS : OFF_CLS}`}
         onClick={() => {
           props.setRenameOpen(!props.renameOpen);
@@ -190,6 +171,7 @@ export function AdminActions(props: AdminActionsProps) {
       >
         {u.btnResetPass}
       </button>
+      </>}
     </>
   );
   return (
@@ -197,23 +179,26 @@ export function AdminActions(props: AdminActionsProps) {
       <h2 className="text-base font-bold text-ink">{u.actionsTitle}</h2>
       <div className="grid gap-2 border-t border-line pt-3 md:grid-cols-2">
         <div className="flex flex-wrap gap-2">
-          <button
+          {adjustAllowed && <button
             className="brand-button"
+            disabled={busy}
+            aria-expanded={adjust}
             onClick={() => {
+              props.setRenameOpen(false);
               setAdjust(!adjust);
               setPanel("");
             }}
           >
             {u.btnAdjust}
-          </button>
+          </button>}
           {atomic}
         </div>
-        <div
+        {punitive && <div
           className="flex flex-wrap items-start gap-2 md:border-l
             md:border-line md:pl-3"
         >
           <PunitiveActions {...props} dangerCls={DANGER_BTN_CLS} />
-        </div>
+        </div>}
       </div>
 
       <AdminActionPanels {...props} />

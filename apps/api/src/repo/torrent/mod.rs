@@ -18,6 +18,6 @@ pub mod detail;
 pub mod download;
 
 pub use download::{
-    extra_trackers, own_pending_raw, raw_torrent_file,
+    batch_prices, extra_trackers, own_pending_raw, raw_torrent_file,
     record_download_placeholder, torrent_exists, torrent_name,
 };

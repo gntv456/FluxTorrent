@@ -994,7 +994,7 @@
 .tp-headmenu__trigger {
   display: inline-flex;
   min-height: var(--tap-min);
-  min-width: 36px;
+  min-width: var(--tap-min);
   align-items: center;
   justify-content: center;
   border: 1px solid var(--line);
@@ -1014,6 +1014,7 @@
 }
 .tp-headmenu__item {
   display: flex;
+  min-height: var(--tap-min);
   align-items: center;
   gap: 6px;
   padding: 6px 10px;
@@ -1257,17 +1258,44 @@
 
 /* ---------- 编辑器工具栏（2026-11-12 弹窗内） ---------- */
 .tp-ed__bar {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
   background: var(--surface-sunken);
-  padding: 2px 4px;
+  padding: 4px;
 }
-.tp-ed__emoji {
-  position: relative;
+.tp-ed__key {
+  display: inline-flex;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-sm);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--text-body);
+}
+.tp-ed__key:is(:hover, :focus-visible) {
+  color: var(--sky-text);
+  background: var(--surface-card);
+}
+.tp-ed__inserts {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  border-top: 1px solid var(--line);
+  padding: 8px 4px 4px;
+  gap: 8px;
+}
+.tp-ed__inserts :is(div, input) {
+  min-width: 0;
+}
+.tp-ed__inserts input {
+  font-size: 1rem;
 }
 .tp-ed__emoji summary {
   list-style: none;
@@ -1279,10 +1307,14 @@
 .tp-ed__emoji-pop {
   position: absolute;
   z-index: 30;
-  bottom: calc(100% + 6px);
-  left: 0;
+  bottom: 100%;
+  inset-inline: 0;
+  margin-inline: auto;
+  width: min(100%, 256px);
+  max-height: 45dvh;
+  overflow-y: auto;
   display: grid;
-  grid-template-columns: repeat(5, 32px);
+  grid-template-columns: repeat(auto-fit, minmax(var(--tap-min), 1fr));
   gap: 2px;
   padding: 6px;
   border: 1px solid var(--line);
@@ -1292,8 +1324,8 @@
 }
 .tp-ed__emoji-btn {
   display: flex;
-  height: 30px;
-  width: 30px;
+  min-height: var(--tap-min);
+  min-width: 0;
   align-items: center;
   justify-content: center;
   border-radius: var(--r-sm);
@@ -1327,12 +1359,14 @@
 }
 .tp-edcard__tabs {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 2px;
   border-bottom: 1px solid var(--line);
   padding: 4px 8px;
 }
 .tp-edcard__tab {
+  min-height: var(--tap-min);
   padding: 4px 10px;
   border-radius: var(--r-sm);
   font-size: 0.8125rem;
@@ -1345,16 +1379,6 @@
   color: var(--sky-text);
   font-weight: 600;
   background: var(--sky-soft);
-}
-/* 2026-12-06 手机版审计：发帖页「正文 / 实时预览 / 预览」页签本体只有
-   20px 高。窄屏把可点区用等量 padding + 负 margin 扩到 40px——页签条
-   的高度不变（发帖是全屏编辑形态，纵向空间金贵）。 */
-@media not all and (min-width: 768px) {
-  .tp-edcard__tab {
-    padding: 15px 12px;
-    margin: -11px -2px;
-    font-size: 0.875rem;
-  }
 }
 .tp-edcard__count {
   margin-left: auto;

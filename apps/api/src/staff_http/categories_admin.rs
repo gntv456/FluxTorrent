@@ -204,6 +204,8 @@ pub async fn category_delete(
         .execute(&state.repo.db)
         .await
         .map_err(|e| DomainError::Internal(e.into()))?;
+    // 模式下分类数已变，新分类也可能复用刚删除的最大 ID。
+    crate::admin_p3_http::invalidate_section_dict_cache(&state).await;
     let did = *path as i64;
     state
         .repo

@@ -5,10 +5,7 @@ import { api, setSessionCookie } from "@/lib/api-client";
 import { tokenSecondsLeft } from "@/lib/session-ttl";
 import { useI18n } from "@/i18n/client";
 import { SetupStepFinish } from "./_parts/step-finish";
-import {
-  SetupStepSite,
-  type SiteDraft,
-} from "./_parts/step-site";
+import { SetupStepSite, type SiteDraft } from "./_parts/step-site";
 import { postWithCsrfRetry, setupErrorMessage } from "./_parts/csrf-retry";
 import type { Status } from "./_parts/setup-types";
 import { useSetupStatus } from "./_parts/use-setup-status";
@@ -78,7 +75,6 @@ export default function SetupWizard() {
       // 「完成安装」与改密同款：带会话 cookie 的写请求，2003 且缺令牌时续期重发
       const res = await postWithCsrfRetry<{
         purged: [string, number][];
-        extras: [string, number][];
         first_invite?: string | null;
       }>("/api/v1/setup", {
         pack,
@@ -87,8 +83,13 @@ export default function SetupWizard() {
         onboarding_preset: preset,
         games_compliance_ack: ack,
       });
-      const purged = res.purged?.map(([k, n]) => `${k}:${n}`).join(" ") ?? "";
-      setResult(t("done", "安装完成") + (purged ? `（清理 ${purged}）` : ""));
+      const count = res.purged?.reduce((sum, [, n]) => sum + n, 0);
+      const note = count
+        ? t("purgedCount", "Demo records removed: {n}").replace(
+            "{n}", String(count),
+          )
+        : "";
+      setResult([t("done", "安装完成"), note].filter(Boolean).join(" · "));
       setFirstInvite(res.first_invite ?? null);
       setDoneOverride(true);
     } catch (e) {
@@ -115,10 +116,11 @@ export default function SetupWizard() {
       </p>
 
       {/* 步骤条 */}
-      <ol className="mt-6 flex items-center gap-2 text-xs">
+      <ol className="mt-6 flex flex-wrap items-center gap-2 text-xs">
         {[1, 2, 3, 4].map((n) => (
           <li
             key={n}
+            aria-current={step === n ? "step" : undefined}
             className={`flex items-center gap-1 rounded-full px-3 py-1 ${
               step === n
                 ? "bg-[var(--accent)] text-[var(--accent-contrast)]"
@@ -138,7 +140,8 @@ export default function SetupWizard() {
       <SetupBootStatus boot={boot} t={t} />
 
       {error && (
-        <p className="mt-4 rounded-md border border-danger/40 bg-danger/10
+        <p role="alert"
+          className="mt-4 rounded-md border border-danger/40 bg-danger/10
           px-3 py-2 text-sm text-[var(--danger-text)]">
           {error}
         </p>
@@ -283,7 +286,10 @@ export default function SetupWizard() {
           firstInvite={firstInvite}
           busy={busy}
           onFinish={finish}
-          onPrev={() => setStep(3)}
+          onPrev={() => {
+            setError("");
+            setStep(3);
+          }}
         />
       )}
 

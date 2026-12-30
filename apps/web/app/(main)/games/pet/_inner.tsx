@@ -9,6 +9,7 @@ import { PetLogPanel } from "@/components/game/pet-log";
 import { ArcadeGlyph } from "@/components/arcade/arcade-glyph";
 import { GameToast } from "@/components/game/game-kit-feedback";
 import { PetCustom, PetPen, type PetStatus } from "@/components/game/pet-pen";
+import { PetAvatar } from "@/components/game/pet-avatar";
 import { GameStage } from "@/components/game/game-stage";
 import { clientUuid } from "@/lib/client-uuid";
 
@@ -176,7 +177,7 @@ export default function PetFocusPage({
           <GameStage
             bg="radial-gradient(120% 130% at 50% 0%, #123a2e, #08170f 72%)"
             shjBg="var(--shj-stage-pet)"
-            className="w-full max-w-[460px] py-6 relative jgg-scene-host"
+            className="w-full relative"
           >
             {st ? (
               <PetPen
@@ -195,32 +196,13 @@ export default function PetFocusPage({
         </div>
       }
       controls={
-        <div className={PANEL_LG_COL}>
-          {/* 布局优化（2026-11-23）：原「宠物大卡 + Lv/产出行」两块与舞台
-              里的 PetPen 重复展示同一只宠物，压成一行信息条。 */}
-          <div
-            className="flex flex-wrap items-baseline justify-between gap-x-4
-              gap-y-1 text-xs text-sub"
-          >
-            <span className="font-display text-base text-ink">
-              {st?.name ?? tp.title}
-              <span className="ml-2 text-xs font-normal text-sub">
-                Lv.{st?.level ?? 1} · {tp.hunger} {st?.hunger ?? 0}/100
-              </span>
-            </span>
-            <span>
-              {tp.yield.replace(
-                "{n}",
-                ((st?.yield_permille ?? 0) / 10).toFixed(0),
-              )}
-            </span>
-          </div>
+        <div className={`${PANEL_LG_COL} pro-pp-console`}>
           <div className="pp-acts">
             <button
               type="button"
               onClick={feed}
               disabled={busy || !st || st.level >= (st?.max_level ?? 10)}
-              className="pp-act sky"
+              className="pp-act sky pro-pp-feed"
             >
               {busy
                 ? tp.feeding
@@ -239,31 +221,39 @@ export default function PetFocusPage({
               type="button"
               onClick={claim}
               disabled={busy || !st || st.pending <= 0}
-              className="pp-act sky"
+              className="pp-act sky pro-pp-claim"
             >
               {busy ? tp.claiming : tp.claim}
             </button>
           </div>
-          <label className="pp-coupon">
-            <input
-              type="checkbox"
-              checked={useCoupon}
-              onChange={(e) => setUseCoupon(e.target.checked)}
-              disabled={!st || (st.food_coupons ?? 0) <= 0}
-            />
-            <span>
-              {(st?.food_coupons ?? 0) > 0
-                ? tp.coupon.replace("{n}", String(st?.food_coupons ?? 0))
-                : tp.couponNone}
+          <div className="pro-pp-subrow">
+            <span className="pro-pp-yield num">
+              {tp.yield.replace(
+                "{n}",
+                ((st?.yield_permille ?? 0) / 10).toFixed(0),
+              )}
             </span>
-          </label>
-          <button
-            type="button"
-            className="pp-custom-btn"
-            onClick={() => setCustomOpen((v) => !v)}
-          >
-            {tp.customBtn}
-          </button>
+            <label className="pp-coupon">
+              <input
+                type="checkbox"
+                checked={useCoupon}
+                onChange={(e) => setUseCoupon(e.target.checked)}
+                disabled={!st || (st.food_coupons ?? 0) <= 0}
+              />
+              <span>
+                {(st?.food_coupons ?? 0) > 0
+                  ? tp.coupon.replace("{n}", String(st?.food_coupons ?? 0))
+                  : tp.couponNone}
+              </span>
+            </label>
+            <button
+              type="button"
+              className="pp-custom-btn"
+              onClick={() => setCustomOpen((v) => !v)}
+            >
+              {tp.customBtn}
+            </button>
+          </div>
           {customOpen && st && (
             <PetCustom
               status={st}
@@ -288,18 +278,21 @@ export default function PetFocusPage({
               原先「1/6 + 5 个虚线假格子」是不存在的容量承诺——改为
               单宠一格 + 一格「更多宠舍敬请期待」诚实口径 */}
           <div className="pp-pen-cap">{tp.penCap}</div>
-          <div className="pp-pen-grid">
-            <div className="pp-pen-cell on" aria-label={st?.name ?? ""}>
-              {st?.species === "cat"
-                ? "🐱"
-                : st?.species === "bunny"
-                  ? "🐰"
-                  : st?.species === "drake"
-                    ? "🐲"
-                    : "🥚"}
+          <div className="pro-pp-card">
+            <div className="pro-pp-thumb" aria-hidden>
+              <PetAvatar
+                species={st?.species ?? "slime"}
+                level={st?.level ?? 1}
+                mood="happy"
+              />
             </div>
-            <div className="pp-pen-cell empty" aria-hidden>
-              🔒
+            <div className="min-w-0 flex-1">
+              <b className="block text-sm text-ink">
+                {st?.name || tp.title}
+              </b>
+              <span className="whitespace-nowrap text-xs text-sub">
+                Lv.{st?.level ?? 1} · {st?.hunger ?? 0}%
+              </span>
             </div>
           </div>
           <p className="mt-3 text-xs text-sub">

@@ -16,6 +16,7 @@ export function AdvCollapseButton({ label }: { label: string }) {
       onClick={() => {
         const adv = document.getElementById("tsb-adv");
         if (adv instanceof HTMLDetailsElement) adv.open = false;
+        document.querySelector<HTMLButtonElement>(".tsb-adv-btn")?.focus();
       }}
     >
       {label}

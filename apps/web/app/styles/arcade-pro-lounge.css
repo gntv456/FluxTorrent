@@ -1,0 +1,622 @@
+/* 娱乐屋专业游艺皮肤 · 机台材质组二（刮刮乐/地鼠/轮盘/猜大小） */
+
+[data-arcade="sweet"].pro-arcade {
+  --cab-burrow: #140b05;
+  --cab-silver: linear-gradient(135deg, #e7eaef 0%, #bcc4cf 38%, #e2e6ec 52%,
+    #b2bbc7 100%);
+  --cab-win-bright: #5ad69b;
+  --cab-gold-glow: 0 0 18px rgba(233, 196, 106, 0.55);
+  --cab-sign-sh: 0 2px 0 #4d0f1b, 0 6px 16px rgba(30, 4, 10, 0.5);
+  --cab-coin-ring: inset 0 0 0 2px rgba(90, 102, 120, 0.28), 0 1px 2px
+    rgba(255, 255, 255, 0.7);
+  --cab-coin-star: #6e798a;
+}
+
+/* ── 刮刮乐：勃艮第烫金票券 + 银灰金属刮层 ── */
+
+.pro-arcade .scratch-promo .sp-ticket {
+  max-width: 420px;
+  margin: 0 auto;
+  background: linear-gradient(180deg, var(--cab-cream),
+    color-mix(in srgb, var(--cab-gold) 10%, var(--cab-cream))) !important;
+  border: 1px solid color-mix(in srgb, var(--cab-gold) 55%, transparent);
+  box-shadow: var(--cab-sh-lg) !important;
+}
+
+.pro-arcade .scratch-promo .sp-banner {
+  background: radial-gradient(130% 120% at 50% 0%,
+    var(--cab-ruby-hi) 0%, var(--cab-ruby) 52%,
+    var(--cab-ruby-deep) 100%) !important;
+  padding: 22px 20px 22px !important;
+  border-bottom: 3px solid var(--cab-gold);
+}
+
+.pro-arcade .scratch-promo .sp-deco {
+  display: none !important;
+}
+
+.pro-arcade .pro-sp-emblem {
+  color: var(--cab-gold);
+  font-size: 1.25rem;
+  line-height: 1;
+  margin-bottom: 6px;
+}
+
+.pro-arcade .scratch-promo .sp-row2 {
+  font-family: var(--font-body);
+  font-size: 2rem;
+  letter-spacing: 4px;
+  color: var(--cab-gold-hi) !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: var(--cab-sign-sh) !important;
+  transform: none !important;
+}
+
+.pro-arcade .scratch-promo .sp-ribbon {
+  margin-top: 12px;
+  padding: 4px 16px;
+  background: linear-gradient(180deg, var(--cab-gold-hi), var(--cab-gold));
+  color: var(--cab-gold-ink);
+  border-radius: var(--r-pill);
+  font-size: 0.75rem;
+  font-weight: 700;
+  box-shadow: none;
+  letter-spacing: 0.06em;
+}
+
+.pro-arcade .pro-sp-serial {
+  margin-top: 8px;
+  font-size: 0.75rem;
+  letter-spacing: 1.5px;
+  color: color-mix(in srgb, var(--cab-gold-hi) 65%, transparent);
+}
+
+.pro-arcade .scratch-promo .sp-body {
+  background: transparent !important;
+  padding: 18px 18px 16px !important;
+}
+
+.pro-arcade .scratch-promo .sw-tier {
+  background: var(--surface-card) !important;
+  border: 1px solid var(--border-soft) !important;
+  border-radius: var(--r-md) !important;
+  box-shadow: none !important;
+}
+
+.pro-arcade .scratch-promo .sw-tier.on-mint,
+  .pro-arcade .scratch-promo .sw-tier.on-gold {
+  border: 2px solid var(--cab-ruby) !important;
+  background: color-mix(in srgb, var(--cab-ruby) 7%,
+    var(--surface-card)) !important;
+}
+
+.pro-arcade .scratch-promo .sw-tier.on-mint .sw-tier-b,
+  .pro-arcade .scratch-promo .sw-tier.on-gold .sw-tier-b {
+  color: var(--cab-ruby) !important;
+}
+
+.pro-arcade .scratch-promo .sw-tier:disabled {
+  opacity: 0.55;
+}
+
+.pro-arcade .scratch-promo .sw-tier:disabled .sw-tier-b,
+  .pro-arcade .scratch-promo .sw-tier:disabled .sw-tier-s {
+  color: var(--text-sub) !important;
+  opacity: 1;
+}
+
+.pro-arcade .scratch-promo .sp-frame {
+  background: color-mix(in srgb, var(--cab-gold) 9%, var(--cab-cream));
+  border: 1px solid color-mix(in srgb, var(--cab-gold) 45%,
+    transparent) !important;
+  border-radius: 16px !important;
+  padding: 10px !important;
+  box-shadow: none !important;
+}
+
+.pro-arcade .scratch-promo .sp-frame::before {
+  content: none !important;
+}
+
+.pro-arcade .scratch-promo .sw-coat-cell {
+  aspect-ratio: auto;
+  height: 84px;
+  border-radius: 10px;
+  background: var(--cab-cream);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cab-gold) 40%,
+    transparent);
+}
+
+.pro-arcade .scratch-promo .sw-coat-face .mx {
+  color: var(--cab-ruby);
+  font-size: 0.875rem;
+}
+
+.pro-arcade .scratch-promo .sw-coat-face .decoy {
+  color: var(--text-sub);
+  font-size: 0.75rem;
+}
+
+.pro-arcade .scratch-promo .sw-coat-cell.sw-coat-hit .sw-coat-face {
+  background: linear-gradient(150deg, var(--cab-ruby-hi),
+    var(--cab-ruby-deep));
+  box-shadow: inset 0 0 0 2px var(--cab-gold);
+}
+
+.pro-arcade .scratch-promo .sw-coat-hit .sw-coat-face .mx {
+  color: var(--cab-gold-hi);
+}
+
+.pro-arcade .scratch-promo .sw-coat-lid {
+  background: var(--cab-silver) !important;
+  box-shadow: inset 0 1px 0 var(--cab-ink), inset 0 -2px 4px color-mix(in
+    srgb, var(--cab-burrow) 14%, transparent);
+  border-radius: 10px;
+  transition: opacity var(--motion-normal), transform var(--motion-normal);
+}
+
+.pro-arcade .pro-scratch-seal {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--cab-silver);
+  box-shadow: var(--cab-coin-ring);
+  display: grid;
+  place-items: center;
+}
+
+.pro-arcade .pro-scratch-seal::after {
+  content: "✦";
+  font-style: normal;
+  font-size: 0.875rem;
+  color: var(--cab-coin-star);
+}
+
+.pro-arcade .sw-reveal-all {
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--cab-ruby) 10%, var(--surface-card));
+  color: var(--cab-ruby);
+  border: 1px solid color-mix(in srgb, var(--cab-ruby) 30%, transparent);
+  min-height: 42px;
+  font-weight: 700;
+}
+
+/* ── 打地鼠：草地剧场 + 立体土丘洞 + 深底记分盘 ── */
+
+.pro-arcade .mole-page .gs-stage-box {
+  max-width: 100%;
+}
+
+.pro-arcade .mole-page .mo-board {
+  background: radial-gradient(110% 85% at 50% 0%, var(--cab-leaf)
+    0%, var(--cab-leaf-deep) 68%, var(--cab-felt-deep) 100%) !important;
+  border: 1px solid color-mix(in srgb, var(--cab-gold) 28%, transparent);
+  border-radius: 22px !important;
+  padding: 16px 18px 14px !important;
+  box-shadow: var(--cab-sh-inset) !important;
+}
+
+.pro-arcade .mole-page .mo-hud {
+  background: color-mix(in srgb, var(--cab-void) 62%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--cab-ink) 14%, transparent);
+  border-radius: 12px !important;
+  padding: 8px 14px !important;
+  box-shadow: none !important;
+}
+
+.pro-arcade .mole-page .mo-clock,
+  .pro-arcade .mole-page .mo-score-chip,
+  .pro-arcade .mole-page .mo-combo {
+  background: transparent !important;
+  border: none !important;
+  color: var(--cab-ink) !important;
+  box-shadow: none !important;
+}
+
+.pro-arcade .mole-page .mo-score-lb, .pro-arcade .mole-page .mo-clock-lb {
+  color: var(--cab-ink-dim);
+}
+
+.pro-arcade .mole-page .mo-score {
+  color: var(--cab-gold) !important;
+}
+
+.pro-arcade .mole-page .mo-grid {
+  padding: 14px 4px 6px !important;
+  row-gap: 12px !important;
+}
+
+.pro-arcade .mole-page .mo-hole {
+  height: 92px !important;
+  background: transparent !important;
+}
+
+.pro-arcade .mole-page .mo-rim {
+  left: 6%;
+  right: 6%;
+  bottom: 6%;
+  height: 38%;
+  background: radial-gradient(ellipse at 50% 35%, var(--cab-soil)
+    0 48%, color-mix(in srgb, var(--cab-soil) 75%,
+    var(--cab-leaf)) 78%, color-mix(in srgb, var(--cab-soil) 40%,
+    var(--cab-leaf-deep)) 100%) !important;
+  box-shadow: 0 6px 10px color-mix(in srgb, var(--cab-burrow) 45%,
+    transparent), inset 0 3px 5px color-mix(in srgb,
+    var(--cab-gold-hi) 22%, transparent) !important;
+}
+
+.pro-arcade .mole-page .mo-dirt {
+  left: 17%;
+  right: 17%;
+  bottom: 13%;
+  height: 24%;
+  background: radial-gradient(ellipse at 50% 65%,
+    var(--cab-burrow) 55%, var(--cab-soil-dark)) !important;
+  box-shadow: inset 0 7px 10px var(--cab-burrow) !important;
+}
+
+.pro-arcade .mole-page .mo-mole::before {
+  background: linear-gradient(180deg, var(--cab-soil),
+    var(--cab-soil-dark)) !important;
+}
+
+.pro-arcade .mole-page .mo-tag {
+  background: var(--cab-gold) !important;
+  border: none !important;
+  color: var(--cab-gold-ink) !important;
+  padding: 1px 8px;
+}
+
+.pro-arcade .mole-page .mo-tag.neg {
+  background: var(--cab-ruby-hi) !important;
+  color: var(--cab-ink) !important;
+}
+
+.pro-arcade .mole-page .mo-idle {
+  color: var(--cab-ink) !important;
+  background: color-mix(in srgb, var(--cab-void) 45%, transparent);
+  display: inline-block;
+  border-radius: var(--r-pill);
+  padding: 4px 14px;
+  margin-top: 4px;
+}
+
+.pro-arcade .mole-page .mo-cta .arc-chip {
+  border-radius: var(--r-md) !important;
+  min-height: 48px !important;
+  border: 1px solid color-mix(in srgb, var(--cab-ink) 20%,
+    transparent) !important;
+  background: color-mix(in srgb, var(--cab-ink) 9%, transparent) !important;
+  color: var(--cab-ink) !important;
+  box-shadow: none !important;
+}
+
+.pro-arcade .mole-page .mo-cta .arc-chip.on {
+  flex: 2 1 200px;
+  background: linear-gradient(180deg, var(--sweet-cta-top),
+    var(--sweet-cta-bottom)) !important;
+  border: none !important;
+}
+
+.pro-arcade .mole-page .mo-cta .arc-chip.auto.on {
+  background: var(--cab-gold) !important;
+  color: var(--cab-gold-ink) !important;
+}
+
+.pro-arcade .mole-page .mo-cta .arc-chip.on::after {
+  display: none;
+}
+
+/* ── 轮盘 / 地鼠共用统计与按钮：深底半透卡 + 单主色 ── */
+
+.pro-arcade .wp-stats {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px !important;
+  width: 100%;
+  margin-top: 12px;
+}
+
+.pro-arcade .wp-stat {
+  background: color-mix(in srgb, var(--cab-ink) 8%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--cab-ink) 14%,
+    transparent) !important;
+  border-radius: var(--r-md) !important;
+  padding: 10px !important;
+  box-shadow: none !important;
+}
+
+.pro-arcade .wp-stat-lb {
+  color: var(--cab-ink-dim) !important;
+  font-size: 0.75rem !important;
+}
+
+.pro-arcade .wp-stat-vl {
+  color: var(--cab-ink) !important;
+  font-weight: 800;
+  font-size: 1.125rem !important;
+}
+
+.pro-arcade .wp-stat-vl.gold {
+  color: var(--cab-gold) !important;
+}
+
+.pro-arcade .wp-stat-vl.green {
+  color: var(--cab-win-bright) !important;
+}
+
+.pro-arcade .wheel-page .lw-rig {
+  max-width: 380px;
+}
+
+.pro-arcade .wheel-page .lw-disc-wrap {
+  width: min(372px, 80vw);
+}
+
+.pro-arcade .wheel-page .wp-stage {
+  align-items: center;
+  text-align: center;
+}
+
+.pro-arcade .wheel-page .wp-cta-row {
+  gap: 10px;
+}
+
+.pro-arcade .wheel-page .wp-chip,
+  .pro-arcade .wheel-page .wp-chip.purple,
+  .pro-arcade .wheel-page .wp-chip.auto {
+  flex: 1 1 0;
+  min-height: 48px !important;
+  border-radius: var(--r-md) !important;
+  background: color-mix(in srgb, var(--cab-ink) 10%, transparent) !important;
+  color: var(--cab-ink) !important;
+  border: 1px solid color-mix(in srgb, var(--cab-ink) 20%,
+    transparent) !important;
+  box-shadow: none !important;
+  font-weight: 700 !important;
+  font-size: 0.875rem !important;
+}
+
+.pro-arcade .wheel-page .wp-chip.auto.on {
+  background: var(--cab-gold) !important;
+  color: var(--cab-gold-ink) !important;
+}
+
+.pro-arcade .wheel-page .wp-cta-row .sw-cta.cta-gold {
+  flex: 1.4 1 0;
+  border-radius: var(--r-md) !important;
+  background: linear-gradient(180deg, var(--sweet-cta-top),
+    var(--sweet-cta-bottom)) !important;
+  color: var(--cab-ink) !important;
+}
+
+.pro-arcade .wp-notice, .pro-arcade .wheel-page .wp-notice {
+  color: var(--cab-ink-dim);
+  text-align: center;
+  margin-top: 8px;
+  font-size: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .pro-arcade .pro-fl {
+    font-size: 1rem;
+
+  }
+  .pro-arcade .scratch-promo .sp-row2 {
+    font-size: 1.625rem;
+
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pro-arcade .sw-coat-lid, .pro-arcade .pro-fl {
+    transition: none !important;
+
+  }
+}
+
+/* ── 第二轮收口：刮刮乐右控台成组、地鼠与转盘归中 ── */
+
+.pro-arcade .scratch-promo .pro-sp-serial {
+  color: color-mix(in srgb, var(--cab-gold-hi) 88%, transparent);
+}
+
+.pro-arcade .sp-stage-col > .pro-sp-console {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-lg);
+  padding: 20px;
+  box-shadow: var(--cab-sh-card);
+}
+
+.pro-arcade .pro-sp-console .sw-stat-row {
+  max-width: none !important;
+  gap: 8px !important;
+}
+
+.pro-arcade .pro-sp-console .sw-stat {
+  background: var(--surface-sunken) !important;
+  box-shadow: none !important;
+  border: 1px solid var(--border-soft) !important;
+  padding: 12px 6px !important;
+}
+
+.pro-arcade .pro-sp-console .sw-cta-row {
+  flex-direction: column !important;
+  flex-wrap: nowrap !important;
+  gap: 10px !important;
+}
+
+.pro-arcade .pro-sp-console .sw-cta {
+  flex: none !important;
+  width: 100% !important;
+  min-height: 48px !important;
+}
+
+@media (min-width: 1024px) {
+  .pro-arcade .scratch-promo .sp-stage-col {
+    grid-template-columns: minmax(0, 380px) minmax(260px, 1fr) !important;
+    grid-template-areas: "ticket console" !important;
+    align-items: stretch !important;
+    gap: 24px !important;
+    max-width: 780px !important;
+
+  }
+}
+
+.pro-arcade .mole-page .mo-stage {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 14px !important;
+  grid-template-areas: none !important;
+}
+
+.pro-arcade .mole-page .mo-stage > .mo-stage-wrap {
+  grid-area: auto !important;
+  width: 100% !important;
+  max-width: 620px !important;
+  margin-inline: auto !important;
+}
+
+.pro-arcade .mole-page .mo-cta {
+  width: 100%;
+  max-width: 620px;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.pro-arcade .mole-page .mo-cta .arc-chip {
+  min-height: 48px;
+}
+
+.pro-arcade .mole-page .mo-cta .arc-chip.on {
+  flex: 1 1 280px;
+  max-width: 360px;
+}
+
+.pro-arcade .mole-page .mo-cta .arc-chip.auto {
+  flex: 0 1 180px;
+}
+
+.pro-arcade .wp-stats {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+
+.pro-arcade .mole-page .mo-stage > .wp-stats {
+  width: 100% !important;
+  max-width: 620px !important;
+}
+
+.pro-arcade .wheel-page .wp-stage {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 14px !important;
+  grid-template-areas: none !important;
+}
+
+.pro-arcade .wheel-page .wp-stage > * {
+  grid-area: auto !important;
+  justify-self: center !important;
+}
+
+.pro-arcade .wheel-page .wp-stage > .lw-rig {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pro-arcade .wheel-page .wp-cta-row {
+  width: 100% !important;
+  max-width: 680px !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  gap: 10px !important;
+}
+
+.pro-arcade .wheel-page .wp-cta-row .wp-chip,
+  .pro-arcade .wheel-page .wp-cta-row .wp-chip.purple {
+  flex: 1 1 150px;
+  min-height: 46px;
+}
+
+.pro-arcade .wheel-page .wp-cta-row .wp-chip.auto {
+  flex: 1 1 150px;
+}
+
+.pro-arcade .wheel-page .wp-stage > .wp-stats {
+  width: 100% !important;
+  max-width: 680px !important;
+}
+
+@media (max-width: 640px) {
+  .pro-arcade .wp-stats {
+    gap: 6px !important;
+
+  }
+  .pro-arcade .pro-sp-console {
+    padding: 14px !important;
+
+  }
+}
+
+/* ── 第三轮收口：轮盘节奏与编号字对比 ── */
+.pro-arcade .wheel-page .wp-stage { gap: 10px !important; }
+.pro-arcade .wheel-page .wp-mid {
+  min-height: 22px !important;
+  margin: 0 !important;
+}
+.pro-arcade .scratch-promo .pro-sp-serial {
+  color: var(--cab-gold-hi) !important;
+  opacity: 1 !important;
+}
+
+/* ── 第五轮精修：轮盘按钮等宽网格、地鼠 HUD 亮字、小字可读性 ── */
+[data-arcade="sweet"].pro-arcade .wheel-page .wp-cta-row {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  width: 100% !important;
+  max-width: 680px !important;
+}
+[data-arcade="sweet"].pro-arcade .wheel-page .wp-cta-row > button {
+  flex: none !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 44px !important;
+  padding-inline: 8px !important;
+  font-size: 0.8125rem !important;
+  white-space: nowrap;
+}
+[data-arcade="sweet"].pro-arcade .mo-hud,
+[data-arcade="sweet"].pro-arcade .mo-hud .num {
+  color: var(--cab-ink) !important;
+}
+.pro-arcade .lw-hub small {
+  font-size: 0.75rem !important;
+}
+.pro-arcade .mo-score-lb {
+  font-size: 0.75rem !important;
+}
+.pro-arcade .sw-tier-s {
+  color: var(--warning-text) !important;
+}
+@media (max-width: 640px) {
+  [data-arcade="sweet"].pro-arcade .wheel-page .wp-cta-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+}
+.pro-arcade .wp-auto-ic {
+  font-size: 0.75rem !important;
+}

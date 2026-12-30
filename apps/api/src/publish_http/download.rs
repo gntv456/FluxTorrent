@@ -2,6 +2,7 @@
 //! 从 publish_http.rs 按域拆出。
 
 use actix_web::{get, post, web, HttpRequest, HttpResponse};
+use std::collections::HashMap;
 
 use crate::errors::{DomainError, DomainResult};
 use crate::http::{require_auth, throttle_limited};
@@ -13,6 +14,7 @@ pub async fn download(
     req: HttpRequest,
     state: web::Data<std::sync::Arc<AppState>>,
     path: web::Path<i64>,
+    q: crate::http::Q<HashMap<String, String>>,
 ) -> DomainResult<HttpResponse> {
     use actix_web::body::BoxBody;
 
@@ -25,13 +27,26 @@ pub async fn download(
     // 第 6 次点击就 429。现在显式传 20。
     throttle_limited(&state, format!("dl:{}", auth.id), 20).await?;
     let torrent_id = path.into_inner();
-    // 资格闸门排在扣费之前（P-162）：付费种 + 被停下载/挂起账号原先会先
-    // 扣魔力、写「已购」，再由 build_torrent_bytes 拒发 —— 钱当场花了、
-    // 文件没拿到，重试还被已购记录放行扣费段。
+    // 资格闸门在生成与扣费前都检查，停权账号不能得到文件或扣费记录。
     torrents::ensure_downloadable(&state.repo.db, auth.id).await?;
-    // 付费下载（0086）：免费/发布者/已购直接放行，否则扣费（余额不足拦截）
-    torrents::charge_for_download(&state.repo.db, auth.id, torrent_id).await?;
+    // 价格确认值在扣费事务中再次核对，防止预览后改价。
+    let expected = q
+        .get("expected_price")
+        .map(|v| {
+            v.parse::<i64>()
+                .map_err(|_| DomainError::Validation("下载价格确认无效".into()))
+        })
+        .transpose()?;
     let body = build_torrent_bytes(&state, auth.id, torrent_id).await?;
+    // 先确认文件可生成，再扣费；原始档缺失时不能留下已购流水。
+    torrents::charge_for_download(
+        &state.repo.db,
+        auth.id,
+        torrent_id,
+        expected,
+    )
+    .await?;
+    record_delivered(&state, auth.id, torrent_id).await;
     // P-299：存盘名。批量口早就是 `{种名}-{id}.torrent`，单击口此前
     // 只带 Content-Type，浏览器按 URL 末段落盘成 `download`。
     let name =
@@ -168,10 +183,15 @@ pub async fn build_torrent_bytes(
     // 挂起账号不应还能提前拿到 .torrent 文件。三条下载路都在扣费**之前**
     // 调它，这里再兜一次：将来若有新调用方漏判，最坏是拒单变晚，不是放行。
     crate::torrents::ensure_downloadable(&state.repo.db, user_id).await?;
+    super::download_tiers::build_tiers_and_encode(state, &user.passkey, &raw)
+        .await
+}
+
+/// 仅在文件生成与结算均成功后记下载，避免余额不足也出现在已下载列表。
+pub async fn record_delivered(state: &AppState, user_id: i64, torrent_id: i64) {
     // 2026-12-09：补一笔「下载占位」抓取记录（否则详情页「下载记录」与
     // 「我的 → 已下载」在客户端连上 tracker 之前一直是空的）。语义、幂等与
     // 「失败不拦下载」的理由见 `repo::torrent::record_download_placeholder`。
-    // 放在本函数里 = 网页单击 / 批量 / 凭证直链 / NP 兼容四个下载口一次覆盖。
     if let Err(e) = crate::repo::torrent::record_download_placeholder(
         &state.repo,
         user_id,
@@ -186,8 +206,4 @@ pub async fn build_torrent_bytes(
             "下载占位抓取记录写入失败（不拦下载）"
         );
     }
-    // announce / fallback tiers 组装已拆往 download_tiers.rs（信息 dict 不动，
-    // info_hash 与上传时一致——M05）。
-    super::download_tiers::build_tiers_and_encode(state, &user.passkey, &raw)
-        .await
 }

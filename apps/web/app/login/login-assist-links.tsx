@@ -1,54 +1,39 @@
 "use client";
 
-/** 登录页辅助链接卡（2026-10-18 从 login-form.tsx 按域拆出，300 行门禁）：
- * NexusPHP login.php 全口径的六条出路 —— 注册 / 找回密码 / 重发激活 /
- * 封禁记录 / 申诉 / 申请邀请码。文案走 dict.login，链接一律站内相对路径。
- *
- * P-682 注册状态感知：注册入口的文案与观感此前写死「邀请码注册」+
- * 「本站为邀请制」——站长切到开放注册后，访客在登录页完全看不出
- * 现在能直接注册（触达缺口与 P-680 的设置侧错位是一对）。现在登录页
- * 拉 register-mode：open / email_verify 时把注册行提为高亮横幅
- * （「开放注册中 · 立即注册」），邀请制保持原样。探测失败按邀请制
- * 渲染（fail-closed，不承诺不存在的开放）。
- *
- * 2026-11-01 手机版重设计：清单收成一份 items，渲染两处——桌面仍是那张
- * 多行卡（.bz-assist-desktop，样式一字未动），手机端只留「找回密码」
- * 常显，其余收进底部抽屉（复用共用件 BottomSheet，已在磨砂清单里）。
- * 抽屉每条 48px 热区 + 14px 正文，比原先 11.5px 的四行虚线列表好点。 */
-
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { api } from "@/lib/api-client";
+import { createPortal } from "react-dom";
 import { useI18n } from "@/i18n/client";
 import { fmt } from "@/i18n/config";
-import { getRegisterMode, useRegisterMode } from "@/lib/use-register-mode";
+import { getRegisterMode } from "@/lib/use-register-mode";
 import { BottomSheet } from "@/components/bottom-sheet";
 
 /** register-mode 响应里辅助卡关心的字段（开放轮窗口） */
 type RegModeResp = {
   mode?: string;
+  application_signup?: string;
   reg_window?: { slots_left?: number; slots_total?: number | null };
 };
 
 /** 一条出路：左问句、右动作词（桌面卡与手机抽屉共用同一份清单） */
 type HelpItem = { href: string; intro: string; action: string };
 
-export function LoginAssistLinks() {
+export function LoginAssistLinks({ openReg }: { openReg: boolean | null }) {
   const { dict } = useI18n();
-  // null = 未知（探测中/失败），按邀请制渲染
-  const openReg = useRegisterMode();
   // P-684 开放轮窗口（横幅里显示剩余名额）
   const [win, setWin] = useState<{
     slots_left?: number;
     slots_total?: number | null;
   } | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [canApply, setCanApply] = useState(false);
 
   useEffect(() => {
     let alive = true;
     getRegisterMode<RegModeResp>()
       .then((r) => {
         if (!alive) return;
+        setCanApply(r.application_signup === "open");
         setWin(
           r.mode === "open" || r.mode === "email_verify"
             ? (r.reg_window ?? null)
@@ -86,7 +71,7 @@ export function LoginAssistLinks() {
       intro: dict.login.appealIntro,
       action: dict.login.appealLink,
     },
-    ...(openReg
+    ...(openReg || !canApply
       ? []
       : [
           {
@@ -99,33 +84,18 @@ export function LoginAssistLinks() {
 
   return (
     <div className="bz-account-links">
-      {openReg ? (
-        <Link href="/register" className="bz-open-reg-banner">
-          <span className="bz-open-reg-badge">
-            {dict.login.openRegBadge}
-          </span>
-          <span className="bz-open-reg-text">
-            {dict.login.openRegNow}
-            {win?.slots_left != null && (
-              <strong className="bz-open-reg-slots">
-                {" "}
-                {fmt(dict.login.openRegSlots, { n: win.slots_left })}
-              </strong>
-            )}
-          </span>
-        </Link>
-      ) : (
-        <p className="bz-no-account">
-          {dict.login.noAccount}
-          <Link href="/register">{dict.login.signup}</Link>
+      {openReg && win?.slots_left != null && (
+        <p role="status" className="bz-open-reg-slots">
+          {dict.login.openRegBadge}
+          {fmt(dict.login.openRegSlots, { n: win.slots_left })}
         </p>
       )}
-      <div className="bz-assistance bz-assist-desktop">
+      <div className="bz-assist-desktop">
         {items.map((it) => (
-          <p key={it.href}>
-            {it.intro}
-            <Link href={it.href}>{it.action}</Link>
-          </p>
+          <Link key={it.href} href={it.href} className="bz-help-row">
+            <span>{it.intro}</span>
+            <em>{it.action}</em>
+          </Link>
         ))}
       </div>
       {/* 手机端：找回密码是最高频出路，留在原位常显；其余进抽屉 */}
@@ -144,20 +114,30 @@ export function LoginAssistLinks() {
           {dict.login.moreHelp}
         </button>
       </div>
-      <BottomSheet
-        open={helpOpen}
-        onClose={() => setHelpOpen(false)}
-        title={dict.login.moreHelp}
-      >
-        <nav className="bz-help-list">
-          {items.map((it) => (
-            <Link key={it.href} href={it.href} className="bz-help-row">
-              {it.intro.replace(/[？?]$/, "")}
-              <em>{it.action}</em>
-            </Link>
-          ))}
-        </nav>
-      </BottomSheet>
+      {/* 跳出表单卡的玻璃层，遮罩需要覆盖整个视口。 */}
+      {helpOpen && createPortal(
+        <BottomSheet
+          open
+          onClose={() => setHelpOpen(false)}
+          title={dict.login.moreHelp}
+        >
+          <nav className="bz-help-list">
+            {items.slice(1).map((it) => (
+              <Link key={it.href} href={it.href} className="bz-help-row">
+                {it.intro.replace(/[？?]$/, "")}
+                <em>{it.action}</em>
+              </Link>
+            ))}
+          </nav>
+          <button
+            type="button" className="ui-btn ui-btn--secondary w-full"
+            onClick={() => setHelpOpen(false)}
+          >
+            {dict.common.cancel}
+          </button>
+        </BottomSheet>,
+        document.body,
+      )}
     </div>
   );
 }

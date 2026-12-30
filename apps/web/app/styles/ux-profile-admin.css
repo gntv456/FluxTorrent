@@ -319,6 +319,17 @@
   position: relative;
   overflow: hidden;
 }
+.ux-tool-results .ux-nav-item {
+  flex-wrap: wrap;
+  row-gap: 2px;
+  padding-block: 8px;
+  scroll-margin-block: 5rem 8px;
+}
+.ux-tool-results .ux-nav-item:first-child {
+  background: var(--accent-soft);
+  color: var(--text-brand);
+  font-weight: 700;
+}
 
 .ux-nav-item__bar {
   position: absolute;
@@ -416,4 +427,100 @@
   font-size: 0.875rem;
   font-weight: 800;
   text-decoration: none;
+}
+
+/* 工具导航自己滚动，当前项定位不带动工作区或抽屉关闭钮。 */
+.ux-tool-nav {
+  scroll-padding-top: 5rem;
+  overscroll-behavior: contain;
+}
+[role="dialog"] .ux-tool-nav {
+  max-height: calc(100dvh - 6rem);
+  overflow-y: auto;
+}
+.ux-tool-nav .ux-nav-group:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.admin-panel-content {
+  overflow-wrap: anywhere;
+  --admin-target: 28px;
+}
+@media (pointer: coarse), (width < 1024px) {
+  .admin-panel-content { --admin-target: 44px; }
+  .ux-tool-nav .ux-nav-group { min-height: 44px; }
+}
+.admin-panel-content :is(button, select, summary, textarea,
+  input:not([type="checkbox"], [type="radio"], [type="hidden"])) {
+  min-height: max(var(--admin-target), var(--tap-min));
+  min-width: var(--admin-target);
+  max-width: 100%;
+}
+.admin-panel-content label:has(> :is([type="checkbox"], [type="radio"])) {
+  min-width: var(--admin-target);
+  min-height: var(--admin-target);
+}
+.ux-admin-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--sp-2);
+}
+.ux-admin-shortcuts button { overflow-wrap: anywhere; }
+.ux-admin-queues {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--sp-2);
+}
+.ux-admin-queues strong {
+  font-size: 1.5rem;
+  color: var(--text-brand);
+}
+.ux-admin-queues > :last-child:nth-child(odd) {
+  grid-column-end: -1;
+}
+@media (width < 640px) {
+  .ux-admin-queues > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+
+.admin-panel-content .ux-admin-matrix {
+  isolation: isolate;
+  max-height: 65dvh;
+  overflow: auto;
+  scroll-padding: 5rem 0 0 8rem;
+}
+.admin-panel-content .ux-admin-matrix table {
+  display: table;
+  max-width: none;
+  overflow: visible;
+}
+.ux-admin-matrix thead th {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  background: var(--surface-raised);
+}
+.ux-admin-matrix tr > :first-child:not([colspan]) {
+  position: sticky;
+  left: 0;
+  min-width: min(8rem, 38vw);
+  background: var(--surface-card);
+  z-index: var(--z-raised);
+}
+.ux-admin-matrix thead tr > th:first-child { z-index: var(--z-nav); }
+.ux-admin-matrix label:focus-within { outline: 2px solid var(--focus-ring); }
+
+/* 覆盖通用小胶囊和论坛编辑按钮的 36px 窄屏尺寸。 */
+@media (pointer: coarse), (width < 1024px) {
+  .admin-panel-content button.rounded-full.border.px-3.py-1,
+  .admin-panel-content li.group > span.inline-flex > button:is(:enabled,
+    :disabled) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+.admin-panel-content .ux-check-cell {
+  display: inline-flex;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
 }

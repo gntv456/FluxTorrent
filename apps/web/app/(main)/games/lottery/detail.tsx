@@ -3,6 +3,7 @@
 /** 固定抽签页·类型与领取表单（0520 拆件守 300 行门禁）。
  *  主组件在 ./_inner.tsx。 */
 
+import { useState } from "react";
 import { BTN_MD_SKY, INPUT_CARD } from "@/lib/ui-classes";
 import { fmt } from "@/i18n/config";
 
@@ -102,37 +103,83 @@ export function prizeStatusText(
   }
 }
 
+type ClaimField = { key: string; label?: string; required?: boolean };
+
 export function ClaimForm(props: {
   t: Record<string, string>;
   busy: boolean;
-  value: string;
-  onChange: (v: string) => void;
-  onSubmit: () => void;
+  onSubmit: (fields: Record<string, unknown>) => void;
   submission: Record<string, unknown> | null;
+  config?: Record<string, unknown>;
 }) {
-  const already =
-    props.submission && Object.keys(props.submission).length > 0;
+  const schema = props.config?.fields;
+  const fields = Array.isArray(schema)
+    ? schema.filter((f): f is ClaimField =>
+        !!f && typeof f === "object" &&
+        typeof (f as ClaimField).key === "string" &&
+        !!(f as ClaimField).key.trim())
+    : [];
+  const [text, setText] = useState(() =>
+    props.submission ? JSON.stringify(props.submission, null, 2) : "");
+  const [invalid, setInvalid] = useState(false);
+  const label = props.t.claimTitle;
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (props.busy) return;
+    if (fields.length) {
+      const data = new FormData(e.currentTarget);
+      props.onSubmit(Object.fromEntries(fields.map(f =>
+        [f.key, String(data.get(f.key) ?? "").trim()])));
+      return;
+    }
+    let values: unknown;
+    try {
+      values = text.trim() ? JSON.parse(text) : {};
+    } catch {
+      setInvalid(true);
+      return;
+    }
+    if (!values || typeof values !== "object" || Array.isArray(values)) {
+      setInvalid(true);
+      return;
+    }
+    props.onSubmit(values as Record<string, unknown>);
+  }
   return (
-    <div className="mt-3">
-      <h3 className="text-sm font-bold">{props.t.claimTitle}</h3>
-      {already && (
-        <div className="mt-1 text-xs opacity-60">
-          {props.t.claimSubmitted}
-        </div>
+    <form className="mt-3" onSubmit={submit}>
+      <h3 className="text-sm font-bold">{label}</h3>
+      {fields.length ? fields.map(f => (
+        <label key={f.key} className="mt-2 block text-sm">
+          {typeof f.label === "string" && f.label ? f.label : f.key}
+          {f.required && <span aria-hidden="true"> *</span>}
+          <input
+            name={f.key}
+            required={!!f.required}
+            pattern={f.required ? ".*\\S.*" : undefined}
+            disabled={props.busy}
+            defaultValue={String(props.submission?.[f.key] ?? "")}
+            maxLength={500}
+            className={INPUT_CARD + " mt-1 w-full"}
+          />
+        </label>
+      )) : (
+        <textarea
+          aria-label={label}
+          className={INPUT_CARD + " mt-1 h-20 w-full text-sm"}
+          placeholder='{"field": "value"}'
+          disabled={props.busy}
+          value={text}
+          onChange={e => { setText(e.target.value); setInvalid(false); }}
+        />
       )}
-      <textarea
-        className={INPUT_CARD + " mt-1 h-20 w-full text-sm"}
-        placeholder='{"field": "value"}'
-        value={props.value}
-        onChange={(e) => props.onChange(e.target.value)}
-      />
+      {invalid && <p role="alert">{props.t.claimInvalidJson}</p>}
       <button
+        type="submit"
         className={BTN_MD_SKY + " mt-2 w-full"}
         disabled={props.busy}
-        onClick={props.onSubmit}
       >
-        {props.t.claimSubmit}
+        {props.submission ? props.t.claimResubmit : props.t.claimSubmit}
       </button>
-    </div>
+    </form>
   );
 }

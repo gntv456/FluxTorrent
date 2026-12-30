@@ -171,7 +171,7 @@ export default async function WorkDetailPage({
           </div>
           <div className="wk-hero-info">
             <div className="wk-hero-title">
-              <span>{workDisplayTitle(title, year)}</span>
+              <h1>{workDisplayTitle(title, year)}</h1>
               {rating ? <span>★ {rating}</span> : null}
               <WorkIds work={w} dict={dict} />
             </div>

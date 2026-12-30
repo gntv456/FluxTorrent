@@ -26,6 +26,7 @@ function ResetForm() {
   const [okMsg, setOkMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const confirmation = useRef<HTMLInputElement>(null);
   const timer = useRef<number | null>(null);
 
   // 兜底：已登录访问重置页直接回资源库
@@ -43,6 +44,8 @@ function ResetForm() {
     setOkMsg(null);
     if (newPassword !== confirm) {
       setError(dict.reset.mismatch);
+      confirmation.current?.focus();
+      confirmation.current?.select();
       return;
     }
     setBusy(true);
@@ -78,7 +81,7 @@ function ResetForm() {
         <p role="alert" className="text-sm text-[var(--danger-text)]">
           {dict.reset.noToken}
         </p>
-        <Link href="/forgot" className="font-bold text-sky">
+        <Link href="/forgot" className="font-bold text-[var(--text-brand)]">
           {dict.reset.backToForgot}
         </Link>
       </div>
@@ -92,7 +95,7 @@ function ResetForm() {
         <input
           value={token}
           readOnly
-          className={`${inputCls} num bg-cloud text-xs`}
+          className={`${inputCls} num bg-[var(--surface-sunken)]`}
         />
       </label>
       <label className="flex flex-col gap-1">
@@ -113,7 +116,14 @@ function ResetForm() {
         <input
           type="password"
           value={confirm}
-          onChange={(e) => setConfirm(e.target.value)}
+          ref={confirmation}
+          aria-invalid={error === dict.reset.mismatch}
+          aria-describedby={error === dict.reset.mismatch ?
+            "reset-error" : undefined}
+          onChange={(e) => {
+            setConfirm(e.target.value);
+            if (error === dict.reset.mismatch) setError(null);
+          }}
           autoComplete="new-password"
           required
           minLength={8}
@@ -122,12 +132,13 @@ function ResetForm() {
         <span className="text-xs text-sub">{dict.reset.confirmHint}</span>
       </label>
       {error && (
-        <p role="alert" className="text-sm text-[var(--danger-text)]">
+        <p id="reset-error" role="alert"
+          className="text-sm text-[var(--danger-text)]">
           {error}
         </p>
       )}
       {okMsg && (
-        <p role="status" className="text-sm text-mint">
+        <p role="status" className="text-sm text-[var(--success-text)]">
           {okMsg}
         </p>
       )}

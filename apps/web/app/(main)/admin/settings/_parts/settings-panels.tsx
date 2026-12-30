@@ -47,15 +47,16 @@ export function SettingsGroupNav({
     " md:top-[168px] md:max-h-[calc(100vh-192px)] md:self-start" +
     " md:overflow-y-auto";
   return (
-    <nav className={NAV_CLS}>
+    <nav aria-label={s.navTitle} className={NAV_CLS}>
       {/* 栏头（对齐样图 § 站点设置左栏：「设定分区 · N 分区」） */}
       <p className="mb-1 hidden px-1 text-xs font-bold text-ink md:block">
-        {s.navTitle} · {groups.length} 分区
+        {s.navTitle} · {groups.length}
       </p>
       <div className="hidden md:block">
         <input
           value={q}
           onChange={(e) => onQ(e.target.value)}
+          aria-label={s.search}
           placeholder={s.search}
           className="min-h-[44px] w-full rounded-[var(--r-sm)] border border-line bg-[var(--surface-card)] px-3 text-xs"
         />
@@ -65,9 +66,11 @@ export function SettingsGroupNav({
           key={g.key}
           type="button"
           onClick={() => {
+            onQ("");
             onActive(g.key);
             if (typeof window !== "undefined") {
               const u = new URL(window.location.href);
+              u.searchParams.delete("q");
               u.searchParams.set("group", g.key);
               window.history.replaceState(null, "", u.toString());
             }
@@ -75,7 +78,7 @@ export function SettingsGroupNav({
           aria-current={!searching && active === g.key}
           className={`flex min-h-[44px] flex-none items-center gap-2 rounded-[var(--r-sm)] px-3 text-xs font-bold md:w-full ${
             !searching && active === g.key
-              ? "bg-sky-deep text-[var(--text-on-accent)]"
+              ? "bg-[var(--tone-brand)] text-[var(--text-on-accent)]"
               : "border border-line bg-[var(--surface-card)] text-sub md:border-0 md:text-ink"
           }`}
         >

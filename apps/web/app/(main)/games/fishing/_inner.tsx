@@ -6,7 +6,6 @@ import {
   CHIP_POND_BADGE,
   PANEL_LG_COL,
   PANEL_WARN_ORANGE,
-  STAGE_STAT_LINE,
 } from "@/lib/ui-classes";
 import { api, ApiError, isRetryableNetError } from "@/lib/api-client";
 import { apiErrorMessage, useI18n } from "@/i18n/client";
@@ -300,8 +299,6 @@ export default function FishingPage({
       }
       stage={
         <div className="flex w-full flex-col items-center gap-3">
-          {/* 样图⑩：全出血星夜海（GameStage 的内框样式被甜梦层
-              撤掉——fp-pond 直接铺满宽、占首屏 ~60%） */}
           <FishingPond
             phase={phase}
             windowPct={windowPct}
@@ -309,31 +306,6 @@ export default function FishingPage({
             biteLabel={tf.bite}
           />
           <ResultFlash kind={flash?.kind ?? null} text={flash?.text ?? null} />
-          {/* 布局优化（2026-11-23）：今日三格统计压成一行细条随舞台；
-              3 行历史 + 规则卡 + 渔场横幅全部移出舞台（历史在侧栏
-              「战绩」标签，规则在「奖池」标签底部），舞台只剩池塘本体。 */}
-          <div className={STAGE_STAT_LINE}>
-            <span>
-              {tf.fTodayCount}{" "}
-              <b className="num text-ink">
-                {hist.filter((h) => h.net > 0).length}
-              </b>
-            </span>
-            <span>
-              {tf.fTodayGold}{" "}
-              <b className="num text-[var(--warning-text)]">
-                {hist.filter((h) => h.net >= (ticket ?? 100) * 5).length}
-              </b>
-            </span>
-            <span>
-              {tf.fBest}{" "}
-              <b className="num text-[var(--success-text)]">
-                {hist.length > 0
-                  ? `+${Math.max(...hist.map((h) => h.net))}`
-                  : "—"}
-              </b>
-            </span>
-          </div>
           {err && <p className="text-xs text-[var(--danger-text)]">{err}</p>}
           {reelUnknown && (
             <div className={PANEL_WARN_ORANGE} role="status">

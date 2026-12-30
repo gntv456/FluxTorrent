@@ -7,6 +7,7 @@ import { useState } from "react";
 import { api } from "@/lib/api-client";
 import {
   type SectionKindMeta,
+  type SectionAction,
   FIELD_INPUT_CLS,
   FIELD_TYPE_KEYS,
 } from "./admin-sections-shared";
@@ -21,17 +22,15 @@ const DRAWER_CLS =
 
 export function SectionKindsPanel(props: {
   kinds: SectionKindMeta[];
-  kindCounts: Record<string, number>;
   newKind: string;
   setNewKind: (v: string) => void;
   newKindLabel: string;
   setNewKindLabel: (v: string) => void;
   busy: boolean;
-  act: (fn: () => Promise<unknown>, okMsg: string) => void;
+  act: SectionAction;
 }) {
   const {
     kinds,
-    kindCounts,
     newKind,
     setNewKind,
     newKindLabel,
@@ -57,18 +56,23 @@ export function SectionKindsPanel(props: {
       <p className="mb-3 text-xs text-sub">{at.kindsHint}</p>
       <div className="flex flex-wrap items-end gap-2">
         <input
+          disabled={busy}
+          aria-label={at.phKind}
           value={newKind}
           onChange={(e) => setNewKind(e.target.value)}
           placeholder={at.phKind}
           className={`w-48 ${FIELD_INPUT_CLS}`}
         />
         <input
+          disabled={busy}
+          aria-label={at.phKindLabel}
           value={newKindLabel}
           onChange={(e) => setNewKindLabel(e.target.value)}
           placeholder={at.phKindLabel}
           className={`w-36 ${FIELD_INPUT_CLS}`}
         />
         <select
+          disabled={busy}
           value={newType}
           onChange={(e) => setNewType(e.target.value)}
           className={FIELD_INPUT_CLS}
@@ -115,7 +119,7 @@ export function SectionKindsPanel(props: {
         </thead>
         <tbody>
           {kinds.map((k) => {
-            const n = kindCounts[k.kind] ?? 0;
+            const n = k.options ?? 0;
             const on = k.enabled !== false;
             return (
               <tr key={k.kind} className={on ? undefined : "opacity-50"}>
@@ -145,12 +149,15 @@ export function SectionKindsPanel(props: {
                         title: at.del,
                         message: fmt(at.delKindConfirm, { name: k.label }),
                         tone: "danger",
-                        busy,
                         run: () =>
                           act(
-                            () =>
-                              api.del(`/api/v1/admin/section-kinds/${k.kind}`),
-                            at.deleted,
+                            async () => {
+                              await api.del(
+                                `/api/v1/admin/section-kinds/${k.kind}`,
+                              );
+                              if (edit?.kind === k.kind) setEdit(null);
+                            },
+                            at.deleted, true,
                           ),
                       })
                     }
@@ -166,7 +173,7 @@ export function SectionKindsPanel(props: {
 
       {/* 编辑抽屉：B2 六类型设置（字段类型只读——后端拒改，改类型会让存量值语义失效） */}
       {edit && (
-        <div className={DRAWER_CLS}>
+        <fieldset disabled={busy} className={DRAWER_CLS}>
           <div className="mb-2 flex items-center justify-between">
             <b className="text-sm">
               {at.editKindTitle}：<span className="font-mono">{edit.kind}</span>
@@ -245,7 +252,7 @@ export function SectionKindsPanel(props: {
             </button>
           </div>
           <p className="mt-2 text-xs text-sub">{at.fieldTypeLocked}</p>
-        </div>
+        </fieldset>
       )}
       <AskDialog {...ask} />
     </section>

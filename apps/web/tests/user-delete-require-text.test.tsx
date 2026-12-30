@@ -50,8 +50,11 @@ function Harness({ onAct }: { onAct: (a: AskAct) => void }) {
         username={NAME}
         newName={newName}
         uid={4242}
-        onStatus={() => undefined}
-        onAct={onAct}
+        onStatus={async () => true}
+        onAct={async (act) => {
+          onAct(act);
+          return true;
+        }}
       />
     </>
   );

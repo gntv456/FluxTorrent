@@ -1,9 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useI18n } from "@/i18n/client";
 import { SectionKindsPanel } from "./admin-sections-kinds";
 import { api, ApiError } from "@/lib/api-client";
+import { AskDialog, useConfirm } from "@/components/ui/use-confirm";
+import { AdminReadStatus } from "./admin-read";
 import { SectionCatsPanel, SectionDictPanel } from "./admin-sections-dict";
 import type {
   CategoryRow,
@@ -11,7 +13,7 @@ import type {
   ModeRow,
   SectionKindMeta,
 } from "./admin-sections-shared";
-import { fallbackKinds, FIELD_INPUT_CLS, FLAGS } from "./admin-sections-shared";
+import { FIELD_INPUT_CLS, visibleKinds } from "./admin-sections-shared";
 
 /** 第八轮 P3-12：维度管理（同类站 Section 组口径）
  *  分类模式（维度开关 + 归属分类 + 自动过审）+ 七维字典 CRUD。
@@ -25,7 +27,6 @@ export function AdminSections() {
   const [kind, setKind] = useState("codec");
   const [kinds, setKinds] = useState<SectionKindMeta[]>([]);
   const [dicts, setDicts] = useState<DictRow[]>([]);
-  const [kindCounts, setKindCounts] = useState<Record<string, number>>({});
   const [cats, setCats] = useState<CategoryRow[]>([]);
   const [newMode, setNewMode] = useState("");
   const [newKind, setNewKind] = useState("");
@@ -33,59 +34,84 @@ export function AdminSections() {
   const [dName, setDName] = useState("");
   const [dSort, setDSort] = useState(0);
   const [msg, setMsg] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [read, setRead] = useState<"pending" | "ready" | "failed">("pending");
   const [busy, setBusy] = useState(false);
-
-  const flash = (m: string) => {
-    setMsg(m);
-    setTimeout(() => setMsg(null), 3000);
-  };
+  const loadSeq = useRef(0);
+  const lock = useRef(false);
+  const ask = useConfirm();
 
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
+    setRead("pending");
     try {
-      setModes(await api.get<ModeRow[]>("/api/v1/admin/section-modes"));
-      setDicts(
-        await api.get<DictRow[]>(`/api/v1/admin/section-dict?kind=${kind}`),
-      );
-      setCats(await api.get<CategoryRow[]>("/api/v1/admin/categories"));
-      const pub = await api.get<Record<string, unknown>>(
-        "/api/v1/section-dict",
-      );
-      setKinds(
-        (pub.kinds as SectionKindMeta[] | undefined) ??
-          fallbackKinds(dict.adminSections.kinds),
-      );
-      const counts: Record<string, number> = {};
-      for (const [k, v] of Object.entries(pub)) {
-        if (k !== "kinds" && k !== "modes" && Array.isArray(v))
-          counts[k] = v.length;
-      }
-      setKindCounts(counts);
-    } catch (e) {
-      flash(e instanceof ApiError ? e.message : at.loadFail);
+      // 管理口含停用维度。全量字典一次取齐，切换时同步过滤，避免旧行错写。
+      const [m, rows, c, k] = await Promise.all([
+        api.get<ModeRow[]>("/api/v1/admin/section-modes"),
+        api.get<DictRow[]>("/api/v1/admin/section-dict"),
+        api.get<CategoryRow[]>("/api/v1/admin/categories"),
+        api.get<SectionKindMeta[]>("/api/v1/admin/section-kinds"),
+      ]);
+      if (seq !== loadSeq.current) return;
+      if (![m, rows, c, k].every(Array.isArray)) throw new Error();
+      setModes(m);
+      setDicts(rows);
+      setCats(c);
+      setKinds(k);
+      setKind(prev => k.some(x => x.kind === prev) ? prev : k[0]?.kind ?? "");
+      setRead("ready");
+    } catch {
+      if (seq === loadSeq.current) setRead("failed");
     }
-  }, [kind, dict.adminSections.kinds]);
+  }, []);
   useEffect(() => {
-    load();
+    void load();
+    return () => { loadSeq.current++; };
   }, [load]);
+  useEffect(() => {
+    setDName("");
+    setDSort(0);
+  }, [kind]);
 
-  async function act(fn: () => Promise<unknown>, okMsg: string) {
+  async function act(fn: () => Promise<unknown>, okMsg: string, modal = false) {
+    if (lock.current || read !== "ready") return false;
+    lock.current = true;
+    setMsg(null);
+    setProblem(null);
     setBusy(true);
     try {
       await fn();
-      flash(okMsg);
+      setMsg(okMsg);
       await load();
+      return true;
     } catch (e) {
-      flash(e instanceof ApiError ? e.message : at.opFail);
+      const text = e instanceof ApiError ? e.message : at.opFail;
+      if (modal) throw new Error(text);
+      setProblem(text);
+      return false;
     } finally {
+      lock.current = false;
       setBusy(false);
     }
   }
 
+  if (read === "failed" || (read === "pending" && !busy)) {
+    return <>
+      {msg && <p role="status">{msg}</p>}
+      <AdminReadStatus failed={read === "failed"} retry={load} />
+    </>;
+  }
+
   return (
     <>
+      {problem && <p className="p-3 text-sm" role="alert">{problem}</p>}
+      {msg && (
+        <p role="status" className="bg-[var(--tone-brand-soft)] p-3 text-sm">
+          {msg}
+        </p>
+      )}
       <SectionKindsPanel
         kinds={kinds}
-        kindCounts={kindCounts}
         newKind={newKind}
         setNewKind={setNewKind}
         newKindLabel={newKindLabel}
@@ -94,12 +120,6 @@ export function AdminSections() {
         act={act}
       />
       <div className="flex flex-col gap-3">
-        {msg && (
-          <p className="rounded-[var(--r-md)] bg-sky-soft p-3 text-sm text-ink">
-            {msg}
-          </p>
-        )}
-
         {/* 分类模式（B2：可见维度走 mode_kinds 关联表，旧 7 列退为兼容镜像）
             —— 勾选态来自 visible_kinds；自建维度也能在这里纳入管辖 */}
         <section className="brand-panel p-4">
@@ -107,6 +127,8 @@ export function AdminSections() {
           <p className="mb-3 text-xs text-sub">{at.modesHint}</p>
           <div className="flex flex-wrap items-end gap-2">
             <input
+              disabled={busy}
+              aria-label={at.phMode}
               value={newMode}
               onChange={(e) => setNewMode(e.target.value)}
               placeholder={at.phMode}
@@ -149,15 +171,7 @@ export function AdminSections() {
             </thead>
             <tbody>
               {modes.map((m) => {
-                // B2：可见集合以 mode_kinds（visible_kinds）为权威；
-                // 后端为老数据回填过，缺字段时回落旧 7 列映射
-                const shown =
-                  m.visible_kinds && m.visible_kinds.length > 0
-                    ? m.visible_kinds
-                    : FLAGS.filter(([k]) => Boolean(m[k])).map(([, l]) =>
-                        l.toLowerCase(),
-                      );
-                const shownSet = new Set(shown);
+                const shownSet = visibleKinds(m, kinds);
                 return (
                   <tr key={m.id}>
                     <td className="num">{m.id}</td>
@@ -171,6 +185,7 @@ export function AdminSections() {
                           >
                             <input
                               type="checkbox"
+                              aria-label={`${m.name} · ${k.label}`}
                               checked={shownSet.has(k.kind)}
                               disabled={busy}
                               onChange={(e) => {
@@ -201,13 +216,16 @@ export function AdminSections() {
                         <button
                           className="cmgmt-act cmgmt-act--danger"
                           disabled={busy}
-                          onClick={() =>
-                            act(
-                              () =>
-                                api.del(`/api/v1/admin/section-modes/${m.id}`),
-                              at.modeDeleted,
-                            )
-                          }
+                          onClick={() => ask.open({
+                            title: `${at.del} · ${m.name}`,
+                            message: `${at.thCategories}：${m.categories}`,
+                            tone: "danger",
+                            run: () => act(
+                              () => api.del(
+                                `/api/v1/admin/section-modes/${m.id}`,
+                              ), at.modeDeleted, true,
+                            ),
+                          })}
                         >
                           {at.del}
                         </button>
@@ -227,7 +245,7 @@ export function AdminSections() {
           kind={kind}
           setKind={setKind}
           kinds={kinds}
-          dicts={dicts}
+          dicts={dicts.filter(row => row.kind === kind)}
           dName={dName}
           setDName={setDName}
           dSort={dSort}
@@ -239,6 +257,7 @@ export function AdminSections() {
         {/* 分类归属/自动过审（拆至 ./admin-sections-dict.tsx） */}
         <SectionCatsPanel cats={cats} modes={modes} busy={busy} act={act} />
       </div>
+      <AskDialog {...ask} />
     </>
   );
 }

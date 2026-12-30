@@ -97,6 +97,7 @@ pub use promo_tiers::*;
 pub use rename_logs::*;
 pub use roles::*;
 pub use section_dict::*;
+pub(crate) use section_dict_cache::invalidate_section_dict_cache;
 pub use section_kinds::*;
 pub use section_kinds_del::*;
 pub use section_public::*;

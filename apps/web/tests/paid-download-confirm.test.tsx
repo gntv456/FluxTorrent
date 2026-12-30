@@ -84,7 +84,9 @@ describe("详情页下载钮：付费先确认", () => {
     const confirm = within(dialog).getByRole("button", { name: /下载/ });
     await userEvent.click(confirm);
     await waitFor(() => expect(fn).toHaveBeenCalledTimes(1));
-    expect(String(fn.mock.calls[0][0])).toMatch(/\/torrents\/7\/download$/);
+    expect(String(fn.mock.calls[0][0])).toMatch(
+      /\/torrents\/7\/download\?expected_price=50$/,
+    );
   });
 
   it.each([
@@ -97,6 +99,7 @@ describe("详情页下载钮：付费先确认", () => {
     await userEvent.click(screen.getByRole("button", { name: /下载/ }));
     await waitFor(() => expect(fn).toHaveBeenCalledTimes(1));
     expect(screen.queryByText(/本次下载将扣/)).toBeNull();
+    expect(String(fn.mock.calls[0][0])).toMatch(/\?expected_price=0$/);
   });
 });
 

@@ -66,4 +66,41 @@ describe("MobileHomeHeader × homeMeSummary（渲染层）", () => {
     expect(container.textContent).toContain("测试站");
     expect(container.textContent).not.toMatch(/NaN|undefined|∑/);
   });
+
+  it("个人任务只显示本人做种和未处理 H&R，点入对应列表", () => {
+    const me = homeMeSummary({
+      username: "Alice", seeding: 27, hr_unresolved: 2,
+    }, "zh-CN");
+    const { container } = render(<MobileHomeHeader brand="测试站" me={me} />);
+    expect(container.textContent).toContain("Alice");
+    expect(container.querySelector('a[href="/my/torrentlist"]'))
+      .toHaveTextContent(`${zhCN.mytl.tabSeeding} 27`);
+    expect(container.querySelector('a[href="/myhr"]'))
+      .toHaveTextContent(`${zhCN.uxOpt.statHr} 2`);
+    expect(container.querySelector('a[href="/me/subscriptions?tab=bookmarks"]'))
+      .toHaveTextContent(zhCN.my.bookmarksCount);
+  });
+
+  it("接近处置线时不把非零差值四舍五入成 0，达到阈值即解除提示", () => {
+    const header = (uploaded: number) => (
+      <MobileHomeHeader brand="测试站" threshold={0.4}
+        me={homeMeSummary({ uploaded, downloaded: 10000 }, "zh-CN")} />
+    );
+    const { container, rerender } = render(header(3999));
+    expect(container.querySelector(".mhome-gauge__note"))
+      .toHaveTextContent("分享率 0.3999 低于观察期阈值 0.40，还差 0.0001");
+    rerender(header(4000));
+    expect(container.querySelector(".mhome-gauge__note.is-low")).toBeNull();
+    expect(container.querySelector(".mhome-gauge__note"))
+      .not.toHaveTextContent("高于");
+  });
+
+  it("两项同时进位时，当前分享率与差额相加仍等于处置线", () => {
+    const me = homeMeSummary({ uploaded: 1, downloaded: 8 }, "zh-CN");
+    const { container } = render(
+      <MobileHomeHeader brand="测试站" threshold={0.5} me={me} />,
+    );
+    expect(container.querySelector(".mhome-gauge__note"))
+      .toHaveTextContent("分享率 0.125 低于观察期阈值 0.50，还差 0.375");
+  });
 });

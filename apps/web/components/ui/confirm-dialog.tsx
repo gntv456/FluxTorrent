@@ -41,6 +41,7 @@ export function ConfirmDialog({
   message,
   tone = "neutral",
   confirmLabel,
+  confirmDisabled,
   cancelLabel,
   /** 删除类二次输入：用户需原样输入该文本才解禁确认 */
   requireText,
@@ -54,6 +55,8 @@ export function ConfirmDialog({
   message?: string;
   tone?: "neutral" | "danger";
   confirmLabel?: string;
+  /** 业务条件未满足时仅禁用确认，仍允许修改输入或取消。 */
+  confirmDisabled?: boolean;
   cancelLabel?: string;
   requireText?: string;
   /** 确认处理中：禁用两钮，防重复提交 */
@@ -66,7 +69,7 @@ export function ConfirmDialog({
   const [typed, setTyped] = useState("");
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  useFocusTrap(open, cardRef);
+  useFocusTrap(open && mounted, cardRef);
 
   // Esc 关闭（焦点陷阱已管 Tab；Esc 是对话框通用退出语义）。
   // busy 期间不响应：请求在途时关框会让错误无处显示（2026-11-13 审查）。
@@ -146,7 +149,7 @@ export function ConfirmDialog({
             type="button"
             className={`ui-cfm__btn ui-cfm__btn--${tone}`}
             onClick={onConfirm}
-            disabled={busy || !textOk}
+            disabled={busy || !textOk || confirmDisabled}
           >
             {okLabel}
           </button>

@@ -9,9 +9,21 @@
 | 密码哈希 | Argon2id（`domain/mod.rs`；NP 导入用户走 bcrypt 兼容验证另议） |
 | 会话 | JWT（HS256），签发密钥 `JWT_SECRET` ≥32 字节，生产模式启动即拒绝弱值 |
 | 2FA | TOTP（RFC 6238，开/关/管理员清除）+ WebAuthn passkey |
-| 登录防护 | Redis 滑窗限流（60s/5 次）+ 账户级失败锁定 |
+| 高危权限强制 2FA | 站点设置 `twofa_required_perms`（逗号分隔的权限键，默认 `settings.manage,user.adjust,user.amountbonus,user.class,user.resetpass`）。持有其中任一权限且未开 TOTP 的账号进入**受限会话**——只放行「两步验证设置 / 改密 / 登出 / 自身信息」，开启后立即恢复。按**权限**而非等级号判定（逐键走 `user_can`，含用户级覆盖），跨站口径一致。判定并入 `require_auth` 原有的那一次状态行查询，每请求零新增往返；留空即全站不强制 |
+| 会话 Cookie | 会话 cookie 与 CSRF cookie 统一经 `csrf::cookie_secure` 签发。默认看反代的 `X-Forwarded-Proto` 头决定是否标 `Secure`；`.env` 里设 `COOKIE_SECURE=1` 则无条件标（TLS 反代后面建议配上，防止反代漏传头时 cookie 以明文 HTTP 外泄）。⚠ 该键自 v0.5.25-dev.12 起才接进 compose，更早版本写了不生效 |
+| 登录防护 | Redis 滑窗限流（60s/5 次）+ 账户级失败锁定；限流键与锁定键统一 trim + 小写归一，大小写 / 空白变体不再绕过。PoW 校验失败**不计入**账户锁定（匿名者不能借此锁任意账号） |
 | passkey（tracker） | users.passkey CHAR(32)。**只用于 Tracker announce/scrape 与 .torrent 内嵌 announce**；RSS/下载/账号查询改用 fxr_ token。两种轮换语义分开：**显式「重置密钥」**（自助 usercp 与后台代为重置）是安全处置动作，旧钥不再进宽限窗、当场作废（tracker 侧随 `flux:guard:ver` 轮询清快照，≤3s）；**改密顺带轮换**才给宽限窗（`PASSKEY_GRACE_HOURS`，默认 7 天，迁移 0302/0308）——passkey 烤在用户已下载的每一个 .torrent 里，改密不该让手上种子集体停种 |
 | 注册防护 | 验证码四驱动（none/turnstile/recaptcha/hcaptcha）+ 一次性邮箱域名黑名单 + 邀请码邮箱绑定校验 |
+| 自助解封 | 站点设置 `self_unban_cooldown_hours` > 0 时，封禁邮件签发一次性令牌（仅「功能开 + 本人被封 + 机会未用」三者成立）；明文只进邮件，用户点 `/self-unban?token=…` 匿名提交，事务内 2→0 + 标记已用 + 焚令牌。任何对 `users.status` 的写入（管理员恢复 / 再封 / 批量 / worker 路径）都由触发器焚掉旧令牌（迁移 0581）。无效 / 过期 / 已焚 / 未被封一律同一文案，按 IP 限流 10 次/分。默认 `0` = 关闭 |
+
+### 受限会话：新装站点与重置密码时的注意项
+
+「高危权限强制 2FA」与「临时密码强制改密」两个闸门的**受限清单必须保持包含关系**（受限 ⊇ 强制改密清单），否则会互相排斥成死锁：改密要先开 2FA、开 2FA 要先改密。v0.5.25-dev.10 首次发布时漏了 `/me/password*`，**新装站点装不起来、给高危账号重置密码也会锁死**，dev.11 修正。另两条豁免：
+
+- 站点未装完（`setup_done <> 'done'`）时受限判定恒为假；
+- `FLUX_DEV=1` 时整体豁免（生产 `.env` 不要设这个键）。
+
+升级到带该功能的版本后，持有高危权限且未开 TOTP 的管理账号**会被要求开两步验证**（不会收到通知）。升级前要么先让他们开好，要么在后台把 `twofa_required_perms` 清空。
 
 ## 传输与响应头
 

@@ -93,6 +93,7 @@ export function BuyButton({
   const toOk = !gift || toName.trim().length > 0;
 
   async function buy() {
+    if (busy || !totalOk) return;
     // 赠礼类必须先落接收人（后端同口径；这里提前拦，少一次无效请求）
     if (gift && !toName.trim()) {
       toast.error(t.giftToNeed);
@@ -166,6 +167,7 @@ export function BuyButton({
             : `${t.fixedOne}（${total.toLocaleString()} ${currency}）`
         }
         busy={busy}
+        confirmDisabled={!totalOk || !toOk}
         confirmLabel={
           !totalOk
             ? dict.shop.insufficient
@@ -176,17 +178,21 @@ export function BuyButton({
       >
         {/* 数量选择（可叠加类）：ConfirmDialog 消息区下方的内容槽 */}
         {stackable ? (
-          <label
-            className="mt-2 flex items-center justify-between
-              gap-3 text-sm"
+          <div
+            role="group"
+            aria-label={t.qty}
+            className="mt-3 flex flex-wrap items-center justify-between
+              gap-2 text-sm"
           >
             <span className="text-sub">{t.qty}</span>
-            <span className="flex items-center gap-1">
+            <span className="flex min-w-0 items-center gap-1">
               <button
                 type="button"
                 onClick={() => setQty((q) => Math.max(1, q - 1))}
                 disabled={busy || qty <= 1}
-                className="h-8 w-8 rounded-full border border-line text-sm
+                aria-label={t.decrease}
+                className="size-[var(--tap-min)] shrink-0 rounded-full
+                  border border-line text-lg
                   font-bold disabled:opacity-40"
               >
                 −
@@ -203,45 +209,45 @@ export function BuyButton({
                   }
                 }}
                 disabled={busy}
-                className="h-8 w-16 rounded-[var(--r-sm)] border
-                  border-line bg-transparent text-center text-sm"
+                className="min-h-[var(--tap-min)] w-20 min-w-0
+                  rounded-[var(--r-sm)] border border-line bg-transparent
+                  text-center text-base tabular-nums"
                 aria-label={t.qty}
               />
               <button
                 type="button"
                 onClick={() => setQty((q) => Math.min(100, q + 1))}
                 disabled={busy || qty >= 100}
-                className="h-8 w-8 rounded-full border border-line text-sm
+                aria-label={t.increase}
+                className="size-[var(--tap-min)] shrink-0 rounded-full
+                  border border-line text-lg
                   font-bold disabled:opacity-40"
               >
                 +
               </button>
             </span>
-          </label>
+          </div>
         ) : null}
         {/* 赠礼接收人（0421）：gift 类必填——后端把效果记到接收方 */}
         {gift ? (
           <>
-            <label
-              className="mt-2 flex items-center justify-between
-                gap-3 text-sm"
-            >
+            <label className="mt-3 flex flex-col gap-1 text-sm">
               <span className="text-sub">{t.giftTo}</span>
               <input
                 type="text"
+                required
+                autoComplete="off"
                 value={toName}
                 onChange={(e) => setToName(e.target.value)}
                 disabled={busy}
                 placeholder={t.giftToPh}
-                className="h-8 w-40 rounded-[var(--r-sm)] border
-                  border-line bg-transparent px-2 text-right text-sm"
+                className="min-h-[var(--tap-min)] w-full min-w-0
+                  rounded-[var(--r-sm)] border border-line bg-transparent
+                  px-2 text-base"
               />
             </label>
             {/* 0525 赠礼留言：可选，随系统信送达接收方 */}
-            <label
-              className="mt-2 flex items-center justify-between
-                gap-3 text-sm"
-            >
+            <label className="mt-3 flex flex-col gap-1 text-sm">
               <span className="text-sub">{t.giftNote}</span>
               <input
                 type="text"
@@ -250,13 +256,18 @@ export function BuyButton({
                 onChange={(e) => setNote(e.target.value)}
                 disabled={busy}
                 placeholder={t.giftNotePh}
-                className="h-8 w-40 rounded-[var(--r-sm)] border
-                  border-line bg-transparent px-2 text-right text-sm"
+                className="min-h-[var(--tap-min)] w-full min-w-0
+                  rounded-[var(--r-sm)] border border-line bg-transparent
+                  px-2 text-base"
               />
             </label>
           </>
         ) : null}
-        <p className="mt-2 flex items-baseline justify-between text-sm">
+        <p
+          aria-live="polite"
+          className="mt-3 flex flex-wrap items-baseline justify-between
+            gap-x-2 border-t border-line pt-3 text-sm"
+        >
           <span className="text-sub">{t.total}</span>
           <b className={totalOk ? "" : "text-[var(--danger-text)]"}>
             {total.toLocaleString()}{" "}
@@ -264,7 +275,7 @@ export function BuyButton({
           </b>
         </p>
         {!totalOk && balance !== null && (
-          <p className="text-xs text-[var(--danger-text)]">
+          <p role="status" className="text-sm text-[var(--danger-text)]">
             {t.shortTotal.replace(
               "{n}",
               (total - balance).toLocaleString(),

@@ -10,11 +10,7 @@ use crate::games::doudizhu_repo::{
 /// 镜像同步：A 叫 3 定候选地主 → B/C 行同步进抢地主且 landlord 一致；
 /// A 走完弃牌/加倍到出牌阶段 → B/C 行同步进 Playing；A 出牌 → 事件同步。
 ///
-/// 已知缺口（P2-1 新状态机阶段未适配镜像坐标系）：Double 阶段起始 turn 在
-/// `discard()` 里写死行内 0，而镜像三行的行内 0 指向不同物理玩家；轮转事件
-/// 的 seat 经轮换变换后与 peer 行内 turn 指针脱节，加倍三票无法在镜像行凑齐，
-/// peer 停在 Double。bid/grab/discard/play 链路已同步，仅剩加倍与抢地主多票
-/// 轮转需在状态机/重放层统一物理座位坐标后补齐。
+/// 首叫者可能被抢走地主。三份视角都应按同一物理顺序加倍和出牌。
 #[tokio::test]
 #[ignore = "DB 级：CI 无库；本地 cargo test -p flux-api doudizhu_db -- --ignored"]
 async fn pvp_mirror_events_fan_out() {
@@ -131,32 +127,36 @@ async fn pvp_mirror_events_fan_out() {
         assert_eq!(peer_phys, a_phys, "地主应指向同一物理玩家");
     }
 
-    // A（地主）出第一手最小单张 → B/C 行 events 同步
-    let lead = row_a.state.hands[0].last().copied().expect("hand has card");
+    // A 保住地主时首出单张；若 AI 抢到地主，A 跟牌时合法地过牌。
+    let cards = if row_a.state.last.is_none() {
+        vec![*row_a.state.hands[0].last().expect("hand has card")]
+    } else {
+        vec![]
+    };
     let mut tx = db.begin().await.unwrap();
     let row_a2 =
-        apply_action_tx(&mut tx, uid_a, gid_a, "play", None, &[lead], 0)
+        apply_action_tx(&mut tx, uid_a, gid_a, "play", None, &cards, 0)
             .await
             .unwrap();
     tx.commit().await.unwrap();
-    let played = row_a2
-        .state
-        .events
-        .iter()
-        .rev()
-        .find(|e| e.action == "play")
-        .unwrap();
-    for (gid, uid) in rows.iter().skip(1) {
+    let origin = &row_a2.state;
+    assert!(origin.events.len() > row_a.state.events.len());
+    for (idx, (gid, uid)) in rows.iter().enumerate().skip(1) {
         let mut tx = db.begin().await.unwrap();
         let peer = load_by_id_public(&mut tx, *uid, *gid).await.unwrap();
         tx.commit().await.unwrap();
-        assert!(
-            peer.state
-                .events
-                .iter()
-                .any(|e| e.action == "play" && e.cards == played.cards),
-            "镜像行应同步到该次出牌"
-        );
+        let mirror = &peer.state;
+        let physical = |seat: u8| (seat + idx as u8) % 3;
+        assert_eq!(mirror.phase, origin.phase);
+        assert_eq!(physical(mirror.turn), origin.turn);
+        assert_eq!(mirror.hands[0], origin.hands[idx]);
+        assert_eq!(mirror.events.len(), origin.events.len());
+        for (a, b) in origin.events.iter().zip(&mirror.events) {
+            assert_eq!(physical(b.seat), a.seat);
+            assert_eq!(b.action, a.action);
+            assert_eq!(b.score, a.score);
+            assert_eq!(b.cards, a.cards);
+        }
     }
     cleanup(&db).await;
 }

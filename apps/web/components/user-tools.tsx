@@ -121,7 +121,7 @@ export function UserTools({
         </span>
       </a>
       )}
-      <a
+      {staff && <a
         className="userbar-tool userbar-tool--icon"
         href="/cheaterbox"
         title={t.cheaters}
@@ -131,8 +131,8 @@ export function UserTools({
           <Icon {...ICONS.cheaters} />
           {staff && <Badge n={staff.cheaters} />}
         </span>
-      </a>
-      <a
+      </a>}
+      {(staff || mod("messages")) && <a
         className="userbar-tool userbar-tool--icon"
         // IA v2.6：举报的提交在信箱（弹窗表单）；员工旗帜带的是处理队列
         // 的角标（staff.reports），点了要去队列——工作台的举报页签
@@ -146,7 +146,7 @@ export function UserTools({
           <Icon {...ICONS.flag} />
           {staff && <Badge n={staff.reports} />}
         </span>
-      </a>
+      </a>}
       {mod("friends") && (
       <a
         className="userbar-tool userbar-tool--icon"

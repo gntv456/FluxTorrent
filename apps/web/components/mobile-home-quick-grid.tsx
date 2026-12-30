@@ -6,11 +6,7 @@ import { useI18n } from "@/i18n/client";
 import { Icon } from "@/components/icons";
 import { useScrollEdge } from "@/lib/hooks/use-scroll-edge";
 
-/** 首页手机端快捷入口宫格（4×2）。
- *
- *  底栏只有 5 个 tab，其余入口全靠 59 项的抽屉——手机上要找「字幕」「邀请」
- *  得先开抽屉再翻。新版把 7 个高频入口平铺到首屏，聊天室占第一格（活体入口：
- *  红点 + 珊瑚色，区别于普通页面入口，点击开底部抽屉而不是跳页）。 */
+/** 首页手机端快捷入口条：聊天室打开底部弹层，其余入口跳页。 */
 
 interface QuickItem {
   key: string;
@@ -68,11 +64,11 @@ export function MobileQuickGrid({
             type="button"
             key={it.key}
             className="mhome-quick__item is-live"
+            aria-haspopup="dialog"
             onClick={onChat}
           >
             <span className="mhome-quick__icon">
               <Icon name={it.icon} size={19} />
-              <i className="mhome-quick__dot" aria-hidden="true" />
             </span>
             <span>{it.label}</span>
           </button>

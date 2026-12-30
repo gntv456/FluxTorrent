@@ -1,48 +1,45 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
-/** 左滑快捷操作 hook（M3，方案 §交互规范）：
- *  行左滑露出 ≤2 个操作，行程 64px/个（max 128px），松手过半自动吸合。
- *  仅触屏（pointerType==="touch"）——鼠标拖拽不误触。
- *  用法：const [offset, bind] = useSwipe(open, setOpen)；bind 展开
- *  到行前置层，style={{ transform: translateX(offset) }}。 */
-export function useSwipe(
-  open: boolean,
-  setOpen: (v: boolean) => void,
-): [number, Record<string, unknown>] {
-  const [offset, setOffset] = useState(0);
-  const startX = useRef<number | null>(null);
-
+/** 2 × 64px。只有拖动中的位置是临时值，点击、成功关闭、Esc 共享 open。 */
+export function useSwipe(open: boolean, setOpen: (v: boolean) => void) {
+  const [drag, setDrag] = useState<number | null>(null);
+  const start = useRef<number | null>(null);
+  const moved = useRef(false);
+  const dx = useRef(0);
+  const rest = open ? -128 : 0;
   const bind = {
-    onPointerDown: useCallback((e: React.PointerEvent) => {
-      if (e.pointerType !== "touch") return;
-      startX.current = e.clientX;
-    }, []),
-    onPointerMove: useCallback(
-      (e: React.PointerEvent) => {
-        if (startX.current === null) return;
-        const dx = e.clientX - startX.current;
-        if (dx < 0) setOffset(Math.max(dx, -128));
-      },
-      [],
-    ),
-    onPointerUp: useCallback(() => {
-      if (startX.current === null) return;
-      startX.current = null;
-      // 过半吸合（-64px 阈值）
-      if (offset < -64) {
-        setOffset(-128);
-        setOpen(true);
-      } else {
-        setOffset(0);
-        setOpen(false);
+    onPointerDown(e: React.PointerEvent) {
+      moved.current = false;
+      if (e.pointerType !== "touch" || !e.isPrimary) return;
+      start.current = e.clientX;
+      dx.current = 0;
+    },
+    onPointerMove(e: React.PointerEvent) {
+      if (start.current === null || !e.isPrimary) return;
+      dx.current = e.clientX - start.current;
+      if (Math.abs(dx.current) < 8 && !moved.current) return;
+      moved.current = true;
+      setDrag(Math.max(-128, Math.min(0, rest + dx.current)));
+    },
+    onPointerUp() {
+      if (start.current === null) return;
+      start.current = null;
+      if (moved.current) setOpen(rest + dx.current < -64);
+      setDrag(null);
+    },
+    onPointerCancel() {
+      start.current = null;
+      setDrag(null);
+    },
+    onClickCapture(e: React.MouseEvent) {
+      if (moved.current && e.detail !== 0) {
+        e.preventDefault();
+        e.stopPropagation();
       }
-    }, [offset, setOpen]),
-    onPointerCancel: useCallback(() => {
-      startX.current = null;
-      setOffset(open ? -128 : 0);
-    }, [open]),
+      moved.current = false;
+    },
   };
-  return [offset, bind];
+  return [drag ?? rest, bind] as const;
 }

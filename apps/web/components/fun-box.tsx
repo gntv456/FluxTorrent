@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
 import { useI18n } from "@/i18n/client";
 import { dateLocale } from "@/i18n/config";
-
 import { useConfirm, AskDialog } from "@/components/ui/use-confirm";
 import { FunHistory } from "./fun-box-history";
 import { FunPublishForm } from "./fun-box-publish";
@@ -15,25 +14,18 @@ export interface FunItem {
   username: string | null;
   title: string;
   body: string | null;
-  /** 配图外链（0543，可选） */
   image_url?: string | null;
   status: string;
   added: string;
   fun_votes: number | null;
   dull_votes: number | null;
   my_vote: string | null;
-  /** 行级权限位（与写口守卫同尺）：编辑/删除 = mine || can_moderate，
-   *  禁止/恢复 = 仅 can_moderate。旧版按钮无条件渲染，普通用户点了才
-   *  吃 403，界面上演成「人人可操作」。 */
+  /** 编辑/删除 = mine || can_moderate，禁止/恢复 = 仅 can_moderate。 */
   mine?: boolean;
   can_moderate?: boolean;
 }
 
-/** 趣味盒前台（参考站 fun.php 复刻）：
- *  当前条目（😂好笑/😑无聊投票）+ 更多（历史列表）+ 发布（24h 冷却）
- *  + 作者编辑/删除自己的、staff 禁止/恢复 —— 与旧站 fun.php 动作一一对应。
- *  历史列表拆至 ./fun-box-history.tsx；
- *  发布表单拆至 ./fun-box-publish.tsx。 */
+/** 趣味盒：当前条目、历史、投票、发布与按行授权的管理操作。 */
 export function FunBox({ embedded = false }: { embedded?: boolean }) {
   const { dict, locale } = useI18n();
   const t = dict.funbox;
@@ -44,52 +36,58 @@ export function FunBox({ embedded = false }: { embedded?: boolean }) {
   const [pBody, setPBody] = useState("");
   const [pImage, setPImage] = useState("");
   const [editing, setEditing] = useState<FunEditState | null>(null);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [msg, flash] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-  // P2 清偿：删除确认走 ConfirmDialog danger（window.confirm 退役）
+  const pending = useRef(false);
   const ask = useConfirm();
 
-  const load = useCallback(async () => {
-    try {
-      setItems(await api.get<FunItem[]>("/api/v1/fun/items"));
-    } catch {
-      // P-314：段子列表失败此前 setItems([]) ⇒ 演成「没有段子可看」。
-      // 复用本面板写操作在用、且第 150 行确实渲染的 msg 通道（已 grep 证明）。
-      setItems(null); flash(dict.common.loadFailed);
-    }
-  }, [dict]);
   useEffect(() => {
-    load();
-  }, [load]);
+    if (!msg) return;
+    const timer = setTimeout(() => flash(null), 2500);
+    return () => clearTimeout(timer);
+  }, [msg]);
 
-  function flash(m: string) {
-    setMsg(m);
-    setTimeout(() => setMsg(null), 2500);
-  }
-  async function guard(fn: () => Promise<void>) {
+  // 写入与读回共用一把锁；读回失败只能重试 GET，避免重复投票或提交。
+  type Write = () => Promise<void>;
+  const run = useCallback(async (write?: Write, inDialog = false) => {
+    if (pending.current) return;
+    pending.current = true;
     setBusy(true);
+    setError(null);
+    flash(null);
     try {
-      await fn();
+      if (write) await write();
+      setFailed(false);
+      try {
+        setItems(await api.get<FunItem[]>("/api/v1/fun/items"));
+      } catch {
+        setItems(null);
+        setFailed(true);
+      }
     } catch (e) {
-      flash(e instanceof ApiError ? e.message : dict.common.networkError);
+      const reason = e instanceof ApiError
+        ? e.message : dict.common.networkError;
+      if (inDialog) throw new Error(reason);
+      setError(reason);
     } finally {
+      pending.current = false;
       setBusy(false);
     }
-  }
+  }, [dict.common.networkError]);
+  useEffect(() => { void run(); }, [run]);
 
   const current = items?.[0]; // 最新一条为当前展示
-  const history = (items ?? []).slice(1);
-
   async function vote(funId: number, vote: "fun" | "dull") {
-    await guard(async () => {
+    await run(async () => {
       await api.post("/api/v1/fun/items/vote", { fun_id: funId, vote });
       flash(vote === "fun" ? t.votedFun : t.votedDull);
-      load();
     });
   }
   async function publish() {
     if (!pTitle.trim()) return;
-    await guard(async () => {
+    await run(async () => {
       await api.post("/api/v1/fun/items", {
         title: pTitle,
         body: pBody,
@@ -100,12 +98,11 @@ export function FunBox({ embedded = false }: { embedded?: boolean }) {
       setPImage("");
       setPublishing(false);
       flash(t.published);
-      load();
     });
   }
   async function saveEdit() {
     if (!editing || !editing.title.trim()) return;
-    await guard(async () => {
+    await run(async () => {
       await api.put(`/api/v1/fun/items/${editing.id}`, {
         title: editing.title,
         body: editing.body,
@@ -113,26 +110,22 @@ export function FunBox({ embedded = false }: { embedded?: boolean }) {
       });
       setEditing(null);
       flash(t.updated);
-      load();
     });
   }
-  async function remove(id: number) {
+  function remove(id: number) {
     ask.open({
       title: t.confirmDelete,
       tone: "danger",
-      run: () =>
-        guard(async () => {
-          await api.del(`/api/v1/fun/items/${id}`);
-          flash(t.deleted);
-          load();
-        }),
+      run: () => run(async () => {
+        await api.del(`/api/v1/fun/items/${id}`);
+        flash(t.deleted);
+      }, true),
     });
   }
   async function setStatus(id: number, status: "banned" | "normal") {
-    await guard(async () => {
+    await run(async () => {
       await api.put(`/api/v1/fun/items/${id}/status`, { status });
       flash(status === "banned" ? t.banned : t.restored);
-      load();
     });
   }
 
@@ -149,15 +142,31 @@ export function FunBox({ embedded = false }: { embedded?: boolean }) {
         <button
           type="button"
           className="brand-button"
+          aria-expanded={publishing}
+          disabled={busy}
           onClick={() => setPublishing((v) => !v)}
         >
           {publishing ? t.closePublish : t.publish}
         </button>
       </header>
 
-      {msg && <p className="funbox__msg">{msg}</p>}
-
-      {/* 发布表单 */}
+      {msg && <p role="status" className="funbox__msg">{msg}</p>}
+      {error && (
+        <p role="alert" className="p-3 text-sm text-[var(--danger-text)]">
+          {error}
+        </p>
+      )}
+      {failed ? (
+        <p role="alert" className="funbox__empty">
+          {dict.common.loadFailed}{" "}
+          <button type="button" className="min-h-11 px-2 text-link underline"
+            disabled={busy} onClick={() => void run()}>
+            {dict.common.retry}
+          </button>
+        </p>
+      ) : items === null && (
+        <p role="status" className="funbox__empty">{dict.common.loading}</p>
+      )}
       {publishing && (
         <FunPublishForm
           busy={busy}
@@ -171,10 +180,9 @@ export function FunBox({ embedded = false }: { embedded?: boolean }) {
         />
       )}
 
-      {/* 当前条目 */}
       {!current && items !== null && <p className="funbox__empty">{t.empty}</p>}
       {current && (
-        <article className="funbox__current">
+        <article className="funbox__current wrap-anywhere">
           {editing?.id === current.id ? (
             <FunEditForm
               editing={editing}
@@ -186,10 +194,10 @@ export function FunBox({ embedded = false }: { embedded?: boolean }) {
             <>
               <h3>{current.title}</h3>
               {current.body && <p>{current.body}</p>}
-              {/* 配图（0543）：外链直出；懒加载 + 失败整块隐去（onError） */}
               {current.image_url && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
+                  key={current.image_url}
                   src={current.image_url}
                   alt=""
                   loading="lazy"
@@ -203,7 +211,9 @@ export function FunBox({ embedded = false }: { embedded?: boolean }) {
               <footer className="funbox__footer">
                 <span className="funbox__author">
                   {current.username ?? "—"} ·{" "}
-                  {new Date(current.added).toLocaleDateString(dateLocale(locale))}
+                  {new Date(current.added).toLocaleDateString(
+                    dateLocale(locale),
+                  )}
                 </span>
                 <div className="funbox__votes">
                   {current.my_vote ? (
@@ -236,6 +246,7 @@ export function FunBox({ embedded = false }: { embedded?: boolean }) {
                     <button
                       type="button"
                       className="cmgmt-act"
+                      disabled={busy}
                       onClick={() =>
                         setEditing({
                           id: current.id,
@@ -252,6 +263,7 @@ export function FunBox({ embedded = false }: { embedded?: boolean }) {
                     <button
                       type="button"
                       className="cmgmt-act cmgmt-act--danger"
+                      disabled={busy}
                       onClick={() => setStatus(current.id, "banned")}
                     >
                       {t.ban}
@@ -261,6 +273,7 @@ export function FunBox({ embedded = false }: { embedded?: boolean }) {
                     <button
                       type="button"
                       className="cmgmt-act cmgmt-act--danger"
+                      disabled={busy}
                       onClick={() => remove(current.id)}
                     >
                       {t.delete}
@@ -274,7 +287,8 @@ export function FunBox({ embedded = false }: { embedded?: boolean }) {
       )}
 
       <FunHistory
-        history={history}
+        busy={busy}
+        history={items?.slice(1) ?? []}
         showMore={showMore}
         setShowMore={setShowMore}
         setStatus={setStatus}

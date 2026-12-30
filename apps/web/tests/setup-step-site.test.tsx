@@ -62,10 +62,13 @@ beforeEach(() => {
 
 describe("SetupStepSite 凭据区", () => {
   it("仍是引导默认口令：账号/旧口令自动填，不渲染成输入框", async () => {
-    const { api } = await import("@/lib/api-client");
+    const { api, setSessionCookie, hasSessionCookie } =
+      await import("@/lib/api-client");
     const post = vi
       .spyOn(api, "post")
       .mockImplementation(() => Promise.resolve({}) as never);
+    setSessionCookie(true, 300);
+    expect(hasSessionCookie()).toBe(true);
     const onNext = mount(statusOf(true));
 
     // 系统已知的凭据只读展示，不给「填错」的机会
@@ -81,6 +84,7 @@ describe("SetupStepSite 凭据区", () => {
     );
     await user.click(screen.getByRole("button", { name: /下一步/ }));
     await waitFor(() => expect(onNext).toHaveBeenCalledTimes(1));
+    expect(hasSessionCookie()).toBe(false);
     // 旧口令走的是自动填的 password123，不是站长手输
     expect(post).toHaveBeenNthCalledWith(1, "/api/v1/auth/login", {
       username: "root",

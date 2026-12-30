@@ -85,11 +85,11 @@ export function AdminOpsBroadcast() {
 
   return (
     <section className="space-y-4">
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {tabs.map(([k, label]) => (
           <button
             key={k}
-            type="button"
+            type="button" aria-pressed={tab === k}
             onClick={() => setTab(k)}
             className={`rounded px-3 py-2 text-sm ${
               tab === k ? "ui-btn ui-btn--primary" : "ui-btn ui-btn--secondary"

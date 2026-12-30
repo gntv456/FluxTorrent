@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
-import { useI18n, apiErrorMessage } from "@/i18n/client";
+import { useI18n } from "@/i18n/client";
 import { toast } from "@/components/ui/toast";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useTorrentDownload } from "@/components/use-torrent-download";
 
 /** 磁力按钮（六维 2.4）：GET /torrents/{id}/magnet → 复制到剪贴板，
  *  announce 与 .torrent 同源（站点设定优先），无需再下文件。
@@ -85,82 +85,33 @@ export function DownloadButton({
   showMagnet?: boolean;
 }) {
   const { dict, currency } = useI18n();
-  const [state, setState] = useState<"idle" | "busy" | "noauth">("idle");
-  const [ask, setAsk] = useState(false);
+  const { busy, noauth, download, dialog } = useTorrentDownload(
+    torrentId, name, { price, purchased, is_owner: isOwner },
+  );
   const charged = (price ?? 0) > 0 && !purchased && !isOwner;
 
-  function onDownloadClick() {
-    if (charged) setAsk(true);
-    else void download();
-  }
-
-  async function download() {
-    setState("busy");
-    try {
-      const data = await api.getBlob(`/api/v1/torrents/${torrentId}/download`);
-      const blob = new Blob([data], { type: "application/x-bittorrent" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${name}.torrent`;
-      a.click();
-      URL.revokeObjectURL(url);
-      setState("idle");
-      // 四路下载此前成功零反馈：点完屏幕毫无变化，分不清是否开始。
-      toast.success(dict.review.downloadStarted, { desc: name });
-    } catch (e) {
-      const noauth = e instanceof ApiError && e.code === 2001;
-      setState(noauth ? "noauth" : "idle");
-      // W-24 反馈协议：alert → toast.error（request_id 可诊断）
-      // 文案与列表行/移动条同一条口径（apiErrorMessage / P-305）
-      toast.error(
-        noauth ? dict.torrent.downloadNoauth : apiErrorMessage(dict, e),
-        { requestId: e instanceof ApiError ? e.requestId : undefined },
-      );
-    }
-  }
-
   return (
-    <span className="inline-flex items-center gap-2">
+    <span className="inline-flex min-w-0 flex-wrap items-center gap-2">
       <button
-        onClick={onDownloadClick}
-        disabled={state === "busy"}
+        onClick={download}
+        disabled={busy}
         className="td-dl-btn"
+        title={charged ? dict.torrent.priceHint : undefined}
       >
-        {state === "busy"
+        {busy
           ? dict.torrent.downloading
-          : state === "noauth"
+          : noauth
             ? dict.review.downloadNeedLogin
             : dict.torrent.download}
+        {charged && !busy && !noauth ? ` · ${price} ${currency}` : null}
       </button>
       {showMagnet && <MagnetButton torrentId={torrentId} />}
-      {charged && (
-        <span
-          title={dict.torrent.priceHint}
-          className="td-dl-price"
-        >
-          {price} {currency}
-        </span>
-      )}
       {(price ?? 0) > 0 && purchased && !isOwner && (
         <span className="text-xs text-sub">
           {dict.torrent.purchased}
         </span>
       )}
-      <ConfirmDialog
-        open={ask}
-        onClose={() => setAsk(false)}
-        onConfirm={() => {
-          setAsk(false);
-          void download();
-        }}
-        title={dict.torrents.download}
-        message={dict.review.downloadWillCharge
-          .replace("{n}", String(price ?? 0))
-          .replace("{magic}", currency)}
-        confirmLabel={dict.torrents.download}
-        busy={state === "busy"}
-      />
+      {dialog}
     </span>
   );
 }

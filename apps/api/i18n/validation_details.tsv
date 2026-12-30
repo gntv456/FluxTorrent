@@ -458,3 +458,8 @@ sort 需 0~9999	sort 需 0~9999	sort must be 0-9999
 已有订单正在处理，请稍后重试	已有訂單正在處理，請稍後重試	An order is already being processed; please try again later
 该动态头像未配置图片，请联系管理组	該動態頭像未配置圖片，請聯絡管理組	This animated avatar has no image configured; please contact the staff
 该订单键已使用	該訂單鍵已使用	This order key has already been used
+下载价格确认无效	下載價格確認無效	The download price confirmation is invalid
+免罪价格已变化，请重新确认	免罪價格已變化，請重新確認	The pardon price has changed; please confirm again
+种子价格已变化，请刷新后重新确认	種子價格已變化，請重新整理後重新確認	The torrent price has changed; please refresh and confirm again
+该求种已处理或已过期，无法加价	該求種已處理或已過期，無法加價	This request has already been handled or has expired, so it can no longer be raised
+请填写有效的 Tracker 公网 HTTP(S) 基址，不能使用本机地址、账号、查询参数或片段	請填寫有效的 Tracker 公網 HTTP(S) 基址，不能使用本機位址、帳號、查詢參數或片段	Enter a valid public HTTP(S) tracker base URL; loopback addresses, credentials, query strings and fragments are not allowed

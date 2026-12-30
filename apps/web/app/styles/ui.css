@@ -73,6 +73,29 @@
 .ui-empty__action {
   margin-top: 2px;
 }
+h1.ui-empty__title {
+  margin-block: 10px 2px;
+  font-size: 1.5rem;
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--text-heading);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+h1.ui-empty__title + .ui-empty__desc {
+  font-size: 1rem;
+  color: var(--text-muted);
+  text-wrap: pretty;
+}
+h1.ui-empty__title ~ .ui-empty__action {
+  margin-top: 16px;
+  max-width: 100%;
+}
+h1.ui-empty__title ~ .ui-empty__action .ui-btn {
+  min-height: var(--tap-min);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 /* 2026-12-10 第六轮界面体检：手机上空态按紧凑档排。默认档上下各 40px
    留白 + 56px 图标 = 167px，在 360×780 的屏上占五分之一屏，而它只是
    一句「暂无记录」（全站量得 /collections 223px、/my/torrentlist 167px ×3）。
@@ -414,6 +437,28 @@
   touch-action: none;
   user-select: none;
 }
+.bsheet__close {
+  position: absolute;
+  top: 4px;
+  inset-inline-end: 8px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--surface-raised);
+  color: var(--text-heading);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.bsheet__close + .bsheet__grab {
+  flex: none;
+  min-height: 52px;
+  padding-inline: 56px;
+  overflow-wrap: anywhere;
+}
 .bsheet__bar {
   display: block;
   width: 40px;
@@ -433,53 +478,21 @@
   overflow-y: auto;
   padding: 4px 16px calc(20px + env(safe-area-inset-bottom));
 }
-.search-fab {
-  position: fixed;
-  right: 16px;
-  bottom: calc(76px + env(safe-area-inset-bottom));
-  z-index: 45;
-  /* 2026-12-17 UI 审查 #10：108×44 带字胶囊 → 44×44 纯图标圆钮
-     （文字进 sr-only，见 torrents-mobile-search.tsx） */
-  min-height: 44px;
-  min-width: 44px;
-  justify-content: center;
-  align-items: center;
-  gap: 6px;
-  padding: 0;
-  border-radius: 999px;
-  background: var(--accent-surface, #0a3d6b);
-  color: var(--text-on-accent);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  box-shadow: var(--shadow-hover);
-}
 @media not all and (min-width: 768px) {
-  .search-fab {
+  .tsb-launch {
     display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 6px 14px;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--r-md);
+    color: var(--sky-text);
+    background: var(--surface-card);
+    font-size: 0.9375rem;
+    font-weight: 600;
   }
-}
-
-/* 手机版审计 2026-12-06：搜索钮（bottom 76px）与右下「至顶端/至底端」浮动组
-   （bottom 80px）同处右侧，实测重叠 44×40px——点搜索右半会跳到页面底部。
-   有搜索钮的页面把浮动组抬到搜索钮上方（留 24px 间距）。
-   ⚠ 下面每组的加数都按「菜单 58px」拆出：菜单真实高度是 58 + 安全区
-   （--tabbar-h），带 Home 条的机型上菜单高 92px，写死会把元素压进菜单。 */
-@media not all and (min-width: 768px) {
-  body:has(.search-fab) .fixed.right-4.bottom-20 {
-    bottom: calc(var(--tabbar-h) + 86px);
-  }
-  /* 页脚版权行滚到页底时，「Powered by …」正好落在右下角搜索钮底下
-     （链接 164..332 × 搜索钮 256..364，重叠 76×40px）——点它开的是搜索
-     抽屉。试过把版权行改靠左：链接跟在版权文字后面连排，左对齐也推不
-     出搜索钮的 108px 宽度带。改为加大页脚底部留白，让整行停在搜索钮
-     上方：搜索钮占 76~120px 这条带，留白取菜单之上 78px（留 16px 间距）。
-     只作用于带搜索钮的页面；顺带盖住页脚里任何可点元素。
-     2026-12-13：上面「左对齐推不开」的前提已变——版权行现在靠左、宽度
-     上限到中间「发布」圆钮左缘为止（.footer-copyright），右端到不了
-     搜索钮的右侧带，所以不再垫高，与普通页同值（--tabbar-h + 8px）。 */
-  body:has(.search-fab) footer {
-    padding-bottom: calc(var(--tabbar-h) + 8px);
-  }
+  .tsb-launch:is(:hover, :active) { background: var(--sky-soft); }
   /* 详情页操作条抬到了菜单上方（占 64px），悬浮组的 bottom 80px 落进
      操作条里——「跳到页面底部」被压住。再抬一个操作条的高度（留 16px
      间距）。上传页提交条（48px）同理。 */
@@ -1132,12 +1145,17 @@
      --z-modal；面板内联渲染时还会被 transform 收容，故组件同时 portal */
   z-index: var(--z-modal-nested);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: 16px;
   background: var(--overlay-scrim);
 }
 .ui-cfm {
   width: min(420px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
   padding: 16px;
   border: 1px solid var(--border-soft);
   border-radius: var(--r-lg);
@@ -1209,6 +1227,7 @@
 }
 .ui-cfm__actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
   margin-top: 14px;
@@ -1387,7 +1406,17 @@
   border: 1px solid var(--border-soft);
   border-radius: var(--r-lg);
   padding: 14px 16px;
-  box-shadow: var(--shadow-card);
+  overflow-wrap: anywhere;
+}
+.pghd > div {
+  min-width: 0;
+  max-width: 100%;
+}
+.pghd h1 {
+  color: var(--text-strong);
+  font-weight: 700;
+  line-height: 1.25;
+  max-width: 100%;
 }
 .pghd .sub {
   /* 副标题在左栏 h1 之下（样图 § pg-head：.desc 与 h1 同列），
@@ -1395,8 +1424,9 @@
      对齐基线用的，堆叠后改留一点上间距。 */
   display: block;
   margin-top: 3px;
-  font-size: 0.78125rem;
-  color: var(--text-faint);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--text-muted);
 }
 .pghd .aside {
   margin-left: auto;
@@ -1908,7 +1938,7 @@
     min-height: 44px;
     padding: 6px 0;
     align-content: center;
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     line-height: 1rem;
     vertical-align: top;
   }
@@ -2196,8 +2226,18 @@
   }
   .pghd > div:first-child > .pg-eyebrow {
     margin-bottom: 0;
-    letter-spacing: 0.08em;
-    white-space: nowrap;
+    letter-spacing: 0.02em;
+    max-width: 100%;
+  }
+  .pghd > div:first-child > .pg-eyebrow::after {
+    content: "";
+    display: inline-block;
+    width: 0.45em;
+    height: 0.45em;
+    margin-inline-start: 6px;
+    border-block-start: 1.5px solid currentColor;
+    border-inline-end: 1.5px solid currentColor;
+    transform: translateY(-0.1em) rotate(45deg);
   }
   .pghd > div:first-child > h1 {
     flex: 0 0 auto;
@@ -2220,16 +2260,10 @@
   #main-content > .flex.flex-col.gap-3 {
     gap: 8px;
   }
-  /* /torrents 工具行（列表形态/每页条数已收成原生下拉）。
-     历史：10-21 窄屏密度 38→32；2026-12-06 手机版审计以「触控底线」提到 44，
-     并把字号 12.5→16px（iOS 对 <16px 的控件聚焦会自动放大整页——这条保留）。
-     2026-12-15 站长拍板「手机端间距收紧 / 控件全收」：44→36px，与同一行的
-     药丸、列设置钮同高。36 低于 44px 触控建议值，是站长知情后的取舍
-     （见 base.css --tap-min 注释）。要回退把 36px 改回 var(--tap-min)。 */
   .torrents-view-select {
-    min-height: 36px;
+    min-height: 44px;
     padding: 2px 6px;
-    border-radius: 6px;
+    border-radius: var(--r-md);
     font-size: 1rem;
   }
   /* 版块页标题行（关注 + 排序 + 类型 + 发新主题）：整组不换行时，
@@ -2323,7 +2357,7 @@
     }
   }
   /* /torrents 搜索弹层：<768 把整块搜索（常驻行/摘要/高级面板）收进
-     底部抽屉，由右下角「搜索」唤起；≥768 表单原样内联在前文位置。 */
+     底部抽屉，由列表上方「搜索资源」唤起；≥768 表单原样内联在前文位置。 */
   .tsb-sheet {
     display: none;
   }
@@ -2355,8 +2389,9 @@
   }
   .tsb-sheet__close {
     display: flex;
-    width: 32px;
-    height: 32px;
+    flex: none;
+    width: 44px;
+    height: 44px;
     align-items: center;
     justify-content: center;
     border-radius: 999px;

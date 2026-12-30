@@ -1,10 +1,6 @@
 "use client";
 
-/**
- * 内容域·分类管理子面板（从 components/staff-tools-content.tsx
- * 按域拆出）：类型包切换（diff 预览 + replace/merge）+ 分类 CRUD。
- * 数据与动作回调留在父组件注入。
- */
+import { useAdminPermission } from "./use-admin-directory";
 
 import { useState } from "react";
 import { api } from "@/lib/api-client";
@@ -61,6 +57,7 @@ export function StaffCatsPanel({
 }: CatsPanelProps) {
   const { dict } = useI18n();
   const t = dict.stafftools;
+  const packsAllowed = useAdminPermission("sitepacks.manage");
   // P2 清偿：切包确认 / 另存为自定义包共用一个 ConfirmDialog 状态机
   //（旧 window.confirm/prompt 退役；diff 预览文本放 children 白名单换行）
   const [ask, setAsk] = useState<
@@ -74,7 +71,7 @@ export function StaffCatsPanel({
   const [editing, setEditing] = useState<CatItem | null>(null);
   return (
     <>
-      <section className="brand-panel p-4">
+      {packsAllowed && <section className="brand-panel p-4">
         <h2 className="mb-3 text-base font-bold text-ink">{t.packTitle}</h2>
         <p className="mb-3 text-xs text-sub">{t.packNote}</p>
         <div className="mb-2 flex items-center gap-3">
@@ -125,16 +122,16 @@ export function StaffCatsPanel({
                           code: pk.code,
                         });
                         lines = d.changes.map((c) => {
-                          if (c.key === "category_rename") {
-                            return `${c.old} → ${c.new}（在用种子 ${c.torrents ?? 0} 枚，分类将改名）`;
-                          }
-                          if (c.key === "category_new") {
-                            return `新增分类：${c.new}`;
-                          }
-                          if (c.key === "category_inactive") {
-                            return `${c.old}（在用种子 ${c.torrents ?? 0} 枚，本包不含——将保留但不再由包维护）`;
-                          }
-                          return `${c.key}: ${c.old ?? "(未设置)"} → ${c.new}`;
+                          const n = c.torrents ?? 0;
+                          if (c.key === "category_rename")
+                            return `${c.old} → ${c.new} · ` +
+                              fmt(t.packRename, { n });
+                          if (c.key === "category_new")
+                            return fmt(t.packAddCat, { name: c.new ?? "" });
+                          if (c.key === "category_inactive")
+                            return `${c.old} · ` + fmt(t.packKeepCat, { n });
+                          const old = c.old ?? t.packUnset;
+                          return `${c.key}: ${old} → ${c.new}`;
                         });
                       } catch {
                         /* diff 失败不阻塞——回落旧确认文案 */
@@ -176,7 +173,7 @@ export function StaffCatsPanel({
             );
           })}
         </div>
-      </section>
+      </section>}
       <ConfirmDialog
         open={ask !== null}
         onClose={() => setAsk(null)}
@@ -314,7 +311,9 @@ export function StaffCatsPanel({
           </tbody>
         </table>
       </section>
-      <StaffPackAppliesPanel rows={applies} busy={busy} guard={guard} />
+      {packsAllowed && (
+        <StaffPackAppliesPanel rows={applies} busy={busy} guard={guard} />
+      )}
       {editing && (
         <StaffCatEditDialog
           cat={editing}

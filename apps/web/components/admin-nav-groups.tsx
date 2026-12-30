@@ -1,22 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useCurrentTool } from "./use-admin-search";
 import { Icon } from "@/components/icons";
 import type { PanelEntry } from "./admin-shell";
 
-/** 折叠分组渲染（从 admin-shell 按域拆出，300 行门禁）。
- *  AdminNavGroups 左侧导航的分组体：三态折叠 + 待办徽章 + 条目按钮。
- *  二级子分类（NAV_SUBGROUPS）：大组按职能再分组，对齐样图 § 后台职能导航
- *  （内容/用户/运营/系统四个大组的工具数 15~24，平铺太长）。
- *  子分类**恒定展开**（样图默认态即展开）——折叠交给分组级，避免两级
- *  折叠状态互相打扰；子分类里未登记的 tab_key 走 loose 平铺回退，
- *  新工具进 DB 后不会因为没登记而消失。 */
-
-/** [子类 id, [tab_key…]]；id 同时是 i18n `admin.navSubs` 的键。
- *  ⚠️ 子类**内**的展示顺序由 DB `staff_panel_entries.sort` 决定
- *  （splitSubGroups 用 items.filter 保留后端排序），不是这里的登记顺序；
- *  这里的顺序只决定子类标题的先后。登记顺序仍按展示顺序写，便于对照
- *  迁移 0575 的 sort。长数组按行拆写（行宽 ≤80 门禁）。 */
+/** Subgroups keep server order. Unclassified tools go into loose. */
 export const NAV_SUBGROUPS: Record<string, [string, string[]][]> = {
   content: [
     [
@@ -168,13 +157,26 @@ export function AdminNavGroups({
   subLabels: Record<string, string>;
 }) {
   const [manualOpen, setManualOpen] = useState<Record<string, boolean>>({});
-  /** 单行条目按钮；deep=子分类内的缩进档 */
+  const current = useCurrentTool(grouped, tool, kwEmpty, setManualOpen);
   const itemRow = (e: PanelEntry, deep: boolean) => {
     const active = tool === e.tab_key;
     const n = badges[e.tab_key] ?? 0;
     return (
       <button
         key={e.tab_key}
+        ref={active ? current : undefined}
+        onKeyDown={event => {
+          if (!["ArrowDown", "ArrowUp"].includes(event.key)) return;
+          event.preventDefault();
+          const el = event.currentTarget;
+          const nav = el.closest("nav")!;
+          const list = [...nav.querySelectorAll<HTMLButtonElement>(
+            ".ux-nav-item",
+          )];
+          const i = list.indexOf(el) + (event.key === "ArrowUp" ? -1 : 1);
+          if (i < 0) nav.querySelector("input")?.focus();
+          else list[i]?.focus();
+        }}
         onClick={() => onTool(e.tab_key)}
         title={tipOf(e)}
         aria-current={active ? "page" : undefined}
@@ -188,7 +190,10 @@ export function AdminNavGroups({
           }`}
       >
         {active ? <span className="ux-nav-item__bar" aria-hidden /> : null}
-        <span className="truncate">{labelOf(e)}</span>
+        <span className="min-w-0 break-words">{labelOf(e)}</span>
+        {!kwEmpty && <span className="w-full text-xs font-normal text-sub">
+          {tipOf(e)}
+        </span>}
         {/* B4-10：徽标只在真实待办数 > 0 时渲染；无数据不造数 */}
         {n > 0 && (
           <span className="ux-nav-badge shrink-0 rounded-full px-1.5 text-xs">
@@ -201,6 +206,11 @@ export function AdminNavGroups({
   return (
     <div className="flex flex-col gap-3">
       {grouped.map((g) => {
+        if (!kwEmpty) return (
+          <div className="ux-tool-results flex flex-col gap-1" key={g.key}>
+            {g.items.map(e => itemRow(e, false))}
+          </div>
+        );
         const groupBadges = g.items.reduce(
           (s, e) => s + (badges[e.tab_key] ?? 0),
           0,
@@ -216,6 +226,7 @@ export function AdminNavGroups({
               onClick={() =>
                 setManualOpen((f) => ({ ...f, [g.key]: !expanded }))
               }
+              disabled={!kwEmpty}
               aria-expanded={expanded}
               className="ux-nav-group mb-1"
             >
@@ -278,7 +289,7 @@ export function AdminNavGroups({
         );
       })}
       {grouped.length === 0 && (
-        <p className="px-2 text-xs text-sub">{navEmpty}</p>
+        <p role="status" className="px-2 text-xs text-sub">{navEmpty}</p>
       )}
     </div>
   );

@@ -96,8 +96,10 @@ export default async function UsersPage({
         method="get"
         className="flex flex-wrap items-center gap-2"
       >
+        <input type="hidden" name="sort" value={sort} />
         <input
           name="q"
+          aria-label={t.searchPh}
           defaultValue={q}
           placeholder={t.searchPh}
           className={`${INPUT_GROW} min-w-[180px] text-ink
@@ -105,6 +107,7 @@ export default async function UsersPage({
         />
         <select
           name="class_id"
+          aria-label={t.colClass}
           defaultValue={classId ? String(classId) : ""}
           className={`${INPUT_CARD} px-3 text-sm text-ink`}
         >

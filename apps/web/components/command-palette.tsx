@@ -14,7 +14,7 @@
  *  - 分组展示（一级 / 子级 / 分组），键盘选中项自动 scrollIntoView。
  *  - 焦点陷阱：Tab 在面板内循环，关闭后焦点回触发元素。
  *  - 无障碍：role=dialog / role=listbox / aria-activedescendant。
- *  - 移动端隐藏（触屏无物理键盘，入口由底部 Tab + 放大镜承担）。
+ *  - 手机从放大镜进入，触屏滚动不会触发跳转。
  *
  * 数据来源：layout.tsx 已构建好的 NavItem[]（primary/groups），此处只做
  * 扁平化与过滤，不引入新的请求或全局状态。
@@ -26,9 +26,8 @@ import { createPortal } from "react-dom";
 import { Icon } from "@/components/icons";
 import { CommandGlyph } from "@/components/command-glyph";
 import {
-  MAX_ROWS,
   flattenSections,
-  matchesQuery,
+  searchPalette,
   type PaletteRow,
   type PaletteSection,
 } from "@/components/command-palette-core";
@@ -89,6 +88,7 @@ export function CommandPalette({
   const [isMac, setIsMac] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
+  const originRef = useRef<HTMLElement | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
@@ -100,19 +100,14 @@ export function CommandPalette({
     [sections],
   );
 
-  const needle = q.toLowerCase().trim();
-  const filtered = useMemo(
-    () =>
-      (needle ? rows.filter((r) => matchesQuery(r, needle)) : rows).slice(
-        0,
-        MAX_ROWS,
-      ),
-    [rows, needle],
-  );
+  const filtered = useMemo(() => searchPalette(rows, q), [rows, q]);
   const count = filtered.length;
 
   // Ctrl/⌘+K 全局唤起
-  const toggle = useCallback(() => setOpen((v) => !v), []);
+  const toggle = useCallback((origin?: HTMLElement) => {
+    originRef.current = origin ?? null;
+    setOpen((v) => !v);
+  }, []);
   usePaletteToggle(toggle);
 
   // 打开时清空 + 聚焦；滚动锁走仓库统一的计数版（弹层可叠开）
@@ -126,7 +121,8 @@ export function CommandPalette({
 
   const close = useCallback(() => {
     setOpen(false);
-    btnRef.current?.focus();
+    (originRef.current ?? btnRef.current)?.focus();
+    originRef.current = null;
   }, []);
 
   const go = useCallback(
@@ -159,7 +155,7 @@ export function CommandPalette({
       `[data-idx="${active}"]`,
     );
     el?.scrollIntoView?.({ block: "nearest" });
-  }, [active, open]);
+  }, [active, open, filtered]);
 
   // 结果变化时把选中项夹回有效范围
   useEffect(() => {
@@ -180,9 +176,10 @@ export function CommandPalette({
         type="button"
         className="cp-trigger"
         aria-label={openLabel}
+        title={`${openLabel} (${shownHint})`}
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => setOpen(true)}
+        onClick={() => toggle()}
       >
         {/* ⌘ 而非放大镜：左边紧挨着内容搜索的放大镜，同图标并排分不出（2026-12-25） */}
         <CommandGlyph size={18} />
@@ -214,11 +211,15 @@ export function CommandPalette({
                   ref={inputRef}
                   className="cp-input"
                   value={q}
-                  onChange={(e) => setQ(e.target.value)}
+                  onChange={(e) => {
+                    setQ(e.target.value);
+                    setActive(0);
+                  }}
                   placeholder={placeholder}
+                  aria-label={placeholder}
                   role="combobox"
-                  aria-expanded="true"
-                  aria-controls="cp-list"
+                  aria-expanded={count > 0}
+                  aria-controls={count ? "cp-list" : undefined}
                   aria-activedescendant={activeId}
                   aria-autocomplete="list"
                   autoComplete="off"
@@ -235,12 +236,13 @@ export function CommandPalette({
               </div>
 
               {count === 0 ? (
-                <div className="cp-empty">{emptyText}</div>
+                <div className="cp-empty" role="status">{emptyText}</div>
               ) : (
                 <ul
                   id="cp-list"
                   className="cp-list"
                   role="listbox"
+                  aria-label={openLabel}
                   ref={listRef}
                 >
                   {filtered.map((row, i) => {
@@ -261,10 +263,8 @@ export function CommandPalette({
                           aria-selected={i === active}
                           className={optCls}
                           onMouseEnter={() => setActive(i)}
-                          onMouseDown={(e) => {
-                            e.preventDefault();
-                            go(row);
-                          }}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => go(row)}
                         >
                           <span className="cp-opt__label">{row.label}</span>
                           {row.hint && (

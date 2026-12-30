@@ -1,3 +1,5 @@
+import "@/app/styles/pt-tasks.css";
+import Link from "next/link";
 import { api } from "@/lib/api-client";
 import { getDict } from "@/i18n/server";
 import { PageHeader } from "@/components/ui/page-header";
@@ -74,6 +76,11 @@ export default async function ContractsPage() {
         title={t.title}
         sub={t.sub}
       />
+      <nav className="pt-context" aria-label={t.title}>
+        <Link href="/my/torrentlist">{dict.mytl.tabSeeding}</Link>
+        <Link href="/my/torrentlist?kind=uploads">{dict.mytl.tabUploads}</Link>
+        <Link href="/myhr">{dict.myhr.title}</Link>
+      </nav>
       <ReadState failed={tiers === null} dict={dict} emptyTitle={t.empty}>
         {tiers && (
           <ContractSignBoard tiers={tiers} open={open} dict={dict} />

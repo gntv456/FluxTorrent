@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { api } from "@/lib/api-client";
 import { ResubButton } from "@/components/attendance/home-resub-button";
 import { BottomSheet } from "@/components/bottom-sheet";
+import { useI18n } from "@/i18n/client";
 import type { Home2T, HomeData } from "@/components/home-data";
 import {
   attOf,
@@ -29,6 +30,8 @@ export function AttendanceSheet({
   checkin,
   checkinBusy,
   checkinMsg,
+  onResub,
+  shopEnabled,
 }: {
   open: boolean;
   onClose: () => void;
@@ -37,55 +40,67 @@ export function AttendanceSheet({
   checkin: () => Promise<void>;
   checkinBusy: boolean;
   checkinMsg: string | null;
+  onResub?: (date: string, cards: number) => void;
+  shopEnabled?: boolean;
 }) {
+  const { dict } = useI18n();
   const att = attOf(home);
   const today = todayStr();
-  const [cursor, setCursor] = useState(() => {
-    const n = new Date(Date.now() + 8 * 3600 * 1000);
-    return { y: n.getUTCFullYear(), m: n.getUTCMonth() + 1 };
-  });
   const [picked, setPicked] = useState(today);
-  // 逐月签到标记（doneMap）：当月用后端实时 att；翻到其它月拉 /attendance/calendar
-  const [doneMap, setDoneMap] = useState<Record<string, number>>({});
-  const curY = Number(today.slice(0, 4));
-  const curM = Number(today.slice(5, 7));
-  const isCurrentMonth = cursor.y === curY && cursor.m === curM;
+  const [year, month, day] = picked.split("-").map(Number);
+  const ym = picked.slice(0, 7);
+  const isCurrentMonth = ym === today.slice(0, 7);
+  const historical = ym < today.slice(0, 7);
+  const [history, setHistory] = useState<{
+    ym: string;
+    marks: Record<string, number> | null;
+  } | null>(null);
+  const [retry, setRetry] = useState(0);
+  const past = history?.ym === ym ? history : null;
+  const doneMap: Record<string, number> = historical ? past?.marks ?? {} : {};
+  if (isCurrentMonth) {
+    att?.calendar.forEach((d) => {
+      if (d.done) doneMap[d.date] = d.reward;
+    });
+  }
   useEffect(() => {
-    if (!open) return;
-    if (isCurrentMonth) {
-      const m: Record<string, number> = {};
-      att?.calendar.forEach((d) => {
-        if (d.done) m[d.date] = d.reward;
-      });
-      setDoneMap(m);
-      return;
-    }
+    if (!open) setPicked(today);
+  }, [open, today]);
+  useEffect(() => {
+    if (!open || !historical) return;
     let alive = true;
+    setHistory(null);
     api
       .get<{
         ym: string;
         days: { date: string; done: boolean; reward: number }[];
-      }>(
-        `/api/v1/attendance/calendar?ym=${cursor.y}-` +
-          `${String(cursor.m).padStart(2, "0")}`,
-      )
+      }>(`/api/v1/attendance/calendar?ym=${ym}`)
       .then((r) => {
         if (!alive) return;
-        const m: Record<string, number> = {};
-        (r?.days ?? []).forEach((d) => {
-          if (d.done) m[d.date] = d.reward;
+        if (r.ym !== ym || !r.days.length) {
+          setHistory({ ym, marks: null });
+          return;
+        }
+        const marks: Record<string, number> = {};
+        r.days.forEach((d) => {
+          if (d.done) marks[d.date] = d.reward;
         });
-        setDoneMap(m);
+        setHistory({ ym, marks });
       })
       .catch(() => {
-        if (alive) setDoneMap({});
+        if (alive) setHistory({ ym, marks: null });
       });
     return () => {
       alive = false;
     };
-  }, [open, cursor.y, cursor.m, isCurrentMonth, att]);
+  }, [open, ym, historical, retry]);
   return (
-    <BottomSheet open={open} onClose={onClose} title={t.attendanceTitle}>
+    <BottomSheet
+      open={open}
+      onClose={onClose}
+      title={t.attendanceTitle}
+      closeLabel={dict.ui.closeViewer}
+    >
       {att ? (
         <>
           <p className="mhome-sheet__note">
@@ -94,7 +109,7 @@ export function AttendanceSheet({
               .replace("{total}", String(att.total_days))
               .replace("{cards}", String(att.makeup_cards ?? 0))}
           </p>
-          <div className="mhome-sheet__actions">
+          <div className="mhome-sheet__actions flex-wrap">
             {att.checked_today ? (
               <span className="mhome-strip__btn is-done">{t.attended}</span>
             ) : (
@@ -104,21 +119,53 @@ export function AttendanceSheet({
                 onClick={checkin}
                 disabled={checkinBusy}
               >
-                {t.checkinNow}
+                {checkinBusy ? dict.my.checkinBusy : t.checkinNow}
               </button>
             )}
-            <ResubButton cards={att.makeup_cards ?? 0} />
+            <ResubButton
+              inline
+              cards={att.makeup_cards ?? 0}
+              shopEnabled={shopEnabled}
+              onCardsChange={(cards, date) => {
+                if (historical && date.startsWith(ym)) {
+                  setRetry((n) => n + 1);
+                }
+                onResub?.(date, cards);
+              }}
+            />
             {checkinMsg ? (
-              <p className="attendance-msg">{checkinMsg}</p>
+              <p className="attendance-msg" role="status">{checkinMsg}</p>
             ) : null}
           </div>
+          {historical && !past && (
+            <p role="status" className="mhome-sheet__note">
+              {dict.common.loading}
+            </p>
+          )}
+          {historical && past && !past.marks && (
+            <p role="alert" className="mhome-sheet__note">
+              {t.calendar} · {dict.common.loadFailed}
+              <button
+                type="button"
+                className="min-h-11 px-3 text-link"
+                onClick={() => setRetry((n) => n + 1)}
+              >
+                {dict.common.retry}
+              </button>
+            </p>
+          )}
           <AlmanacSection
-            year={cursor.y}
-            month={cursor.m}
+            year={year}
+            month={month}
             selected={picked}
             today={today}
             doneMap={doneMap}
-            onMonth={(y, m) => setCursor({ y, m })}
+            onMonth={(y, m) => {
+              // 31 日翻到二月，明细跟到二月末，不保留上个月的日期。
+              const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+              const target = Date.UTC(y, m - 1, Math.min(day, last));
+              setPicked(new Date(target).toISOString().slice(0, 10));
+            }}
             onPick={setPicked}
           />
         </>

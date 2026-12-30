@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useI18n } from "@/i18n/client";
 import type { Home2T, HomeData } from "@/components/home-data";
 
@@ -13,7 +14,17 @@ export function ResourceStatsPanel({
   series: HomeData["resource_stats"];
   t: Home2T;
 }) {
-  const max = Math.max(1, ...series.series.map((d) => d.total));
+  const { locale } = useI18n();
+  const days = series.series;
+  const max = Math.max(1, ...days.map((d) => d.total));
+  const [date, setDate] = useState<string | null>(null);
+  const day = days.find((d) => d.date === date) ?? days.at(-1);
+  const detail = day && [
+    day.date,
+    `${t.statsOrdinary} ${day.ordinary}`,
+    `${t.statsOfficial} ${day.official}`,
+    `${t.statsTotalShort} ${day.total}`,
+  ].join(" · ");
   return (
     <section className="brand-panel home-resource-stats">
       <header className="brand-panel__head">
@@ -35,7 +46,9 @@ export function ResourceStatsPanel({
         </div>
         <div className="home-resource-stats__metric">
           <span>{t.statsTotal30}</span>
-          <strong className="num">{series.total30.toLocaleString()}</strong>
+          <strong className="num">
+            {series.total30.toLocaleString(locale)}
+          </strong>
           <small>{t.statsResource}</small>
         </div>
         <div className="home-resource-stats__legend">
@@ -55,32 +68,55 @@ export function ResourceStatsPanel({
           </span>
         </div>
       </div>
-      <figure className="home-resource-stats__figure">
-        <div
-          className="home-resource-stats__chart"
-          role="img"
-          aria-label={t.statsChartAria}
-        >
-          {series.series.map((d) => (
-            <div
-              key={d.date}
-              className="rs-bar"
-              title={`${d.date}：${t.statsOrdinary} ${d.ordinary}，${t.statsOfficial} ${d.official}，${t.statsTotalShort} ${d.total}`}
-            >
-              {d.official > 0 && (
-                <i
-                  className="rs-bar__official"
-                  style={{ flexGrow: d.official / max }}
-                />
-              )}
-              <i
-                className="rs-bar__ordinary"
-                style={{ flexGrow: d.ordinary / max }}
-              />
+      {day && (
+        <figure className="home-resource-stats__figure">
+          <div className="relative focus-within:outline-2">
+            <div className="home-resource-stats__chart" aria-hidden="true">
+              {days.map((d) => (
+                <div
+                  key={d.date}
+                  className={`rs-bar ${
+                    d === day ? "outline outline-[var(--tone-brand)]" : ""
+                  }`}
+                >
+                  {d.official > 0 && (
+                    <i
+                      className="rs-bar__official"
+                      style={{ height: `${100 * d.official / max}%` }}
+                    />
+                  )}
+                  {d.ordinary > 0 && (
+                    <i
+                      className="rs-bar__ordinary"
+                      style={{ height: `${100 * d.ordinary / max}%` }}
+                    />
+                  )}
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      </figure>
+            {/* 整图一个焦点：触摸拖动或方向键查看每天数据，不排 30 个微小按钮。 */}
+            <input
+              type="range"
+              min={0}
+              max={days.length - 1}
+              value={days.indexOf(day)}
+              aria-label={t.statsChartAria}
+              aria-valuetext={detail}
+              className="absolute inset-0 h-full w-full cursor-pointer
+                opacity-0"
+              onChange={(e) => setDate(days[e.target.valueAsNumber].date)}
+              onPointerMove={(e) => {
+                if (e.pointerType !== "mouse" || e.buttons) return;
+                const rect = e.currentTarget.getBoundingClientRect();
+                const ratio = (e.clientX - rect.left) / rect.width;
+                const index = Math.floor(ratio * days.length);
+                if (days[index]) setDate(days[index].date);
+              }}
+            />
+          </div>
+          <figcaption className="mt-2 text-xs text-sub">{detail}</figcaption>
+        </figure>
+      )}
     </section>
   );
 }

@@ -18,7 +18,7 @@ export function CheatersPanel({
   cheaters,
   onScan,
 }: {
-  cheaters: CheaterRow[];
+  cheaters?: CheaterRow[];
   onScan: () => void;
 }) {
   const { dict, locale } = useI18n();
@@ -33,7 +33,7 @@ export function CheatersPanel({
       >
         {a.cheatersScan}
       </button>
-      <div className="brand-wide-table-scroll">
+      {cheaters && <div className="brand-wide-table-scroll">
         <table className="nexus-table">
           <thead>
         <tr>
@@ -91,7 +91,7 @@ export function CheatersPanel({
             )}
           </tbody>
         </table>
-      </div>
+      </div>}
     </section>
   );
 }

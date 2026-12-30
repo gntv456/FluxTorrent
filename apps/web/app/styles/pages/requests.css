@@ -402,39 +402,6 @@ table.subtitles-upload-table {
   font-size: 0.875rem;
   cursor: pointer;
 }
-/* 2026-12-06 手机版审计：字幕行内「举报/编辑/删除」是纯图标钮，本体只有
-   10~14px 宽（字符大小）——全站最窄的点按目标。
-   ⚠ 不能用四周负 margin 外扩：三个钮在 flex 行里紧挨着（中心距 18px），
-   40px 的可点框会互相压叠 22px——点「编辑」会落到「删除」上（危险操作）。
-   改为实体 36×36、由 flex 容器自然排开（行宽 330px，操作区只占 116px）；
-   只在纵向用负 margin 抵掉，操作行高度 26px 不变。 */
-@media not all and (min-width: 768px) {
-  .subtitles-report {
-    display: inline-flex;
-    min-width: 36px;
-    min-height: 36px;
-    align-items: center;
-    justify-content: center;
-    margin-block: -5px;
-    padding: 0;
-    font-size: 1rem;
-  }
-  .subtitles-report + .subtitles-report {
-    margin-left: 4px;
-  }
-  /* 字幕下载链（⬇，a.shrink-0.px-1）在标题行右端，本体 24×24——这是字幕
-     页的核心操作。横向不扩（左边紧挨标题链），纵向用负 margin 抵到 40px。 */
-  li a.shrink-0.px-1[href$="/download"] {
-    display: inline-flex;
-    min-width: 32px;
-    min-height: 40px;
-    align-items: center;
-    justify-content: center;
-    margin-block: -8px;
-    padding: 0 2px;
-  }
-}
-
 /* 字幕表单必填红星 */
 .req-star {
   color: var(--danger-text);

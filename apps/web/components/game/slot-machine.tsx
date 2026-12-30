@@ -132,52 +132,86 @@ export function SlotMachine({
     (prizes[resultIndex]?.value ?? prizes[resultIndex]?.payout ?? 0) >=
       ticket * 10;
 
+  const ring = SLOT_REEL;
+  const neighbor = (sym: SlotSymbol, offset: number) =>
+    ring[(ring.findIndex((s) => s.id === sym.id) + offset) % ring.length];
+
   return (
-    <div className="slot-rig">
-      <button
-        type="button"
-        onClick={onDraw}
-        disabled={busy || disabled}
-        aria-label={`${goLabel} · ${ticket}`}
-        className={`slot-body${phase === "spin" ? " spinning" : ""}${
-          jackpot ? " jackpot" : ""
-        }`}
-        style={{ cursor: busy || disabled ? "not-allowed" : "pointer" }}
-      >
-        <div className="slot-top" aria-hidden>
-          <span className="slot-lamp" />
-          <span className="slot-title">LUCKY 777</span>
-          <span className="slot-lamp" />
-        </div>
-        <div className="slot-reels">
-          {cols.map((sym, i) => (
-            <div
-              key={i}
-              className={`slot-reel${settled[i] ? " stopped" : ""}${
-                sym.id === "seven" && settled[i] ? " hot" : ""
-              }`}
-            >
-              {sym.glyph ? (
-                <span className="slot-glyph" style={{ color: sym.tone }}>
-                  {sym.glyph}
-                </span>
-              ) : (
-                <span className="slot-icon">{sym.icon}</span>
-              )}
+    <div className="slot-rig pro-slot">
+      <div className="pro-slot-rigwrap">
+        <button
+          type="button"
+          onClick={onDraw}
+          disabled={busy || disabled}
+          aria-label={`${goLabel} · ${ticket}`}
+          className={`slot-body pro-slot-cab${
+            phase === "spin" ? " spinning" : ""
+          }${jackpot ? " jackpot" : ""}`}
+          style={{ cursor: busy || disabled ? "not-allowed" : "pointer" }}
+        >
+          <div className="pro-slot-marquee" aria-hidden>
+            <div className="pro-slot-bulbs">
+              {Array.from({ length: 9 }, (_, k) => (
+                <i
+                  key={k}
+                  style={{ "--bi": k } as React.CSSProperties}
+                />
+              ))}
             </div>
-          ))}
-        </div>
-        <div className="slot-panel" aria-hidden>
-          <span className="slot-needle" />
-          <span className="slot-dial">
-            {busy ? drawingLabel : goLabel}
-          </span>
-        </div>
-      </button>
-      <p className="mt-2 text-xs text-sub">
-        {busy ? drawingLabel : goLabel}
-        <span className="num"> · {ticket}</span>
-      </p>
+            <span className="pro-slot-sign">LUCKY 777</span>
+          </div>
+
+          <div className="slot-reels pro-slot-reels">
+            {cols.map((sym, i) => (
+              <div
+                key={i}
+                className={`slot-reel pro-reel${
+                  settled[i] ? " stopped" : ""
+                }${sym.id === "seven" && settled[i] ? " hot" : ""}`}
+              >
+                <span className="pro-reel-ghost" aria-hidden>
+                  {neighbor(sym, ring.length - 1)?.icon}
+                </span>
+                <span className="pro-reel-cur">
+                  {sym.glyph ? (
+                    <b className="slot-glyph" style={{ color: sym.tone }}>
+                      {sym.glyph}
+                    </b>
+                  ) : (
+                    <span className="slot-icon">{sym.icon}</span>
+                  )}
+                </span>
+                <span className="pro-reel-ghost" aria-hidden>
+                  {neighbor(sym, 1)?.icon}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="pro-slot-led">
+            <span className="pro-slot-dot" aria-hidden />
+            <span className="pro-slot-msg">
+              {busy ? drawingLabel : goLabel}
+            </span>
+            <b className="num pro-slot-price">×{ticket}</b>
+          </div>
+          <span className="pro-slot-slot" aria-hidden />
+        </button>
+
+        {/* 右侧实体拉杆：与机身一体点击 */}
+        <button
+          type="button"
+          onClick={onDraw}
+          disabled={busy || disabled}
+          aria-label={`${goLabel} · ${ticket}`}
+          tabIndex={-1}
+          className={`pro-lever${busy ? " pulled" : ""}`}
+        >
+          <span className="pro-lever-arm" aria-hidden />
+          <span className="pro-lever-knob" aria-hidden />
+          <span className="pro-lever-base" aria-hidden />
+        </button>
+      </div>
     </div>
   );
 }

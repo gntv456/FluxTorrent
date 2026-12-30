@@ -33,10 +33,20 @@ export function ShoutEmojiBar({
   }, [open]);
 
   return (
-    <div ref={box} className="relative">
+    <div
+      ref={box}
+      onKeyDown={e => {
+        if (!open || e.key !== "Escape") return;
+        e.preventDefault();
+        e.stopPropagation();
+        setOpen(false);
+        box.current?.querySelector("button")?.focus();
+      }}
+    >
       <button
         type="button"
         aria-label={t.emojiTitle}
+        aria-expanded={open}
         title={t.emojiTitle}
         onClick={() => setOpen((v) => !v)}
         className={
@@ -50,9 +60,11 @@ export function ShoutEmojiBar({
       {open && (
         <div
           className={
-            "absolute bottom-full left-0 z-30 mb-1 grid w-max " +
-            "max-w-[240px] grid-cols-8 gap-0.5 rounded-xl " +
-            "border border-line bg-[var(--compat-paper)] p-2 shadow-lg"
+            "absolute bottom-full left-0 z-30 mb-1 grid w-full " +
+            "max-w-[294px] max-h-[45dvh] gap-0.5 overflow-y-auto " +
+            "grid-cols-[repeat(auto-fit,minmax(var(--tap-min),1fr))] " +
+            "rounded-xl border border-line bg-[var(--surface-card)] " +
+            "p-2 shadow-lg"
           }
         >
           {EMOJIS.map((e) => (
@@ -64,7 +76,8 @@ export function ShoutEmojiBar({
                 setOpen(false);
               }}
               className={
-                "flex h-7 w-7 items-center justify-center rounded " +
+                "flex min-h-[var(--tap-min)] min-w-0 items-center " +
+                "justify-center rounded " +
                 "text-base hover:bg-[var(--sky-soft)]"
               }
             >

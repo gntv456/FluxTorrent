@@ -13,6 +13,7 @@ import {
   type HomeData,
 } from "@/components/home-data";
 import { FoldMobile } from "@/components/fold-mobile";
+import { useI18n } from "@/i18n/client";
 
 /** 一个指标格：标签 + 数值；tone 决定强调色（与原 is-primary/warning/danger 同义）。 */
 interface SdItem {
@@ -49,7 +50,8 @@ export function SiteDataCard({
   dict: DictT;
 }) {
   const sd = home.site_data;
-  const n = (v: number) => v.toLocaleString();
+  const { locale } = useI18n();
+  const n = (v: number) => v.toLocaleString(locale);
   // 无下载时显示「—」而非 ∞（评审 P2-12）：空站 ∞ 是除零假象
   const ratioText =
     sd.leechers === 0

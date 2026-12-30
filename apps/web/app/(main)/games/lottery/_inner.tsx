@@ -1,14 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { api, ApiError } from "@/lib/api-client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api } from "@/lib/api-client";
+import { clientUuid } from "@/lib/client-uuid";
 import { apiErrorMessage, useI18n } from "@/i18n/client";
+import { Modal } from "@/components/modal";
 import { fmt, fmtCur } from "@/i18n/config";
-import {
-  BTN_MD_SKY,
-  BTN_SM_GHOST,
-  PANEL_MD,
-} from "@/lib/ui-classes";
+import { BTN_MD_SKY, BTN_SM_GHOST, PANEL_MD } from "@/lib/ui-classes";
 import {
   ClaimForm,
   claimFormVisible,
@@ -23,75 +21,70 @@ export default function LotteryPage() {
   const t = dict.lottery;
   const [rows, setRows] = useState<ListRow[] | null>(null);
   const [tab, setTab] = useState<"open" | "drawn">("open");
-  const [code, setCode] = useState<string | null>(null);
+  const [selected, setSelected] = useState<ListRow | null>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [readError, setReadError] = useState<string | null>(null);
+  const [writeError, setWriteError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [claimFields, setClaimFields] = useState("");
+  const seq = useRef(0);
+  const listSeq = useRef(0);
+  const pending = useRef(false);
+  const root = "/api/v1/games/lottery";
 
   const load = useCallback(async () => {
-    try {
-      const r = await api.get<{ rows: ListRow[] }>("/api/v1/games/lottery");
-      setRows(r.rows);
-    } catch (e) {
-      setErr(apiErrorMessage(dict, e));
-    }
-  }, [dict]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const loadDetail = useCallback(async (c: string) => {
-    setDetail(null);
-    setClaimFields("");
-    try {
-      const r = await api.get<Detail>(`/api/v1/games/lottery/${c}`);
-      setDetail(r);
-    } catch (e) {
-      setErr(apiErrorMessage(dict, e));
-    }
-  }, [dict]);
-
-  useEffect(() => {
-    if (code) loadDetail(code);
-  }, [code, loadDetail]);
-
-  async function join(c: string) {
-    setBusy(true);
+    const token = ++listSeq.current;
     setErr(null);
     try {
-      await api.post(`/api/v1/games/lottery/${c}/join`, {
-        clientUuid: crypto.randomUUID(),
-      });
-      await load();
-      if (code) await loadDetail(code);
+      const r = await api.get<{ rows: ListRow[] }>(root);
+      if (token === listSeq.current) setRows(r.rows);
     } catch (e) {
-      setErr(
-        e instanceof ApiError ? apiErrorMessage(dict, e) : t.errorJoin
-      );
-    } finally {
-      setBusy(false);
+      if (token === listSeq.current) setErr(apiErrorMessage(dict, e));
+    }
+  }, [dict]);
+  useEffect(() => { void load(); }, [load]);
+
+  async function select(row: ListRow | null) {
+    const token = ++seq.current;
+    setSelected(row);
+    setDetail(null);
+    setWriteError(null);
+    setReadError(null);
+    if (!row) return;
+    try {
+      const path = root + "/" + encodeURIComponent(row.code);
+      const r = await api.get<Detail>(path);
+      if (token === seq.current) setDetail(r);
+    } catch (e) {
+      if (token === seq.current) setReadError(apiErrorMessage(dict, e));
     }
   }
 
-  async function submitClaim(winnerId: number) {
+  async function submit(fields?: Record<string, unknown>) {
+    if (pending.current || !selected || !detail) return;
+    const token = seq.current;
+    pending.current = true;
     setBusy(true);
-    setErr(null);
+    setWriteError(null);
     try {
-      let fields: Record<string, unknown> = {};
-      try {
-        fields = claimFields.trim() ? JSON.parse(claimFields) : {};
-      } catch {
-        setErr(t.claimInvalidJson);
-        return;
+      if (fields) {
+        if (!claimFormVisible(detail.myPrize)) return;
+        const id = detail.myPrize.winnerId;
+        await api.post(root + "/claim/" + id, { fields });
+      } else {
+        if (detail.joined || detail.status !== "open") return;
+        const path = root + "/" + encodeURIComponent(detail.code) + "/join";
+        await api.post(path, { client_uuid: clientUuid() });
+        setRows(prev => prev?.map(r => r.code === detail.code
+          ? { ...r, joined: true } : r) ?? null);
+        void load();
       }
-      await api.post(`/api/v1/games/lottery/claim/${winnerId}`, { fields });
-      if (code) await loadDetail(code);
+      if (token === seq.current) await select(selected);
     } catch (e) {
-      setErr(apiErrorMessage(dict, e));
+      if (token === seq.current) setWriteError(apiErrorMessage(dict, e));
     } finally {
       setBusy(false);
+      pending.current = false;
     }
   }
 
@@ -104,13 +97,17 @@ export default function LotteryPage() {
       <h1 className="mb-1 text-xl font-bold">{t.title}</h1>
       <p className="mb-4 text-sm opacity-60">{t.sub}</p>
       {err && (
-        <div
+        <div role="alert"
           className={
             "rounded-lg bg-[var(--coral-soft)] px-3 py-2 text-sm " +
             "text-[var(--danger-text)] mb-3"
           }
         >
-          {err}
+          {err}{" "}
+          <button type="button" className={BTN_SM_GHOST}
+            onClick={() => void load()}>
+            {dict.common.retry}
+          </button>
         </div>
       )}
       <div className="mb-3 flex gap-2">
@@ -123,6 +120,7 @@ export default function LotteryPage() {
                 ? { fontWeight: 700, textDecoration: "underline" }
                 : undefined
             }
+            aria-pressed={tab === k}
             onClick={() => setTab(k)}
           >
             {k === "open" ? t.tabOpen : t.tabEnded}
@@ -130,7 +128,7 @@ export default function LotteryPage() {
         ))}
       </div>
       {rows === null ? (
-        <SkeletonBlock height={200} />
+        !err && <SkeletonBlock height={200} />
       ) : shown.length === 0 ? (
         <div className={PANEL_MD + " text-center text-sm opacity-60"}>
           {t.empty}
@@ -140,8 +138,8 @@ export default function LotteryPage() {
           {shown.map((r) => (
             <button
               key={r.code}
-              className={PANEL_MD + " text-left"}
-              onClick={() => setCode(r.code)}
+              className={PANEL_MD + " min-w-0 wrap-anywhere text-left"}
+              onClick={() => void select(r)}
             >
               <div className="flex items-center justify-between">
                 <span className="font-bold">{r.title}</span>
@@ -158,9 +156,11 @@ export default function LotteryPage() {
                   ? fmt(t.drawAt, {
                       t: r.drawAt.slice(0, 16).replace("T", " "),
                     })
-                  : t.tabOpen}
+                  : null}
                 {r.ticketPrice > 0 &&
-                  ` · ${fmtCur(t.ticketPrice, { n: r.ticketPrice }, currency)}`}
+                  <span className="ml-1">
+                    {fmtCur(t.ticketPrice, { n: r.ticketPrice }, currency)}
+                  </span>}
               </div>
               {r.joined && (
                 <div className="mt-1 text-xs text-[var(--sky-text)]">
@@ -172,19 +172,19 @@ export default function LotteryPage() {
         </div>
       )}
 
-      {detail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center
-          bg-black/40 p-4">
-          <div
-            className={PANEL_MD +
-              " max-h-[80vh] w-full max-w-lg overflow-auto"}
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold">{detail.title}</h2>
-              <button className={BTN_SM_GHOST} onClick={() => setCode(null)}>
-                ×
+      {selected && (
+        <Modal open title={detail?.title ?? selected.title}
+          onClose={() => void select(null)}>
+          {readError ? (
+            <div role="alert">
+              {readError}{" "}
+              <button type="button" className={BTN_SM_GHOST}
+                onClick={() => void select(selected)}>
+                {dict.common.retry}
               </button>
             </div>
+          ) : !detail ? <p role="status">{t.loading}</p> : (
+          <div className="wrap-anywhere">
             {detail.intro && (
               <p className="mt-1 text-sm opacity-70">{detail.intro}</p>
             )}
@@ -225,7 +225,7 @@ export default function LotteryPage() {
               <button
                 className={BTN_MD_SKY + " mt-3 w-full"}
                 disabled={busy || detail.joined}
-                onClick={() => join(detail.code)}
+                onClick={() => void submit()}
               >
                 {detail.joined
                   ? t.joined
@@ -249,6 +249,7 @@ export default function LotteryPage() {
               </div>
             )}
             {detail.status === "drawn" &&
+              detail.joined &&
               !detail.myPrize &&
               detail.winners.length > 0 && (
                 <div className="mt-2 text-sm opacity-60">{t.notWon}</div>
@@ -278,14 +279,20 @@ export default function LotteryPage() {
               <ClaimForm
                 t={t}
                 busy={busy}
-                value={claimFields}
-                onChange={setClaimFields}
-                onSubmit={() => submitClaim(detail.myPrize!.winnerId)}
+                onSubmit={fields => void submit(fields)}
                 submission={detail.myPrize.submission}
+                config={detail.prizes.find(p =>
+                  p.name === detail.myPrize?.prizeName)?.rewardConfig}
               />
             )}
+            {writeError && (
+              <p role="alert" className="text-sm text-[var(--danger-text)]">
+                {writeError}
+              </p>
+            )}
           </div>
-        </div>
+          )}
+        </Modal>
       )}
     </div>
   );

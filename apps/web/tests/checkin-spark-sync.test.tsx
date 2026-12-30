@@ -161,13 +161,25 @@ describe("顶栏余额广播", () => {
     expect(first).not.toHaveBeenCalled();
   });
 
-  it("P11 SparkBridge 收到广播会 router.refresh()（SSR 直出的余额靠这条）", async () => {
+  it("P11 个人页刷新 SSR 余额，切到首页后由首页自行回读", async () => {
     const refresh = vi.fn();
-    vi.doMock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+    let path = "/my";
+    vi.doMock("next/navigation", () => ({
+      useRouter: () => ({ refresh }),
+      usePathname: () => path,
+    }));
     const { SparkBridge } = await import("@/components/spark-bridge");
-    render(<SparkBridge />);
+    const { rerender } = render(<SparkBridge />);
     act(() => notifySparkChanged());
     expect(refresh).toHaveBeenCalledTimes(1);
+    path = "/";
+    rerender(<SparkBridge />);
+    act(() => notifySparkChanged());
+    expect(refresh).toHaveBeenCalledTimes(1);
+    path = "/my";
+    rerender(<SparkBridge />);
+    act(() => notifySparkChanged());
+    expect(refresh).toHaveBeenCalledTimes(2);
     vi.doUnmock("next/navigation");
   });
 

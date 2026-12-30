@@ -1,7 +1,6 @@
 "use client";
 
 import { useI18n } from "@/i18n/client";
-import { isStaffClass } from "@/lib/domain/user-class";
 import type { FreeCard } from "@/components/shout-free-cards";
 import { ShoutFreeCards } from "@/components/shout-free-cards";
 
@@ -26,7 +25,7 @@ export interface BotReply {
 }
 
 const delBtn =
-  "shrink-0 text-xs text-[var(--danger-text)] " +
+  "min-h-11 min-w-11 shrink-0 text-xs text-[var(--danger-text)] " +
   "underline disabled:opacity-50";
 
 /** 普通消息行：/me 动作（`* ` 前缀）斜体第三人称；本人 2 分钟内 / 职员可删 */
@@ -56,7 +55,9 @@ export function ShoutRow({
   const canDel = staff || (own && recent);
   return (
     <li>
-      <b className="rainbow">{s.username ?? "?"}</b>
+      <b className="rainbow max-w-1/3 wrap-anywhere">
+        {action ? "* " : ""}{s.username ?? "?"}
+      </b>
       <span
         className={
           action
@@ -64,13 +65,15 @@ export function ShoutRow({
             : "shoutbox__text"
         }
       >
-        {action ? `* ${s.username ?? "?"} ${action}` : s.message}
+        {action || s.message}
       </span>
       <time>{timeStr(s.created_at)}</time>
       {canDel && (
         <button
           type="button"
-          aria-label={t.del}
+          aria-label={
+            `${t.del} · ${s.username ?? "?"} · ${s.message.slice(0, 40)}`
+          }
           title={t.del}
           disabled={busy}
           onClick={() => onDel(s.id)}

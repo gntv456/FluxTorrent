@@ -153,15 +153,15 @@ export function MemberActionsPanel({
         busy={busy}
         confirmLabel={at.removeConfirm}
       >
-        <label className="mt-2 flex items-center justify-between gap-3 text-sm">
+        <label className="mt-2 flex flex-col gap-1 text-sm">
           <span className="text-sub">{at.removeReasonPh}</span>
           <input
             type="text"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             disabled={busy}
-            className="h-8 w-48 rounded-[var(--r-sm)] border border-line
-              bg-transparent px-2 text-right text-sm"
+            className="min-h-11 w-full min-w-0 rounded-[var(--r-sm)]
+              border border-line bg-transparent px-2 text-base"
           />
         </label>
       </ConfirmDialog>
@@ -181,7 +181,7 @@ export function MemberActionsPanel({
         busy={busy}
         confirmLabel={at.settleConfirm}
       >
-        <label className="mt-2 flex items-center justify-between gap-3 text-sm">
+        <label className="mt-2 flex flex-col gap-1 text-sm">
           <span className="text-sub">{at.settleAmountLabel}</span>
           <input
             type="number"
@@ -190,8 +190,8 @@ export function MemberActionsPanel({
             onChange={(e) => setPayAmount(e.target.value)}
             disabled={busy}
             placeholder={String(paying?.due ?? paying?.amount ?? 0)}
-            className="h-8 w-36 rounded-[var(--r-sm)] border border-line
-              bg-transparent px-2 text-right text-sm"
+            className="min-h-11 w-full min-w-0 rounded-[var(--r-sm)]
+              border border-line bg-transparent px-2 text-base"
           />
         </label>
       </ConfirmDialog>

@@ -95,7 +95,7 @@ export function FileTree({ files }: { files: FileRowItem[] }) {
                     aria-expanded={!isCollapsed}
                   >
                     <span aria-hidden>{isCollapsed ? "▸" : "▾"}</span>
-                    {g.dir || "（根目录）"}
+                    {g.dir || dict.tdetail.rootDirectory}
                     <span className="num text-xs font-normal text-sub">
                       （{g.files.length} {dict.torrent.fileUnit}）
                     </span>
@@ -109,7 +109,7 @@ export function FileTree({ files }: { files: FileRowItem[] }) {
                 g.files.map((f) => (
                   <tr key={`${g.dir}:${f.file_index}`}>
                     <td className="min-w-0 truncate pl-6">
-                      {f.path.slice(g.dir.length + 1) || f.path}
+                      {g.dir ? f.path.slice(g.dir.length + 1) : f.path}
                     </td>
                     <td className="num shrink-0 text-right text-sub">
                       {formatBytes(f.size)}

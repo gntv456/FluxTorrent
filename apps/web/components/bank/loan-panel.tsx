@@ -43,7 +43,7 @@ export function LoanPanel({
   setRepayAmount: (v: string) => void;
   onLoanApply: () => void;
   onLoanRepay: (partial?: number) => void;
-  history: BankLoanHistoryItem[];
+  history: BankLoanHistoryItem[] | null;
 }) {
   const loan = ov.loan;
   const overdue = loan?.status === "defaulted";
@@ -82,7 +82,9 @@ export function LoanPanel({
           onLoanApply={onLoanApply}
         />
       )}
-      <LoanSide dict={dict} ov={ov} hasLoan={!!loan} history={history} />
+      {history && (
+        <LoanSide dict={dict} ov={ov} hasLoan={!!loan} history={history} />
+      )}
     </div>
   );
 }
@@ -153,11 +155,13 @@ function RepayCard({
         </div>
         <div className="bank-alert__amount">{fmtNum(payoff)}</div>
       </div>
-      <label className="bank-form__label mt-3">
+      <label htmlFor="bank-repay" className="bank-form__label mt-3">
         {b.repayAmount}
         <span>{b.repayPartialNote}</span>
       </label>
       <input
+        id="bank-repay"
+        disabled={busy}
         type="number"
         min={1}
         max={payoff}
@@ -169,7 +173,8 @@ function RepayCard({
       <div className="mt-3 grid grid-cols-2 gap-2">
         <button
           type="button"
-          disabled={busy || partialN <= 0}
+          disabled={busy || !Number.isSafeInteger(partialN) ||
+            partialN <= 0 || partialN > payoff}
           onClick={() => onLoanRepay(partialN)}
           className="bank-btn bank-btn--ghost"
         >
@@ -222,10 +227,15 @@ function ApplyCard({
         <span>{b.bankLoanQuota}</span>
         <b className="bank-sum__value">{fmtNum(ov.max_loan)}</b>
       </p>
-      <label className="bank-form__label mt-3">{b.loanAmount}</label>
+      <label htmlFor="bank-loan" className="bank-form__label mt-3">
+        {b.loanAmount}
+      </label>
       <input
+        id="bank-loan"
+        disabled={busy}
         type="number"
-        min={1}
+        min={ov.limits.min_loan}
+        max={ov.max_loan}
         inputMode="numeric"
         value={loanAmount}
         onChange={(e) => setLoanAmount(e.target.value)}
@@ -252,7 +262,8 @@ function ApplyCard({
       </div>
       <button
         type="button"
-        disabled={busy || !n}
+        disabled={busy || !Number.isSafeInteger(n) ||
+          n < Math.max(1, ov.limits.min_loan) || n > ov.max_loan}
         onClick={onLoanApply}
         className="bank-btn mt-3"
       >

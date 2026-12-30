@@ -240,7 +240,7 @@ cd ~/FluxTorrent && docker compose -f docker/docker-compose.yml up -d
 
 **③ 申请证书**：点站点名 → **「SSL」标签页 → Let's Encrypt**：
 
-1. 前提自查：域名 A 记录已生效——终端 `dig fluxtorrent.ptang.top +short` 能返回你的服务器 IP（`fluxtorrent` → `37.120.176.130` 这种记录在域名商后台加；刚加的要等几分钟到几小时）；
+1. 前提自查：域名 A 记录已生效——终端 `dig pt.你的域名.com +short` 能返回你的服务器 IP（把 `pt` 指向服务器公网 IP 的 A 记录，在域名商后台加；刚加的要等几分钟到几小时）；
 2. 文件验证方式默认即可，勾选域名 → 点「申请」。失败九成是 DNS 没生效或 80 端口没放行（G.2）；
 3. 成功后把 **「强制 HTTPS」开关打开**（宝塔会自动在 80 端口加跳转）。
 

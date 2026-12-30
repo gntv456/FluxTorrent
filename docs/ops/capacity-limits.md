@@ -1,6 +1,6 @@
 # 容量边界（压测实测）
 
-> 实测对象：v0.5.25-dev.8，单机 4 核 8G（百灵），`announce_interval=1800`。
+> 实测对象：v0.5.25-dev.8，单机 4 核 8G（一台线上测试机），`announce_interval=1800`。
 > 实测日期 2026-12-15/16。**带「实测」的是撞到的数字，带「推算」的是按公式
 > 算出来的，两者不混写。** 复测方法见文末；配置换了要重跑，不要套用本文数字。
 >
@@ -58,7 +58,7 @@
 写入前先估：`used + peers × 480B + maxmemory/8 ≤ maxmemory`。装不下就**整轮不写**
 （保住上一份完整快照，更保住同库的事件流不被挤爆）。
 
-- 百灵 `maxmemory=512mb` ⇒ 余量 64MB ⇒ 理论拒绝点 ≈ 51 万（`used` 里已含一份快照时）。
+- 测试机 `maxmemory=512mb` ⇒ 余量 64MB ⇒ 理论拒绝点 ≈ 51 万（`used` 里已含一份快照时）。
 - **实测拒绝点 47.6 万**（`used=250MB, need=217MB, peers=475,760`）：比理论早，因为
   `used` 里还有事件流积压与合并窗键。
 - **实测单条 peer 在快照里占 ≈550B**（`used=250MB / 47.6 万`），比代码注释里主站
@@ -333,7 +333,7 @@ announce 大面积超时」。** 在 70 万满表之上续灌新 peer（16 片 �
    高代价回表，在真实数据上 30 秒超时。）
 3. **查询包在事务里设事务级 `statement_timeout`（30s）**：用
    `set_config('statement_timeout', $1, true)`，PG 自己取消，连接干净、不叠加。
-   ⚠ 不能写 `SET LOCAL … = $1`——PG 的 `SET` 不接受绑定参数（在百灵实测：
+   ⚠ 不能写 `SET LOCAL … = $1`——PG 的 `SET` 不接受绑定参数（实测：
    `syntax error at or near "$1"`，job 每轮必败）。
 
 对照数据（本地，386 行：一个真对刷对 / 一个低于门槛的 / 一个 30 账号 NAT 组 /
@@ -350,7 +350,7 @@ announce 大面积超时」。** 在 70 万满表之上续灌新 peer（16 片 �
 `announce_ips`）**：`pg_stat_statements` 里新查询均值 **429 ms**，旧查询的
 历史均值 847 ms / 最大 6.1 s；`collusion_check 命中 deals=0`，job 正常收尾。
 
-**在百灵真实压测数据上的表现**（worker 日志，表 75~120 万 peer、`announce_ips`
+**在线上真实压测数据上的表现**（worker 日志，表 75~120 万 peer、`announce_ips`
 累计 129 万行）：
 
 | | 修复前（dev.8） | 修复后 |
@@ -404,7 +404,7 @@ announce 大面积超时」。** 在 70 万满表之上续灌新 peer（16 片 �
   （先确认 PG 的 `max_connections` 留得下：api/worker 各自另有池）。
   **没做的**：passkey 回源去重（同一用户并发未命中只查一次）。它改的是鉴权热路径
   的并发语义，池调大后收益明显下降，留给单独一批带并发测试再做。
-- **百灵没配 `ANN_METRICS_TOKEN`**（实测 `/metrics` 返回 404）：这不影响 `gc_all`
+- **测试机没配 `ANN_METRICS_TOKEN`**（实测 `/metrics` 返回 404）：这不影响 `gc_all`
   （它有独立的 60s tick），但意味着 Prometheus 抓不到 `flux_tracker_peers_active`
   ——**没有它就看不到自己离 47 万还有多远**。配 token + 告警是上量前的前置动作。
   没配时的替代读数：闸日志 `docker logs flux-tracker | grep 快照装不下` 每分钟
@@ -485,7 +485,7 @@ python flux_seed.py --mode cleanup-sql --peers 1500000 --secret ltLimitC --mark 
 - **编排脚本别共用容器名**，进度行用 `--log` 落盘。
 - **`pkill -f "模式"` 会杀掉承载它的 SSH shell 自己**：写 `lt/[t]ier2.sh`。
 - **不要用 `bash -x` 跑含 `requirepass` 的脚本**，xtrace 会把 Redis 密码打到输出里。
-  `.env` 里 `DB_PASSWORD` 与 `REDIS_PASSWORD` **不要用同一个字符串**（百灵曾如此：
+  `.env` 里 `DB_PASSWORD` 与 `REDIS_PASSWORD` **不要用同一个字符串**（实测站曾如此：
   Redis 口令泄露等于 PG 口令一起泄露，轮换也得做两遍）。
 - **`ssh 'cat > file' <<EOF` 时别再写 `</dev/null`**：会把 stdin 吃掉，写出空文件。
   脚本内容走 stdin 时不要再加重定向；上传用 `scp` + sha256 核对。

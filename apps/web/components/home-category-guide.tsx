@@ -16,9 +16,11 @@ export interface CategoryLink {
 export function HomeCategoryGuide({
   categories,
   compact = false,
+  includeDead = false,
 }: {
   categories: CategoryLink[];
   compact?: boolean;
+  includeDead?: boolean;
 }) {
   const { dict } = useI18n();
   const uid = useId();
@@ -28,21 +30,21 @@ export function HomeCategoryGuide({
 
   if (categories.length === 0) return null;
   const label = dict.uxOpt.exploreCategories;
+  const filter = includeDead ? "&alive=0" : "";
   return (
     <section
       className={compact ? "ux-catguide ux-catguide--inline" : "ux-catguide"}
       aria-labelledby={uid + "-title"}
     >
-      <h2 id={uid + "-title"} className="ux-catguide__title">
+      <h3 id={uid + "-title"} className="ux-catguide__title">
         {label}
-      </h2>
+      </h3>
       <nav className="ux-catguide__grid" aria-label={label}>
         {categories.slice(0, 8).map((c) => (
           <Link
             key={c.id}
-            href={"/torrents?category_id=" + c.id}
+            href={`/torrents?category_id=${c.id}${filter}`}
             className="ux-catguide__item"
-            onClick={() => uxMark("first_torrent_open", "home-latest-category")}
           >
             <Badge tone="neutral" size="sm">{c.name}</Badge>
             <span className="ux-catguide__arrow" aria-hidden="true">

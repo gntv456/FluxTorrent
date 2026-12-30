@@ -1,6 +1,7 @@
 "use client";
 
 import type { RefObject } from "react";
+import { FormatPicker } from "./format-picker";
 import { useI18n } from "@/i18n/client";
 import { useConfirm, AskDialog } from "@/components/ui/use-confirm";
 import { FormRow, fieldCls } from "@/components/upload-form-parts";
@@ -48,10 +49,8 @@ export function UploadDescrBlock({
       el.selectionStart = el.selectionEnd = s + txt.length;
     });
   }
-  const bbBtn =
-    "min-h-10 min-w-11 rounded-[var(--r-sm)] border border-[var(--compat-line)] bg-[var(--compat-paper)] px-1.5 text-xs font-bold text-ink hover:border-[var(--compat-orange)]";
-  const bbSelect =
-    "min-h-10 rounded-[var(--r-sm)] border border-[var(--compat-line)] bg-[var(--compat-paper)] px-1 text-xs text-ink outline-none focus:border-[var(--compat-orange)]";
+  const bbBtn = "bb-tool";
+  const et = dict.forums3;
   // 色板（NP 颜色面板口径）：色块按钮，点击包住选区。
   // W-36：BBCode 色板是「用户内容词汇」——写进简介的 [color=red] 在
   // 夜间主题也必须是红，不随主题换肤；色值以 CSS 变量集中在 base.css
@@ -59,22 +58,22 @@ export function UploadDescrBlock({
   // 第三项 = 色块上的字用深墨：亮色块（橙黄金绿青粉天蓝 + 白）配白字只有 1.38~3.90
   // （2026-12-21 展开态扫描 /upload），改配 bb-ink 墨字后全部 ≥4.54；其余保持白字。
   const BB_COLORS: [string, string, boolean][] = [
-    ["var(--content-bb-ink)", "黑", false],
-    ["var(--content-bb-gray)", "灰", false],
-    ["var(--content-bb-white)", "白", true],
-    ["var(--content-bb-red)", "红", false],
-    ["var(--content-bb-red-deep)", "深红", false],
-    ["var(--content-bb-orange)", "橙", true],
-    ["var(--content-bb-yellow)", "黄", true],
-    ["var(--content-bb-gold)", "金", true],
-    ["var(--content-bb-green)", "绿", true],
-    ["var(--content-bb-teal)", "青绿", true],
-    ["var(--content-bb-blue)", "蓝", false],
-    ["var(--content-bb-indigo)", "靛", false],
-    ["var(--content-bb-purple)", "紫", false],
-    ["var(--content-bb-pink)", "粉", true],
-    ["var(--content-bb-brown)", "棕", false],
-    ["var(--content-bb-sky)", dict.upload.bbColorSky, true],
+    ["--content-bb-ink", dict.upload.bbColorBlack, false],
+    ["--content-bb-gray", dict.upload.bbColorGray, false],
+    ["--content-bb-white", dict.upload.bbColorWhite, true],
+    ["--content-bb-red", dict.upload.bbColorRed, false],
+    ["--content-bb-red-deep", dict.upload.bbColorCrimson, false],
+    ["--content-bb-orange", dict.upload.bbColorOrange, true],
+    ["--content-bb-yellow", dict.upload.bbColorYellow, true],
+    ["--content-bb-gold", dict.upload.bbColorGold, true],
+    ["--content-bb-green", dict.upload.bbColorGreen, true],
+    ["--content-bb-teal", dict.upload.bbColorTeal, true],
+    ["--content-bb-blue", dict.upload.bbColorBlue, false],
+    ["--content-bb-indigo", dict.upload.bbColorIndigo, false],
+    ["--content-bb-purple", dict.upload.bbColorPurple, false],
+    ["--content-bb-pink", dict.upload.bbColorPink, true],
+    ["--content-bb-brown", dict.upload.bbColorBrown, false],
+    ["--content-bb-sky", dict.upload.bbColorSky, true],
   ];
   const BB_EMOJIS = [
     "😄",
@@ -93,61 +92,52 @@ export function UploadDescrBlock({
     "💯",
     "🍺",
   ];
-  // 下拉面板通用样式：固定宽度 + 网格（防在窄单元格里竖排成一列）
-  const bbPanel =
-    "absolute z-10 mt-1 grid w-56 max-w-[calc(100vw-2.5rem)] gap-1 rounded-[var(--r-sm)] border border-[var(--compat-line)] bg-[var(--compat-paper)] p-2 shadow-[var(--shadow-card)]";
-  const bbSwatch =
-    "flex h-7 w-full cursor-pointer items-center justify-center gap-1 rounded-[var(--r-sm)] border border-[var(--compat-line)] text-[0.75rem] text-ink hover:border-[var(--compat-orange)]";
 
   return (
     <FormRow label={dict.upload.descr}>
-      <div className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-1">
-          {/* 同 name = 原生互斥组：两个下拉同开会重叠并盖住末尾色块（390 宽实测） */}
-          <details className="relative" name="bb-panel">
-            <summary
-              className={`${bbBtn} inline-flex cursor-pointer list-none items-center justify-center gap-1`}
-              title={dict.upload.bbColor}
-            >
-              🎨 {dict.upload.bbColor}
-            </summary>
-            <div className={`${bbPanel} grid-cols-8 w-72`}>
-              {BB_COLORS.map(([hex, label, darkInk]) => (
+      <div className="flex min-w-0 flex-col gap-1">
+        <div className="bb-tools" role="group" aria-label={dict.upload.descr}>
+          <FormatPicker
+            name="bb-panel"
+            title={dict.upload.bbColor}
+            label={<>🎨 {dict.upload.bbColor}</>}
+            triggerClass={bbBtn}
+          >
+            <div className="bb-panel bb-colors">
+              {BB_COLORS.map(([token, label, darkInk]) => (
                 <button
-                  key={hex}
+                  key={token}
                   type="button"
                   title={label}
-                  className={bbSwatch}
-                  style={
-                    // 白色块需要描边区分底色；深墨字的色块字取 bb-ink（见 BB_COLORS）
-                    hex === "var(--content-bb-white)"
-                      ? { background: "#fff", color: "var(--content-bb-ink)" }
-                      : darkInk
-                        ? { background: hex, color: "var(--content-bb-ink)" }
-                        : { background: hex, color: "#fff" }
-                  }
-                  onClick={() => {
-                    bbWrap(`[color=${label}]`, "[/color]");
-                    const d = document.activeElement?.closest("details");
-                    if (d instanceof HTMLDetailsElement) d.open = false;
+                  className="bb-swatch"
+                  style={{
+                    background: `var(${token})`,
+                    color: darkInk
+                      ? "var(--content-bb-ink)"
+                      : "var(--content-bb-white)",
+                  }}
+                  onClick={e => {
+                    const css = getComputedStyle(e.currentTarget);
+                    const color = css.getPropertyValue(token).trim();
+                    bbWrap(`[color=${color}]`, "[/color]");
                   }}
                 >
                   {label}
                 </button>
               ))}
             </div>
-          </details>
+          </FormatPicker>
           <select
             value=""
             onChange={(e) => {
               if (e.target.value) bbWrap(`[font=${e.target.value}]`, "[/font]");
             }}
-            className={bbSelect}
+            className={bbBtn}
             title={dict.upload.bbFont}
           >
             <option value="">{dict.upload.bbFont}</option>
-            <option value="SimSun">宋体</option>
-            <option value="KaiTi">楷体</option>
+            <option value="SimSun">{dict.upload.bbFontSimSun}</option>
+            <option value="KaiTi">{dict.upload.bbFontKaiTi}</option>
             <option value="SimHei">{dict.upload.bbFontSimHei}</option>
             <option value="serif">Serif</option>
             <option value="monospace">{dict.upload.bbFontMono}</option>
@@ -157,13 +147,13 @@ export function UploadDescrBlock({
             onChange={(e) => {
               if (e.target.value) bbWrap(`[size=${e.target.value}]`, "[/size]");
             }}
-            className={bbSelect}
+            className={bbBtn}
             title={dict.upload.bbSize}
           >
             <option value="">{dict.upload.bbSize}</option>
             {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
               <option key={n} value={n}>
-                {n} 号
+                {n}
               </option>
             ))}
           </select>
@@ -171,7 +161,8 @@ export function UploadDescrBlock({
             type="button"
             className={`${bbBtn} font-black`}
             onClick={() => bbWrap("[b]", "[/b]")}
-            title="Bold"
+            title={et.etBold}
+            aria-label={et.etBold}
           >
             B
           </button>
@@ -179,7 +170,8 @@ export function UploadDescrBlock({
             type="button"
             className={`${bbBtn} italic`}
             onClick={() => bbWrap("[i]", "[/i]")}
-            title="Italic"
+            title={et.etItalic}
+            aria-label={et.etItalic}
           >
             I
           </button>
@@ -187,7 +179,8 @@ export function UploadDescrBlock({
             type="button"
             className={`${bbBtn} underline`}
             onClick={() => bbWrap("[u]", "[/u]")}
-            title="Underline"
+            title={et.etUnderline}
+            aria-label={et.etUnderline}
           >
             U
           </button>
@@ -195,7 +188,8 @@ export function UploadDescrBlock({
             type="button"
             className={`${bbBtn} line-through`}
             onClick={() => bbWrap("[s]", "[/s]")}
-            title="Strikethrough"
+            title={et.etStrike}
+            aria-label={et.etStrike}
           >
             S
           </button>
@@ -204,6 +198,7 @@ export function UploadDescrBlock({
             className={bbBtn}
             onClick={() => bbWrap("[url]", "[/url]", "https://")}
             title={dict.upload.bbLink}
+            aria-label={dict.upload.bbLink}
           >
             🔗
           </button>
@@ -211,6 +206,7 @@ export function UploadDescrBlock({
             type="button"
             className={bbBtn}
             title={dict.upload.bbImg}
+            aria-label={dict.upload.bbImg}
             onClick={() =>
               ask.open({
                 title: dict.upload.bbImg,
@@ -228,6 +224,7 @@ export function UploadDescrBlock({
             className={bbBtn}
             onClick={() => bbWrap("[quote]", "[/quote]")}
             title={dict.upload.bbQuote}
+            aria-label={dict.upload.bbQuote}
           >
             ❝
           </button>
@@ -235,6 +232,7 @@ export function UploadDescrBlock({
             type="button"
             className={bbBtn}
             title={dict.upload.bbCode}
+            aria-label={dict.upload.bbCode}
             onClick={() =>
               bbWrap(
                 "[code]",
@@ -245,35 +243,31 @@ export function UploadDescrBlock({
           >
             {"</>"}
           </button>
-          <details className="relative" name="bb-panel">
-            <summary
-              className={`${bbBtn} inline-flex cursor-pointer list-none items-center justify-center`}
-              title={dict.upload.bbEmoji}
-            >
-              😀
-            </summary>
-            <div className={`${bbPanel} grid-cols-5`}>
+          <FormatPicker
+            name="bb-panel"
+            title={dict.upload.bbEmoji}
+            label="😀"
+            triggerClass={bbBtn}
+          >
+            <div className="bb-panel">
               {BB_EMOJIS.map((em) => (
                 <button
                   key={em}
                   type="button"
-                  className="rounded-[var(--r-sm)] py-1 text-lg hover:bg-[var(--head-b)]"
-                  onClick={() => {
-                    bbInsert(em);
-                    const d = document.activeElement?.closest("details");
-                    if (d instanceof HTMLDetailsElement) d.open = false;
-                  }}
+                  className="bb-face"
+                  onClick={() => bbInsert(em)}
                 >
                   {em}
                 </button>
               ))}
             </div>
-          </details>
+          </FormatPicker>
           {/* 0424 同类站对标：BBCode 一键转 Markdown（转种场景最高频摩擦点） */}
           <button
             type="button"
             className={bbBtn}
             title={dict.upload.bb2mdHint}
+            aria-label={dict.upload.bb2mdHint}
             onClick={() => setDescr(bbcodeToMarkdown(descr))}
           >
             ⇄ MD
@@ -282,6 +276,7 @@ export function UploadDescrBlock({
         <textarea
           ref={descrRef}
           name="descr"
+          aria-label={dict.upload.descr}
           value={descr}
           onChange={(e) => setDescr(e.target.value)}
           placeholder={dict.upload.descrPlaceholder}
@@ -290,8 +285,8 @@ export function UploadDescrBlock({
           className={fieldCls}
         />
         <span className="text-xs text-sub">
-          {dict.upload.descrHint}（BBCode：
-          <code>[b][i][color=][size=][url][img][quote][code]</code> 均受支持）
+          {dict.upload.descrHint} · BBCode:{" "}
+          <code>[b][i][color=][size=][url][img][quote][code]</code>
         </span>
       </div>
       <AskDialog {...ask} />

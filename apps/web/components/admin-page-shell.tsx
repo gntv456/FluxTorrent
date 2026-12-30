@@ -1,8 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { api } from "@/lib/api-client";
-import { AdminShell, type PanelEntry } from "@/components/admin-shell";
+import { useCallback } from "react";
+import Link from "next/link";
+import { useI18n } from "@/i18n/client";
+import { AdminAccess, useAdminDirectory } from "./use-admin-directory";
+import { AdminReadStatus } from "./admin-read";
+import { AdminShell } from "@/components/admin-shell";
 
 /**
  * 独立管理页（`/admin/forums`、`/admin/settings`、`/admin/users/[id]`）共用的
@@ -34,30 +37,10 @@ export function AdminPageShell({
   headAside?: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const [entries, setEntries] = useState<PanelEntry[]>([]);
-  const [role, setRole] = useState("");
-  const [classId, setClassId] = useState<number | undefined>(undefined);
-
-  useEffect(() => {
-    let alive = true;
-    api
-      .get<{ entries: PanelEntry[]; role: string; class_id?: number }>(
-        "/api/v1/admin/staffpanel",
-      )
-      .then((pnl) => {
-        if (!alive) return;
-        setEntries(pnl.entries);
-        setRole(pnl.role);
-        setClassId(pnl.class_id);
-      })
-      .catch(() => {
-        // 导航拉取失败不阻塞页面主体；面板自身会给出权限/加载提示
-        if (alive) setEntries([]);
-      });
-    return () => {
-      alive = false;
-    };
-  }, []);
+  const { dict } = useI18n();
+  const directory = useAdminDirectory();
+  const { entries, role, classId, error, retry, specialist } = directory;
+  const allowed = directory.can(active);
 
   const onTool = useCallback(
     (t: string) => {
@@ -81,10 +64,26 @@ export function AdminPageShell({
       role={role}
       classId={classId}
       headTitle={headTitle}
-      headSub={headSub}
-      headAside={headAside}
+      headSub={allowed ? headSub : undefined}
+      headAside={allowed && !specialist ? headAside : undefined}
+      specialist={specialist}
     >
-      {children}
+      {error === "network" ? <AdminReadStatus failed retry={retry} /> :
+        !directory.ready && !error ?
+          <AdminReadStatus failed={false} retry={retry} /> :
+        allowed ? (
+          <AdminAccess.Provider value={directory.permissions}>
+            {children}
+          </AdminAccess.Provider>
+        ) : (
+          <div role="alert"
+            className="brand-panel flex flex-wrap items-center gap-3 p-4">
+            {dict.admin.toolUnavailable}
+            <Link className="ui-btn ui-btn--secondary" href="/">
+              {dict.uxOpt.backHome}
+            </Link>
+          </div>
+        )}
     </AdminShell>
   );
 }

@@ -110,7 +110,7 @@ export function SeedStatsCard() {
                     <td className="rowfollow num">{i + 1}</td>
                     <td className="rowfollow">
                       <a
-                        href={`/user/${r.user_id}`}
+                        href={`/users/${r.user_id}`}
                         className="hover:text-[var(--sky-text)]"
                       >
                         {r.username}

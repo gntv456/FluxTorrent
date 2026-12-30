@@ -10,8 +10,6 @@ import {
   ArcadeMeta,
   type ArcadeMeta as ArcadeMetaData,
 } from "@/components/arcade/arcade-meta";
-import { ArcadeGlyph } from "@/components/arcade/arcade-glyph";
-import { SCENES } from "@/lib/game-scenes";
 import { GameCard } from "./_parts/game-card";
 
 interface PickView {
@@ -153,7 +151,7 @@ export default async function GamesPage() {
   ];
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="pro-hall flex flex-col gap-5">
       <section className="gc-hero">
         <div className="gc-hero-main">
           <div className="pg-eyebrow">{dict.games.hall.hTag}</div>
@@ -175,30 +173,6 @@ export default async function GamesPage() {
         </div>
         <span className="gc-hero-orb" aria-hidden />
       </section>
-
-      {/* 快捷入口（样图①）：五个直达。样图的「3 张免费」角标撤掉——
-          站点刮刮乐没有免费票账（免费票是抽卡 gacha 的 daily_free 机制），
-          假数字违反「每个角标都来自后端真实数据」的口径（2026-10 审计 P1） */}
-      <div className="gc-quick">
-        {visible.slice(0, 5).map((e) => (
-          <Link
-            key={e.key}
-            href={e.href}
-            className="gc-qi"
-            aria-label={cards[e.key]?.title ?? e.key}
-          >
-            <span className="gc-qi-ic">
-              {(() => {
-                const S = SCENES[e.key];
-                return S ? <S className="gc-scene" /> : null;
-              })()}
-            </span>
-            <span className="gc-qi-lb">
-              {(cards[e.key]?.title ?? e.key).replace("{magic}", currency)}
-            </span>
-          </Link>
-        ))}
-      </div>
 
       {groups.map((g) => {
         const items = visible.filter((e) => e.group === g.key);
@@ -238,39 +212,27 @@ export default async function GamesPage() {
 
       {arcadeMeta && <ArcadeMeta initial={arcadeMeta} />}
 
-      <p className="rounded-[var(--r-md)] bg-sky-soft p-3 text-xs text-ink">
-        {scratchPoolText(ov?.scratch?.prizes, "") ||
-          dict.games.rule.replace("{magic}", currency)}
-      </p>
-      <p className="text-xs text-sub">{dict.games.hallHint}</p>
-
-      <div className="flex flex-wrap gap-x-5 gap-y-2">
-        <Link
-          href="/games/odds"
-          className="text-xs font-bold text-[var(--sky-text)]"
-        >
-          {dict.games.odds.title} →
-        </Link>
-        {/* 趣味盒（旧站 fun.php 口径）已移出大厅游戏网格：它不是下注玩法 */}
-        <Link
-          href="/games/fun"
-          className="text-xs font-bold text-[var(--sky-text)]"
-        >
-          {dict.games.hall.funBoxEntry} →
-        </Link>
-        <Link
-          href="/games/leaderboard"
-          className="text-xs font-bold text-[var(--sky-text)]"
-        >
-          {dict.games.hall.lbEntry} →
-        </Link>
-        <Link
-          href="/games/career"
-          className="text-xs font-bold text-[var(--sky-text)]"
-        >
-          {dict.games.careerTitle} →
-        </Link>
-      </div>
+      <footer className={
+        "flex flex-col gap-2.5 border-t border-[var(--border-soft)] pt-4"
+      }>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <Link href="/games/odds" className="pro-hall-link">
+            {dict.games.odds.title} →
+          </Link>
+          <Link href="/games/fun" className="pro-hall-link">
+            {dict.games.hall.funBoxEntry} →
+          </Link>
+          <Link href="/games/leaderboard" className="pro-hall-link">
+            {dict.games.hall.lbEntry} →
+          </Link>
+          <Link href="/games/career" className="pro-hall-link">
+            {dict.games.careerTitle} →
+          </Link>
+        </div>
+        <p className="text-xs text-sub">
+          {scratchPoolText(ov?.scratch?.prizes, "") || dict.games.hallHint}
+        </p>
+      </footer>
     </div>
   );
 }

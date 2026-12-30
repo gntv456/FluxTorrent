@@ -1,40 +1,62 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Modal } from "@/components/modal";
-import { api } from "@/lib/api-client";
+import { api, ApiError } from "@/lib/api-client";
 import { fmt } from "@/i18n/config";
-import { useI18n } from "@/i18n/client";
+import { apiErrorMessage, useI18n } from "@/i18n/client";
 import { clientUuid } from "@/lib/client-uuid";
+import { todayStr } from "./home-attendance-shared";
 
-/** 首页签到与补签部件（从 home-sections.tsx 按域拆出，300 门禁）：
- *  ResubButton 补签卡弹层。签到日历本体在 home-sections-attendance.tsx。 */
-
-/** 补签卡按钮（0066 修复）：持有数徽标 + 过去 7 天日期选择弹层 + 明确错误提示 */
+/** 日历抽屉内直接展开，避免两层模态框抢焦点。独立签到页仍用弹窗。 */
 export function ResubButton({
   cards,
   onCardsChange,
+  inline = false,
+  shopEnabled = true,
 }: {
   cards: number;
-  onCardsChange?: (n: number) => void;
+  onCardsChange?: (n: number, date: string) => void;
+  inline?: boolean;
+  shopEnabled?: boolean;
 }) {
   const { dict, currency } = useI18n();
-  const t = dict.attResub2 ?? ({ btn: dict.review.resubMissed } as { btn?:
-    string });
+  const t = dict.attResub2;
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  const [signed, setSigned] = useState<Set<string>>(new Set());
-  // 可补日期：过去 30 天内（YYYY-MM-DD），按近到远——与后端 resub 窗口
-  // （gaps_http/misc.rs 1..=30，2026-11-15 工单 8221 对齐旧站 30 天口径）。
-  // 按站点时区（UTC+8）取日：此前直接 toISOString 切 UTC 日期——北京
-  // 0-8 点窗口「昨天」不在列表、尾项落到第 8 天（后端必拒），与
-  // home-attendance.tsx 的 todayStr 口径对齐。
-  const days = Array.from({ length: 30 }, (_, i) => {
-    const d = new Date(Date.now() + 8 * 3600e3 - (i + 1) * 86400e3);
-    return d.toISOString().slice(0, 10);
-  });
+  const [picked, setPicked] = useState<string | null>(null);
+  const [signed, setSigned] = useState<Set<string> | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const today = todayStr();
+  const needDays = open && cards > 0;
+
+  // /attendance.recent 跨月，含奖励为 0 的补签记录。未加载成功不允许花卡。
+  useEffect(() => {
+    if (!needDays) return;
+    let alive = true;
+    setFailed(false);
+    setPicked(null);
+    setSigned(null);
+    api.get<{ recent: [string, number, number][] }>("/api/v1/attendance")
+      .then(({ recent }) => {
+        if (alive) setSigned(new Set(recent.map(([date]) => date)));
+      })
+      .catch(() => {
+        if (alive) setFailed(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [needDays, retry, today]);
+
+  const days = Array.from({ length: 30 }, (_, i) =>
+    new Date(Date.parse(today) - (i + 1) * 86400e3).toISOString().slice(0, 10),
+  );
   async function doResub(date: string) {
+    if (busy || !signed || signed.has(date) || !days.includes(date)) return;
     setBusy(true);
     setMsg(null);
     try {
@@ -45,82 +67,142 @@ export function ResubButton({
           idempotency_key: `resub-web-${date}-${clientUuid()}`,
         },
       );
-      setMsg(dict.review.resubDone);
-      // 本地标记该日已补签，并把卡数回传给父层；不再 800ms 整页 reload
-      // （会把提示和滚动位置一起冲掉）。
-      setSigned((prev) => new Set(prev).add(date));
-      onCardsChange?.(r.cards_left);
+      setMsg(`${date} · ${t.ok}`);
+      setSigned(new Set(signed).add(date));
+      setPicked(null);
+      onCardsChange?.(r.cards_left, date);
     } catch (e) {
-      setMsg(dict.review.resubFail);
+      setMsg(
+        e instanceof ApiError
+          ? apiErrorMessage(dict, e)
+          : dict.review.resubFail,
+      );
+      // 弱网或另一标签页已处理，先刷新可选日，再允许重试。
+      setRetry((r) => r + 1);
     } finally {
       setBusy(false);
     }
   }
+
+  const title = t.btn + fmt(t.holdSuffix, { n: cards });
+  const content = open && (
+    <div className="flex flex-col gap-2 text-sm">
+      {msg && <p role="status">{msg}</p>}
+      {cards <= 0 ? (
+        <p>
+          {dict.home2.heroCardNote.replace("{cards}", "0")}{" "}
+          {shopEnabled && (
+            <a href="/shop" className="font-bold text-link underline">
+              {dict.shop.title.replace("{magic}", currency)}
+            </a>
+          )}
+        </p>
+      ) : failed ? (
+        <p role="alert">
+          {dict.common.loadFailed}{" "}
+          <button
+            type="button"
+            className="min-h-11 px-3 text-link"
+            onClick={() => setRetry((r) => r + 1)}
+          >
+            {dict.common.retry}
+          </button>
+        </p>
+      ) : !signed ? (
+        <p role="status">{dict.common.loading}</p>
+      ) : (
+        <>
+          <p className="text-sub">{dict.home2.rulesBreak}</p>
+          <div className="grid grid-cols-4 gap-1 sm:grid-cols-6">
+            {days.map((d) => {
+              const done = signed.has(d);
+              return (
+                <button
+                  type="button"
+                  key={d}
+                  aria-pressed={picked === d}
+                  aria-label={`${d} ${done ? dict.review.resubSigned : t.btn}`}
+                  disabled={busy || done}
+                  onClick={() => {
+                    setPicked(d);
+                    setMsg(null);
+                  }}
+                  className={`min-h-11 rounded-md border text-xs font-bold
+                    disabled:opacity-60 ${
+                    picked === d
+                      ? "border-current bg-[var(--tone-brand-soft)]"
+                      : "border-line enabled:hover:border-[var(--tone-brand)]"
+                  }`}
+                >
+                  {d.slice(5)}
+                  {done ? " ✓" : ""}
+                </button>
+              );
+            })}
+          </div>
+          {picked && (
+            <button
+              type="button"
+              className="brand-button min-h-11"
+              disabled={busy}
+              onClick={() => doResub(picked)}
+            >
+              {busy ? dict.common.loading : dict.vouchers.confirm}
+              {" · "}{t.btn} {picked}
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
   return (
     <>
       <button
+        ref={trigger}
         type="button"
         className="min-h-11 rounded-full border border-line px-3 text-xs
           font-bold
           text-sub disabled:opacity-50"
-        title={dict.attResub2.note}
+        title={shopEnabled ? t.note : dict.home2.rulesBreak}
+        aria-expanded={inline ? open : undefined}
+        aria-haspopup={inline ? undefined : "dialog"}
         disabled={busy}
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          setMsg(null);
+          setOpen(!open);
+        }}
       >
         {t.btn}
         <span
-          className={`ml-1 rounded-full px-1.5 text-xs ${cards > 0 ?
-            "bg-mint/30 text-ink"
-            : "bg-coral/20 text-[var(--danger-text)]"}`}
+          className={`ml-1 rounded-full px-1.5 text-xs ${
+            cards > 0
+              ? "bg-[var(--tone-success-soft)] text-[var(--tone-success)]"
+              : "bg-[var(--tone-danger-soft)] text-[var(--tone-danger)]"
+          }`}
         >
           ×{cards}
         </span>
       </button>
-      <Modal
-        open={open}
-        onClose={() => setOpen(false)}
-        title={t.btn + fmt(t.holdSuffix, { n: cards })}
-      >
-        <div className="flex flex-col">
-            {cards === 0 ? (
-              <p className="rounded-[var(--r-md)] bg-sun/20 p-3 text-xs
-                text-ink">
-                暂无可用补签卡：可到
-                <a href="/shop" className="font-bold text-sky">
-                  {currency}商店
-                </a>
-                购买，或等管理发放。
-              </p>
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                {days.map((d) => (
-                  <button
-                    key={d}
-                    disabled={busy || signed.has(d)}
-                    onClick={() => doResub(d)}
-                    className={`min-h-11 rounded-full border px-3 text-xs
-                      font-bold
-                      disabled:opacity-50 ${
-                      signed.has(d)
-                        ? "border-mint bg-mint/20 text-mint"
-                        : "border-line hover:border-sky"
-                    }`}
-                    title={signed.has(d) ? dict.review.resubSigned : undefined}
-                  >
-                    {d.slice(5)}
-                    {signed.has(d) ? " ✓" : ""}
-                  </button>
-                ))}
-              </div>
-            )}
-            {msg && (
-              <p className="mt-3 rounded-[var(--r-md)] bg-sky-soft p-2 text-xs
-                text-ink">
-                {msg}
-              </p>
-            )}
-        </div>
-      </Modal>
+      {inline ? (
+        open && (
+          <section
+            className="basis-full"
+            aria-label={title}
+            onKeyDown={(e) => {
+              if (e.key !== "Escape") return;
+              e.stopPropagation();
+              setOpen(false);
+              trigger.current?.focus();
+            }}
+          >
+            {content}
+          </section>
+        )
+      ) : (
+        <Modal open={open} onClose={() => setOpen(false)} title={title}>
+          {content}
+        </Modal>
+      )}
     </>
   );
 }

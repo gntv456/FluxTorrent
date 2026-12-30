@@ -1,6 +1,7 @@
 "use client";
 
 import { useI18n } from "@/i18n/client";
+import { useAdminPermission } from "./use-admin-directory";
 
 import type { Detail } from "./admin-user-detail-shared";
 import { TAB_BTN_CLS } from "./admin-user-detail-actions-forms";
@@ -13,7 +14,7 @@ import { ClearTrafficButtons } from "./admin-user-detail-clear-traffic";
 
 /** 下载/挂起切换按钮的两种态样式 */
 const DANGER_CLS = "border border-line text-[var(--danger-text)]";
-const MINT_CLS = "bg-mint text-[var(--text-on-accent)]";
+const MINT_CLS = "bg-[var(--tone-success)] text-[var(--tone-on-accent)]";
 /** 下载开关按钮整串（避免行内模板超宽） */
 const DL_BTN_CLS = `${TAB_BTN_CLS}${DANGER_CLS}`.trim();
 
@@ -21,8 +22,8 @@ const DL_BTN_CLS = `${TAB_BTN_CLS}${DANGER_CLS}`.trim();
 const SOLID_BASE =
   "min-h-11 rounded-full px-4 text-xs font-bold " +
   "text-[var(--text-on-accent)]";
-const SOLID_MINT_CLS = `${SOLID_BASE} bg-mint`;
-const SOLID_CORAL_CLS = `${SOLID_BASE} bg-coral`;
+const SOLID_MINT_CLS = `${SOLID_BASE} bg-[var(--tone-success)]`;
+const SOLID_CORAL_CLS = `${SOLID_BASE} bg-[var(--tone-danger)]`;
 
 export function PunitiveActions(props: {
   d: Detail;
@@ -36,8 +37,13 @@ export function PunitiveActions(props: {
 }) {
   const u = useI18n().dict.userDetail;
   const { d, busy } = props;
+  const flags = useAdminPermission("user.flags");
+  const status = useAdminPermission("user.status");
+  const remove = useAdminPermission("user.delete_disabled");
+  const adjust = useAdminPermission("user.adjust");
   return (
     <>
+      {flags && <>
       <button
         disabled={busy}
         onClick={() => props.onToggle("download_enabled")}
@@ -54,7 +60,8 @@ export function PunitiveActions(props: {
       >
         {d.suspended ? u.btnUnsuspend : u.btnSuspend}
       </button>
-      {d.status === 1 && (
+      </>}
+      {status && d.status === 1 && (
         <button
           disabled={busy}
           onClick={() => props.onChangeStatus(0)}
@@ -63,7 +70,7 @@ export function PunitiveActions(props: {
           {u.btnUnmute}
         </button>
       )}
-      {d.status === 2 && (
+      {status && d.status === 2 && (
         <button
           disabled={busy}
           onClick={() => props.onChangeStatus(0)}
@@ -72,7 +79,7 @@ export function PunitiveActions(props: {
           {u.btnUnban}
         </button>
       )}
-      {d.status === 0 && (
+      {status && d.status === 0 && (
         <button
           disabled={busy}
           onClick={() => props.onChangeStatus(1)}
@@ -81,7 +88,7 @@ export function PunitiveActions(props: {
           {u.btnMute}
         </button>
       )}
-      {d.status < 2 && (
+      {status && d.status < 2 && (
         <button
           disabled={busy}
           onClick={() => props.onChangeStatus(2)}
@@ -90,8 +97,9 @@ export function PunitiveActions(props: {
           {u.btnBan}
         </button>
       )}
-      <ClearTrafficButtons {...props} dangerCls={props.dangerCls} />
-      {d.status >= 2 && (
+      {adjust &&
+        <ClearTrafficButtons {...props} dangerCls={props.dangerCls} />}
+      {remove && d.status >= 2 && (
         <button
           disabled={busy}
           onClick={props.onDeleteUser}

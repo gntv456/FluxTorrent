@@ -21,6 +21,7 @@ export type AskAct =
   | "clearDown";
 
 export function UserDetailDialogs({
+  busy,
   askStatus,
   setAskStatus,
   statusReason,
@@ -33,6 +34,7 @@ export function UserDetailDialogs({
   onStatus,
   onAct,
 }: {
+  busy?: boolean;
   askStatus: 0 | 1 | 2 | null;
   setAskStatus: (v: 0 | 1 | 2 | null) => void;
   statusReason: string;
@@ -42,8 +44,10 @@ export function UserDetailDialogs({
   username: string;
   newName: string;
   uid: number;
-  onStatus: (next: 0 | 1 | 2, reason: string) => void;
-  onAct: (act: AskAct) => void;
+  onStatus: (
+    next: 0 | 1 | 2, reason: string,
+  ) => void | boolean | Promise<boolean | void>;
+  onAct: (act: AskAct) => void | boolean | Promise<boolean | void>;
 }) {
   const { dict } = useI18n();
   const ud = dict.userDetail;
@@ -52,11 +56,16 @@ export function UserDetailDialogs({
       <ConfirmDialog
         open={askStatus !== null}
         onClose={() => setAskStatus(null)}
-        onConfirm={() => {
-          const next = askStatus ?? 0;
-          setAskStatus(null);
-          onStatus(next, statusReason);
+        onConfirm={async () => {
+          const reason = statusReason.trim();
+          if (!askStatus || !reason || busy) return;
+          const done = await onStatus(askStatus, reason);
+          if (done !== false) setAskStatus(null);
         }}
+        busy={busy}
+        confirmDisabled={!statusReason.trim()}
+        confirmLabel={askStatus === 2 ? ud.btnBan : ud.btnMute}
+        message={`${username} (#${uid})`}
         tone="danger"
         title={askStatus === 2 ? ud.btnBan : ud.btnMute}
       >
@@ -64,6 +73,8 @@ export function UserDetailDialogs({
           {askStatus === 2 ? ud.banReason : ud.muteReason}
           <input
             value={statusReason}
+            disabled={busy}
+            maxLength={200}
             autoFocus
             onChange={(e) => setStatusReason(e.target.value)}
             className={ASK_INPUT}
@@ -73,10 +84,12 @@ export function UserDetailDialogs({
       <ConfirmDialog
         open={askAct !== null}
         onClose={() => setAskAct(null)}
-        onConfirm={() => {
-          const act = askAct;
-          setAskAct(null);
-          if (act !== null) onAct(act);
+        busy={busy}
+        onConfirm={async () => {
+          if (askAct && !busy) {
+            const done = await onAct(askAct);
+            if (done !== false) setAskAct(null);
+          }
         }}
         tone={
           askAct === "deleteUser" ||

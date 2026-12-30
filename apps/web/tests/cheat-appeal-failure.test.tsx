@@ -1,8 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 
 import { CheatAppealBox } from "@/components/cheat-appeal-box";
-import { ApiError } from "@/lib/api-client";
+import { ApiError, setSessionCookie } from "@/lib/api-client";
 import { LocaleProvider } from "@/i18n/client";
 import { zhCN } from "@/i18n/zh-CN";
 
@@ -32,7 +32,10 @@ function mount() {
 
 beforeEach(() => {
   get.mockReset();
+  setSessionCookie(true);
 });
+
+afterEach(() => setSessionCookie(false));
 
 describe("我的作弊申诉取数失败（P-614）", () => {
   it("失败显示加载失败，不再显示暂无申诉记录", async () => {

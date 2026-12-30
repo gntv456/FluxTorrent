@@ -5,16 +5,7 @@ import { AdminShell, type PanelEntry } from "@/components/admin-shell";
 import { LocaleProvider } from "@/i18n/client";
 import { zhCN } from "@/i18n/zh-CN";
 
-/**
- * 0471：首页排版/视图布局的兜底导航补注必须按 min_class 收口。
- * 此前补注无条件注入：98 档以下职员看得到入口、点保存却 403
- * （入口与后端执法不是同一把钥匙）。保存端点自 settings.manage(99)
- * 拆为 layout.manage(98)，补注同步只给 ≥98 档看。
- *
- * 负控：回放 HEAD admin-shell（inject 不判 classId）⇒ 第一条红
- * （95 档也画出了「首页排版」按钮）；其余正控两边都绿。
- */
-
+/** 导航以权限过滤后的条目为准。高等级也不能绕过个人撤权和模块开关。 */
 function mount(
   classId: number | undefined,
   entries: PanelEntry[] = [],
@@ -39,19 +30,13 @@ function mount(
 const navBtn = (name: string) =>
   screen.queryByRole("button", { name });
 
-describe("管理导航兜底补注的档位收口（0471）", () => {
-  it("95 档（主管）看不到排版入口，运维入口仍在（补注本身活着）", () => {
-    mount(95, [], "ops");
+describe("管理工具只展示服务端授权的条目", () => {
+  it.each([95, 98, 99])("%i 档不能重新补回被撤销的工具", classId => {
+    mount(classId, [], "ops");
     expect(navBtn(zhCN.homeLayout.title)).toBeNull();
     expect(navBtn(zhCN.viewLayout.title)).toBeNull();
-    // 运维 min_class=90：同一次补注机制产物，证明不是整段没渲染
-    expect(navBtn(zhCN.adminops.entry)).toBeTruthy();
-  });
-
-  it("98 档（维护开发员）看得到两条排版入口", () => {
-    mount(98);
-    expect(navBtn(zhCN.homeLayout.title)).toBeTruthy();
-    expect(navBtn(zhCN.viewLayout.title)).toBeTruthy();
+    expect(navBtn(zhCN.adminops.entry)).toBeNull();
+    expect(screen.queryAllByRole("button", { expanded: true })).toHaveLength(0);
   });
 
   it("后端已返回条目时不重复补注（99 档只有一条）", () => {

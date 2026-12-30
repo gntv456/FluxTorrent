@@ -128,8 +128,10 @@ export function UsersTable({
       <thead>
         <tr>
           <td className="colhead w-10">
+            <label className="ux-check-cell">
             <input
               type="checkbox"
+              aria-label={dict.admin.pickPage}
               checked={
                 (data?.rows.length ?? 0) > 0 &&
                 data!.rows.every((u) => sel.has(u.id))
@@ -140,6 +142,7 @@ export function UsersTable({
                 )
               }
             />
+            </label>
           </td>
           <th scope="col" className="colhead">
             {sortBtn("id", "Id")}
@@ -180,8 +183,10 @@ export function UsersTable({
         {data?.rows.map((u) => (
           <tr key={u.id}>
             <td>
+              <label className="ux-check-cell">
               <input
                 type="checkbox"
+                aria-label={u.username}
                 checked={sel.has(u.id)}
                 onChange={(e) =>
                   setSel((prev) => {
@@ -192,6 +197,7 @@ export function UsersTable({
                   })
                 }
               />
+              </label>
             </td>
             <td>{u.id}</td>
             <td>
@@ -199,7 +205,7 @@ export function UsersTable({
                 {u.username}
               </a>
               {u.status > 0 && (
-                <span className="ml-1 rounded-full bg-coral/20 px-2 py-0.5 text-xs text-[var(--danger-text)]">
+                <span className="ml-1 rounded-full bg-[var(--tone-danger-soft)] px-2 py-0.5 text-xs text-[var(--danger-text)]">
                   {STATUS_LABELS[u.status] ?? u.status}
                 </span>
               )}

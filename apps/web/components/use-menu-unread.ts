@@ -4,11 +4,14 @@ import { useEffect, useState } from "react";
 import { api, hasSessionCookie } from "@/lib/api-client";
 import { MAIL_UNREAD_EVENT } from "@/lib/mail-event";
 
-export function useMenuUnread(initial: number | undefined): number {
+export function useMenuUnread(
+  initial: number | undefined,
+  enabled = true,
+): number {
   const [live, setLive] = useState<number>();
 
   useEffect(() => {
-    if (!hasSessionCookie()) return;
+    if (!enabled || !hasSessionCookie()) return;
     let stream: EventSource | undefined;
     let version = 0;
     const close = () => {
@@ -57,7 +60,7 @@ export function useMenuUnread(initial: number | undefined): number {
       close();
       window.removeEventListener(MAIL_UNREAD_EVENT, refresh);
     };
-  }, []);
+  }, [enabled]);
 
-  return live ?? initial ?? 0;
+  return enabled ? live ?? initial ?? 0 : 0;
 }

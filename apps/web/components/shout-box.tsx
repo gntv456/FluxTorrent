@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
 import { isStaffClass } from "@/lib/domain/user-class";
 import { useConfirm, AskDialog } from "@/components/ui/use-confirm";
@@ -10,95 +10,65 @@ import { Icon } from "@/components/icons";
 import { ShoutEmojiBar } from "@/components/shout-emoji";
 import { ShoutCommands, type BotCommand } from "@/components/shout-commands";
 import { useBotReplies } from "@/components/shout-bot";
-import {
-  ShoutRow,
-  ShoutBotRow,
-  type Shout,
-} from "@/components/shout-row";
+import { ShoutRow, ShoutBotRow } from "@/components/shout-row";
+import { useShoutFeed } from "@/components/shout-feed";
 
-/** 聊天盒（shoutbox.php 复刻）：最近 50 条 + 发言框（1-300 字），15s 自动刷新
- *  0078：消息以 / 开头时额外调用 GET /shoutbox/bot/exec?cmd= 并把回话插入聊天流
- *
- *  2026-11-02：加 active 开关——手机端首页把聊天收进抽屉，抽屉外那份
- *  （CSS 隐去）不该再每 15 秒轮询一次；抽屉里那份是独立实例，照常轮询。
- *
- *  2026-11-15：NP 惯例四件接线——发言冷却倒计时（后端 10s rate_window
- *  可见化）/ 行内删除（本人 2 分钟内+职员）/ 快捷表情 / /me 动作。
- *
- *  2026-12-09：排序改「最新在上」（新→旧）。接口按 id DESC 返回，前端
- *  不再 reverse；机器人回话是本会话刚产生的，置顶。 */
+/** 手机抽屉和桌面共用。隐藏实例暂停轮询，消息按最新在前。 */
 export function ShoutBox({ active = true }: { active?: boolean } = {}) {
   const { dict, locale } = useI18n();
   const t = dict.shoutbox;
   const tb = dict.shoutbot;
-  const [items, setItems] = useState<Shout[] | null>(null);
+  const { items, failed, countdown, load, refreshAfterWrite } =
+    useShoutFeed(active);
   const [text, setText] = useState("");
+  const field = useRef<HTMLInputElement>(null);
+  function insertEmoji(emoji: string) {
+    const el = field.current;
+    if (!el) return;
+    const start = el.selectionStart ?? text.length;
+    const end = el.selectionEnd ?? start;
+    const next = text.slice(0, start) + emoji + text.slice(end);
+    el.focus();
+    if (next.length > el.maxLength) return;
+    setText(next);
+    const caret = start + emoji.length;
+    requestAnimationFrame(() => el.setSelectionRange(caret, caret));
+  }
   const [msg, setMsg] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const bot = useBotReplies();
-  // 清空（0406 纯净化配套）：仅职员可见；danger 确认防手滑。
-  // me.id：本人 2 分钟内撤回自己的发言（后端 shoutbox_delete 口径）
+  // 逐条删除按等级/本人时限判断；整板清空由管理员单独授权 fun.manage。
   const [meClass, setMeClass] = useState<number | null>(null);
   const [meId, setMeId] = useState<number | null>(null);
+  const [canClear, setCanClear] = useState(false);
+  const [commands, setCommands] = useState<BotCommand[]>([]);
   const ask = useConfirm();
   useEffect(() => {
+    if (!active) return;
+    let live = true;
     api
       .get<{ id?: number; class_id?: number }>("/api/v1/me")
       .then((m) => {
+        if (!live) return;
         setMeClass(m.class_id ?? null);
         setMeId(m.id ?? null);
       })
       .catch(() => {});
-  }, []);
-  const [commands, setCommands] = useState<BotCommand[]>([]);
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
-  // 可见刷新倒计时（秒级）：与轮询同一节拍，到 0 触发 load 并重置为 REFRESH_SECS
-  const REFRESH_SECS = 15;
-  const [countdown, setCountdown] = useState(REFRESH_SECS);
+    api
+      .get<{ perms: string[] }>("/api/v1/me/perms")
+      .then((r) => { if (live) setCanClear(r.perms.includes("fun.manage")); })
+      .catch(() => { if (live) setCanClear(false); });
+    api
+      .get<{ commands: BotCommand[] }>("/api/v1/shoutbox/bot")
+      .then((r) => { if (live) setCommands(r.commands ?? []); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [active]);
   // 发言冷却（后端 rate_window 10s 同拍）：发送成功即起倒计时，
   // 归零前发送钮禁用——把 429 变成可见的「等 N 秒」，不再靠报错体感
   const COOLDOWN_SECS = 10;
   const [cooldown, setCooldown] = useState(0);
-
-  // P-314：拉取失败此前 setItems([]) ⇒ 留言板显示「暂无留言」，把故障演成空板；
-  // 会员会以为自己的留言被清了。failed 只用来换那一句文案。
-  const [failed, setFailed] = useState(false);
-  const load = useCallback(async () => {
-    setFailed(false);
-    try {
-      setItems(await api.get<Shout[]>("/api/v1/shoutbox"));
-    } catch {
-      setItems([]);
-      setFailed(true);
-    }
-  }, []);
-  useEffect(() => {
-    if (!active) return;
-    load();
-    setCountdown(REFRESH_SECS);
-    // 单节拍驱动：每秒递减倒计时，归 0 即刷新并重置。倒计时与轮询天然同步，
-    // 避免两个独立 timer 各跑各的造成「数字到 0 了却没刷」的错位。
-    timer.current = setInterval(() => {
-      setCountdown((n) => {
-        if (n <= 1) {
-          load();
-          return REFRESH_SECS;
-        }
-        return n - 1;
-      });
-    }, 1000);
-    return () => {
-      if (timer.current) clearInterval(timer.current);
-    };
-  }, [load, active]);
-
-  // 命令列表（占位提示 + 快捷按钮）；失败静默
-  useEffect(() => {
-    api
-      .get<{ commands: BotCommand[] }>("/api/v1/shoutbox/bot")
-      .then((r) => setCommands(r.commands ?? []))
-      .catch(() => {});
-  }, []);
 
   // 发言冷却递减（独立于刷新轮询；active=false 的隐藏实例同样在跑——
   // 冷却是「距上次发言」的全局约束，与面板可见性无关）
@@ -113,6 +83,7 @@ export function ShoutBox({ active = true }: { active?: boolean } = {}) {
   async function send(rawArg?: string) {
     const raw = (rawArg ?? text).trim();
     if (!raw || busy) return;
+    setNotice(null);
     if (cooldown > 0) {
       setMsg(t.cooldown.replace("{n}", String(cooldown)));
       return;
@@ -121,8 +92,12 @@ export function ShoutBox({ active = true }: { active?: boolean } = {}) {
     setMsg(null);
     try {
       await api.post("/api/v1/shoutbox", { message: raw });
-      if (rawArg !== undefined) setText("");
+      // 只清掉本次提交的草稿。快捷命令和请求途中输入的下一条都应保留。
+      if (rawArg === undefined) {
+        setText((draft) => draft === text ? "" : draft);
+      }
       setCooldown(COOLDOWN_SECS);
+      refreshAfterWrite();
       // /命令：额外触发机器人回话，展示在本会话聊天流。
       // /me 动作（带参数）不是机器人命令，跳过。
       if (raw.startsWith("/") && !raw.startsWith("/me ")) {
@@ -132,7 +107,6 @@ export function ShoutBox({ active = true }: { active?: boolean } = {}) {
           setMsg(bot.isApiErr(e) ? e.message : tb.replyFailed);
         }
       }
-      load();
     } catch (e) {
       setMsg(e instanceof ApiError ? e.message : dict.common.networkError);
     } finally {
@@ -140,32 +114,25 @@ export function ShoutBox({ active = true }: { active?: boolean } = {}) {
     }
   }
 
-  async function delOne(id: number) {
-    if (busy) return;
+  async function remove(id: number | "all") {
     setBusy(true);
     setMsg(null);
+    setNotice(null);
     try {
-      await api.post("/api/v1/shoutbox/delete", { id });
-      setMsg(t.deleted);
-      load();
+      if (id === "all") {
+        const r = await api.post<{ cleared: number }>(
+          "/api/v1/shoutbox/clear",
+        );
+        setNotice(t.clearDone.replace("{n}", String(r.cleared)));
+        bot.reset();
+      } else {
+        await api.post("/api/v1/shoutbox/delete", { id });
+        setNotice(t.deleted);
+      }
+      refreshAfterWrite(id);
     } catch (e) {
-      setMsg(e instanceof ApiError ? e.message : dict.common.networkError);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function clearAll() {
-    if (busy) return;
-    setBusy(true);
-    setMsg(null);
-    try {
-      const r = await api.post<{ cleared: number }>("/api/v1/shoutbox/clear");
-      setMsg(t.clearDone.replace("{n}", String(r.cleared)));
-      setItems([]);
-      bot.reset();
-    } catch (e) {
-      setMsg(e instanceof ApiError ? e.message : dict.common.networkError);
+      // 让确认框保持打开，原地展示失败原因并可重试。
+      throw e instanceof ApiError ? e : new Error(dict.common.networkError);
     } finally {
       setBusy(false);
     }
@@ -194,19 +161,20 @@ export function ShoutBox({ active = true }: { active?: boolean } = {}) {
           {t.refreshIn
             ? t.refreshIn.replace("{n}", String(countdown))
             : t.note}
-          {staff && (
+          {canClear && (
             <button
               type="button"
               className={
-                "text-xs text-[var(--danger-text)] underline " +
-                "disabled:opacity-50"
+                "min-h-11 min-w-11 text-xs text-[var(--danger-text)] " +
+                "underline disabled:opacity-50"
               }
               disabled={busy || (items ?? []).length === 0}
               onClick={() =>
                 ask.open({
                   tone: "danger",
                   title: t.clearAsk,
-                  run: () => void clearAll(),
+                  confirmLabel: t.clear,
+                  run: () => remove("all"),
                 })
               }
             >
@@ -216,6 +184,18 @@ export function ShoutBox({ active = true }: { active?: boolean } = {}) {
         </small>
       </header>
       <AskDialog {...ask} />
+      {failed && (
+        <p className="shoutbox__msg" role="status">
+          {dict.common.loadFailed}{" "}
+          <button
+            type="button"
+            className="min-h-11 px-2 underline"
+            onClick={() => void load()}
+          >
+            {dict.common.retry}
+          </button>
+        </p>
+      )}
       <ul className="shoutbox__list">
         {/* 2026-12-09 排序改为「最新在上」（站长口径）：接口本身就按
             id DESC 返回（新→旧），此前这里再 reverse 一次成了旧→新。
@@ -239,17 +219,25 @@ export function ShoutBox({ active = true }: { active?: boolean } = {}) {
             meId={meId}
             staff={staff}
             busy={busy}
-            onDel={(id) => void delOne(id)}
+            onDel={(id) => ask.open({
+              tone: "danger",
+              title: t.delConfirm,
+              message: `${s.username ?? "?"}: ${s.message}`,
+              run: () => remove(id),
+            })}
             timeStr={timeStr}
           />
         ))}
-        {items !== null && items.length === 0 && bot.replies.length === 0 && (
+        {!failed && !items?.length && bot.replies.length === 0 && (
           <li className="shoutbox__empty">
-            {failed ? dict.common.loadFailed : t.empty}
+            {items === null ? dict.common.loading : t.empty}
           </li>
         )}
       </ul>
-      {msg && <p className="shoutbox__msg">{msg}</p>}
+      {notice && (
+        <p role="status" className="px-3 pb-2 text-sm text-sub">{notice}</p>
+      )}
+      {msg && <p role="status" className="shoutbox__msg">{msg}</p>}
       <form
         className="shoutbox__form"
         onSubmit={(e) => {
@@ -262,13 +250,19 @@ export function ShoutBox({ active = true }: { active?: boolean } = {}) {
         {commands.length > 0 && (
           <ShoutCommands
             commands={commands}
-            busy={busy}
+            busy={busy || cooldown > 0}
             onRun={(cmd) => void send(cmd)}
-            onFill={(cmd) => setText(cmd)}
+            onFill={(cmd) => {
+              setText((draft) =>
+                draft.startsWith(cmd) ? draft : `${cmd}${draft}`,
+              );
+              field.current?.focus();
+            }}
           />
         )}
-        <ShoutEmojiBar onPick={(emoji) => setText((v) => v + emoji)} />
+        <ShoutEmojiBar onPick={insertEmoji} />
         <input
+          ref={field}
           value={text}
           onChange={(e) => setText(e.target.value)}
           maxLength={300}

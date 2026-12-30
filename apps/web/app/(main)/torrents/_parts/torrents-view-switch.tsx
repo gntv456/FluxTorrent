@@ -113,7 +113,7 @@ export function TorrentsViewSwitch({
           <div className={GROUP_CLS} role="group" aria-label={officialOnly}>
             <a
               href={href("official", sp.official === "1" ? undefined : "1")}
-              aria-pressed={sp.official === "1"}
+              aria-current={sp.official === "1" ? "true" : undefined}
               className={`${PILL_CLS} ${
                 sp.official === "1" ? ON_CLS : OFF_CLS
               }`}
@@ -143,11 +143,11 @@ export function TorrentsViewSwitch({
         </div>
       </div>
       {/* 手机：药丸收成三个下拉（首屏优先给内容，窄屏允许换行） */}
-      <div className="flex flex-wrap items-center gap-1.5 md:hidden">
+      <div className="torrents-modes md:hidden">
         {allowOfficial && (
         <a
           href={href("official", sp.official === "1" ? undefined : "1")}
-          aria-pressed={sp.official === "1"}
+          aria-current={sp.official === "1" ? "true" : undefined}
           className={`${PILL_CLS} inline-flex min-h-11 items-center
             border border-line ${
             sp.official === "1" ? ON_CLS : OFF_CLS
@@ -156,32 +156,34 @@ export function TorrentsViewSwitch({
           {officialOnly}
         </a>
         )}
-        {allowGroup && (
-        <TorrentsViewSelect
-          label={t.groupLabel}
-          current={groupHref(grouped)}
-          options={[false, true].map((on) => ({
-            href: groupHref(on),
-            label: on ? dict.works.viewGroup : t.groupOff,
-          }))}
-        />
-        )}
-        <TorrentsViewSelect
-          label={t.viewLabel}
-          current={href("view", view)}
-          options={TORRENT_VIEWS.map((v) => ({
-            href: href("view", v),
-            label: labels[v],
-          }))}
-        />
-        <TorrentsViewSelect
-          label={t.perPage.replace("{n}", "N")}
-          current={href("limit", String(pageSize))}
-          options={PAGE_SIZES.map((n) => ({
-            href: href("limit", String(n)),
-            label: t.perPage.replace("{n}", String(n)),
-          }))}
-        />
+        <div className="torrents-options">
+          {allowGroup && (
+          <TorrentsViewSelect
+            label={t.groupLabel}
+            current={groupHref(grouped)}
+            options={[false, true].map((on) => ({
+              href: groupHref(on),
+              label: on ? dict.works.viewGroup : t.groupOff,
+            }))}
+          />
+          )}
+          <TorrentsViewSelect
+            label={t.viewLabel}
+            current={href("view", view)}
+            options={TORRENT_VIEWS.map((v) => ({
+              href: href("view", v),
+              label: labels[v],
+            }))}
+          />
+          <TorrentsViewSelect
+            label={t.perPage.replace("{n}", "N")}
+            current={href("limit", String(pageSize))}
+            options={PAGE_SIZES.map((n) => ({
+              href: href("limit", String(n)),
+              label: t.perPage.replace("{n}", String(n)),
+            }))}
+          />
+        </div>
       </div>
     </>
   );

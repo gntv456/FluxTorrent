@@ -1,0 +1,596 @@
+/* 娱乐屋专业游艺皮肤 · 舞台组三（猜大小/宠物/钓鱼/农场） */
+
+[data-arcade="sweet"].pro-arcade {
+  --cab-chip-red: #c92f3b;
+  --cab-chip-green: #228554;
+  --cab-chip-blue: #2864b8;
+  --cab-pet-halo: 0 0 44px rgba(124, 227, 196, 0.22);
+  --cab-chip-sh: 0 6px 14px rgba(12, 20, 38, 0.28);
+  --cab-table-ring: inset 0 0 0 6px rgba(7, 43, 32, 0.65), inset 0 0 0 7px
+    rgba(233, 196, 106, 0.32);
+}
+
+/* ── 猜大小：全宽墨绿丝绒赌桌 + 同构筹码 + 押注格 ── */
+
+.pro-arcade .bs-room-page .bs-stage {
+  max-width: 100% !important;
+  min-height: 340px !important;
+  background: radial-gradient(95% 85% at 50% 38%, var(--cab-felt)
+    0%, var(--cab-felt-deep) 100%) !important;
+  border: 2px solid color-mix(in srgb, var(--cab-gold) 50%, transparent);
+  box-shadow: var(--cab-table-ring) !important;
+}
+
+.pro-arcade .bs-room-page .bs-stage::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 340px;
+  height: 190px;
+  transform: translate(-50%, -50%);
+  border: 1.5px dashed color-mix(in srgb, var(--cab-gold) 34%, transparent);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.pro-arcade .bs-room-page .bs-dealer {
+  left: auto;
+  right: 6%;
+  transform: none;
+  opacity: 0.24;
+}
+
+.pro-arcade .bs-room-page .bs-dealer-img {
+  height: 290px;
+}
+
+.pro-arcade .bs-room-page .bs-badge-round {
+  background: color-mix(in srgb, var(--cab-void) 60%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--cab-gold) 45%, transparent);
+  color: var(--cab-gold-hi) !important;
+  border-radius: var(--r-pill);
+}
+
+.pro-arcade .bs-room-page .bs-count-box {
+  top: 14px;
+  right: 16px;
+  bottom: auto;
+  min-width: 108px;
+  padding: 8px 12px;
+  background: color-mix(in srgb, var(--cab-void) 72%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--cab-gold) 60%, transparent);
+  border-radius: var(--r-md);
+  box-shadow: var(--cab-sh-card);
+}
+
+.pro-arcade .bs-room-page .bs-count-label {
+  color: var(--cab-gold);
+}
+
+.pro-arcade .bs-room-page .bs-count-num {
+  color: var(--cab-ink);
+  font-size: 1.5rem;
+}
+
+.pro-arcade .bs-room-page .bs-last-panel {
+  left: 16px;
+  bottom: 16px;
+  min-width: 132px;
+  padding: 8px 12px;
+  background: color-mix(in srgb, var(--cab-void) 66%, transparent);
+  border: 1px solid color-mix(in srgb, var(--cab-ink) 16%, transparent);
+  border-radius: var(--r-md);
+}
+
+.pro-arcade .bs-room-page .bs-last-row1 {
+  color: var(--cab-ink-dim);
+  font-size: 0.75rem;
+  margin-bottom: 4px;
+}
+
+.pro-arcade .bs-room-page .bs-last-row2 {
+  color: var(--cab-ink);
+  font-size: 0.75rem;
+}
+
+.pro-arcade .bs-room-page .bs-dice-tray {
+  margin: auto;
+  padding: 48px 16px 68px;
+  gap: 14px;
+}
+
+.pro-arcade .bs-room-page .bs-dice {
+  gap: 16px;
+}
+
+.pro-arcade .bs-room-page .bs-dice-cap {
+  background: color-mix(in srgb, var(--cab-void) 45%, transparent);
+  color: var(--cab-gold-hi);
+  border-radius: var(--r-pill);
+  padding: 3px 14px;
+  font-weight: 700;
+  font-size: 0.8125rem;
+}
+
+.pro-arcade .bs-room-page .bs-chips {
+  gap: 16px;
+  padding: 4px 0;
+}
+
+.pro-arcade .bs-room-page .bs-chip {
+  width: 56px;
+  height: 56px;
+  border: 5px dashed var(--cab-ink);
+  box-shadow: var(--cab-chip-sh);
+  transition: transform var(--motion-fast), box-shadow var(--motion-fast);
+}
+
+.pro-arcade .bs-room-page .bs-chip.is-active {
+  transform: translateY(-4px) scale(1.05);
+  outline: 3px solid var(--cab-gold);
+  box-shadow: 0 10px 20px rgba(12 20 38 0.3);
+}
+
+.pro-arcade .bs-room-page .bs-chip--red .bs-chip-inner {
+  color: var(--cab-chip-red);
+}
+
+.pro-arcade .bs-room-page .bs-chip--green .bs-chip-inner {
+  color: var(--cab-chip-green);
+}
+
+.pro-arcade .bs-room-page .bs-chip--blue .bs-chip-inner {
+  color: var(--cab-chip-blue);
+}
+
+.pro-arcade .bs-room-page .bs-picks {
+  max-width: 100% !important;
+  gap: 12px;
+}
+
+.pro-arcade .bs-pick, .pro-arcade .bs-pick.gold {
+  min-height: 102px;
+  padding: 14px 10px;
+  border-radius: var(--r-lg);
+  border: 1.5px solid color-mix(in srgb, var(--sky) 28%, transparent);
+  background: linear-gradient(165deg, var(--surface-card),
+    color-mix(in srgb, var(--sky) 8%, var(--surface-card))) !important;
+  box-shadow: var(--cab-sh-card) !important;
+}
+
+.pro-arcade .bs-pick.gold {
+  border-color: color-mix(in srgb, var(--cab-gold) 58%, transparent);
+  background: linear-gradient(165deg, var(--surface-card),
+    color-mix(in srgb, var(--cab-gold) 14%, var(--surface-card))) !important;
+}
+
+.pro-arcade .bs-pick[aria-disabled="true"] {
+  background: var(--surface-sunken) !important;
+  box-shadow: none !important;
+}
+
+.pro-arcade .bs-pick-t {
+  font-family: var(--font-body);
+  font-size: 1.375rem;
+  font-weight: 800;
+}
+
+.pro-arcade .bs-pick-s {
+  color: var(--text-sub);
+  font-size: 0.75rem;
+  margin-top: 3px;
+}
+
+.pro-arcade .gs-body > div:first-child > .flex.flex-col.gap-3:has(.bs-picks) {
+  padding: 16px !important;
+  background: var(--surface-card) !important;
+}
+
+/* ── 宠物：发光小窝草地圆舞台 + 清爽控制台 ── */
+
+.pro-arcade .pp-pen {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pro-arcade .pp-name {
+  color: var(--cab-ink);
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 1rem;
+  text-align: center;
+}
+
+.pro-arcade .pp-stage {
+  width: min(320px, 88%);
+  height: 260px;
+  margin: 10px auto 0;
+  border-radius: 36px !important;
+  background: radial-gradient(ellipse at 50% 66%, color-mix(in
+    srgb, var(--cab-leaf) 24%, var(--cab-cream)) 0%, color-mix(in
+    srgb, var(--cab-leaf) 13%, var(--cab-cream)) 58%,
+    var(--cab-cream) 100%) !important;
+  border: 2px solid color-mix(in srgb, var(--cab-gold) 50%, transparent);
+  box-shadow: var(--cab-pet-halo), var(--cab-sh-lg) !important;
+}
+
+.pro-arcade .pp-pet.pro-pp-pet {
+  width: 168px !important;
+  height: 156px !important;
+  left: 50% !important;
+  top: 55% !important;
+  right: auto !important;
+  bottom: auto !important;
+  margin-left: -84px !important;
+  margin-top: -78px !important;
+  transform: none !important;
+  font-size: 0 !important;
+}
+
+.pro-arcade .pp-lv {
+  top: 14px !important;
+  left: 14px !important;
+  right: auto !important;
+  width: auto !important;
+  height: auto !important;
+  padding: 4px 11px !important;
+  border-radius: var(--r-pill) !important;
+  background: var(--cab-gold) !important;
+  color: var(--cab-gold-ink) !important;
+  font-size: 0.75rem !important;
+  font-weight: 800 !important;
+}
+
+.pro-arcade .pp-bubble {
+  top: 14px !important;
+  right: auto !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  max-width: 150px;
+  background: var(--surface-card) !important;
+  color: var(--text-body) !important;
+  border-radius: var(--r-pill) !important;
+  border-bottom-right-radius: var(--r-pill) !important;
+  padding: 4px 12px !important;
+  white-space: nowrap;
+  box-shadow: var(--cab-sh-card) !important;
+}
+
+.pro-arcade .pp-species-tag {
+  color: var(--cab-ink-dim);
+  font-size: 0.75rem;
+  text-align: center;
+  margin-top: 8px;
+}
+
+.pro-arcade .pp-bars {
+  width: 100%;
+  max-width: 340px;
+  margin: 10px auto 0;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--cab-ink) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--cab-ink) 12%, transparent);
+}
+
+.pro-arcade .pp-bar-lb {
+  color: var(--cab-ink-dim) !important;
+}
+
+.pro-arcade .pp-bar-n {
+  color: var(--cab-ink) !important;
+}
+
+.pro-arcade .pp-track {
+  background: color-mix(in srgb, var(--cab-ink) 12%, transparent) !important;
+}
+
+.pro-arcade .pro-pp-console .pp-acts {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1.2fr;
+  gap: 10px;
+  width: 100%;
+}
+
+.pro-arcade .pro-pp-console .pp-act {
+  min-height: 48px;
+  border-radius: var(--r-md) !important;
+  font-size: 0.875rem;
+  font-weight: 700;
+  border: 1px solid var(--border-soft) !important;
+  background: var(--surface-sunken) !important;
+  color: var(--text-body) !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+.pro-arcade .pro-pp-console .pp-act.pro-pp-feed {
+  background: linear-gradient(180deg, var(--sweet-cta-top),
+    var(--sweet-cta-bottom)) !important;
+  color: var(--cab-ink) !important;
+  border: none !important;
+}
+
+.pro-arcade .pro-pp-console .pp-act.gold {
+  background: color-mix(in srgb, var(--cab-gold) 20%,
+    var(--surface-card)) !important;
+  color: var(--cab-gold-deep) !important;
+}
+
+.pro-arcade .pro-pp-subrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  font-size: 0.75rem;
+  color: var(--text-sub);
+}
+
+.pro-arcade .pro-pp-yield {
+  font-weight: 700;
+  color: var(--success-text);
+}
+
+.pro-arcade .pro-pp-subrow .pp-coupon {
+  margin: 0;
+  font-size: 0.75rem;
+}
+
+.pro-arcade .pro-pp-subrow .pp-custom-btn {
+  min-height: 32px !important;
+  padding: 4px 10px !important;
+  border-radius: var(--r-pill) !important;
+  background: var(--surface-sunken) !important;
+  border: 1px solid var(--border-soft) !important;
+  color: var(--sky-text);
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: none !important;
+}
+
+.pro-arcade .pro-pp-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: var(--r-md);
+  background: var(--surface-sunken);
+}
+
+/* ── 钓鱼：全宽星夜钓场 + 筹码条对齐 ── */
+
+.pro-arcade .gs-stage-box:has(.fp-pond-svg) {
+  padding: 0 !important;
+  background: var(--cab-void) !important;
+  border-color: color-mix(in srgb, var(--cab-gold) 24%,
+    transparent) !important;
+}
+
+.pro-arcade .fp-pond-svg, .pro-arcade .fp-pond-svg.fp-wide {
+  width: 100% !important;
+  max-width: 860px !important;
+}
+
+.pro-arcade .pro-chip-row button.arc-chip {
+  min-width: 50px;
+  min-height: 42px;
+  border-radius: var(--r-md);
+  font-weight: 700;
+}
+
+.pro-arcade .pro-chip-row input[type="number"] {
+  border-radius: var(--r-md) !important;
+  min-height: 42px !important;
+  border: 1px solid var(--border-soft) !important;
+}
+
+/* ── 农场：空地改田垄地块，去掉虚线上传框观感 ── */
+
+.pro-arcade .fp-plot.border-dashed,
+  .pro-arcade .fp-plot[class*="border-dashed"] {
+  background: repeating-linear-gradient(180deg, color-mix(in srgb,
+    var(--cab-soil) 20%, var(--cab-cream)) 0 9px, color-mix(in
+    srgb, var(--cab-soil) 13%, var(--cab-cream)) 9px 18px) !important;
+  border: 1px solid color-mix(in srgb, var(--cab-soil) 32%,
+    transparent) !important;
+  border-radius: var(--r-md) !important;
+}
+
+@media (max-width: 640px) {
+  .pro-arcade .pro-pp-console .pp-acts {
+    grid-template-columns: 1fr;
+
+  }
+  .pro-arcade .bs-room-page .bs-dice-tray {
+    padding: 40px 12px 76px;
+
+  }
+  .pro-arcade .bs-room-page .bs-last-panel {
+    padding: 6px 8px;
+    min-width: 108px;
+
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pro-arcade .bs-room-page .bs-chip {
+    transition: none !important;
+
+  }
+}
+
+/* ── 第二轮收口：猜大小下注卡与筹码、宠物归中、钓鱼与农场收尾 ── */
+
+[data-arcade="sweet"].pro-arcade .pro-bs-ctrl {
+  flex-direction: column !important;
+  align-items: stretch !important;
+  flex-wrap: nowrap !important;
+  gap: 14px !important;
+  padding: 16px 18px !important;
+  background: var(--surface-card) !important;
+}
+
+.pro-arcade .pro-bs-ctrl > .flex.flex-wrap {
+  flex: 0 1 auto !important;
+}
+
+.pro-arcade .bs-room-page .bs-chip {
+  border: 5px dashed var(--cab-cream) !important;
+  box-shadow: var(--cab-chip-sh) !important;
+}
+
+.pro-arcade .bs-room-page .bs-chip--red {
+  background: var(--cab-chip-red-bg) !important;
+}
+
+.pro-arcade .bs-room-page .bs-chip--green {
+  background: var(--cab-chip-green-bg) !important;
+}
+
+.pro-arcade .bs-room-page .bs-chip--blue {
+  background: var(--cab-chip-blue-bg) !important;
+}
+
+.pro-arcade .bs-room-page .bs-chip .bs-chip-inner {
+  background: var(--cab-cream) !important;
+}
+
+.pro-arcade .bs-room-page .bs-chip--red .bs-chip-inner {
+  color: var(--cab-chip-ink-red) !important;
+}
+
+.pro-arcade .bs-room-page .bs-chip--green .bs-chip-inner {
+  color: var(--cab-chip-ink-green) !important;
+}
+
+.pro-arcade .bs-room-page .bs-chip--blue .bs-chip-inner {
+  color: var(--cab-chip-ink-blue) !important;
+}
+
+.pro-arcade .pp-pet.pro-pp-pet {
+  position: absolute !important;
+  top: auto !important;
+  bottom: 24px !important;
+  margin-top: 0 !important;
+  margin-left: -84px !important;
+}
+
+.pro-arcade .pp-bubble {
+  animation: none !important;
+}
+
+.pro-arcade .pp-ground {
+  display: none !important;
+}
+
+.pro-arcade .pp-ground-shadow {
+  top: auto !important;
+  bottom: 18px !important;
+  left: 50% !important;
+  width: 112px !important;
+  margin-left: -56px !important;
+  transform: none !important;
+}
+
+.pro-arcade .gs-stage-box:has(.fp-pond-svg) {
+  padding: 14px !important;
+}
+
+.pro-arcade .fp-pond-svg, .pro-arcade .fp-pond-svg.fp-wide {
+  max-width: 960px !important;
+}
+
+.pro-arcade .fs-rod-up {
+  background: linear-gradient(180deg, var(--sweet-cta-top),
+    var(--sweet-cta-bottom)) !important;
+  color: var(--cab-ink) !important;
+  border-radius: var(--r-md) !important;
+  box-shadow: none !important;
+  border: none !important;
+  font-family: var(--font-body) !important;
+}
+
+.pro-arcade .fp-plot.border-dashed,
+  .pro-arcade .fp-plot[class*="border-dashed"] {
+  background: var(--cab-soil-bed) !important;
+  border: 1.5px dashed color-mix(in srgb, var(--cab-soil) 45%,
+    transparent) !important;
+  box-shadow: inset 0 2px 6px color-mix(in srgb, var(--cab-soil)
+    12%, transparent) !important;
+}
+
+.pro-arcade .fp-plot, .pro-arcade .fp-plot * {
+  color: var(--cab-soil) !important;
+}
+
+.pro-arcade .pro-fp-plant {
+  background: var(--cab-leaf-btn) !important;
+  color: var(--cab-ink) !important;
+  border-radius: var(--r-md) !important;
+  box-shadow: none !important;
+}
+
+.pro-arcade .pro-fp-quests .bar {
+  max-width: 320px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pro-arcade .bs-room-page .bs-chip {
+    transition: none !important;
+
+  }
+}
+
+/* ── 第三轮收口：宠物缩略框定寸、去双影与下注卡描边 ── */
+.pro-arcade .pro-pp-thumb {
+  width: 72px !important;
+  height: 72px !important;
+  flex: none !important;
+}
+.pro-arcade .pp-ground-shadow { display: none !important; }
+[data-arcade="sweet"].pro-arcade .pro-bs-ctrl {
+  border: 1px solid var(--border-soft) !important;
+  border-radius: var(--r-lg) !important;
+  box-shadow: var(--cab-sh-card) !important;
+  margin-top: 12px;
+}
+.pro-arcade .pro-bs-ctrl .bs-chips {
+  justify-content: flex-start !important;
+}
+
+@media (max-width: 640px) {
+  .pro-arcade .pro-pp-console .pp-acts {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  .pro-arcade .pro-pp-console .pp-act {
+    font-size: 0.8125rem !important;
+    padding: 0 4px !important;
+  }
+  .pro-arcade .bs-room-page .bs-pick-s { font-size: 0.75rem !important; }
+}
+
+/* 夜场深面板金系字提亮：原深金棕 --cab-gold-deep/--cab-gold-ink 压暗底仅 1.8:1 */
+:is(html[data-theme$="-night"], html[data-theme="shanhaijing"])
+  .pro-arcade .sw-cta.cta-gold,
+:is(html[data-theme$="-night"], html[data-theme="shanhaijing"])
+  .pro-arcade .pro-pp-console .pp-act.gold {
+  background: color-mix(in srgb, var(--cab-gold) 16%,
+    var(--surface-card)) !important;
+  color: var(--cab-gold-hi) !important;
+  border-color: color-mix(in srgb, var(--cab-gold) 45%, transparent) !important;
+  text-shadow: none !important;
+}
+:is(html[data-theme$="-night"], html[data-theme="shanhaijing"])
+  .pro-arcade .sw-cta.cta-auto.on {
+  color: var(--cab-gold-hi) !important;
+  text-shadow: none !important;
+}
+:is(html[data-theme$="-night"], html[data-theme="shanhaijing"])
+  .pro-arcade .pro-pool-mult.top {
+  color: var(--cab-gold-hi) !important;
+}

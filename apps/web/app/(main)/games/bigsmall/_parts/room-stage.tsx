@@ -1,13 +1,10 @@
 "use client";
 import { useI18n } from "@/i18n/client";
 import { fmtCur } from "@/i18n/config";
-import { fmtMult } from "@/lib/games";
 import { DieFace } from "@/components/game/die-face";
-import { StreakPill } from "@/components/game/streak-pill";
 import {
   BTN_RETRY_PILL,
   PANEL_WARN_ORANGE,
-  STAGE_STAT_LINE,
 } from "@/lib/ui-classes";
 import { DealerArt } from "./dealer-art";
 import type { RoomState } from "./room-types";
@@ -101,26 +98,6 @@ export function RoomStage({
         </div>
       </div>
 
-      {/* 布局优化（2026-11-23）：连胜 + 三格统计压成一行细条。原「在线
-          玩家」头像圈（PlayerRail）已移除——它是 7 个写死的演示假名，
-          房间口并无玩家列表字段，占一整行 86px 且会让人误以为是真人。
-          组件文件保留：接口日后给出真实玩家列表时按原 DOM 结构接回。 */}
-      <div className={STAGE_STAT_LINE}>
-        <StreakPill n={streak} label={tg.streak} />
-        <span>
-          {tg.bsStatPlays} <b className="num text-ink">{todayPlays}</b>
-        </span>
-        <span>
-          {tg.bsStatMax}{" "}
-          <b className="num text-[var(--warning-text)]">{fmtMult(winMult)}x</b>
-        </span>
-        <span>
-          {tg.bsStatLeft}{" "}
-          <b className="num text-[var(--success-text)]">
-            {limitLeft != null ? String(limitLeft) : "—"}
-          </b>
-        </span>
-      </div>
       {err && <p className="text-xs text-[var(--danger-text)]">{err}</p>}
       {unknown && (
         <div className={PANEL_WARN_ORANGE}>

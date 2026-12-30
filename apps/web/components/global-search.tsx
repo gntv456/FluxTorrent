@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useFocusTrap } from "@/lib/use-focus-trap";
+import { CommandGlyph } from "./command-glyph";
+import { openQuickNav } from "./command-palette-keys";
 import { BusyLabel } from "@/components/ui/busy-label";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
@@ -32,6 +36,8 @@ export function GlobalSearch({
   searchLabel,
   goRequest,
   goFullSearch,
+  quickNavLabel,
+  forumsEnabled,
 }: {
   placeholder: string;
   tipTorrents: string;
@@ -45,8 +51,10 @@ export function GlobalSearch({
   /** 弹窗化新增：按钮的可达名（放大镜） */
   searchLabel: string;
   /** 0503 空态双出口：求种/全站精搜 */
-  goRequest: string;
+  goRequest?: string;
   goFullSearch: string;
+  quickNavLabel: string;
+  forumsEnabled: boolean;
 }) {
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<Hits>(EMPTY);
@@ -54,40 +62,18 @@ export function GlobalSearch({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [nonce, setNonce] = useState(0); // 失败后「重试」重发当前词
-  const inputRef = useRef<HTMLInputElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
-
-  // 弹窗打开即聚焦输入框（按钮 → 弹窗的关键动线）
-  useEffect(() => {
-    if (open) inputRef.current?.focus();
-  }, [open]);
-
-  // ESC 关弹窗 + Tab 焦点圈闭（P2：弹窗此前无 focus trap，Tab 会跑到地址栏）
+  useFocusTrap(open, rootRef);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.isComposing) return;
+      if (e.key === "Escape" ||
+          ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) {
+        e.preventDefault();
         setOpen(false);
-        btnRef.current?.focus();
-        return;
-      }
-      if (e.key !== "Tab") return;
-      const pop = document.querySelector<HTMLElement>(".gsearch__pop");
-      if (!pop) return;
-      const items = [
-        ...pop.querySelectorAll<HTMLElement>(
-          'input, button, a[href], [tabindex]:not([tabindex="-1"])',
-        ),
-      ].filter((el) => !(el as HTMLButtonElement).disabled && el.offsetParent);
-      if (!items.length) return;
-      const i = items.indexOf(document.activeElement as HTMLElement);
-      if (e.shiftKey && i <= 0) {
-        e.preventDefault();
-        items[items.length - 1].focus();
-      } else if (!e.shiftKey && i === items.length - 1) {
-        e.preventDefault();
-        items[0].focus();
+        if (e.key !== "Escape") openQuickNav(btnRef.current);
       }
     };
     document.addEventListener("keydown", onKey);
@@ -96,6 +82,7 @@ export function GlobalSearch({
   useBodyScrollLock(open);
 
   useEffect(() => {
+    if (!open) return;
     const query = q.trim();
     if (query.length < 2) {
       setHits(EMPTY);
@@ -103,75 +90,61 @@ export function GlobalSearch({
       setFailed(false);
       return;
     }
-    let aborted = false;
+    const controller = new AbortController();
+    const { signal } = controller;
     setBusy(true);
     setFailed(false);
     const timer = setTimeout(async () => {
       try {
         const enc = encodeURIComponent(query);
         // 双路各自降级：单路失败不拖垮另一路（null = 该路无结果）
-        const [tRes, fRes] = await Promise.all([
-          fetch(`/api/v1/torrents/suggest?q=${enc}`).catch(() => null),
-          fetch(`/api/v1/forums/search?q=${enc}&limit=3`).catch(() => null),
+        const load = (url: string) => fetch(url, { signal })
+          .then(r => r.ok ? r.json() : null)
+          .then(body => body?.data ?? null).catch(() => null);
+        const [suggestions, rawTopics] = await Promise.all([
+          load(`/api/v1/torrents/suggest?q=${enc}`),
+          forumsEnabled ? load(`/api/v1/forums/search?q=${enc}&limit=3`) : null,
         ]);
-        if (aborted) return;
-        // 两路全挂才算失败（W-25：单路静默、双路才提示可重试）
-        if (!tRes && !fRes) {
+        if (signal.aborted) return;
+        if (!suggestions && !rawTopics) {
           setFailed(true);
           setHits(EMPTY);
           return;
         }
-        const torrents: TorrentHit[] =
-          (await tRes?.json())
-            ?.data?.items?.slice(0, 5)
-            ?.map((x: TorrentHit) => x) ?? [];
-        const rawTopics = (await fRes?.json())?.data;
+        const torrents: TorrentHit[] = suggestions?.items?.slice(0, 5) ?? [];
         const topics: TopicHit[] = (Array.isArray(rawTopics)
           ? rawTopics
           : rawTopics?.items ?? []
         ).slice(0, 3);
         setHits({ torrents, topics });
-        setOpen(true);
       } catch {
-        if (!aborted) {
+        if (!signal.aborted) {
           setFailed(true);
           setHits(EMPTY);
         }
       } finally {
-        if (!aborted) setBusy(false);
+        if (!signal.aborted) setBusy(false);
       }
     }, 350);
     return () => {
-      aborted = true;
+      controller.abort();
       clearTimeout(timer);
       setBusy(false);
     };
-  }, [q, nonce]);
-
-  useEffect(() => {
-    const onDoc = (e: MouseEvent) => {
-      if (
-        open &&
-        rootRef.current &&
-        !rootRef.current.contains(e.target as Node)
-      )
-        setOpen(false);
-    };
-    document.addEventListener("click", onDoc);
-    return () => document.removeEventListener("click", onDoc);
-  }, [open]);
+  }, [open, q, nonce, forumsEnabled]);
 
   const typed = q.trim().length >= 2;
   const hasHits = hits.torrents.length + hits.topics.length > 0;
   const allHref = `/torrents?search=${encodeURIComponent(q.trim())}`;
   const fullHref = `/torrents?search=${encodeURIComponent(q)}&search_area=0`;
   return (
-    <div ref={rootRef} className="gsearch">
+    <div className="gsearch">
       <button
         ref={btnRef}
         type="button"
         className="gsearch__btn"
         aria-label={searchLabel}
+        title={placeholder}
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => setOpen((v) => !v)}
@@ -183,11 +156,11 @@ export function GlobalSearch({
                 strokeLinecap="round" />
         </svg>
       </button>
-      {open && (
+      {open && createPortal(
         <div className="gsearch__modal" role="dialog" aria-modal="true"
              aria-label={searchLabel}>
           <div className="gsearch__modal-mask" onClick={() => setOpen(false)} />
-          <div className="gsearch__pop">
+          <div className="gsearch__pop" ref={rootRef}>
             <form
               action="/torrents"
               method="get"
@@ -195,7 +168,6 @@ export function GlobalSearch({
               onSubmit={() => setOpen(false)}
             >
               <input
-                ref={inputRef}
                 type="search"
                 name="search"
                 className="gsearch__input"
@@ -206,8 +178,16 @@ export function GlobalSearch({
                 aria-label={placeholder}
               />
             </form>
+            <button type="button" className="gsearch__item gsearch__item--more"
+              onClick={() => {
+                setOpen(false);
+                openQuickNav(btnRef.current);
+              }}>
+              <CommandGlyph size={16} />
+              {quickNavLabel}
+            </button>
             {typed && (
-              <div className="gsearch__drop" role="listbox">
+              <div className="gsearch__drop" aria-live="polite">
                 {busy ? (
                   <div className="gsearch__state">
                     <BusyLabel label={tipSearching} />
@@ -233,12 +213,12 @@ export function GlobalSearch({
                         title={tipEmpty}
                         action={
                           <div className="flex flex-col gap-1 text-xs">
-                            <a
+                            {goRequest && <a
                               className="text-link"
                               href={`/requests?search=${encodeURIComponent(q)}`}
                             >
                               {goRequest} →
-                            </a>
+                            </a>}
                             <a
                               className="text-link"
                               href={fullHref}
@@ -293,7 +273,8 @@ export function GlobalSearch({
               </div>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

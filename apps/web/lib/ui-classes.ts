@@ -182,7 +182,7 @@ export const CHIP_POND_BADGE =
  *  scratch/wheel/mole/bigsmall/slot/fruit/fishing 同款。 */
 export const STAGE_STAT_LINE =
   "flex w-full flex-wrap items-center justify-center gap-x-5 gap-y-1 "
-  + "text-xs text-sub";
+  + "text-xs text-sub pro-stat-line";
 
 /** 拯救区认领钮（claim 橙描边胶囊；色类真源在此，组件层零直写） */
 export const RES_CLAIM_BTN =

@@ -39,17 +39,22 @@ export default async function ArtistsPage({
     failed = true;
   }
   const t = dict.artists;
+  const title = kind === "author" ? t.authors
+    : kind === "studio" ? t.studios : t.title;
+  const artist = kind === "artist";
 
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        eyebrow={`${dict.my.homeCrumb} / ${t.title}`}
-        title={t.title}
-        sub={t.subtitle}
+        eyebrow={`${dict.my.homeCrumb} / ${title}`}
+        title={title}
+        sub={artist ? t.subtitle : undefined}
       />
       {failed && <p className="text-sm text-sub">{t.loadFailed}</p>}
       {!failed && items.length === 0 && (
-        <p className="py-8 text-center text-sub">{t.empty}</p>
+        <p className="py-8 text-center text-sub">
+          {artist ? t.empty : t.emptyOther}
+        </p>
       )}
       <ul className="grid list-none gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3">
         {items.map((a) => (
@@ -58,7 +63,7 @@ export default async function ArtistsPage({
               <div className="flex items-center justify-between gap-2">
                 <b className="clamp2 min-w-0 flex-1">{a.name}</b>
                 <span className="shrink-0 text-xs text-sub">
-                  {t.countPrefix}
+                  {artist ? t.countPrefix : t.torrentCount}
                   {a.torrents}
                 </span>
               </div>

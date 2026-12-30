@@ -1,28 +1,18 @@
 //! 首页五大板块 + 布局。
 //! 从 http.rs 按域拆出。
 
-use actix_web::{get, web, HttpRequest, Responder};
-
-// auth 模块经 state.jwt 使用（0071 RS256 化后 http 层不再直接调用）
-
+use super::auth_infra::require_auth;
 use crate::dto::ok;
 use crate::errors::{DomainError, DomainResult};
 use crate::state::AppState;
-
-use super::auth_infra::require_auth;
-
-// ============ 首页（复刻同类站 index.php 五大板块） ============
-
+use actix_web::{get, web, HttpRequest, Responder};
 use redis::AsyncCommands;
 
 /// 首页共享段 Redis 缓存键（0152）：公告/资源统计/站点数据/娱乐流水/友链/排版。
 /// 写失效式（Gazelle 范式）：管理端 news/links/home_layout/promos 写操作 DEL 本键，
 /// TTL 300s 兜底覆盖种子发布（资源统计）与游戏流水这类无写入口的慢变化。
-pub const HOME_SHARED_CACHE_KEY: &str = "cache:home:shared:v3";
-// v1→v2：本批 payload 新增 home_sections（板块单源清单）。前端拿到缺该字段的
-// 旧缓存会把首页当「无板块」渲染，直接换 key 让旧条目一次性作废。
-// v2→v3：本批 payload 新增 ratio_watch_threshold（分享率处置线）。缺该字段的
-// 旧缓存会让仪表盘拿不到阈值（＝前端不画告警条），同样换 key 作废。
+// v4：统计口径修正、真实转盘派彩，签到里程碑移出共享缓存。
+pub const HOME_SHARED_CACHE_KEY: &str = "cache:home:shared:v4";
 
 /// 供管理端写路径主动失效（写失效式缓存，Gazelle 范式）
 pub async fn invalidate_home_cache(state: &AppState) {
@@ -38,6 +28,7 @@ pub async fn invalidate_home_cache(state: &AppState) {
 pub async fn home_sections(
     req: HttpRequest,
     state: web::Data<std::sync::Arc<AppState>>,
+    q: crate::http::Q<super::home_settings::HomeQuery>,
 ) -> DomainResult<impl Responder> {
     let auth = require_auth(&req, &state).await?;
     let uid = auth.id;
@@ -47,12 +38,16 @@ pub async fn home_sections(
     let hit: Option<String> = AsyncCommands::get(&mut c, HOME_SHARED_CACHE_KEY)
         .await
         .unwrap_or(None);
+    // 即使 Redis 的 5 分钟 TTL 未到，站点日一变也不能把昨天的数标成今天。
+    let today = (chrono::Utc::now() + chrono::Duration::hours(8)).date_naive();
     let shared: serde_json::Value = match hit
         .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
-    {
+        .filter(|v| {
+            v["resource_stats"]["series"][29]["date"] == today.to_string()
+        }) {
         Some(v) => v,
         None => {
-            let v = home_shared_fresh(&state).await?;
+            let v = home_shared_fresh(&state, today).await?;
             if let Ok(s) = serde_json::to_string(&v) {
                 let _: Result<(), _> = AsyncCommands::set_ex(
                     &mut c,
@@ -70,33 +65,37 @@ pub async fn home_sections(
     // 二审 G8：attendance/games 模块关闭时不下发对应板块（前端也无入口），
     // 空数据会让关闭模块的站首页仍出现签到日历/抽奖流水。
     let attendance_on = state.require_module("attendance").await.is_ok();
-    let attendance = if attendance_on {
-        super::home_attendance::attendance_json(&state.repo.read_db, uid)
-            .await?
-    } else {
-        serde_json::json!({ "off": true })
-    };
-
     let mut out = shared;
-    out["attendance"] = attendance;
-    let games_on = state.require_module("games").await.is_ok();
-    if !games_on {
-        out["lucky_draw"] = serde_json::json!([]);
+    if attendance_on {
+        let db = q.attendance_db(&state.repo);
+        let rules = super::home_settings::attendance_rules(db).await;
+        out["attendance"] =
+            super::home_attendance::attendance_json(db, uid, rules.as_ref())
+                .await?;
+        out["attendance_milestones"] = rules
+            .iter()
+            .flat_map(|p| &p.milestones)
+            .map(|(d, v)| serde_json::json!({ "day": d, "value": v }))
+            .collect();
+    } else {
+        out["attendance"] = serde_json::json!({ "off": true });
+        out["attendance_milestones"] = serde_json::json!([]);
     }
+    let games_on = state.require_module("games").await.is_ok();
+    super::home_settings::apply_wheel_access(&mut out, games_on, auth.class_id);
     Ok(ok(out))
 }
 
 /// 首页共享段全量重算（缓存未命中时）：公告 + 30 天资源统计 + 站点数据 + 娱乐流水 + 友链 + 排版
 async fn home_shared_fresh(
     state: &web::Data<std::sync::Arc<AppState>>,
+    today: chrono::NaiveDate,
 ) -> DomainResult<serde_json::Value> {
     let db = &state.repo.read_db;
 
     // 公告（home-news）：组装 + 视频白名单消毒在 home_news.rs（0190 拆出）
     let (news_json, latest_news_id) =
         super::home_news::home_news_json(db).await?;
-
-    // 签到日历已拆至个人段 attendance_json（per-user 不进共享缓存，0066/0152）
 
     // 30 天新增资源统计（home-resource-stats）：普通 vs 官种
     let daily: Vec<(chrono::NaiveDate, i64, i64)> = sqlx::query_as(
@@ -116,50 +115,13 @@ async fn home_shared_fresh(
     .fetch_all(db)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
-    // 站点时区 UTC+8（与 /attendance、/checkin 同口径；容器 TZ=UTC 时 Local 会让
-    // 首页日历在北京 0-8 点窗口显示「昨日未签」）
-    let today = (chrono::Utc::now() + chrono::Duration::hours(8)).date_naive();
-    let _ = today; // 日历构造已随签到段移入 attendance_json
-
-    let by_day: std::collections::HashMap<chrono::NaiveDate, (i64, i64)> =
-        daily.iter().map(|(d, o, f)| (*d, (*o, *f))).collect();
-    let series: Vec<serde_json::Value> = (0..30)
-        .rev()
-        .map(|i| {
-            let d = today - chrono::Duration::days(i);
-            let (o, f) = by_day.get(&d).cloned().unwrap_or((0, 0));
-            serde_json::json!({
-                "date": d.format("%Y-%m-%d").to_string(),
-                "ordinary": o, "official": f, "total": o + f,
-            })
-        })
-        .collect();
-    let today_count = by_day.get(&today).map(|(o, f)| o + f).unwrap_or(0);
-    let last7: Vec<i64> = (1..=7)
-        .map(|i| {
-            by_day
-                .get(&(today - chrono::Duration::days(i)))
-                .map(|(o, f)| o + f)
-                .unwrap_or(0)
-        })
-        .collect();
-    let avg7 = if last7.is_empty() {
-        0.0
-    } else {
-        last7.iter().sum::<i64>() as f64 / last7.len() as f64
-    };
-    let total30: i64 = daily.iter().map(|(_, o, f)| o + f).sum();
-
-    // 站点数据（home-site-data 三列）
-    // 口径修正（评审 P0-1）：墓碑行（status=3 的 deleted-* 账号）是 e2e/删号清理产物，
-    // 不是「被禁用户」；must_reset_password 也不等于「未验证」。两者都把墓碑
-    // （must_reset_password 恒真）排除，否则空站会出现「11 人 10 被禁」的矛盾数字。
-    // P-543：在册会员数改走名录同一把尺（member_visible）——旧写法只筛
-    // status<2，把 username 仍是 deleted-* 而 status 被改回 0 的那一行算进来，
-    // 于是脚注「83 人」与会员名录「82 人」对不上（会员列表用的就是它）。
+    // 在册口径同名录；status=1 是禁言，警告看 /admin/warned 的有效期。
+    // 未验证按 guard_login，仅统计切到邮件验证模式后注册且待激活的会员。
     let vis = crate::repo::community::user_directory::member_visible("u");
     #[rustfmt::skip]
-    let (users, torrents_n, peers, seeders, leechers, warned, banned, unverified): (
+    let (
+        users, torrents_n, peers, seeders, leechers, warned, banned, unverified,
+    ): (
         i64, i64, i64, i64, i64, i64, i64, i64,
     ) = sqlx::query_as(&format!(
         "SELECT \
@@ -168,10 +130,14 @@ async fn home_shared_fresh(
             (SELECT count(*) FROM snatches WHERE seeding OR leeching), \
             (SELECT count(*) FROM snatches WHERE seeding), \
             (SELECT count(*) FROM snatches WHERE leeching), \
-            (SELECT count(*) FROM users WHERE status = 1), \
-            (SELECT count(*) FROM users WHERE status = 2), \
-            (SELECT count(*) FROM users WHERE must_reset_password \
-             AND status < 2 AND username NOT LIKE 'deleted-%')",
+            (SELECT count(*) FROM users u WHERE {vis} \
+             AND u.warned_until > now()), \
+            (SELECT count(*) FROM users WHERE status = 2 \
+             AND username NOT LIKE 'deleted-%'), \
+            (SELECT count(*) FROM users u WHERE {vis} \
+             AND u.email_verified_at IS NULL AND u.created_at > \
+               (SELECT updated_at FROM site_settings \
+                WHERE name = 'registration_mode' AND value = 'email_verify'))",
     ))
     .fetch_one(db)
     .await
@@ -187,15 +153,17 @@ async fn home_shared_fresh(
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
 
-    // 娱乐流水（幸运大转盘 → 以 spark_ledger 游戏类流水近似）；
-    // 公开面口径与 /top/boards、娱乐屋周榜一致：墓碑号（status>=2）不进展示
+    // 只取转盘实际结算的奖品。不能把投票、其他游戏和购票扣款当作中奖。
+    let (ratio_watch_threshold, wheel_minclass) =
+        super::home_settings::dashboard_settings(state).await;
     let lucky: Vec<(String, String, i64)> = sqlx::query_as(
-        "SELECT u.username, l.kind, l.amount FROM spark_ledger l \
-         JOIN users u ON u.id = l.user_id \
-         WHERE (l.kind LIKE '%game%' OR l.kind LIKE '%vote%') \
-               AND u.status < 2 \
-         ORDER BY l.created_at DESC LIMIT 15",
+        "SELECT u.username, r.prize, r.spark FROM arcade_pool_rounds r \
+         JOIN users u ON u.id = r.user_id \
+         WHERE $1 AND r.game = 'wheel' AND r.value > 0 \
+           AND u.status < 2 AND u.privacy <> 'strong' \
+         ORDER BY r.id DESC LIMIT 15",
     )
+    .bind(wheel_minclass.is_some())
     .fetch_all(db)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
@@ -246,20 +214,10 @@ async fn home_shared_fresh(
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
 
-    // 站点级设置（处置线 / 签到里程碑）：不随人变 ⇒ 进共享段。
-    // 口径与「取不到就下发空」的兜底见 home_settings.rs 头注。
-    let ratio_watch_threshold =
-        super::home_settings::ratio_watch_threshold(db).await;
-    let attendance_milestones =
-        super::home_settings::attendance_milestones(db).await;
-
     Ok(serde_json::json!({
         "news": news_json,
         "latest_news_id": latest_news_id,
-        "resource_stats": {
-            "today": today_count, "avg7": (avg7 * 10.0).round() / 10.0,
-            "total30": total30, "series": series,
-        },
+        "resource_stats": resource_stats(today, daily),
         "site_data": {
             "users": users, "torrents": torrents_n, "peers": peers,
             "seeders": seeders, "leechers": leechers,
@@ -267,8 +225,10 @@ async fn home_shared_fresh(
             "total_upload": up_sum, "total_download": down_sum,
             "total_size": size_sum,
         },
-        "lucky_draw": lucky.iter().map(|(u, k, a)| serde_json::json!({
-            "user": u, "kind": k, "amount": a,
+        "wheel_minclass": wheel_minclass,
+        "lucky_draw": lucky.iter().map(|(u, prize, spark)| serde_json::json!({
+            "user": u, "kind": if *spark > 0 { "magic" } else { "item" },
+            "amount": spark, "prize": prize,
         })).collect::<Vec<_>>(),
         "friend_links": links.iter().map(|(n, u, t)| serde_json::json!({
             "name": n, "url": u, "title": t,
@@ -287,6 +247,48 @@ async fn home_shared_fresh(
         "home_layout": crate::http::home_layout_raw(db).await,
         "home_sections": crate::http::home_sections_json(),
         "ratio_watch_threshold": ratio_watch_threshold,
-        "attendance_milestones": attendance_milestones,
     }))
+}
+
+/// 30 × 24 小时的 SQL 窗口能覆盖 31 个自然日，汇总只计图中的 30 天。
+fn resource_stats(
+    today: chrono::NaiveDate,
+    daily: Vec<(chrono::NaiveDate, i64, i64)>,
+) -> serde_json::Value {
+    let start = today - chrono::Duration::days(29);
+    let mut days = [(0, 0); 30];
+    for (date, ordinary, official) in daily {
+        if let Some(day) = days.get_mut((date - start).num_days() as usize) {
+            *day = (ordinary, official);
+        }
+    }
+    let counts = days.map(|(o, f)| o + f);
+    let avg7 = counts[22..29].iter().sum::<i64>() as f64 / 7.0;
+    let series: Vec<_> = days
+        .iter()
+        .enumerate()
+        .map(|(i, (o, f))| {
+            serde_json::json!({
+                "date": start + chrono::Duration::days(i as i64),
+                "ordinary": o, "official": f, "total": counts[i],
+            })
+        })
+        .collect();
+    serde_json::json!({
+        "today": counts[29], "avg7": (avg7 * 10.0).round() / 10.0,
+        "total30": counts.iter().sum::<i64>(), "series": series,
+    })
+}
+
+#[test]
+fn home_stats_exclude_partial_31st_day_and_today_from_last_week() {
+    let today = chrono::NaiveDate::from_ymd_opt(2026, 1, 1).unwrap();
+    let days = [(30, 100, 1), (29, 3, 2), (7, 6, 1), (0, 2, 2)]
+        .map(|(i, o, f)| (today - chrono::Duration::days(i), o, f));
+    let stats = resource_stats(today, days.to_vec());
+    assert_eq!(stats["series"][0]["date"], "2025-12-03");
+    assert_eq!(stats["series"][29]["date"], "2026-01-01");
+    assert_eq!(stats["today"], 4);
+    assert_eq!(stats["avg7"], 1.0);
+    assert_eq!(stats["total30"], 16);
 }

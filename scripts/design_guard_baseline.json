@@ -157,15 +157,15 @@
  },
  "app/appeals/page.tsx": {
   "h1": [],
-  "h1First": null,
+  "h1First": 137,
   "palette": [
-   92,
-   119,
-   168,
-   175,
-   181,
-   203,
-   222
+   124,
+   151,
+   200,
+   207,
+   216,
+   239,
+   273
   ],
   "color": []
  },
@@ -3004,11 +3004,11 @@
   "h1": [],
   "h1First": null,
   "palette": [
-   76,
-   77,
-   114,
-   122,
-   129
+   81,
+   82,
+   119,
+   127,
+   134
   ],
   "color": []
  },
@@ -6466,15 +6466,7 @@
  "components/attendance/home-resub-button.tsx": {
   "h1": [],
   "h1First": null,
-  "palette": [
-   73,
-   74,
-   86,
-   89,
-   105,
-   106,
-   117
-  ],
+  "palette": [],
   "color": []
  },
  "components/attendance/user-checkin.tsx": {

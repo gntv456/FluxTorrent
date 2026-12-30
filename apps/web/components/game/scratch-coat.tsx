@@ -86,7 +86,11 @@ export function ScratchCoat({
                 <span aria-hidden>?</span>
               )}
             </span>
-            {!open && <span className="sw-coat-lid" aria-hidden>刮</span>}
+            {!open && (
+              <span className="sw-coat-lid" aria-hidden>
+                <i className="pro-scratch-seal" />
+              </span>
+            )}
           </button>
         );
       })}

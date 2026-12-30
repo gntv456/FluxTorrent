@@ -243,11 +243,14 @@ export function AdminArcadeRewards({ onChanged }: { onChanged?: () => void }) {
                   />
                 </td>
                 <td className="py-1 text-center">
+                  <label className="ux-check-cell">
                   <input
                     type="checkbox"
+                    aria-label={`${t.colOn} · ${r.code}`}
                     checked={r.enabled}
                     onChange={(e) => set(i, { enabled: e.target.checked })}
                   />
+                  </label>
                 </td>
                 <td className="py-1 pl-1 text-right">
                   <button

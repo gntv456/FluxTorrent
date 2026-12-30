@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useI18n, apiErrorMessage } from "@/i18n/client";
 import { api, ApiError } from "@/lib/api-client";
 import { toast } from "@/components/ui/toast";
@@ -15,7 +15,7 @@ import { shjCatHue } from "@/components/torrent-table-badges";
 import { formatBytes } from "@/lib/format";
 import { PosterImage } from "@/components/poster-image";
 import { TorrentSpecs } from "@/components/torrent-specs";
-import type { TorrentListItem } from "@fluxtorrent/domain-types";
+import { useTorrentDownload } from "@/components/use-torrent-download";
 
 /** 行卡片最小数据形状（M5.2 下沉共享）：torrents 列表的 TorrentListItem
  *  是超集；my/torrentlist 的 SnatchRow 子集也能喂（poster/promotion 等
@@ -32,6 +32,7 @@ export type RowCardItem = {
   promotion?: string | null;
   category_id?: number;
   sec_names?: string[];
+  price?: number;
 };
 
 /** 种子行卡片（M3，移动端方案 §3）：<md 且 URL 未显式指定 view 时，
@@ -48,7 +49,24 @@ function SwipeRow({
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [working, setBusy] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const id = useId();
+  const close = () => {
+    setOpen(false);
+    toggle.current?.focus({ preventScroll: true });
+  };
+  useLayoutEffect(() => {
+    if (!open) return;
+    const bar = document.querySelector(".mobile-tabbar");
+    const bottom = bar?.getBoundingClientRect().top ?? window.innerHeight;
+    const row = toggle.current?.closest(".trow-swipe");
+    if (row && row.getBoundingClientRect().bottom > bottom - 28) {
+      row.scrollIntoView?.({ block: "center", behavior: "instant" });
+    }
+  }, [open]);
+  const dl = useTorrentDownload(t.id, t.name, undefined, close);
+  const busy = working || dl.busy;
   const { dict } = useI18n();
   const [offset, bind] = useSwipe(open, setOpen);
   const fail = (e: unknown) =>
@@ -58,32 +76,12 @@ function SwipeRow({
         : dict.common.networkError,
       { requestId: e instanceof ApiError ? e.requestId : undefined },
     );
-  async function download() {
-    setBusy(true);
-    try {
-      const data = await api.getBlob(`/api/v1/torrents/${t.id}/download`);
-      const url = URL.createObjectURL(
-        new Blob([data], { type: "application/x-bittorrent" }),
-      );
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${t.id}.torrent`;
-      a.click();
-      URL.revokeObjectURL(url);
-      toast.success(dict.review.downloadStarted, { desc: t.name });
-      setOpen(false);
-    } catch (e) {
-      fail(e);
-    } finally {
-      setBusy(false);
-    }
-  }
   async function bookmark() {
     setBusy(true);
     try {
       await api.put(`/api/v1/torrents/${t.id}/bookmark`, { on: true });
       toast.success(dict.torrents.bookmarked);
-      setOpen(false);
+      close();
     } catch (e) {
       fail(e);
     } finally {
@@ -91,34 +89,40 @@ function SwipeRow({
     }
   }
   return (
-    <div className="trow-swipe">
-      <div className="trow-swipe__acts">
-        <button
-          type="button"
-          className="trow-swipe__act"
-          onClick={download}
-          disabled={busy}
-          aria-label={dict.torrents.download}
-        >
-          ⬇
-        </button>
-        <button
-          type="button"
-          className="trow-swipe__act is-fav"
-          onClick={bookmark}
-          disabled={busy}
-          aria-label={dict.torrents.bookmark}
-        >
-          ☆
-        </button>
-      </div>
+    <div className="trow-swipe" onKeyDown={e => {
+      if (open && e.key === "Escape" && !dl.dialog) close();
+    }}>
       <div
         className="trow-swipe__front"
         style={offset ? { transform: `translateX(${offset}px)` } : undefined}
         {...bind}
       >
         {children}
+        <button
+          type="button" className="trow-toggle" ref={toggle}
+          aria-expanded={open} aria-controls={id}
+          aria-label={`${dict.torrents.moreActions} · ${t.name}`}
+          onClick={() => setOpen(!open)}
+        >
+          <Icon name={open ? "close" : "more"} size={19} />
+        </button>
       </div>
+      <div id={id} className="trow-swipe__acts" inert={!open}
+        aria-hidden={!open}>
+        <button type="button" className="trow-swipe__act"
+          onClick={dl.download} disabled={busy}
+          aria-label={dict.torrents.download}>
+          <Icon name="download" size={20} />
+          <span>{dict.torrents.download}</span>
+        </button>
+        <button type="button" className="trow-swipe__act is-fav"
+          onClick={bookmark} disabled={busy}
+          aria-label={dict.torrents.bookmark}>
+          <Icon name="star" size={20} />
+          <span>{dict.torrents.bookmark}</span>
+        </button>
+      </div>
+      {dl.dialog}
     </div>
   );
 }
@@ -135,7 +139,7 @@ export function TorrentRowCard({
   hiddenCols?: Set<string>;
   action?: React.ReactNode;
 }) {
-  const { dict, locale } = useI18n();
+  const { dict, currency } = useI18n();
   const hd = hiddenCols ?? new Set<string>();
   const d = dict.torrent;
   const promo = promotionBadge((t.promotion ?? null) as never);
@@ -190,6 +194,9 @@ export function TorrentRowCard({
           {t.small_descr || (t.sec_names ?? []).slice(0, 2).join(" · ")}
         </span>
         <span className="trow-card__nums num">
+          {!!t.price && t.price > 0 && (
+            <strong className="text-ink">{t.price} {currency}</strong>
+          )}
           {!hd.has("size") && <span>{formatBytes(t.size)}</span>}
           {!hd.has("seeders") && (
             <span className="trow-card__seed">↑ {t.seeders}</span>

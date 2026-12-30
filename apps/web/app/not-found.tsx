@@ -24,11 +24,12 @@ export default async function NotFound() {
   return (
     <main
       id="main-content"
-      className="grid min-h-[60vh] place-items-center px-4"
+      className="grid min-h-[80svh] place-items-center px-4"
     >
-      <div className="w-full max-w-md">
+      <div className="w-full min-w-0 max-w-lg text-center">
         <EmptyState
           icon="search"
+          titleAs="h1"
           title={dict.common.notFoundTitle}
           desc={dict.common.notFoundDesc}
           action={

@@ -60,21 +60,21 @@ export function DepositPanel({
 }) {
   const b = dict.bank;
   const [mode, setMode] = useState<"fixed" | "demand">("fixed");
-  const n = Number(amount) || 0;
-  const dn = Number(demandAmount) || 0;
+  const valid = (v: number) => Number.isSafeInteger(v) && v > 0;
+  const n = valid(Number(amount)) ? Number(amount) : 0;
+  const dn = valid(Number(demandAmount)) ? Number(demandAmount) : 0;
   const rateOf = (t: number) =>
     ov.fixed_rates.find((f) => f.term_days === t)?.annual_rate ?? 0;
   const rate = rateOf(term);
   const matures = new Date(Date.now() + term * 86_400_000);
   const pen = Math.floor((n * ov.limits.penalty_bp) / 10_000);
   const available = ov.spark_balance;
+  const cap = Math.min(available, ov.limits.max_deposit || available);
   const demandAnnual = pctFromBp(ov.demand.annual_rate_bp);
   const demandDaily = Math.floor(
     (1_000_000 * ov.demand.annual_rate_bp) / 3_650_000,
   );
-  // 快捷片：余额不足以覆盖该档时只填可用余额；余额为 0 则原样填（交给后端校验）
-  const fill = (v: number) =>
-    setAmount(String(available > 0 ? Math.min(v, available) : v));
+  const fill = (v: number) => setAmount(String(Math.min(v, cap)));
   const fine = b.bankFixedFine
     .replace("{min}", fmtNum(ov.limits.min_deposit))
     .replace("{max}", fmtNum(ov.limits.max_deposit))
@@ -162,15 +162,18 @@ export function DepositPanel({
 
         {mode === "fixed" ? (
           <>
-            <label className={AMOUNT_LABEL_CLS}>
+            <label className={AMOUNT_LABEL_CLS} htmlFor="bank-fixed">
               {b.amountPlaceholder}
               <span className="font-bold text-[var(--sky-text)]">
                 {b.bankAvailable.replace("{n}", fmtNum(available))}
               </span>
             </label>
             <input
+              id="bank-fixed"
               type="number"
-              min={1}
+              disabled={busy}
+              min={ov.limits.min_deposit}
+              max={cap}
               inputMode="numeric"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
@@ -180,6 +183,7 @@ export function DepositPanel({
               {QUICK.map(([label, v]) => (
                 <button
                   key={v}
+                  disabled={busy || cap <= 0}
                   type="button"
                   aria-pressed={n === v}
                   className="bank-chip"
@@ -190,7 +194,8 @@ export function DepositPanel({
               ))}
               <button
                 type="button"
-                aria-pressed={available > 0 && n === available}
+                disabled={busy || cap <= 0}
+                aria-pressed={cap > 0 && n === cap}
                 className="bank-chip"
                 onClick={() => fill(available)}
               >
@@ -226,7 +231,7 @@ export function DepositPanel({
             </div>
             <button
               type="button"
-              disabled={busy || !n}
+              disabled={busy || !n || n < ov.limits.min_deposit || n > cap}
               onClick={onDeposit}
               className="bank-btn mt-3"
             >
@@ -244,10 +249,13 @@ export function DepositPanel({
                 {currency} · {b.bankDemandAnnual.replace("{r}", demandAnnual)}
               </span>
             </p>
-            <label className="mt-3 block text-xs text-sub">
+            <label htmlFor="bank-demand"
+              className="mt-3 block text-xs text-sub">
               {b.demandAmount}
             </label>
             <input
+              id="bank-demand"
+              disabled={busy}
               type="number"
               min={1}
               inputMode="numeric"
@@ -258,7 +266,8 @@ export function DepositPanel({
             <div className="mt-3 grid grid-cols-2 gap-2">
               <button
                 type="button"
-                disabled={busy || !dn}
+                disabled={busy || !dn || dn < ov.limits.min_demand ||
+                  dn > available}
                 onClick={onDemandIn}
                 className="bank-btn"
               >
@@ -266,7 +275,7 @@ export function DepositPanel({
               </button>
               <button
                 type="button"
-                disabled={busy || !dn || ov.demand.balance <= 0}
+                disabled={busy || !dn || dn > ov.demand.balance}
                 onClick={onDemandOut}
                 className="bank-btn bank-btn--ghost"
               >

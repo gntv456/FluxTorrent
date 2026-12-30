@@ -14,6 +14,7 @@ import { ScrollButtons } from "@/components/scroll-buttons";
 import { ShjAtlas } from "@/components/shj-atlas";
 import { TwofaRequiredBanner } from "@/components/twofa-required-banner";
 import { getMeOverview } from "@/components/session-gate";
+import { formatBytes } from "@/lib/format";
 import { getDict } from "@/i18n/server";
 import { requireNotMaintaining } from "@/lib/maintenance";
 
@@ -65,7 +66,7 @@ export default async function MainLayout({
     ? {
         username: shjOv.username,
         className: shjOv.class_name ?? "",
-        uploaded: `${Math.round((shjOv.uploaded ?? 0) / 1e9)}G`,
+        uploaded: formatBytes(shjOv.uploaded ?? 0),
         avatarUrl: shjOv.avatar_url ?? null,
       }
     : null;
@@ -125,7 +126,7 @@ export default async function MainLayout({
         {shjOv?.twofa_restricted ? (
           <TwofaRequiredBanner t={dict.security2fa} />
         ) : null}
-        <SiteNewsBanner />
+        {!shjOv?.twofa_restricted && <SiteNewsBanner />}
         <Header />
         {/* 动效壳（P4）：无 DOM 输出，只做顶栏吸顶态 + 滚动进场（渐进增强，不隐藏 SSR 内容） */}
         <MotionShell />

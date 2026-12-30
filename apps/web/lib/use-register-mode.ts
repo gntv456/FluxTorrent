@@ -17,6 +17,12 @@ import { api } from "@/lib/api-client";
 
 interface RegModeResp {
   mode?: string;
+  reg_window?: { not_started?: boolean; closed?: boolean };
+}
+
+export function allowsOpenSignup({ mode, reg_window }: RegModeResp) {
+  return (mode === "open" || mode === "email_verify") &&
+    !reg_window?.not_started && !reg_window?.closed;
 }
 
 let cached: Promise<RegModeResp> | null = null;
@@ -37,7 +43,9 @@ export function useRegisterMode(): boolean | null {
   useEffect(() => {
     let alive = true;
     fetchOnce().then((r) => {
-      if (alive) setOpen(r.mode === "open" || r.mode === "email_verify");
+      if (alive) setOpen(allowsOpenSignup(r));
+    }).catch(() => {
+      if (alive) setOpen(null);
     });
     return () => {
       alive = false;

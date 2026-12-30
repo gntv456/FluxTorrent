@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { api, ApiError } from "@/lib/api-client";
+import { api, ApiError, hasSessionCookie } from "@/lib/api-client";
 import { useI18n } from "@/i18n/client";
 import { dateLocale, fmt } from "@/i18n/config";
 import { FilterLinks } from "@/components/ui/filter-links";
@@ -52,21 +52,29 @@ export function BanLogList() {
   const [qInput, setQInput] = useState("");
   const [q, setQ] = useState("");
   const [failed, setFailed] = useState(false);
-  const [needLogin, setNeedLogin] = useState(false);
+  const [needLogin, setNeedLogin] = useState<boolean | null>(null);
 
-  const load = useCallback(() => {
+  useEffect(() => {
+    setData(null);
+    setFailed(false);
+    if (!hasSessionCookie()) {
+      setNeedLogin(true);
+      return;
+    }
+    let active = true;
     const sp = new URLSearchParams();
     if (q) sp.set("q", q);
     if (kind) sp.set("kind", kind);
     sp.set("page", String(page));
     sp.set("per", String(PER));
-    setData(null);
-    setFailed(false);
     setNeedLogin(false);
     api
       .get<Envelope>(`/api/v1/ban-log?${sp.toString()}`)
-      .then(setData)
+      .then((result) => {
+        if (active) setData(result);
+      })
       .catch((e) => {
+        if (!active) return;
         // 未登录与后端故障是两句话：前者给登录入口，后者才说取档失败
         if (e instanceof ApiError && (e.status === 401 || e.code === 2001)) {
           setNeedLogin(true);
@@ -74,8 +82,10 @@ export function BanLogList() {
           setFailed(true);
         }
       });
+    return () => {
+      active = false;
+    };
   }, [q, kind, page]);
-  useEffect(load, [load]);
 
   const rows = data?.rows ?? [];
   const pages = Math.ceil((data?.total ?? 0) / PER);
@@ -97,58 +107,62 @@ export function BanLogList() {
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 px-4 pt-3">
-        <input
-          value={qInput}
-          onChange={(e) => setQInput(e.target.value)}
-          placeholder={t.searchPh}
-          aria-label={t.searchPh}
-          maxLength={64}
-          className={INPUT_GROW}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              setPage(1);
-              setQ(qInput.trim());
-            }
-          }}
-        />
-        <button
-          type="button"
-          className={BTN_SM_BOLD}
-          onClick={() => {
-            setPage(1);
-            setQ(qInput.trim());
-          }}
+      {needLogin === false && (
+        <div
+          className="flex flex-wrap items-center gap-2 px-4 pt-3"
         >
-          {t.submit}
-        </button>
-        <FilterLinks
-          label={t.filterLabel}
-          value={kind || undefined}
-          onChange={(v) => {
-            setPage(1);
-            setKind(v ?? "");
-          }}
-          options={[
-            { value: undefined, label: t.kindAll },
-            { value: "ban", label: t.banned },
-            { value: "mute", label: t.muted },
-          ]}
-        />
-        {q !== "" && (
+          <input
+            value={qInput}
+            onChange={(e) => setQInput(e.target.value)}
+            placeholder={t.searchPh}
+            aria-label={t.searchPh}
+            maxLength={64}
+            className={INPUT_GROW}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                setPage(1);
+                setQ(qInput.trim());
+              }
+            }}
+          />
           <button
             type="button"
-            className="text-xs text-sub underline"
+            className={BTN_SM_BOLD}
             onClick={() => {
-              setQ("");
-              setQInput("");
               setPage(1);
+              setQ(qInput.trim());
             }}
           >
-            {t.clear}
+            {t.submit}
           </button>
-        )}
-      </div>
+          <FilterLinks
+            label={t.filterLabel}
+            value={kind || undefined}
+            onChange={(v) => {
+              setPage(1);
+              setKind(v ?? "");
+            }}
+            options={[
+              { value: undefined, label: t.kindAll },
+              { value: "ban", label: t.banned },
+              { value: "mute", label: t.muted },
+            ]}
+          />
+          {q !== "" && (
+            <button
+              type="button"
+              className="text-xs text-sub underline"
+              onClick={() => {
+                setQ("");
+                setQInput("");
+                setPage(1);
+              }}
+            >
+              {t.clear}
+            </button>
+          )}
+        </div>
+      )}
 
       {data === null && !failed && !needLogin && <SkeletonRows />}
 
@@ -156,10 +170,10 @@ export function BanLogList() {
         <p className="px-4 py-6 text-center text-sm text-sub">
           {t.needLogin}{" "}
           <Link
-            href="/login"
+            href="/login?next=%2Fban-log"
             className="font-bold text-[var(--sky-text)] underline"
           >
-            {dict.forgot.backToLogin}
+            {dict.common.login}
           </Link>
         </p>
       )}

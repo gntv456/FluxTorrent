@@ -4,6 +4,50 @@
  * - .tablink[data-active]：当前 tab 常驻高亮（与 mainmenu 同语义）；
  * - .tablink[data-pending]：useLinkStatus 慢导航时图标层微转（TabLink 内控）；
  * - 全站交互件统一按压反馈：非 hover 设备上 :active 压暗 + 轻缩。 */
+.mobile-tabbar {
+  background: var(--sc-solid);
+  container-type: inline-size;
+}
+@container (width < 17rem) {
+  .mobile-tabbar:lang(en) > a {
+    flex: 1 1 auto;
+    min-width: 44px;
+    font-size: min(0.75rem, 5cqi);
+    padding-inline: 2px;
+    line-height: 1.25;
+  }
+}
+.mobile-tabbar > a {
+  min-width: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+  padding-bottom: 4px;
+}
+.mobile-tabbar .tablink {
+  padding-top: 4px;
+  gap: 2px;
+}
+.mobile-tabbar .tab-publish {
+  margin-top: -24px;
+  gap: 4px;
+}
+.mobile-tabbar .tab-publish > span[aria-hidden] {
+  width: min(56px, 100%);
+  height: 56px;
+}
+.mobile-tabbar .tablink-ic {
+  width: 52px;
+  max-width: 100%;
+  border-radius: 999px;
+}
+.mobile-tabbar [data-active="true"] .tablink-ic {
+  background: var(--sky-soft);
+}
+.mobile-tabbar > a:focus-visible {
+  outline: 2px solid var(--sky-text);
+  outline-offset: -3px;
+  border-radius: var(--r-md);
+}
 .tablink {
   transition: color 0.15s var(--ease-out, ease-out);
 }
@@ -66,49 +110,6 @@
   .navdrawer__link:active {
     filter: brightness(0.92);
   }
-}
-
-/* P-682 开放注册横幅（登录页辅助卡首行）：register-mode=open 时
- * 替换「邀请码注册」链接行——状态可见性是主诉求，配色走品牌橙
- * 描边 + 轻底，克制在辅助卡的视觉层级内，不与登录主按钮争焦。 */
-.bz-open-reg-banner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 6px;
-  padding: 8px 10px;
-  border: 1px solid var(--compat-orange);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--compat-orange) 8%, transparent);
-  text-decoration: none;
-  transition: background var(--motion-fast, 0.15s) ease;
-}
-
-.bz-open-reg-banner:hover {
-  background: color-mix(in srgb, var(--compat-orange) 15%, transparent);
-}
-
-.bz-open-reg-banner + .bz-assistance p {
-  border-top: none; /* 横幅自带分隔，首条虚线不叠 */
-}
-
-.bz-open-reg-badge {
-  flex: none;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: var(--compat-on-fill);
-  color: var(--text-on-accent);
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-}
-
-.bz-open-reg-text {
-  color: var(--text-body);
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
 }
 
 /* P-683 登录/注册并排：bz-actions 升为两列网格（passkey 自动换行独占）。 */

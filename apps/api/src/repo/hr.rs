@@ -89,6 +89,27 @@ pub async fn my_rows(
     Ok(rows)
 }
 
+/// 空筛选或越界时，保持总记录和各状态统计与其他页面一致。
+pub async fn my_summary(
+    repo: &Repo,
+    uid: i64,
+    status: Option<&str>,
+) -> DomainResult<(i64, i64, i64, i64, i64)> {
+    sqlx::query_as(
+        "SELECT count(*) FILTER (WHERE $2::text IS NULL OR status = $2), \
+                count(*) FILTER (WHERE status = 'open'), \
+                count(*) FILTER (WHERE status = 'satisfied'), \
+                count(*) FILTER (WHERE status = 'violated'), \
+                count(*) FILTER (WHERE status = 'pardoned') \
+         FROM hr_snapshots WHERE user_id = $1",
+    )
+    .bind(uid)
+    .bind(status)
+    .fetch_one(&repo.db)
+    .await
+    .map_err(|e| DomainError::Internal(e.into()))
+}
+
 /// H&R 警告阶梯落在该用户身上的处置位：(禁发新种, 禁发邀请)。
 ///
 /// 读 worker 写入的**当前态**而不是在 API 现算档位：到期恢复

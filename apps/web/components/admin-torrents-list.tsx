@@ -98,13 +98,15 @@ export function TorrentList({ flash }: { flash: (m: string) => void }) {
     load();
   }, [load]);
   useEffect(() => {
-    api
-      .get<TagRow[]>("/api/v1/admin/tags-dict")
-      .then(setTags)
+    type Tag = TagRow | [number, string, string];
+    api.get<{ tags: Tag[] } | Tag[]>("/api/v1/tags-dict")
+      .then(r => setTags((Array.isArray(r) ? r : r.tags).map(tag =>
+        Array.isArray(tag)
+          ? { id: tag[0], name: tag[1], kind: tag[2], enabled: true }
+          : { ...tag, enabled: tag.enabled !== false })))
       .catch(() => {});
-    api
-      .get<CatRow[]>("/api/v1/admin/categories")
-      .then(setCats)
+    api.get<{ categories: CatRow[] }>("/api/v1/site-profile")
+      .then(profile => setCats(profile.categories ?? []))
       .catch(() => {});
   }, []);
 

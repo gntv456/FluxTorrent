@@ -12,6 +12,7 @@ import type {
   DbStats,
   LocationPage,
 } from "./staff-tools-sys-shared";
+import { useAdminRead, AdminReadStatus } from "./admin-read";
 import { PAGE_BTN_CLS } from "./staff-tools-sys-shared";
 
 /** 系统观测面板（从 staff-tools.tsx 按域拆出，300 行门禁）：
@@ -34,24 +35,21 @@ export function StaffSysPanel({
 }) {
   const { dict, locale } = useI18n();
   const t = dict.stafftools;
-  const [dbStats, setDbStats] = useState<DbStats | null>(null);
+  const db = useAdminRead<DbStats>(tab === "dbstats"
+    ? "/api/v1/admin/dbstats" : null);
+  const dbStats = db.value;
   const [locPage, setLocPage] = useState(1);
   const [locData, setLocData] = useState<LocationPage | null>(null);
   const [agentRules, setAgentRules] = useState<AgentRule[] | null>(null);
 
-  // 数据库状态常显；位置管理按需分页加载
   useEffect(() => {
-    api
-      .get<DbStats | null>("/api/v1/admin/dbstats")
-      .then(setDbStats)
-      .catch(() => setDbStats(null));
-  }, []);
-  useEffect(() => {
+    if (tab !== "locations") return;
     api
       .get<LocationPage>(`/api/v1/admin/locations?page=${locPage}`)
       .then(setLocData)
       .catch(() => setLocData(null));
-  }, [locPage]);
+  }, [tab, locPage]);
+  if (tab === "dbstats" && !dbStats) return <AdminReadStatus {...db} />;
 
   return (
     <>

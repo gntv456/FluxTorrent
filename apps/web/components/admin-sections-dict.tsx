@@ -11,6 +11,7 @@ import type {
   CategoryRow,
   DictRow,
   ModeRow,
+  SectionAction,
   SectionKindMeta,
 } from "./admin-sections-shared";
 import {
@@ -31,7 +32,7 @@ interface DictPanelProps {
   dSort: number;
   setDSort: (v: number) => void;
   busy: boolean;
-  act: (fn: () => Promise<unknown>, okMsg: string) => Promise<void>;
+  act: SectionAction;
 }
 
 /** 维度字典 */
@@ -50,6 +51,8 @@ export function SectionDictPanel(props: DictPanelProps) {
           {at.fKind}
           <select
             value={kind}
+            disabled={busy || !kind}
+            aria-label={at.fKind}
             onChange={(e) => setKind(e.target.value)}
             className={SELECT_FIELD_CLS}
           >
@@ -61,6 +64,8 @@ export function SectionDictPanel(props: DictPanelProps) {
           </select>
         </label>
         <input
+          disabled={busy || !kind}
+          aria-label={at.phName}
           value={dName}
           onChange={(e) => setDName(e.target.value)}
           placeholder={at.phName}
@@ -68,13 +73,15 @@ export function SectionDictPanel(props: DictPanelProps) {
         />
         <input
           type="number"
+          disabled={busy || !kind}
+          aria-label={at.phSort}
           value={dSort}
           onChange={(e) => setDSort(Number(e.target.value))}
           placeholder={at.phSort}
           className={`w-20 ${FIELD_INPUT_CLS}`}
         />
         <button
-          disabled={busy || !dName.trim()}
+          disabled={busy || !kind || !dName.trim()}
           className="brand-button"
           onClick={() =>
             act(async () => {
@@ -114,18 +121,17 @@ export function SectionDictPanel(props: DictPanelProps) {
                       title: at.rename,
                       label: at.renamePrompt,
                       initial: d.name,
-                      busy,
                       run: (nn) => {
-                        if (nn && nn !== d.name)
-                          act(
-                            () =>
-                              api.put(`/api/v1/admin/section-dict/${d.id}`, {
-                                kind,
-                                name: nn,
-                                sort: d.sort,
-                              }),
-                            at.saved,
-                          );
+                        const name = nn.trim();
+                        if (!name) throw new Error(at.renamePrompt);
+                        if (name === d.name) return;
+                        return act(
+                          () => api.put(
+                            `/api/v1/admin/section-dict/${d.id}`,
+                            { kind, name, sort: d.sort, mode_id: d.mode_id },
+                          ),
+                          at.saved, true,
+                        );
                       },
                     });
                   }}
@@ -135,15 +141,17 @@ export function SectionDictPanel(props: DictPanelProps) {
                 <button
                   className="cmgmt-act cmgmt-act--danger"
                   disabled={busy}
-                  onClick={() =>
-                    act(
+                  onClick={() => ask.open({
+                    title: `${at.del} · ${d.name}`,
+                    tone: "danger",
+                    run: () => act(
                       () =>
                         api.del(
                           `/api/v1/admin/section-dict/${d.id}?kind=${kind}`,
                         ),
-                      at.deleted,
-                    )
-                  }
+                      at.deleted, true,
+                    ),
+                  })}
                 >
                   {at.del}
                 </button>
@@ -168,15 +176,13 @@ interface CatsPanelProps {
   cats: CategoryRow[];
   modes: ModeRow[];
   busy: boolean;
-  act: (fn: () => Promise<unknown>, okMsg: string) => Promise<void>;
+  act: SectionAction;
 }
 
 /** 分类归属模式 / 自动过审 */
 export function SectionCatsPanel({ cats, modes, busy, act }: CatsPanelProps) {
-  const at = useI18n().dict.adminSections;
-  // 同面板族口径：本面板暂无 ask.open 调用点，仅挂 AskDialog 宿主（P2
-  // 批遗留的渲染点在此函数作用域内，声明齐备才能过 tsc）
-  const ask = useConfirm();
+  const { dict } = useI18n();
+  const at = dict.adminSections;
   return (
     <section className="brand-panel p-4">
       <h2 className="mb-2 text-base font-bold">{at.catsTitle}</h2>
@@ -199,7 +205,8 @@ export function SectionCatsPanel({ cats, modes, busy, act }: CatsPanelProps) {
               <td className="num">{c.torrents}</td>
               <td>
                 <select
-                  value={c.mode_id ?? 1}
+                  aria-label={`${at.thMode} · ${c.name}`}
+                  value={c.mode_id ?? 0}
                   disabled={busy}
                   className={MODE_SELECT_CLS}
                   onChange={(e) =>
@@ -212,6 +219,7 @@ export function SectionCatsPanel({ cats, modes, busy, act }: CatsPanelProps) {
                     )
                   }
                 >
+                  <option value={0}>{dict.adminTagdict.optAllModes}</option>
                   {modes.map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.name}
@@ -220,8 +228,10 @@ export function SectionCatsPanel({ cats, modes, busy, act }: CatsPanelProps) {
                 </select>
               </td>
               <td className="text-center">
+                <label className="ux-check-cell">
                 <input
                   type="checkbox"
+                  aria-label={`${at.thAuto} · ${c.name}`}
                   disabled={busy}
                   checked={Boolean(c.auto_approve)}
                   onChange={(e) =>
@@ -234,6 +244,7 @@ export function SectionCatsPanel({ cats, modes, busy, act }: CatsPanelProps) {
                     )
                   }
                 />
+                </label>
               </td>
             </tr>
           ))}

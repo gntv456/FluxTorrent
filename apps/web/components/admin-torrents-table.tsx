@@ -93,8 +93,10 @@ export function TorrentTable(props: {
             }}
           >
             <td>
+              <label className="ux-check-cell">
               <input
                 type="checkbox"
+                aria-label={t.name}
                 checked={sel.has(t.id)}
                 onChange={(e) =>
                   setSel((prev) => {
@@ -105,6 +107,7 @@ export function TorrentTable(props: {
                   })
                 }
               />
+              </label>
             </td>
             <td>{t.id}</td>
             <td className="max-w-[240px] truncate">
@@ -128,7 +131,7 @@ export function TorrentTable(props: {
             <td>{APPROVAL[t.approval_status] ?? t.approval_status}</td>
             <td>
               {t.pos_state === 1 ? (
-                <span className="text-sky">
+                <span className="text-[var(--text-brand)]">
                   {at.fPos}
                   {t.pos_state_until
                     ? `·${new Date(t.pos_state_until).toLocaleDateString()}`
@@ -140,7 +143,7 @@ export function TorrentTable(props: {
             </td>
             <td>
               {t.promotion ? (
-                <span className="text-mint">
+                <span className="text-[var(--tone-success)]">
                   {PROMO_LABEL[t.promotion] ?? t.promotion}
                   {t.promotion_ends_at
                     ? `·${new Date(t.promotion_ends_at).toLocaleDateString()}`

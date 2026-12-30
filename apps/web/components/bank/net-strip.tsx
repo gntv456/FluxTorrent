@@ -32,7 +32,7 @@ export function NetStrip({
   currency: string;
   ov: BankOverview;
   /** 在存存单「到期再收利息」合计 */
-  dueInterest: number;
+  dueInterest: number | null;
   onJump: (t: BankTab) => void;
 }) {
   const b = dict.bank;
@@ -83,7 +83,7 @@ export function NetStrip({
           </div>
           <p className="bank-net__est">
             {b.bankEstLine
-              .replace("{i}", fmtNum(dueInterest))
+              .replace("{i}", dueInterest === null ? "—" : fmtNum(dueInterest))
               .replace("{d}", fmtNum(dailyDemand))}
           </p>
         </div>

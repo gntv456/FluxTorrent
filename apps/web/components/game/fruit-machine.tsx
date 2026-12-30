@@ -101,79 +101,85 @@ export function FruitMachine({
     ? ((hitPrize.value ?? hitPrize.payout * ticket) / ticket) || 0
     : 0;
 
+  // 外圈 16 格灯牌（5×5 网格环道），中央 3×3 留给荧光主窗
+  const ringPos: [number, number][] = [
+    [1, 1], [1, 2], [1, 3], [1, 4], [1, 5],
+    [2, 5], [3, 5], [4, 5],
+    [5, 5], [5, 4], [5, 3], [5, 2], [5, 1],
+    [4, 1], [3, 1], [2, 1],
+  ];
+  const ringSyms = ringPos.map(
+    (_, i) => FRUIT_REEL[i % FRUIT_REEL.length],
+  );
+
   return (
-    <div className="fruit-rig">
+    <div className="fruit-rig pro-fruit">
       <button
         type="button"
         onClick={onDraw}
         disabled={busy || disabled}
         aria-label={`${goLabel} · ${ticket}`}
-        className={`fruit-body${phase === "spin" ? " running" : ""}`}
+        className={`fruit-body pro-fruit-cab${
+          phase === "spin" ? " running" : ""
+        }`}
         style={{ cursor: busy || disabled ? "not-allowed" : "pointer" }}
       >
-        {/* 顶部灯排 */}
-        <div className="fruit-lights" aria-hidden>
-          {FRUIT_REEL.map((s, i) => (
-            <span
-              key={s.id}
-              className={`fruit-light${
-              lit === i && phase !== "settle" ? " on" : ""
-            }${result?.id === s.id ? " hit" : ""}`}
-            >
-              {s.glyph ?? s.icon}
-            </span>
-          ))}
-        </div>
-
-        <div className="fruit-stage">
-          {/* 左右倍率装饰列（宽屏才显） */}
-          <div className="fruit-side left" aria-hidden>
-            <span className="fruit-chip">×2</span>
-            <span className="fruit-chip luck">LUCK!</span>
-            <span className="fruit-chip">×2</span>
-          </div>
-
-          <div className="fruit-center">
-            <div className="fruit-heading">{title}</div>
-            <div className="fruit-window">
+        <div className="pro-fruit-grid" aria-hidden>
+          {ringSyms.map((s, i) => {
+            const on = phase === "spin" &&
+              (i % FRUIT_REEL.length) === lit;
+            const hit = result?.id === s.id && phase === "settle";
+            const [gr, gc] = ringPos[i];
+            return (
+              <span
+                key={i}
+                style={{ gridRow: gr, gridColumn: gc }}
+                className={`pro-fl${on ? " on" : ""}${hit ? " hit" : ""}`}
+              >
+                <span className="pro-fl-ic">
+                  {s.glyph ?? s.icon}
+                </span>
+              </span>
+            );
+          })}
+          <div className="pro-fruit-core">
+            <div className="pro-fruit-marqueetitle">{title}</div>
+            <div className="fruit-window pro-fruit-win">
               {result ? (
                 <>
-                  <span className="fruit-icon">{result.icon}</span>
-                  <span className="fruit-label">{hitPrize?.label}</span>
+                  <span className="pro-fruit-big">{result.icon}</span>
+                  <span className="pro-fruit-name">{hitPrize?.label}</span>
                 </>
               ) : (
-                <span className="fruit-placeholder">
-                  {busy ? drawingLabel : "?"}
+                <span className="pro-fruit-wait">
+                  {busy ? "···" : "🍒"}
                 </span>
               )}
             </div>
-            <div className="fruit-led" aria-hidden>
-              <span className="num">
+            <div className="pro-fruit-meter" aria-hidden>
+              <span className="pro-fruit-mult num">
                 {phase === "settle" && result
                   ? `×${mult.toFixed(mult % 1 ? 1 : 0)}`
-                  : "000"}
+                  : "READY"}
               </span>
             </div>
           </div>
-
-          <div className="fruit-side right" aria-hidden>
-            <span className="fruit-chip">×2</span>
-            <span className="fruit-chip luck">GOOD</span>
-            <span className="fruit-chip">×2</span>
-          </div>
         </div>
 
-        {/* 底部符号赔率牌：档位 → 符号映射公示 */}
-        <div className="fruit-pays" aria-hidden>
+        <div className="fruit-pays pro-fruit-pays" aria-hidden>
           {prizes.slice(0, 8).map((p, i) => {
             const sym = symbolForLabel(FRUIT_REEL, p.label, i);
             const m = (p.value ?? p.payout * ticket) / (ticket || 1);
+            const active = resultIndex === i && phase === "settle";
             return (
-              <span key={i} className="fruit-pay">
-                <span className="fruit-pay-ic">
+              <span
+                key={i}
+                className={`pro-fpay${active ? " on" : ""}`}
+              >
+                <span className="pro-fpay-ic">
                   {sym.glyph ?? sym.icon}
                 </span>
-                <span className="num fruit-pay-mult">
+                <span className="num pro-fpay-m">
                   {m > 0 ? `×${m.toFixed(m % 1 ? 1 : 0)}` : "—"}
                 </span>
               </span>
@@ -181,7 +187,7 @@ export function FruitMachine({
           })}
         </div>
       </button>
-      <p className="mt-2 text-xs text-sub">
+      <p className="pro-fruit-caption">
         {busy ? drawingLabel : goLabel}
         <span className="num"> · {ticket}</span>
       </p>

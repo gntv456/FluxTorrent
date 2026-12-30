@@ -25,6 +25,7 @@ const FOCUSABLE = [
   "textarea:not([disabled])",
   "input:not([disabled]):not([type=hidden])",
   "select:not([disabled])",
+  "details > summary",
   "[tabindex]:not([tabindex='-1'])",
 ].join(",");
 
@@ -33,6 +34,10 @@ const FOCUSABLE = [
  *  在有限窗口内按帧重试，等它恢复可聚焦再归还；不能无限轮询。 */
 const FOCUS_RESTORE_TIMEOUT_MS = 5000;
 const FOCUS_RESTORE_RETRY_MS = 32;
+
+// 例如聊天室抽屉 → 清空确认框。二者都在 document 捕获 Tab，
+// 只有最后打开的一层可以接管键盘，否则外层会把焦点从确认框抢走。
+const activeTraps: symbol[] = [];
 
 export function useFocusTrap(
   open: boolean,
@@ -50,6 +55,8 @@ export function useFocusTrap(
     clearRestoreTimer();
     const root = ref.current;
     if (!root) return;
+    const trap = Symbol();
+    activeTraps.push(trap);
     // 记录打开前的焦点，关闭时归还（避免焦点掉回 body 顶部）
     const prev = document.activeElement as HTMLElement | null;
     const items = () =>
@@ -61,11 +68,11 @@ export function useFocusTrap(
     const first = opts?.focusPanel
       ? root
       : (root.querySelector<HTMLElement>("[data-autofocus]") ??
-        items()[0]);
+        items()[0] ?? root);
     first?.focus();
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Tab") return;
+      if (e.key !== "Tab" || activeTraps.at(-1) !== trap) return;
       const list = items();
       if (list.length === 0) {
         e.preventDefault();
@@ -87,6 +94,7 @@ export function useFocusTrap(
     document.addEventListener("keydown", onKey, true);
     return () => {
       document.removeEventListener("keydown", onKey, true);
+      activeTraps.splice(activeTraps.indexOf(trap), 1);
       if (!prev?.isConnected) return;
       const startedAt = Date.now();
       const tryRestore = () => {

@@ -61,7 +61,7 @@ export function AdminUserLogs() {
     } catch (e) {
       setMsg(e instanceof ApiError ? e.message : at.loadFail);
     }
-  }, [sub, uid, page]);
+  }, [sub, uid, page, at.loadFail]);
 
   useEffect(() => {
     load();
@@ -75,7 +75,7 @@ export function AdminUserLogs() {
         </p>
       )}
       <div className="flex flex-wrap items-end gap-2">
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {(
             [
               ["rename", at.tabRename],
@@ -84,11 +84,12 @@ export function AdminUserLogs() {
           ).map(([k, l]) => (
             <button
               key={k}
+              aria-pressed={sub === k}
               onClick={() => {
                 setSub(k);
                 setPage(1);
               }}
-              className={`min-h-11 rounded-full px-4 text-sm font-bold ${sub === k ? "bg-sky text-[var(--text-on-accent)]" : CELL_CARD_SUB}`}
+              className={`min-h-11 rounded-full px-4 text-sm font-bold ${sub === k ? "bg-[var(--tone-brand)] text-[var(--text-on-accent)]" : CELL_CARD_SUB}`}
             >
               {l}
             </button>

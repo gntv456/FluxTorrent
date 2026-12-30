@@ -69,10 +69,13 @@ pub(super) async fn request_list(
         "all" => "TRUE",
         "yes" => "r.status = 1",
         "ing" => {
-            "r.status = 0 AND \
-                  r.created_at < now() - interval '30 days'"
+            "(r.status = 2 OR (r.status = 0 AND \
+                  r.created_at < now() - interval '30 days'))"
         }
-        _ => "r.status = 0",
+        _ => {
+            "r.status = 0 AND \
+              r.created_at >= now() - interval '30 days'"
+        }
     };
     let only_mine = finished == "my";
     // 0417：latest_bounty/bids 从 request_bids 明细聚合（不再兜底伪数据）。
@@ -158,16 +161,16 @@ pub(super) async fn request_fulfill(
     body: web::Json<FulfillReq>,
 ) -> DomainResult<HttpResponse> {
     let auth = require_auth(&req, &state).await?;
-    let r: Option<(i64, i64, i64, i16, String, chrono::DateTime<chrono::Utc>)> =
+    let r: Option<(i64, i64, i16, String, chrono::DateTime<chrono::Utc>)> =
         sqlx::query_as(
-            "SELECT id, user_id, bounty, status, title, created_at \
+            "SELECT id, user_id, status, title, created_at \
          FROM requests WHERE id = $1",
         )
         .bind(body.request_id)
         .fetch_optional(&state.repo.db)
         .await
         .map_err(|e| DomainError::Internal(e.into()))?;
-    let Some((id, requester, bounty, status, title, created)) = r else {
+    let Some((id, requester, status, title, created)) = r else {
         return Err(DomainError::NotFound(body.request_id));
     };
     if status != 0 {
@@ -224,18 +227,20 @@ pub(super) async fn request_fulfill(
         .begin()
         .await
         .map_err(|e| DomainError::Internal(e.into()))?;
-    let updated = sqlx::query(
+    // 按完结时锁定的最终池额结算，避免漏发初次读取后刚入池的加价。
+    let settled: Option<i64> = sqlx::query_scalar(
         "UPDATE requests SET status = 1, \
-         fulfilled_torrent_id = $2 WHERE id = $1 AND status = 0",
+         fulfilled_torrent_id = $2 WHERE id = $1 AND status = 0 \
+         AND created_at >= now() - interval '30 days' RETURNING bounty",
     )
     .bind(id)
     .bind(body.torrent_id)
-    .execute(&mut *tx)
+    .fetch_optional(&mut *tx)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
-    if updated.rows_affected() == 0 {
+    let Some(bounty) = settled else {
         return Err(DomainError::LedgerConflict);
-    }
+    };
     // 悬赏：发布者得（含 staff 代交付——归 torrent_owner 而非经办 staff）；
     // 楼主自应自求 → 退还。payee 与上面 owner 校验/torrent_owner 查询同源。
     let mut pm_bounty = 0i64;

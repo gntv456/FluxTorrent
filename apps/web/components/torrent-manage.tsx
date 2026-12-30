@@ -24,7 +24,7 @@ import {
   buildEditPayload,
   ManageDialogFooter,
   ReseedButton,
-  useTorrentActions,
+  toLocalDateTime, useTorrentActions,
 } from "@/components/torrent-manage-submit";
 
 /** 种子作者/管理操作（NP edit.php/delete.php 口径）：编辑全字段 →
@@ -157,7 +157,7 @@ export function TorrentManage(p: TorrentManageProps) {
   // 推荐位（0184）：staff 专属
   const [fPos, setFPos] = useState(posState ?? 0);
   const [fPosUntil, setFPosUntil] = useState(() =>
-    posStateUntil ? new Date(posStateUntil).toISOString().slice(0, 16) : "",
+    posStateUntil ? toLocalDateTime(posStateUntil) : "",
   );
   const [fPick, setFPick] = useState(pickType ?? 0);
   const attach = useAttachmentUpload(setFDescr);
@@ -227,7 +227,7 @@ export function TorrentManage(p: TorrentManageProps) {
         dictRows,
         isStaff,
         fPos,
-        fPosUntil,
+        fPosUntil, originalPosStateUntil: posStateUntil,
         fPick,
       });
       await api.put(`/api/v1/torrents/${torrentId}`, body);

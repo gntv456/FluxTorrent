@@ -1,6 +1,4 @@
-//! 分类归属模式 + 自动过审开关（从 section_public.rs 拆出守行数门，
-//! 加速批五期 2026-11-26；本口只写 categories 表两列，不碰字典内容，
-//! 故不挂 section-dict 缓存失效）。
+//! 分类归属模式 + 自动过审开关。公开字典按分类缓存可见维度与模式归属数。
 
 use actix_web::{put, web, HttpRequest, HttpResponse};
 use serde::Deserialize;
@@ -54,6 +52,10 @@ pub(super) async fn category_flags(
     .rows_affected();
     if n == 0 {
         return Err(DomainError::NotFound(id as i64));
+    }
+    // 0 清除归属也要刷新；仅切换自动过审不影响字典。
+    if body.mode_id.is_some() {
+        super::section_dict_cache::invalidate_section_dict_cache(&state).await;
     }
     state
         .repo

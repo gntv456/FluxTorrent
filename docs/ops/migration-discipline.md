@@ -1,4 +1,4 @@
-# 迁移纪律：只增不改（2026-11-20 百灵站宕机复盘）
+# 迁移纪律：只增不改（2026-11-20 线上宕机复盘）
 
 ## 铁律
 
@@ -15,12 +15,12 @@ API 挂 → compose 依赖链把 tracker/worker 一起卡死 → 全站 500。
 
 ## 事故链（2026-11-20，记档防忘）
 
-1. f06c024a（11-19）修改了**已应用**的 `0499_massmail_audience_retain.sql`
+1. 一次热修修改了**已应用**的 `0499_massmail_audience_retain.sql`
    （min_class 99→98）。
-2. 热修只 UPDATE 了**好学库**的 499 checksum，**百灵库（sub2api-server
-   独立栈）漏了**——当时误信「百灵与好学同栈同源」（11-15 假阳性结论，
+2. 热修只 UPDATE 了 **A 站库**的 499 checksum，**B 站库（独立栈）漏了**
+   ——当时误信「B 站与 A 站同栈同源」（两周前的假阳性结论，
    验证手法不合格：`curl --resolve` 打到的是默认 vhost，非品牌级判据）。
-3. dev.38 tag → webhook 自动发版到百灵机 → sqlx 校验炸 → 崩溃循环 6 小时，
+3. 当晚的 tag → webhook 自动发版到 B 站 → sqlx 校验炸 → 崩溃循环 6 小时，
    期间站点品牌回落「FluxTorrent · PT」、API 全 500、announce 死。
 4. 部署失败只写 webhook 本地日志，无告警，无人知晓。
 
@@ -42,22 +42,19 @@ API 挂 → compose 依赖链把 tracker/worker 一起卡死 → 全站 500。
 - 改冻结文件（含注释） / 删除已登记文件 → 红
 - 新增迁移未登记 → WARN 放行（入库时跑
   `node scripts/migrations_frozen_guard.mjs --touch <文件名>` 显式登记）
-- 2026-11-20 百灵宕机复盘时重复建设的 `migration_freeze_guard` 已退役
+- 2026-11-20 宕机复盘时重复建设的 `migration_freeze_guard` 已退役
   （功能被本守卫覆盖）；0509 事故善后时已把基线对齐方案 A（0499=e277）
   并补登记全部 496 个迁移。
 
-## 站点清单（checksum 对账的对象）
+## 多站部署：逐库对账
 
-**多站部署，迁移对账必须逐库做，不依赖任何「同栈」结论**（拓扑结论会过期，
-2026-11-15 的「百灵=好学同栈」结论 11-20 被证伪）：
+**多站部署，迁移对账必须逐库做，不依赖任何「同栈」结论**——拓扑结论会过期
+（「A 站与 B 站同栈同源」的判断曾被一次不合格的验证手法证伪，见上文事故链）。
+维护一份自己的站点清单（站点 / 宿主 / compose 路径 / 库名），对账时逐行跑。
 
-| 站点 | 宿主 | 栈路径 | DB |
-|---|---|---|---|
-| 好学 www.hxpt.org | hxpt-prod (159.195.247.176) | `/opt/fluxtorrent/docker` | flux-postgres/fluxtorrent |
-| 百灵 ft.ptang.top | sub2api-server (37.120.176.130) | `/root/FluxTorrent/docker` | flux-postgres/fluxtorrent |
-
-验证拓扑用**品牌级判据**：站点 title / `/api/v1/site-profile` 的 `brand` 字段，
-不是「返回了 flux 页面」。
+验证「这个域名到底跑的是哪个栈」用**品牌级判据**：站点 title /
+`/api/v1/site-profile` 的 `brand` 字段，不是「返回了一个 flux 页面」
+（`curl --resolve` 打到默认 vhost 就会得到假阳性）。
 
 ## checksum 对账卡（发版后跑一遍）
 

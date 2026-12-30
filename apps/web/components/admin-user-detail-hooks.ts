@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
 import { useI18n } from "@/i18n/client";
 
@@ -28,15 +28,25 @@ export function useDetailLoad(uid: number) {
   const { dict } = useI18n();
   const [d, setD] = useState<Detail | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const loadSeq = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
+    setMsg(null);
     try {
-      setD(await api.get<Detail>(`/api/v1/admin/users/${uid}`));
+      const next = await api.get<Detail>(`/api/v1/admin/users/${uid}`);
+      if (seq !== loadSeq.current) return;
+      if (next?.id !== uid) throw new Error();
+      setD(next);
+      setMsg(null);
     } catch (e) {
+      if (seq !== loadSeq.current) return;
+      setD(null);
       setMsg(e instanceof ApiError ? e.message : dict.userDetail.loadFail);
     }
   }, [uid, dict.userDetail.loadFail]);
   useEffect(() => {
     load();
+    return () => { loadSeq.current++; };
   }, [load]);
   return { d, msg, load };
 }
@@ -206,39 +216,51 @@ export function useDetailTabs(uid: number) {
   const [tabTick, setTabTick] = useState(0);
 
   useEffect(() => {
+    let live = true;
     setTabErr(null);
     if (tab === "spark") {
+      setSpark(null);
       api
         .get<{ rows: SparkRow[]; total: number }>(
           `/api/v1/admin/spark-logs` +
             `?user_id=${uid}&page=${sparkPage}&per_page=${PER_PAGE}`,
         )
-        .then(setSpark)
-        .catch((e) => setTabErr(e));
+        .then((v) => { if (live) setSpark(v); })
+        .catch((e) => { if (live) setTabErr(e); });
     } else if (tab === "logins") {
+      setLogins(null);
       api
         .get<{ rows: LoginRow[]; total: number }>(
           `/api/v1/admin/login-logs` +
             `?user_id=${uid}&page=${loginsPage}&per_page=${PER_PAGE}`,
         )
-        .then(setLogins)
-        .catch((e) => setTabErr(e));
+        .then((v) => { if (live) setLogins(v); })
+        .catch((e) => { if (live) setTabErr(e); });
     } else if (tab === "seeding" && seeds === null) {
       api
         .get<SeedRow[]>(`/api/v1/admin/users/${uid}/snatches`)
-        .then(setSeeds)
-        .catch((e) => setTabErr(e));
+        .then((v) => { if (live) setSeeds(v); })
+        .catch((e) => { if (live) setTabErr(e); });
     } else if (tab === "audit" && audit === null) {
       api
         .get<AuditEntryRow[]>(`/api/v1/admin/audit?uid=${uid}&limit=200`)
-        .then(setAudit)
-        .catch((e) => setTabErr(e));
+        .then((v) => { if (live) setAudit(v); })
+        .catch((e) => { if (live) setTabErr(e); });
     }
+    return () => { live = false; };
   }, [tab, uid, sparkPage, loginsPage, seeds, audit, tabTick]);
 
   return {
     tab,
-    setTab,
+    setTab: (next: DetailTab) => {
+      if (tab === next) return;
+      setTab(next);
+      setTabErr(null);
+      setSpark(null);
+      setLogins(null);
+      setSeeds(null);
+      setAudit(null);
+    },
     spark,
     sparkPage,
     setSparkPage,

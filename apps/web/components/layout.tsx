@@ -21,7 +21,8 @@ import { CommandPalette } from "@/components/command-palette";
 import { buildPaletteSections, makeNavKeywords } from "@/lib/nav-keywords";
 import { utilityNavItems } from "@/lib/nav-utility";
 import { TabLink } from "@/components/tab-link";
-import { api } from "@/lib/api-client";
+import { getMeOverview } from "@/components/session-gate";
+import { formatBytes } from "@/lib/format";
 
 /**
  * Seedlight 页头：单行导航条（logo 居左 + 一级/更多菜单居中 + 主题/语言/头像弹窗居右）。
@@ -39,18 +40,12 @@ export async function Header() {
   const customItems = await getMenuItems("topbar");
   // 抽屉用户摘要（M2）：失败回落游客文案，不阻塞页头。
   // 0446：摘要不再带 spark（主菜单不显魔力，余额在头像弹窗/我的火花）
-  const ov = await api
-    .get<{
-      username?: string;
-      class_name?: string;
-      uploaded?: number;
-    }>("/api/v1/me/overview")
-    .catch(() => null);
+  const ov = await getMeOverview();
   const me = ov?.username
     ? {
         username: ov.username,
         className: ov.class_name ?? "",
-        uploaded: `${Math.round((ov.uploaded ?? 0) / 1e9)}G`,
+        uploaded: formatBytes(ov.uploaded ?? 0),
       }
     : null;
   // 导航配置单源（M2）：桌面/抽屉/底 Tab「更多」共用 lib/nav-menu.ts。
@@ -80,14 +75,16 @@ export async function Header() {
     groups,
     dict.common.cpSectionMain,
     makeNavKeywords(dict.nav.alias),
-    { group: dict.common.cpSectionUtil, items: utilityNavItems(dict) },
+    { group: dict.common.cpSectionUtil, items: utilityNavItems(dict, mod) },
   );
 
   return (
     <>
       <header className="tide-header border-b border-line">
         {/* 单行导航条：品牌（logo）居左 + 一级/更多菜单 + 主题/语言/头像弹窗居右 */}
-        <div className="mx-auto flex min-h-[56px] w-full max-w-[1760px] items-center gap-3 px-3 py-1 md:min-h-[72px] md:gap-5 md:px-6 md:py-2">
+        <div className="mx-auto flex min-h-[56px] w-full max-w-[1760px]
+          items-center gap-3 px-3 py-1 md:min-h-[72px]
+          md:gap-5 md:px-6 md:py-2">
           {/* 品牌标记：站点自定义 logo 优先（site_settings.site_logo），空值回落
               内置站标——与登录页品牌图同一份配置。窄屏截断与桌面端「放不下就
               收成站标」都在 BrandLink 里（M1 / 2026-12-19 的理由见该文件）。 */}
@@ -124,8 +121,10 @@ export async function Header() {
               tipError={dict.common.gsError}
               retryLabel={dict.common.gsRetry}
               searchLabel={dict.common.gsOpen}
-              goRequest={dict.common.gsGoRequest}
+              goRequest={mod("requests") ? dict.common.gsGoRequest : undefined}
               goFullSearch={dict.common.gsFullSearch}
+              quickNavLabel={dict.common.cpOpen}
+              forumsEnabled={mod("forums")}
             />
           </div>
           {/* ⌘K 导航命令面板（2026-12-12）：与放大镜内容搜索分工，纯本地跳转 */}
@@ -161,7 +160,7 @@ export async function Header() {
               <ThemeToggle label={dict.common.themeToggle} />
               <DensityToggle />
             </div>
-            {/* 语言切换器（0209 P2-17）：site_settings.locale_switcher_enabled=no 隐藏（单语站）。
+            {/* 语言切换器：site_settings.locale_switcher_enabled=no 隐藏。
                 M2：<md 隐藏——右工具区在 375px 超宽 ~39px；2026-12-22 起
                 已移入汉堡抽屉底部与主题切换并列（此前注释称页脚可达，但
                 页脚卡片手机端整块隐藏，实际只能去 /my 设置里改）。 */}
@@ -179,6 +178,8 @@ export async function Header() {
             <UserMenu
               loginLabel={dict.common.login}
               initialUsername={me?.username}
+              mods={profile.modules}
+              chipOn={profile.topbar_spark_chip === true}
             />
           </div>
         </div>
@@ -231,21 +232,26 @@ export async function MobileTabBar() {
   return (
     <nav
       aria-label={dict.tabbar.ariaBottom}
-      className="mobile-tabbar fixed inset-x-0 bottom-0 z-40 flex items-end border-t border-line bg-[var(--compat-paper)] pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="mobile-tabbar fixed inset-x-0 bottom-0 z-40 flex items-end
+        border-t border-line pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       {tabs.map((t) =>
         t.center ? (
-          /* 中间发布：极光渐变凸起大圆 —— 移动端核心行动召唤 */
+          /* 中间发布：随主题切换的凸起圆钮 */
           <TabLink
             key={t.href}
             href={t.href}
             label={t.label}
-            className="-mt-6 flex flex-1 flex-col items-center justify-end gap-1 pb-1 text-[0.75rem] font-bold text-sub"
+            className="tab-publish flex flex-1 flex-col items-center
+              justify-end text-[0.75rem] font-bold text-sub"
           >
             <span
               aria-hidden
-              className="flex h-14 w-14 items-center justify-center rounded-full border-4 border-[var(--compat-paper)] leading-none text-[var(--text-on-accent)] shadow-[0_8px_20px_var(--accent-shadow)]"
-              style={{ background: "var(--tide-sea, var(--sky))" }}
+              className="flex items-center justify-center rounded-full
+                border-4 border-[var(--sc-solid)] leading-none
+                text-[var(--text-on-accent)]
+                shadow-[0_8px_20px_var(--accent-shadow)]"
+              style={{ background: "var(--accent-surface)" }}
             >
               {t.icon}
             </span>

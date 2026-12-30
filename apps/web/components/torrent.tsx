@@ -97,12 +97,14 @@ export type EmptyTorrentsContext = "allEmpty" | "filter" | "search" | "dead";
 export async function EmptyTorrents({
   aliveFiltered = false,
   search,
+  requestsOn = true,
   clearHref = "/torrents",
   context,
 }: {
   aliveFiltered?: boolean;
   /** P1-8：搜索无结果要独立文案，不能复用「站里没种子」的空态。 */
   search?: string;
+  requestsOn?: boolean;
   clearHref?: string;
   /** A4：页面按 URL 推断后显式传入；不传则按旧口径推断。 */
   context?: EmptyTorrentsContext;
@@ -154,10 +156,10 @@ export async function EmptyTorrents({
         {cta.text}
       </a>
       {/* 0503：搜索无结果的第二出口——站里真没有时求种是天然下一步 */}
-      {ctx === "search" && search && (
+      {requestsOn && ctx === "search" && search && (
         <a
           href={`/requests?search=${encodeURIComponent(search)}`}
-          className="text-link text-xs"
+          className="text-link inline-flex min-h-11 items-center text-sm"
         >
           {dict.torrent.emptyGoRequest} →
         </a>

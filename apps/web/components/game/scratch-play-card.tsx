@@ -59,14 +59,14 @@ export function ScratchPlayCard(props: ScratchPlayCardProps) {
     <div className="sp-stage-col">
       <div className="sp-ticket">
         <div className="sp-banner">
-          <span className="sp-deco d1" aria-hidden>📣</span>
-          <span className="sp-deco d2" aria-hidden>✨</span>
-          <span className="sp-deco d3" aria-hidden>🎁</span>
-          <span className="sp-deco d4" aria-hidden>🎀</span>
+          <div className="pro-sp-emblem" aria-hidden>✦</div>
           <div className="sp-banner-title">
             <span className="sp-row2">{props.bannerTitle}</span>
           </div>
           <div className="sp-ribbon">{props.tagline}</div>
+          <div className="pro-sp-serial" aria-hidden>
+            NO. {String(props.bet).padStart(4, "0")}
+          </div>
         </div>
 
         <div className="sp-body">
@@ -129,27 +129,29 @@ export function ScratchPlayCard(props: ScratchPlayCardProps) {
         </div>
       </div>
 
-      <SwStatRow
-        items={[
-          { lb: stats.playsLb, vl: stats.playsVal },
-          { lb: stats.maxLb, vl: stats.maxVal, tone: "gold" },
-          { lb: stats.leftLb, vl: stats.leftVal, tone: "green" },
-        ]}
-      />
+      <div className="pro-sp-console">
+        <SwStatRow
+          items={[
+            { lb: stats.playsLb, vl: stats.playsVal },
+            { lb: stats.maxLb, vl: stats.maxVal, tone: "gold" },
+            { lb: stats.leftLb, vl: stats.leftVal, tone: "green" },
+          ]}
+        />
 
-      <SwCtaRow
-        primaryLabel={cta.primaryLabel}
-        goldLabel={cta.goldLabel}
-        onPrimary={cta.onPrimary}
-        onGold={cta.onGold}
-        primaryDisabled={cta.primaryDisabled}
-        goldDisabled={cta.goldDisabled}
-        goldBusy={cta.goldBusy}
-        autoLabel={cta.autoLabel}
-        autoActive={cta.autoActive}
-        autoDisabled={cta.autoDisabled}
-        onAuto={cta.onAuto}
-      />
+        <SwCtaRow
+          primaryLabel={cta.primaryLabel}
+          goldLabel={cta.goldLabel}
+          onPrimary={cta.onPrimary}
+          onGold={cta.onGold}
+          primaryDisabled={cta.primaryDisabled}
+          goldDisabled={cta.goldDisabled}
+          goldBusy={cta.goldBusy}
+          autoLabel={cta.autoLabel}
+          autoActive={cta.autoActive}
+          autoDisabled={cta.autoDisabled}
+          onAuto={cta.onAuto}
+        />
+      </div>
     </div>
   );
 }

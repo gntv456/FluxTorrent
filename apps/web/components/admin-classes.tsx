@@ -243,6 +243,7 @@ export function AdminClasses() {
                     {locked(r) ? (
                       <span className="text-xs text-sub">—</span>
                     ) : (
+                      <label className="ux-check-cell">
                       <input
                         type="checkbox"
                         checked={d.demotable}
@@ -250,6 +251,7 @@ export function AdminClasses() {
                         onChange={(e) =>
                           patch(r, "demotable", e.target.checked)}
                       />
+                      </label>
                     )}
                   </td>
                   <td>

@@ -20,7 +20,7 @@ const SECTION_DICT_GEN_KEY: &str = "cache:section-dict:gen";
 pub(super) const SECTION_DICT_TTL: u64 = 60;
 
 /// 写失效：本域任何字典/维度/模式写口调用（INCR 世代键，fail-open）。
-pub(super) async fn invalidate_section_dict_cache(state: &AppState) {
+pub(crate) async fn invalidate_section_dict_cache(state: &AppState) {
     let mut c = state.redis.clone();
     let _: Result<(), _> =
         AsyncCommands::incr(&mut c, SECTION_DICT_GEN_KEY, 1).await;

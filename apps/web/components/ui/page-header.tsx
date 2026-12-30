@@ -7,8 +7,7 @@ import type { ReactNode } from "react";
  *  结构与排版由原语决定，新增页面不再逐页复制这段 JSX。
  *  副标题与 h1 同列堆叠（样图 § pg-head：`.desc` 在 `<h1>` 之下）——
  *  2026-10-18 收口：此前它是 flex 的第三栏，画在标题右侧，35 个页头一起
- *  与样图错位。本轮迁移 17 页；games/fun、games/odds（裸 Link 右槽）与
- *  help（内联 p 副标题）结构特殊，暂留原样。
+ *  与样图错位。games/fun、games/odds（裸 Link 右槽）结构特殊，暂留原样。
  *
  *  样式见 app/styles/ui.css「页面模板：PageHeader」段（.pghd /
  *  .pg-eyebrow / .sub / .aside，2026-10-16 自 layout.css 迁入，类名不变）。
@@ -28,7 +27,7 @@ export function PageHeader({
   sub,
   aside,
 }: {
-  /** 眉标：西文小字大写（如 "Bank" / "Top Charts"）；不传则不渲染 */
+  /** 眉标或路径；末段与标题相同时只展示上级 */
   eyebrow?: string;
   /** 主标题：渲染为页面唯一 h1 */
   title: ReactNode;
@@ -37,10 +36,15 @@ export function PageHeader({
   /** 右侧槽：药丸 / 操作链接等，可省 */
   aside?: ReactNode;
 }) {
+  const parts = eyebrow?.trim().split(" / ");
+  if (parts && typeof title === "string" && parts.at(-1) === title.trim()) {
+    parts.pop();
+  }
+  const context = parts?.join(" / ");
   return (
     <div className="pghd">
       <div>
-        {eyebrow ? <div className="pg-eyebrow">{eyebrow}</div> : null}
+        {context ? <div className="pg-eyebrow">{context}</div> : null}
         <h1 className="font-display text-2xl">{title}</h1>
         {sub ? <span className="sub">{sub}</span> : null}
       </div>

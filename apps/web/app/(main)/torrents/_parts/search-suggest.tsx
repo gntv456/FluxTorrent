@@ -54,7 +54,8 @@ export function SearchSuggest({
           const json = (await res.json()) as {
             data?: { items?: SuggestItem[] };
           };
-          if (aborted) return;
+          if (aborted || input.value.trim() !== q ||
+              document.activeElement !== input) return;
           setItems(json.data?.items ?? []);
           setOpen(true);
           setActive(-1);
@@ -73,6 +74,7 @@ export function SearchSuggest({
         e.preventDefault();
         setActive((a) => (a <= 0 ? items.length - 1 : a - 1));
       } else if (e.key === "Escape") {
+        e.preventDefault();
         setOpen(false);
       } else if (e.key === "Enter" && active >= 0) {
         e.preventDefault();
@@ -108,7 +110,7 @@ export function SearchSuggest({
       input.removeEventListener("keydown", onKey);
       document.removeEventListener("click", onDocClick);
     };
-  }, [inputId, open, items.length, active]);
+  }, [inputId, open, items, active]);
 
   // 展开态与激活项同步到输入框（供读屏播报）
   useEffect(() => {

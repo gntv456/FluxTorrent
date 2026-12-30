@@ -1,14 +1,14 @@
 {
   "bareToastError": 59,
   "primitiveFloors": {
-    "<FormField": 8,
+    "<FormField": 7,
     "<FieldErrors": 3,
     "<SubmitButton": 4,
     "<StatePanel": 11,
     "<ErrorPanel": 32
   },
   "confirmFloors": {
-    "ConfirmDialog": 109,
+    "ConfirmDialog": 105,
     "AskDialog": 101,
     "useConfirm": 102
   },

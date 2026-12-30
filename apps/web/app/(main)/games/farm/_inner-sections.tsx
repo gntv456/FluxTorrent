@@ -219,7 +219,7 @@ export function FarmQuestSection({
 }) {
   if (quests.length === 0) return null;
   return (
-    <section className={PANEL_LG}>
+    <section className={`${PANEL_LG} pro-fp-quests`}>
       <div className="mb-3 flex items-baseline justify-between gap-2">
         <h2 className="font-display text-base">{tf.questsTitle}</h2>
         <span className="num text-xs text-sub">

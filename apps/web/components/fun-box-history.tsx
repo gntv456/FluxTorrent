@@ -9,12 +9,14 @@ import type { FunItem } from "./fun-box";
  *  「更多」折叠区 + 逐条恢复/禁止/删除。 */
 
 export function FunHistory({
+  busy,
   history,
   showMore,
   setShowMore,
   setStatus,
   remove,
 }: {
+  busy: boolean;
   history: FunItem[];
   showMore: boolean;
   setShowMore: React.Dispatch<React.SetStateAction<boolean>>;
@@ -23,12 +25,14 @@ export function FunHistory({
 }) {
   const i18n = useI18n();
   const t = i18n.dict.funbox;
+  if (!history.length) return null;
 
   return (
     <>
       <button
         type="button"
-        className="funbox__more-toggle"
+        className="funbox__more-toggle min-h-11"
+        aria-expanded={showMore}
         onClick={() => setShowMore((v) => !v)}
       >
         {showMore ? "▴ " + t.collapse : `▾ ${t.more} (${history.length})`}
@@ -40,7 +44,7 @@ export function FunHistory({
               key={h.id}
               className={h.status === "banned" ? "is-banned" : undefined}
             >
-              <div className="funbox__history-main">
+              <div className="funbox__history-main wrap-anywhere">
                 <strong>{h.title}</strong>
                 {/* 配图缩略（0543）：有图时标题旁小图预览 */}
                 {h.image_url && (
@@ -58,7 +62,9 @@ export function FunHistory({
                 )}
                 <span className="funbox__history-meta">
                   {h.username ?? "—"} ·{" "}
-                  {new Date(h.added).toLocaleDateString(dateLocale(i18n.locale))} · 😂{" "}
+                  {new Date(h.added).toLocaleDateString(
+                    dateLocale(i18n.locale),
+                  )} · 😂{" "}
                   {h.fun_votes ?? 0} / 😑 {h.dull_votes ?? 0}
                   {h.status === "banned" && ` · ${t.bannedTag}`}
                 </span>
@@ -69,6 +75,7 @@ export function FunHistory({
                     <button
                       type="button"
                       className="cmgmt-act cmgmt-act--ok"
+                      disabled={busy}
                       onClick={() => setStatus(h.id, "normal")}
                     >
                       {t.restore}
@@ -77,6 +84,7 @@ export function FunHistory({
                     <button
                       type="button"
                       className="cmgmt-act cmgmt-act--danger"
+                      disabled={busy}
                       onClick={() => setStatus(h.id, "banned")}
                     >
                       {t.ban}
@@ -86,6 +94,7 @@ export function FunHistory({
                   <button
                     type="button"
                     className="cmgmt-act cmgmt-act--danger"
+                    disabled={busy}
                     onClick={() => remove(h.id)}
                   >
                     {t.delete}

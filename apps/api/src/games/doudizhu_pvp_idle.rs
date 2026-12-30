@@ -38,6 +38,7 @@ pub(crate) async fn expire_stale_tx(
         return Ok(false); // 没停摆：正常返回
     };
     let mut row = load_row_by(tx, uid, gid).await?;
+    let events_before = row.state.events.len();
     tracing::warn!(
         gid, uid, idle_secs,
         turn = row.state.turn,
@@ -49,6 +50,9 @@ pub(crate) async fn expire_stale_tx(
     // turn != 0 的段，所以先把玩家座「托管标记」下的所有轮次逐个代打：
     // 循环跑 run_ai_segments + 手动为 seat0 出一手，直至终局。
     let mut guard = 0;
+    if row.state.turn != 0 {
+        run_ai_segments(tx, uid, &mut row).await?;
+    }
     while row.state.phase != Phase::Done && row.state.turn == 0 {
         guard += 1;
         if guard > 500 {
@@ -145,11 +149,16 @@ pub(crate) async fn expire_stale_tx(
                 } else {
                     cards
                 };
-                if cards.is_empty() {
-                    break; // 手牌空（不应到这）
-                }
-                if row.state.play(seat, &cards).is_err() && !cards.is_empty() {
-                    let _ = row.state.play(seat, &[]);
+                // 跟牌时空候选表示过牌，必须交给状态机推进下家。
+                if row.state.play(seat, &cards).is_err() {
+                    let fallback = if row.state.last.is_none() {
+                        &hand[..hand.len().min(1)]
+                    } else {
+                        &[]
+                    };
+                    row.state
+                        .play(seat, fallback)
+                        .map_err(|e| DomainError::Validation(e.to_string()))?;
                 }
             }
             Phase::Done => break,
@@ -157,11 +166,7 @@ pub(crate) async fn expire_stale_tx(
         // 推进对手段
         run_ai_segments(tx, uid, &mut row).await?;
     }
-    if row.state.phase == Phase::Done {
-        super::doudizhu_settle_repo::settle_finished_tx(tx, uid, &mut row)
-            .await?;
-    } else {
-        super::doudizhu_play_store::persist_state_tx(tx, &mut row).await?;
-    }
+    // run_ai_segments 已保存/结算本行，托管动作也要同步到另外两个视角。
+    super::doudizhu_play_repo::sync_mirror_tx(tx, &row, events_before).await?;
     Ok(true)
 }

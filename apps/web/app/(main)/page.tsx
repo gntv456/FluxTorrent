@@ -1,47 +1,33 @@
-import Link from "next/link";
 /* 首页移动端样式（2026-11-02 重设计）：路由级加载，只服务首页这一条路由
    （同 arcade.css 的纪律：不挂 globals.css 根链让全站 90+ 页都下载）。 */
 import "@/app/styles/home-mobile.css";
 import "@/app/styles/ux-product.css";
 import "@/app/styles/ux-home.css";
-import { api, paged } from "@/lib/api-client";
+import "@/app/styles/latest-resources.css";
+import { api } from "@/lib/api-client";
 import { getDict } from "@/i18n/server";
 import { dateLocale } from "@/i18n/config";
 import { getSiteProfile } from "@/lib/site-profile";
-import type { Page, TorrentListItem } from "@fluxtorrent/domain-types";
+import { getHomeData } from "@/lib/home-server";
+import { getLatestResources } from "@/lib/home-latest";
+import {
+  getMeOverview, requireActiveSession,
+} from "@/components/session-gate";
 import { HomeSections } from "@/components/home-sections";
 import { ShjHero } from "@/components/shj-hero";
-import { homeMeSummary, type HomeMeRaw } from "./_parts/home-me-summary";
-import type { HomeData } from "@/components/home-data";
-import {
-  LatestPosters,
-  PosterRibbon,
-  type PosterItem,
-} from "@/components/latest-posters";
-import { HomeCategoryGuide } from "@/components/home-category-guide";
+import { homeMeSummary } from "./_parts/home-me-summary";
 import { RecentViewsStrip } from "@/components/recent-views-strip";
 import { Badge } from "@/components/ui/badge";
-import {
-  parseHomeLayout,
-  type HomeSectionMeta,
-} from "@/components/home-layout";
+import { parseHomeLayout } from "@/components/home-layout";
 
 export const dynamic = "force-dynamic";
 
-/** 首页（参考站 index.php 像素级复刻）：
- *  社区新鲜事 + 签到日历 → 新增资源统计图表 → 站点数据三列 + 幸运大转盘 → 免责/友链 → 最新种子海报墙 */
 export default async function HomePage() {
-  const { dict, locale } = await getDict();
-  // showcase 模块键（0209 P2-18 接真）：海报墙此前只受排版控制，模块键空转——
-  // 现在关 showcase = 不拉不渲染（与其它模块同口径）
-  const profile = await getSiteProfile().catch(() => null);
-  const showcaseOn = profile?.modules?.showcase !== false;
-  // 加速批（2026-11-26）：promos/overview/home/latest 四路数据此前逐段
-  // await，TTFB 是四段内网往返之和；它们相互独立（latest 的显隐判断
-  // 只在渲染侧消费 homeData，不需要先等 home 才发起请求），改一次并发，
-  // TTFB 变四段中的最慢一段。latest 无条件拉取：showcase 关闭时多花的
-  // 一次查询换来首屏并发，渲染侧仍按 showcaseOn/showLatest 裁剪显隐。
-  const [promos, ov, homeData, latest] = await Promise.all([
+  const [{ dict, locale }, profile, ov] = await Promise.all([
+    getDict(), getSiteProfile(), getMeOverview(),
+  ]);
+  if (ov?.twofa_restricted) return requireActiveSession();
+  const [promos, homeData] = await Promise.all([
     api
       .get<
         {
@@ -57,62 +43,19 @@ export default async function HomePage() {
         60,
       )
       .catch(() => []),
-    // M3 移动问候条数据（/me/overview 摘要；失败回落 null 只渲染问候语）
-    api.get<HomeMeRaw>("/api/v1/me/overview").catch(() => null),
-    // 首页数据（SSR 直出，P1 修复）：一次取回完整 HomeData 传给 HomeSections，
-    // 首屏即渲染真内容；后端未启动/异常时降级 null，HomeSections 客户端再拉
-    api.get<HomeData>("/api/v1/home").catch(() => null),
-    paged<TorrentListItem>("/api/v1/torrents", { limit: 12 }).catch(
-      () => null,
-    ),
+    getHomeData(),
   ]);
-  const meSummary = homeMeSummary(ov, dateLocale(locale));
-  const brandName = profile?.brand || dict.common.brand;
-  // 驾驶舱多读 username / seeding：沿用同一份已取到的 overview，不新增请求
-  const ovx = ov as (HomeMeRaw & {
-    username?: string;
-    seeding?: number;
-    hr?: number;
-    hr_unresolved?: number;
-  }) | null;
-  const meView =
-    meSummary && ovx
-      ? {
-          ...meSummary,
-          username: ovx.username ?? "",
-          seeding: ovx.seeding ?? 0,
-          hr: ovx.hr_unresolved ?? ovx.hr,
-        }
-      : meSummary;
-
-  // 首页排版（0089 + 四审 L6 单源化）：是否显示海报墙、以及它排在第几格、占多宽，
-  // 全部由同一份排版解析结果决定（清单来自 /home.home_sections，解析函数与
-  // HomeSections / 后台编辑器共用），页面不再自己数 key、也不再硬拼末尾位置。
-  let showLatest = true;
-  if (homeData) {
-    const layout = parseHomeLayout(
-      homeData.home_layout,
-      homeData.home_sections ?? [],
-    );
-    if (
-      (homeData.home_sections?.length ?? 0) > 0 ||
-      homeData.home_layout?.trim()
-    )
-      showLatest = layout.some((x) => x.key === "latest");
-  }
-  const showPosterWall = showLatest && showcaseOn;
-  // 已通过审核的资源总数（home.site_data 同源计数）：空态据此区分「冷启动」
-  // 与「有资源但都不是活种」两种口径
-  const hasApproved = (homeData?.site_data?.torrents ?? 0) > 0;
-  /** 首屏视觉带与最新资源海报墙共用同一份投影（不新增请求） */
-  const posterItems: PosterItem[] = latest
-    ? latest.items.map((t) => ({
-        id: t.id,
-        name: t.name,
-        rating: t.rating ?? null,
-        poster: t.poster ?? null,
-      }))
-    : [];
+  const meView = homeMeSummary(ov, dateLocale(locale));
+  const brandName = profile.brand || dict.common.brand;
+  const layout = homeData
+    ? parseHomeLayout(homeData.home_layout, homeData.home_sections ?? [])
+    : null;
+  // /home 暂时失败时保留候选数据，恢复后由客户端按真实排版决定是否展示。
+  const showLatest = profile.modules?.showcase !== false &&
+    (!layout || layout.some(({ key }) => key === "latest"));
+  const latest = showLatest
+    ? await getLatestResources().catch(() => null)
+    : null;
   /** 空态主视觉：站点顶级分类（来自已取的档案，无新增请求） */
   const topCategories = (profile?.categories ?? [])
     .filter((c) => !c.parent_id)
@@ -135,7 +78,7 @@ export default async function HomePage() {
         kicker={dict.home.shjKicker}
         sub={dict.home.shjSub}
         jades={
-          homeData?.site_data
+          homeData?.site_data && layout?.some(({ key }) => key === "site_data")
             ? [
                 {
                   label: dict.home.shjJadeUsers,
@@ -157,14 +100,10 @@ export default async function HomePage() {
             : []
         }
       />
-      {/* 首屏视觉带：latest 板块的伴生首屏带（共用同一份海报投影），
-          与海报墙联动不独立排序；空数据改分类引导卡 */}
-      {posterItems.length > 0 ? (
-        <PosterRibbon items={posterItems} />
-      ) : (
-        <HomeCategoryGuide categories={topCategories} />
-      )}
       <HomeSections
+        key={ov?.id}
+        categories={topCategories}
+        latest={latest}
         promos={
           promos.length > 0 ? (
             <ul
@@ -173,12 +112,17 @@ export default async function HomePage() {
                          px-3 py-2"
             >
               {promos.map((p) => (
-                <li key={p.id} className="flex items-center gap-2 text-sm">
+                <li
+                  key={p.id}
+                  className="flex flex-wrap items-center gap-2
+                             text-sm wrap-anywhere"
+                >
                   {p.badge && <Badge tone="warn">{p.badge}</Badge>}
                   {p.url ? (
                     <a
                       href={p.url}
-                      className="font-bold text-link hover:underline"
+                      className="inline-flex min-h-11 items-center font-bold
+                                 text-link hover:underline"
                       target={p.url.startsWith("http") ? "_blank" : undefined}
                       rel="noreferrer"
                     >
@@ -192,52 +136,11 @@ export default async function HomePage() {
             </ul>
           ) : null
         }
-        recentViews={<RecentViewsStrip />}
+        recentViews={<RecentViewsStrip userId={ov?.id} />}
         initialData={homeData}
         initialMods={profile?.modules ?? {}}
         me={meView}
         brand={brandName}
-        latest={
-          // 加速批：latest 已改无条件并发拉取，这里补回渲染闸——
-          // showcase 关闭或排版不含 latest 时不再渲染（与旧口径等价）
-          !showPosterWall ? null : latest === null ||
-            latest.items.length === 0 ? (
-            <section className="ux-latest-empty">
-              <h2 className="ux-latest-empty__head">{dict.home.latest}</h2>
-              {/* 主视觉=分类引导（不误导搜索用户）；发布/看活种降为次要动作 */}
-              <HomeCategoryGuide categories={topCategories} compact />
-              <p className="ux-latest-empty__note">
-                {hasApproved
-                  ? dict.torrent.emptyAliveTitle
-                  : dict.home.empty}
-              </p>
-              <div className="ux-latest-empty__actions">
-                {hasApproved ? (
-                  <Link
-                    href="/torrents?alive=0"
-                    className="ux-btn ux-btn--ghost"
-                  >
-                    {dict.torrent.emptyAliveAction}
-                  </Link>
-                ) : (
-                  <Link href="/upload" className="ux-btn ux-btn--ghost">
-                    {dict.home.emptyAction}
-                  </Link>
-                )}
-              </div>
-            </section>
-          ) : (
-            <section className="flex flex-col gap-1">
-              <div className="flex items-baseline justify-between px-1">
-                <h2 className="font-display">{dict.home.latest}</h2>
-                <Link href="/torrents" className="text-xs py-3.5 -my-3.5">
-                  {dict.home.viewAll}
-                </Link>
-              </div>
-              <LatestPosters items={posterItems} />
-            </section>
-          )
-        }
       />
     </div>
   );

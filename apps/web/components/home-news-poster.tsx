@@ -8,11 +8,11 @@ export function HomeNewsPoster({
   items: { id: number; title: string }[];
 }) {
   return (
-    <div className="home-news__poster" aria-hidden="true">
-      <span className="home-news__poster-brand">{brand}</span>
-      <ul className="home-news__poster-list">
+    <div className="home-news__poster min-w-0 wrap-anywhere" aria-hidden="true">
+      <span className="home-news__poster-brand line-clamp-2">{brand}</span>
+      <ul className="home-news__poster-list max-w-full">
         {items.map((n) => (
-          <li key={n.id}>{n.title}</li>
+          <li className="line-clamp-2" key={n.id}>{n.title}</li>
         ))}
       </ul>
     </div>

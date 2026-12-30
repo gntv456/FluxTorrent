@@ -14,6 +14,8 @@ export type PaletteItem = {
   hint?: string;
   /** 额外检索词（拼音/英文/别名，父组件按 i18n 注入） */
   keywords?: string;
+  /** 细分类、年级等仅在检索时出现，避免挤走常用操作。 */
+  searchOnly?: boolean;
 };
 
 export type PaletteSection = {
@@ -55,7 +57,26 @@ export function flattenSections(sections: PaletteSection[]): PaletteRow[] {
 export function matchesQuery(row: PaletteRow, needle: string): boolean {
   if (!needle) return true;
   const hay = norm(
-    `${row.label} ${row.href} ${row.keywords ?? ""} ${row.hint ?? ""}`,
+    `${row.label} ${row.href} ${row.keywords ?? ""} ` +
+      `${row.hint ?? ""} ${row.section}`,
   );
   return needle.split(/\s+/).filter(Boolean).every((tok) => hay.includes(tok));
+}
+
+/** 先比较可见名称和路径，最后才让别名与 URL 参与排序。
+ * 同档稳定保留菜单顺序，例如「电影」默认全量，其次普通资源、官种。 */
+export function searchPalette(rows: PaletteRow[], query: string): PaletteRow[] {
+  const q = norm(query);
+  if (!q) return rows.filter((r) => !r.searchOnly).slice(0, MAX_ROWS);
+  const terms = q.split(/\s+/);
+  const rank = (r: PaletteRow) => {
+    const name = norm(r.label);
+    if (name === q) return 0;
+    if (name.includes(q)) return 1;
+    const path = norm(`${name} ${r.hint ?? ""}`);
+    if (terms.every((s) => path.includes(s))) return 2;
+    return 3;
+  };
+  return rows.filter((r) => matchesQuery(r, q))
+    .sort((a, b) => rank(a) - rank(b)).slice(0, MAX_ROWS);
 }

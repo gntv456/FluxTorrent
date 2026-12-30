@@ -1,6 +1,6 @@
 /**
  * 维度管理·共享类型与常量（从 components/admin-sections.tsx 按域拆出）：
- * 分类模式/维度字典/分类行类型、兜底维度表与七维开关表。
+ * 分类模式/维度字典/分类行类型与旧七维开关表。
  */
 
 export interface ModeRow {
@@ -61,31 +61,35 @@ export const FIELD_TYPE_KEYS = [
   "bool",
 ] as const;
 
-/** 兜底维度表：取值键在 `KIND_KEYS`，显示名在 i18n `adminSections.kinds`（三语），
- *  由 `fallbackKinds()` 拼回原 `SectionKindMeta[]` 形状（sort 保持 10/20/…/90）。 */
-export const KIND_KEYS = [
-  "media", "grades", "editions", "codec", "audio_codec",
-  "standard", "team", "source", "processing",
-] as const;
-
-export const fallbackKinds = (
-  labels?: Record<string, string>,
-): SectionKindMeta[] =>
-  KIND_KEYS.map((kind, i) => ({
-    kind,
-    label: labels?.[kind] ?? kind,
-    sort: (i + 1) * 10,
-  }));
-
-export const FLAGS: [keyof ModeRow, string][] = [
-  ["show_source", "Source"],
-  ["show_medium", "Media"],
-  ["show_codec", "Codec"],
-  ["show_audio_codec", "Audio"],
-  ["show_standard", "Standard"],
-  ["show_processing", "Processing"],
-  ["show_team", "Team"],
+const FLAGS: [keyof ModeRow, string][] = [
+  ["show_source", "source"],
+  ["show_medium", "media"],
+  ["show_codec", "codec"],
+  ["show_audio_codec", "audio_codec"],
+  ["show_standard", "standard"],
+  ["show_processing", "processing"],
+  ["show_team", "team"],
 ];
+
+export function visibleKinds(
+  mode: ModeRow,
+  kinds: SectionKindMeta[],
+): Set<string> {
+  // 与 /section-dict?category_id= 同口径：无关联行全开，有行取白名单。
+  if (mode.visible_kinds) {
+    if (mode.visible_kinds.length || mode.hidden_kinds?.length) {
+      return new Set(mode.visible_kinds);
+    }
+    return new Set(kinds.map(k => k.kind));
+  }
+  // 老接口未返回关联表时才使用旧七列，其余自定义维度默认可见。
+  const hidden = new Set(FLAGS.filter(([key]) => !mode[key]).map(x => x[1]));
+  return new Set(kinds.map(k => k.kind).filter(k => !hidden.has(k)));
+}
+
+export type SectionAction = (
+  fn: () => Promise<unknown>, okMsg: string, modal?: boolean,
+) => Promise<boolean>;
 
 /** 维度/字典表单输入框统一样式 */
 export const FIELD_INPUT_CLS =

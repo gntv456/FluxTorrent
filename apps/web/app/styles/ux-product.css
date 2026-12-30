@@ -141,6 +141,103 @@
 }
 
 /* ===== PM2-1：下载前风险告知（种子详情右栏） ===== */
+@media (width > 1024px) {
+  .td-files-mini__tablet { display: none; }
+}
+.td-head .td-head__actions .td-head__actions-row > button.td-bookmark {
+  min-height: 44px;
+}
+.td-side .td-curate,
+.td-curate__row > * {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.td-curate__row > :is(input, select, button) {
+  min-height: 44px;
+  min-width: 44px;
+}
+.td-side .td-vitals__health {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.td-side .td-vitals__grid { overflow-wrap: anywhere; }
+@media (max-width: 768px) {
+  .td-side .td-vitals { container-type: inline-size; }
+  @container (width < 16rem) {
+    .td-side .td-vitals__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .td-side .td-vitals__health,
+    .td-side .td-vitals__views { grid-column: 1 / -1; }
+  }
+}
+@media not all and (min-width: 768px) {
+  .td-page .td-actionbar {
+    --pt-tabs: var(--tabbar-h);
+    display: grid;
+    gap: 6px;
+    padding-inline: 10px;
+    grid-template-columns: 44px 44px minmax(44px, 1fr) 44px;
+    bottom: var(--pt-tabs);
+    container-type: inline-size;
+  }
+  @container (width < 11rem) {
+    .td-actionbar .is-primary { grid-area: 1 / 1 / 2 / -1; }
+    .td-actionbar .td-actionbar__btn:last-child:not(.is-primary) {
+      grid-column: 4;
+    }
+  }
+  .td-layout .td-side .td-curate { width: 100%; }
+  .td-page .ux-duty__report { margin-inline-start: 0; }
+  .more-sheet .td-head__actions-row > *,
+  .more-sheet .td-head__actions-row > div > div {
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+}
+.td-guides,
+.td-bookmark,
+.td-actionbar .td-actionbar__btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.td-guides a,
+.td-bookmark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--sky-text);
+  overflow-wrap: anywhere;
+}
+.td-guides a + a { margin-inline-start: 8px; }
+.td-guides a:hover { text-decoration: underline; }
+.td-bookmark {
+  padding-inline: 14px;
+  border-radius: 99px;
+  background: var(--surface-sunken);
+}
+.td-actionbar .td-actionbar__btn {
+  min-width: 44px;
+  justify-content: center;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+.td-bookmark[aria-pressed="true"],
+.td-actionbar__btn[aria-pressed="true"] {
+  background: var(--sky-soft);
+  color: var(--sky-text);
+}
+.td-bookmark:active,
+.td-actionbar__btn:active { opacity: 0.75; }
 .ux-duty {
   margin-bottom: var(--sp-3);
   padding: var(--sp-2) var(--sp-3);
@@ -292,7 +389,7 @@
   border-radius: 999px;
   background: var(--tone-brand-soft);
   color: var(--tone-brand);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 
@@ -315,7 +412,7 @@
   border-radius: 999px;
   background: var(--tone-warn-soft);
   color: var(--tone-warn);
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -419,7 +516,7 @@
   background: var(--surface-raised);
 }
 .ux-foot__stat dt {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 .ux-foot__stat dd {
@@ -449,7 +546,7 @@
   padding: 0 var(--sp-2);
   border: 1px solid var(--border-soft);
   border-radius: 999px;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--text-body);
 }
 .ux-foot__step b { color: var(--tone-brand); }

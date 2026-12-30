@@ -57,7 +57,7 @@ const FOOT =
  *  text-sub 七成透明压白底只有 2.9:1，低于 4.5 的可读下限。与底部条的时间/
  *  等级同为次级色，「比正文淡」的层级不变，只是不再比邻居更淡一档。 */
 const QUIET =
-  "inline-flex min-h-9 items-center justify-center rounded-full " +
+  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full " +
   "border border-transparent px-1.5 text-sub transition " +
   "hover:border-line hover:bg-[var(--surface-sunken)] " +
   "hover:text-[var(--tone-brand)]";

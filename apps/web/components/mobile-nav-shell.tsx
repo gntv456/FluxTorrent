@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { NavDrawer, NavDrawerTrigger } from "@/components/nav-drawer";
 import { useI18n } from "@/i18n/client";
 import type { NavItem, NavGroup } from "@/lib/nav-menu";
@@ -35,15 +35,17 @@ export function MobileNavShell({
         label={dict.navDrawer.open}
         expanded={open}
       />
-      <NavDrawer
-        open={open}
-        onClose={() => setOpen(false)}
-        primary={primary}
-        groups={groups}
-        summary={summary}
-        locale={locale}
-        localeSwitcherEnabled={localeSwitcherEnabled}
-      />
+      <Suspense fallback={null}>
+        <NavDrawer
+          open={open}
+          onClose={() => setOpen(false)}
+          primary={primary}
+          groups={groups}
+          summary={summary}
+          locale={locale}
+          localeSwitcherEnabled={localeSwitcherEnabled}
+        />
+      </Suspense>
     </>
   );
 }

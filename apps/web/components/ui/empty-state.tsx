@@ -31,6 +31,7 @@ export function EmptyState({
   icon = "info",
   tone,
   title,
+  titleAs: Title = "p",
   desc,
   action,
   compact = false,
@@ -41,6 +42,8 @@ export function EmptyState({
   tone?: EmptyTone;
   /** 主文案，必填 —— 空态必须有明确说明，不能只有图标 */
   title: string;
+  /** 仅独立状态页使用 h1，内嵌空态保留段落语义。 */
+  titleAs?: "p" | "h1";
   /** 次要说明，可选 */
   desc?: string;
   /** 引导动作（按钮/链接），可选 */
@@ -57,7 +60,7 @@ export function EmptyState({
       <span className="ui-empty__icon" aria-hidden="true">
         <Icon name={icon} size={compact ? 18 : 26} />
       </span>
-      <p className="ui-empty__title">{title}</p>
+      <Title className="ui-empty__title">{title}</Title>
       {desc ? <p className="ui-empty__desc">{desc}</p> : null}
       {action ? <div className="ui-empty__action">{action}</div> : null}
     </div>

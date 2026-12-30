@@ -6,19 +6,32 @@ import { useI18n } from "@/i18n/client";
 import {
   clearRecentViews,
   readRecentViews,
+  recentViewsKey,
   type RecentView,
 } from "@/lib/recent-views";
-import { uxMark } from "@/lib/ux-metrics";
 
 /** 最近浏览续接条：让回访用户从「上次看到哪」继续，而不是重新找。
  *  只在有记录时渲染；清空即时生效，不打扰无记录用户。 */
-export function RecentViewsStrip() {
+export function RecentViewsStrip({ userId }: { userId: number | undefined }) {
+  if (userId == null || !recentViewsKey(userId)) return null;
+  // 切换账号时连同旧状态一起卸载，不能等下一次 effect 才清掉资源标题。
+  return <MemberViews key={userId} userId={userId} />;
+}
+
+function MemberViews({ userId }: { userId: number }) {
   const { dict } = useI18n();
   const [items, setItems] = useState<RecentView[] | null>(null);
 
   useEffect(() => {
-    setItems(readRecentViews());
-  }, []);
+    const key = recentViewsKey(userId);
+    const refresh = () => setItems(readRecentViews(userId));
+    const onStorage = (event: StorageEvent) => {
+      if (event.key == null || event.key === key) refresh();
+    };
+    refresh();
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [userId]);
 
   if (!items || items.length === 0) return null;
 
@@ -30,7 +43,7 @@ export function RecentViewsStrip() {
           type="button"
           className="ux-recent__clear"
           onClick={() => {
-            clearRecentViews();
+            clearRecentViews(userId);
             setItems([]);
           }}
         >
@@ -44,9 +57,6 @@ export function RecentViewsStrip() {
               href={"/torrent/" + v.id}
               className="ux-recent__item"
               title={v.name}
-              data-ux-event="first_torrent_open"
-              data-ux-label="recent-views"
-              onClick={() => uxMark("first_torrent_open", "recent-views")}
             >
               <span className="ux-recent__name">{v.name}</span>
               <span aria-hidden="true">›</span>

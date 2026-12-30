@@ -212,15 +212,13 @@ async fn demand_withdraw(
         .unwrap_or_else(|| {
             format!("demand_out:{}:{}", auth.id, Uuid::new_v4())
         });
-    // 幂等检查前置到扣减之前（同事务内）：重放请求直接拒绝
-    let replayed: bool = sqlx::query_scalar(
-        "SELECT EXISTS(SELECT 1 FROM spark_ledger WHERE idempotency_key = $1)",
-    )
-    .bind(&idem)
-    .fetch_one(&mut *tx)
-    .await
-    .map_err(|e| DomainError::Internal(e.into()))?;
-    if replayed {
+    // 入账函数先锁用户再验幂等键，与存入同锁序。若随后余额不足，整个
+    // 事务回滚。不能先做无锁 EXISTS：并发重试可能同时通过预检，扣两次活期。
+    if !matches!(
+        earn_spark_tx(&mut tx, auth.id, body.amount, "bank_demand_out", &idem)
+            .await?,
+        SpendOutcome::Spent
+    ) {
         return Err(DomainError::Validation(
             "该笔支取已受理，请勿重复提交".into(),
         ));
@@ -239,12 +237,6 @@ async fn demand_withdraw(
     if row.is_none() {
         return Err(DomainError::Validation("活期余额不足".into()));
     }
-    // 上方已在同事务内做过 EXISTS 重放预检，此处必为 Spent；显式丢弃以满足
-    // must_use 契约（Replayed 只可能来自遗留撕裂残留，跳过入账即正确行为）
-    let earn_outcome =
-        earn_spark_tx(&mut tx, auth.id, body.amount, "bank_demand_out", &idem)
-            .await?;
-    let _ = earn_outcome;
     tx.commit()
         .await
         .map_err(|e| DomainError::Internal(e.into()))?;

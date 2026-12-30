@@ -3,7 +3,6 @@ import {
   BTN_RETRY_PILL,
   PANEL_LG,
   PANEL_WARN_ORANGE,
-  STAGE_STAT_LINE,
 } from "@/lib/ui-classes";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, isRetryableNetError } from "@/lib/api-client";
@@ -242,7 +241,7 @@ export default function SlotFocusPage({
           <GameStage
             bg="radial-gradient(120% 130% at 50% 0%, #1d2a5e, #0b1024 72%)"
             shjBg="var(--shj-stage-slot)"
-            className="w-full max-w-[460px] py-6 relative jgg-scene-host"
+            className="w-full relative"
           >
             <SlotMachine
               prizes={prizes}
@@ -262,24 +261,6 @@ export default function SlotFocusPage({
             text={flash?.text ?? (busy ? tc.drawing : null)}
           />
           <StreakPill n={streak} label={t.streakLabel} />
-          {/* 布局优化（2026-11-23）：三格统计压成一行细条；奖池条移入
-              侧栏「奖池」标签（控制卡里原本还有一份，重复）。 */}
-          <div className={STAGE_STAT_LINE}>
-            <span>
-              {tc.statPlays}{" "}
-              <b className="num text-ink">{ov?.me?.today_plays ?? 0}</b>
-            </span>
-            <span>
-              {tc.statTicket}{" "}
-              <b className="num text-[var(--warning-text)]">{ticket}</b>
-            </span>
-            <span>
-              {tc.statLeft}{" "}
-              <b className="num text-[var(--success-text)]">
-                {ov?.me?.limit_left != null ? String(ov.me.limit_left) : "—"}
-              </b>
-            </span>
-          </div>
           {err && <p className="text-xs text-[var(--danger-text)]">{err}</p>}
           {unknown && (
             <div className={PANEL_WARN_ORANGE}>
@@ -297,8 +278,7 @@ export default function SlotFocusPage({
       }
       controls={
         <div className={PANEL_LG}>
-          <p className="text-xs text-sub">{tc.poolNote}</p>
-              <SwCtaRow
+          <SwCtaRow
                 primaryLabel={`${tc.go} · ${ticket}`}
                 goldLabel={`${tc.tenBtn} · ${ticket * 10}`}
                 onPrimary={() => void draw()}

@@ -10,17 +10,30 @@
 
 import { useEffect } from "react";
 
+const QUICK_NAV = "flux:quick-nav";
+export function openQuickNav(origin: HTMLElement | null) {
+  window.dispatchEvent(new CustomEvent(QUICK_NAV, { detail: origin }));
+}
+
 /** 全局 Ctrl/⌘+K 开关面板（输入框内也生效，并抢掉浏览器地址栏快捷键） */
-export function usePaletteToggle(onToggle: () => void) {
+export function usePaletteToggle(onToggle: (origin?: HTMLElement) => void) {
   useEffect(() => {
+    const fromSearch = (e: Event) => onToggle((e as CustomEvent).detail);
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
+      if (e.target instanceof Element &&
+          e.target.closest('[role="dialog"]:not(.cp-panel)')) return;
       if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) {
         e.preventDefault();
         onToggle();
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener(QUICK_NAV, fromSearch);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener(QUICK_NAV, fromSearch);
+    };
   }, [onToggle]);
 }
 
@@ -43,6 +56,8 @@ export function usePaletteKeys({
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
+      // 中文、日文输入法选词的回车不应跳走。
+      if (e.isComposing || e.keyCode === 229) return;
       if (e.key === "Escape") {
         e.preventDefault();
         onClose();

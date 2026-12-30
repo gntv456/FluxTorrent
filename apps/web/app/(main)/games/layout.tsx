@@ -32,6 +32,12 @@ import "@/app/styles/arcade-scratch.css";
 /* arcade-doudizhu.css：斗地主牌桌皮肤（墨绿桌面+暗金框），只作用在
    .doudizhu-page，最后加载确保压住既有覆盖。 */
 import "@/app/styles/arcade-doudizhu.css";
+/* arcade-pro.css + arcade-pro-games.css：专业游艺舞台皮肤（剧场深底 +
+   机台固有色板与页面表面令牌解耦），最后加载覆盖甜梦浅蓝 wash。 */
+import "@/app/styles/arcade-pro.css";
+import "@/app/styles/arcade-pro-games.css";
+import "@/app/styles/arcade-pro-lounge.css";
+import "@/app/styles/arcade-pro-stage.css";
 
 /**
  * 娱乐屋路由布局：在 /games/* 下挂 data-arcade="sweet" 属性，
@@ -39,5 +45,9 @@ import "@/app/styles/arcade-doudizhu.css";
  * 不改任何业务组件，只换皮。
  */
 export default function GamesLayout({ children }: { children: ReactNode }) {
-  return <div data-arcade="sweet">{children}</div>;
+  return (
+    <div data-arcade="sweet" className="pro-arcade">
+      {children}
+    </div>
+  );
 }

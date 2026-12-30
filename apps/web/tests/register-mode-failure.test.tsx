@@ -20,6 +20,7 @@ import { zhCN } from "@/i18n/zh-CN";
 const { get } = vi.hoisted(() => ({ get: vi.fn() }));
 
 let MODE = "open";
+let application = "off";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
@@ -37,7 +38,9 @@ vi.mock("@/lib/api-client", async (importOriginal) => {
 function route(url: string) {
   if (url === "/api/v1/register-mode") {
     if (MODE === "fail") return Promise.reject(new Error("boom"));
-    return Promise.resolve({ mode: MODE, captcha_provider: "none" });
+    return Promise.resolve({
+      mode: MODE, captcha_provider: "none", application_signup: application,
+    });
   }
   if (url === "/api/v1/auth/captcha") {
     return Promise.resolve({ captcha_id: "c1", question: "1+1" });
@@ -55,6 +58,7 @@ function mount() {
 
 beforeEach(() => {
   MODE = "open";
+  application = "off";
   get.mockReset();
   __resetRegisterModeCache();
   get.mockImplementation(route);
@@ -76,8 +80,9 @@ describe("注册模式探测（P-607）", () => {
     expect(screen.queryByText(zhCN.register.inviteOptional)).toBeNull();
   });
 
-  it("invite_only 正控：邀请码必填且出现申请角标", async () => {
+  it("邀请制允许申请：邀请码必填且出现申请角标", async () => {
     MODE = "invite_only";
+    application = "open";
     mount();
     await waitFor(() => expect(get).toHaveBeenCalled());
     expect(
@@ -85,6 +90,15 @@ describe("注册模式探测（P-607）", () => {
     ).toBeTruthy();
     const invite = screen.getByLabelText(/邀请码/) as HTMLInputElement;
     expect(invite.required).toBe(true);
+  });
+
+  it("邀请制关闭申请：邀请码仍必填，但不引导访客申请", async () => {
+    MODE = "invite_only";
+    mount();
+    await waitFor(() =>
+      expect(screen.getByLabelText(/邀请码/)).toBeRequired(),
+    );
+    expect(screen.queryByText(zhCN.register.applyForCode)).toBeNull();
   });
 
   it("open 正控：邀请码非必填并提示可留空", async () => {

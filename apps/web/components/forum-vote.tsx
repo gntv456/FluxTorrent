@@ -61,8 +61,10 @@ export function PostVoteBar({
       onClick={toggle}
       disabled={busy}
       aria-pressed={on}
+      aria-label={`${dict.forums.like} ${n}`}
       title={dict.forums.like}
-      className={`inline-flex min-h-9 items-center gap-1 rounded-full border
+      className={`inline-flex min-h-11 min-w-11 items-center
+        justify-center gap-1 rounded-full border
         px-2 text-xs font-bold transition disabled:opacity-50 ${
         on
           ? "border-transparent bg-[var(--coral-soft)] " +
@@ -201,8 +203,10 @@ export function PostTipButton({
           })
         }
         disabled={busy}
+        aria-label={dict.forums.tipTitle}
         title={dict.forums.tipTitle}
-        className="inline-flex min-h-9 items-center gap-1 rounded-full border
+        className="inline-flex min-h-11 min-w-11 items-center
+        justify-center gap-1 rounded-full border
                    border-transparent px-2 text-xs text-sub transition
                    disabled:opacity-50 hover:bg-[var(--surface-sunken)]
                    hover:text-[var(--sky-text)]"

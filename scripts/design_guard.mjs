@@ -68,11 +68,13 @@ function hitsOf(file) {
   const out = { h1: [], h1First: null, palette: [], color: [] };
   const isPage = file.endsWith("/page.tsx");
   const h1s = [];
+  let pageHeader = null;
   lines.forEach((l, i) => {
     const t = l.trim();
     if (t.startsWith("//") || t.startsWith("*") || t.startsWith("/*")) return;
     const n = i + 1;
     if (isPage && /<h1[\s>]/.test(l)) h1s.push(n);
+    if (isPage && /<PageHeader[\s>]/.test(l)) pageHeader ??= n;
     COLOR_CLASS.lastIndex = 0;
     if (COLOR_CLASS.test(l)) out.palette.push(n);
     RAW_COLOR.lastIndex = 0;
@@ -83,7 +85,8 @@ function hitsOf(file) {
   out.h1 = h1s.slice(1);
   // 但「从有到无」也是回退（原本每页至少一个 h1，被改没了）——
   // slice(1) 会让 1 个和 0 个都得到 []，必须另记第一个的行号才分得开。
-  out.h1First = h1s.length ? h1s[0] : null;
+  // 迁移到共享 PageHeader 时，原语仍然会输出 h1。
+  out.h1First = h1s[0] ?? pageHeader;
   return out;
 }
 

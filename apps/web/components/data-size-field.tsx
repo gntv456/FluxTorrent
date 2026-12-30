@@ -17,10 +17,10 @@ type Dict = ReturnType<typeof useI18n>["dict"];
 /** 数字框：占满剩余宽度，且**允许收缩到 0**（min-w-0）——`<input>` 的固有
  *  宽度约 208px，放在 150px 的表格子里若不许收缩，就会压到右边的
  *  单位下拉和邻格上（2026-12-23 站长反馈「输入框重叠」，四种屏宽全中）。 */
-const NUMBER_INPUT = "min-w-0 w-full flex-1 min-h-[40px] rounded-[var(--r-sm)] "
+const NUMBER_INPUT = "min-w-0 w-full flex-1 min-h-11 rounded-[var(--r-sm)] "
   + "border border-line px-2";
 /** 单位下拉：固定窄宽，不参与收缩。 */
-const UNIT_SELECT = "min-h-[40px] w-16 shrink-0 rounded-[var(--r-sm)] "
+const UNIT_SELECT = "min-h-11 w-16 shrink-0 rounded-[var(--r-sm)] "
   + "border border-line px-1";
 
 const UNIT_BYTES: Record<DataSizeUnit, number> = {

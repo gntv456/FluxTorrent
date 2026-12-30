@@ -64,6 +64,8 @@ pub async fn site_type_pack_apply(
 
     let (added, extras) =
         super::pack_core::apply_pack_full(&state.repo.db, &pack, mode).await?;
+    // 分类、分区维度和标签已提交，不等后续独立的术语与台账写入。
+    crate::admin_p3_http::invalidate_section_dict_cache(&state).await;
     // 术语段（0206）：NULL = 本包不声明 → 不动站方词汇表；数组 = 覆盖式重建。
     // 与 apply_pack_extras 一样落在主事务之外（都是「按包声明重建一张表」）。
     let terms_applied =

@@ -8,32 +8,35 @@
 import { useI18n } from "@/i18n/client";
 import { dateLocale, fmt } from "@/i18n/config";
 import { EmptyState } from "@/components/ui/empty-state";
+import type { PanelEntry } from "@/components/admin-shell";
+import { Icon } from "@/components/icons";
 import { AdminColdstart } from "./admin-coldstart";
 const CARD =
   "rounded-[var(--r-md)] border border-line bg-[var(--surface-card)]";
 const DOT = "inline-block h-2 w-2 rounded-sm";
 
 import type {
-  AppealRow,
   AuditRow,
   Overview,
-  PendingTorrent,
   StatsData,
 } from "./admin-shared";
 
 export function AdminOverviewPanel({
   ov,
   stats,
-  reviews,
-  appeals,
+  entries, badges, hasAppeals, hasMail,
+  classId,
   audit,
   onOpen,
 }: {
   ov: Overview | null;
   stats: StatsData | null;
-  reviews: PendingTorrent[];
-  appeals: AppealRow[];
-  audit: AuditRow[];
+  entries: PanelEntry[];
+  classId?: number;
+  badges: Record<string, number>;
+  hasAppeals: boolean;
+  hasMail: boolean;
+  audit?: AuditRow[];
   onOpen: (tool: string) => void;
 }) {
   const { dict, locale } = useI18n();
@@ -42,34 +45,41 @@ export function AdminOverviewPanel({
   const masu = ov?.masu ?? 0;
   const mau = ov?.mau ?? 0;
   const masuRate = mau > 0 ? Math.round((masu / mau) * 100) : 0;
-  const openAppeals = appeals.filter((x) => x.status === "open").length;
   const uptimeH = stats ? Math.max(1, Math.round(stats.uptime_secs / 3600)) : 0;
   const queue = [
-    {
-      label: a.pendingReviews,
-      v: reviews.length,
-      to: "reviews",
-      warn: reviews.length > 0,
-    },
-    {
-      label: a.openReports,
-      v: ov?.open_reports ?? 0,
-      to: "reports",
-      warn: (ov?.open_reports ?? 0) > 0,
-    },
-    {
-      label: a.pendingAppeals,
-      v: openAppeals,
-      to: "appeals",
-      warn: openAppeals > 0,
-    },
-    {
-      label: a.cheatersEntry,
-      v: null as number | null,
-      to: "cheaters",
-      warn: false,
-    },
-  ];
+    ["reviews", a.pendingReviews, "library", !!ov],
+    ["reports", a.openReports, "warning", !!ov],
+    ["appeals", a.pendingAppeals, "shield", hasAppeals],
+    ["staff-inbox", dict.mail.inbox, "mail", hasMail],
+    ["staff-alerts", dict.mail.alerts, "bell", hasMail],
+  ] as const;
+  const can = (key: string) => entries.some(e => e.tab_key === key);
+  const tasks = queue.filter(([key]) => can(key));
+  // Keep queue actions above; fill remaining places from this member's
+  // directory instead of leaving specialist teams without a starting point.
+  const priority = ["users", "torrents", "cheaters", "forums", "rules",
+    "settings", "trumps", "hr", "seedstats", "invites", "promoops",
+    "applications", "jixiao", "ops", "audit"];
+  // 等级仅影响先后次序。每个入口仍须来自当前账号的可用目录。
+  const byClass: Record<number, string[]> = {
+    91: ["torrents", "uploaders", "autoreview"],
+    92: ["users", "trumps", "torrents"],
+    93: ["forums", "rules", "users", "cheaters"],
+    94: ["users", "applications", "invites", "cats"],
+    95: ["applications", "users", "audit", "forums"],
+    98: ["ops", "dbstats", "syslog", "audit", "settings", "trackers"],
+    99: ["settings", "perm", "roles", "users", "audit", "ops"],
+  };
+  const keys = new Set([
+    ...(byClass[classId ?? 0] ?? []), ...priority,
+    ...entries.map(e => e.tab_key),
+  ]);
+  const shortcuts = [...keys].flatMap(key => {
+    const entry = entries.find(e => e.tab_key === key);
+    return entry && key !== "overview" && !tasks.some(([k]) => k === key)
+      ? [entry] : [];
+  }).slice(0, 6);
+  const labels = dict.adminNav as Record<string, { label: string }>;
   const site = stats
     ? ([
         [a.users, stats.users],
@@ -82,31 +92,60 @@ export function AdminOverviewPanel({
     : [];
   return (
     <section className="flex flex-col gap-4">
-      <AdminColdstart ov={ov} stats={stats} onOpen={onOpen} />
-      <div>
-        <h2 className="mb-2 text-sm font-bold text-[var(--text-brand)]">
-          {a.queueTitle}
-        </h2>
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-          {queue.map((s) => (
-            <button
-              key={s.label}
-              onClick={() => onOpen(s.to)}
-              title={a.openQueue}
-              className={`rounded-[var(--r-md)] border bg-[var(--surface-card)] p-3 text-center shadow-[var(--shadow-card)] transition hover:border-sky ${
-                s.warn ? "border-danger/40" : "border-line"
-              }`}
-            >
-              <p className="text-xs text-sub">{s.label}</p>
-              <p
-                className={`num mt-1 text-2xl ${s.warn ? "text-[var(--danger-text)]" : "text-sky"}`}
-              >
-                {s.v ?? "—"}
-              </p>
+      {tasks.length > 0 && (
+        <div>
+          <h2 className="mb-2 text-sm font-bold text-[var(--text-brand)]">
+            {a.queueTitle}
+          </h2>
+          <div className="ux-admin-queues">
+            {tasks.map(([key, label, icon, ready]) => {
+              const value = ready ? badges[key] : null;
+              const body = (
+                <>
+                  <span className="flex items-center gap-2 text-sm text-sub">
+                    <Icon name={icon} size={16} />{label}
+                  </span>
+                  <strong className="num flex items-center justify-between">
+                    {value == null ? "—" : value}
+                    {key === "appeals" && value === 100 && "+"}
+                    <Icon name="chevronRight" size={16} />
+                  </strong>
+                </>
+              );
+              const cls = `${CARD} p-3 text-left hover:border-[var(--tone-brand)]`;
+              const link = entries.find(e => e.tab_key === key)?.url;
+              return link?.startsWith("/mail?") ? (
+                <a key={key} href={link} className={cls}>{body}</a>
+              ) : (
+                <button key={key} onClick={() => onOpen(key)} className={cls}>
+                  {body}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      {shortcuts.length > 0 && (
+        <div>
+          <h2 className="mb-2 text-sm font-bold text-[var(--text-brand)]">
+            {a.quickTools}
+          </h2>
+          <div className="ux-admin-shortcuts">
+          {shortcuts.map(e => (
+            <button key={e.tab_key} className={`${CARD} flex items-center
+              justify-between gap-2 px-3 py-2 text-left text-sm font-semibold
+              text-ink hover:border-[var(--tone-brand)]`}
+              onClick={() => onOpen(e.tab_key)}>
+              {labels[e.tab_key]?.label ?? e.name}
+              <Icon name="chevronRight" size={14}
+                className="shrink-0 text-sub" />
             </button>
           ))}
+          </div>
         </div>
-      </div>
+      )}
+      {ov && stats && <AdminColdstart ov={ov} stats={stats}
+        can={can} onOpen={onOpen} />}
 
       {stats && (
         <div>
@@ -133,13 +172,15 @@ export function AdminOverviewPanel({
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-[var(--r-md)] border border-line bg-[var(--surface-card)] px-4 py-2.5 text-xs text-sub">
           <span>
             {a.dbLabel}{" "}
-            <b className={stats.db === "up" ? "text-mint" : "text-[var(--danger-text)]"}>
+            <b className={stats.db === "up"
+                ? "text-[var(--tone-success)]" : "text-[var(--danger-text)]"}>
               {stats.db === "up" ? a.statusOk : a.statusBad}
             </b>
           </span>
           <span>
             Redis{" "}
-            <b className={stats.redis === "up" ? "text-mint" : "text-[var(--danger-text)]"}>
+            <b className={stats.redis === "up"
+                ? "text-[var(--tone-success)]" : "text-[var(--danger-text)]"}>
               {stats.redis === "up" ? a.statusOk : a.statusBad}
             </b>
           </span>
@@ -170,11 +211,11 @@ export function AdminOverviewPanel({
                       title={`${d} · ${a.trendReg} ${u} · ${a.trendPub} ${t}`}
                     >
                       <div
-                        className="rounded-t bg-sky/70"
+                        className="rounded-t bg-[var(--tone-brand-strong)]/70"
                         style={{ height: `${(u / max) * 70}%` }}
                       />
                       <div
-                        className="rounded-t bg-mint/70"
+                        className="rounded-t bg-[var(--tone-success)]/70"
                         style={{ height: `${(t / max) * 70}%` }}
                       />
                     </div>
@@ -187,9 +228,9 @@ export function AdminOverviewPanel({
               </div>
             )}
             <p className="mt-1 text-xs text-sub">
-              <span className={`mr-2 ${DOT} bg-sky/70`} />
+              <span className={`mr-2 ${DOT} bg-[var(--tone-brand-strong)]/70`} />
               {a.trendReg}
-              <span className={`mx-2 ${DOT} bg-mint/70`} />
+              <span className={`mx-2 ${DOT} bg-[var(--tone-success)]/70`} />
               {a.trendPub}
             </p>
           </div>
@@ -214,9 +255,9 @@ export function AdminOverviewPanel({
         </div>
       )}
 
-      <div>
+      {audit && <div>
         <h2 className="mb-2 text-sm font-bold text-[var(--text-brand)]">
-          {a.recentActions}
+          <button onClick={() => onOpen("audit")}>{a.recentActions} ›</button>
         </h2>
         <div className={`${CARD} rounded-[var(--r-lg)] p-4`}>
           <ul className="flex flex-col divide-y divide-line text-sm">
@@ -235,11 +276,11 @@ export function AdminOverviewPanel({
               </li>
             ))}
             {audit.length === 0 && (
-              <li className="py-4 text-center text-sub">{a.queueEmpty}</li>
+              <li className="py-4 text-center text-sub">{a.noActivity}</li>
             )}
           </ul>
         </div>
-      </div>
+      </div>}
     </section>
   );
 }

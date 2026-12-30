@@ -15,10 +15,15 @@ type Option = { id: number; name: string };
 /** The general pack uses an education parent; the education pack has roots. */
 export function educationScope(cats: EducationCat[], siteType?: string) {
   if (siteType === "ebook") return { roots: [], stages: [] };
-  const general = cats.find((c) => c.key === "general_edu") ??
+  // Legacy education packs omit category keys, and use the same "doc" icon
+  // for educational videos and documentaries. Keep their actual root IDs.
+  const legacyPack = siteType === "education" && !cats.some(c => c.key);
+  const general = siteType === "education" ? undefined :
+    cats.find((c) => c.key === "general_edu") ??
     cats.find((c) => c.id === 13 && c.icon_key === "edu" && !c.parent_id);
   const roots = cats.filter((c) => c.id === general?.id || (
-    siteType === "education" && !c.parent_id && c.key?.startsWith("edu_")
+    siteType === "education" && !c.parent_id &&
+      (legacyPack || c.key?.startsWith("edu_"))
   ));
   const stages = roots.flatMap((root) => root.id === general?.id
     ? cats.filter((c) => c.parent_id === root.id)

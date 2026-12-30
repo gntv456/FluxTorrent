@@ -174,6 +174,13 @@ function buildSections(
 }
 
 /** 编辑提交载荷（0184 从 torrent-manage.tsx 拆出）：PUT /torrents/{id} body */
+export function toLocalDateTime(iso: string): string {
+  const d = new Date(iso);
+  if (!Number.isFinite(d.getTime())) return "";
+  const local = new Date(d.getTime() - d.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
+}
+
 export function buildEditPayload(x: {
   fName: string;
   fSub: string;
@@ -198,6 +205,7 @@ export function buildEditPayload(x: {
   isStaff?: boolean;
   fPos: number;
   fPosUntil: string;
+  originalPosStateUntil?: string | null;
   fPick: number;
 }) {
   return {
@@ -253,7 +261,10 @@ export function buildEditPayload(x: {
       ? {
           pos_state: x.fPos,
           pos_state_until: x.fPosUntil
-            ? new Date(x.fPosUntil).toISOString()
+            ? x.originalPosStateUntil
+              && x.fPosUntil === toLocalDateTime(x.originalPosStateUntil)
+              ? x.originalPosStateUntil
+              : new Date(x.fPosUntil).toISOString()
             : "",
           pick_type: x.fPick,
         }

@@ -50,21 +50,24 @@ interface SubDetail {
   can_modify: boolean;
 }
 
-export function SubtitleDetailView({ sid }: { sid: number }) {
+export function SubtitleDetailView({ sid, query = "" }: {
+  sid: number; query?: string;
+}) {
   const { dict } = useI18n();
   const t = dict.subtitles;
   const [d, setD] = useState<SubDetail | null>(null);
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useState(false);
   const [editing, setEditing] = useState(false);
 
   const load = useCallback(async () => {
+    setErr(false);
     try {
       await loadLangDict();
       setD(
         await api.get<SubDetail>(`/api/v1/subtitles/${sid}/detail`),
       );
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "load failed");
+    } catch {
+      setErr(true);
     }
   }, [sid]);
 
@@ -73,10 +76,19 @@ export function SubtitleDetailView({ sid }: { sid: number }) {
   }, [load]);
 
   if (err) {
-    return <p className="py-8 text-center text-coral">{err}</p>;
+    return (
+      <div role="alert" className="subtitle-state">
+        {dict.common.loadFailed}
+        <button className="btn2" type="button" onClick={load}>
+          {dict.common.retry}
+        </button>
+      </div>
+    );
   }
   if (!d) {
-    return <p className="py-8 text-center text-sub">…</p>;
+    return (
+      <p role="status" className="subtitle-state">{dict.common.loading}</p>
+    );
   }
   const dt = dict.subtitleDetail;
   const metaRows: [string, React.ReactNode][] = [
@@ -108,14 +120,14 @@ export function SubtitleDetailView({ sid }: { sid: number }) {
       <header className="subtitles-head">
         <strong>{d.title}</strong>
         <small>
-          {d.verified && <span className="text-mint">✓ </span>}
+          {d.verified && <span className="text-[var(--success-text)]">✓ </span>}
           #{d.id}
           {d.cert_tier && (
             <span
               className={
                 d.cert_tier === "gold"
                   ? "ml-1 text-[var(--warning-text)]"
-                  : "ml-1 text-mint"
+                  : "ml-1 text-[var(--success-text)]"
               }
             >
               {d.cert_tier === "gold" ? "✎★" : "✎"}
@@ -177,7 +189,8 @@ export function SubtitleDetailView({ sid }: { sid: number }) {
                     {dt.parentTag}
                   </td>
                   <td>
-                    <Link href={`/subtitles/${id}`} className="font-bold">
+                    <Link className="font-bold"
+                      href={`/subtitles/${id}${query}`}>
                       {title}
                     </Link>
                     <span className="ml-2 text-xs text-sub">
@@ -199,7 +212,8 @@ export function SubtitleDetailView({ sid }: { sid: number }) {
                     {dt.childTag}
                   </td>
                   <td>
-                    <Link href={`/subtitles/${id}`} className="font-bold">
+                    <Link className="font-bold"
+                      href={`/subtitles/${id}${query}`}>
                       {title}
                     </Link>
                     <span className="ml-2 text-xs text-sub">

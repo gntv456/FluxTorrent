@@ -43,11 +43,13 @@ export {
  *  downloadSubtitle，操作按钮共用 Inner，逻辑单源）。 */
 export function SubtitleListTable({
   rows,
+  query,
   onMsg,
   onReload,
   langs,
 }: {
   rows: SubtitleRow[];
+  query: string;
   onMsg: (m: string) => void;
   onReload: () => void;
   langs?: { code: string; name: string; flag: string }[];
@@ -72,6 +74,7 @@ export function SubtitleListTable({
     return (
       <SubtitleCardList
         rows={rows}
+        query={query}
         me={me}
         canModify={canModify}
         onMsg={onMsg}
@@ -107,17 +110,14 @@ export function SubtitleListTable({
               </td>
               <td>
                 <a
-                  href={`/subtitles/${s.id}`}
+                  href={`/subtitles/${s.id}${query}`}
                   className="font-bold"
-                  onClick={(e) => {
-                    // 修饰键（新窗/命令）放行默认导航；普通点击由 Next 接管
-                    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-                  }}
                 >
                   {s.title}
                 </a>
                 <a
                   href={`/api/v1/subtitles/${s.id}/download`}
+                  aria-label={`${t.downloadTitle} ${s.title}`}
                   className="ml-1.5 text-xs text-sub"
                   title={t.downloadTitle ?? "download"}
                   target="_blank"

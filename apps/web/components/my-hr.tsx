@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api-client";
 import { useI18n, apiErrorMessage } from "@/i18n/client";
-import { fmt } from "@/i18n/config";
+import { dateLocale, fmt, fmtCur, type Locale } from "@/i18n/config";
 import { hrRemain } from "@/lib/hr-remain";
 import { useIsCompact } from "@/lib/hooks/use-media";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -26,10 +26,11 @@ interface HrRow {
  *  deadline 解析不出来 → 「—」，不猜。 */
 function remainLabel(
   t: { daysLeft: string; overdue: string },
-  deadline: string,
+  row: HrRow,
   now: number,
 ): string {
-  const r = hrRemain(deadline, now);
+  if (row.status === "satisfied" || row.status === "pardoned") return "—";
+  const r = hrRemain(row.deadline, now);
   if (r === null) return "—";
   return fmt(r.overdue ? t.overdue : t.daysLeft, { n: r.days });
 }
@@ -42,37 +43,74 @@ export function MyHrTable({
   locale,
   status,
   now,
+  pardonPrice,
 }: {
   rows: HrRow[];
-  locale: string;
+  locale: Locale;
   status: string;
   now: number;
+  pardonPrice?: number | null;
 }) {
   const { dict, currency } = useI18n();
   const router = useRouter();
   const t = dict.myhr;
-  const dl = locale === "zh-TW" ? "zh-TW" : locale === "en" ? "en-US" : "zh-CN";
-  const [busyId, setBusyId] = useState<number | null>(null);
+  const dl = dateLocale(locale);
+  const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
   const compact = useIsCompact();
-  // A1 反馈协议：window.confirm → ConfirmDialog；结果行内 msg → toast
-  const [askTid, setAskTid] = useState<number | null>(null);
+  const [asked, setAsked] = useState<HrRow | null>(null);
   // 空态两句话：没筛选时「暂无记录」，筛了却零行是「这一类没有记录」
   const emptyText = status ? t.emptyFiltered : t.empty;
   const hours = (secs: number) => `${(secs / 3600).toFixed(1)} h`;
+  const quoted = typeof pardonPrice === "number"
+    && Number.isSafeInteger(pardonPrice) && pardonPrice >= 0;
+  const vars = { price: quoted ? pardonPrice.toLocaleString(dl) : "—" };
+  const label = fmtCur(dict.myhr2.pardonBtn, vars, currency);
+  const note = fmtCur(dict.myhr2.pardonNote, vars, currency);
+  const confirm = fmtCur(dict.myhr2.pardonConfirm, vars, currency);
+  const tz = { timeZone: "Asia/Shanghai" };
+  const downloaded = (row: HrRow) => row.downloaded_at
+    ? new Date(row.downloaded_at).toLocaleDateString(dl, tz) : "—";
+  const deadline = (row: HrRow) => new Date(row.deadline).toLocaleString(dl, {
+    ...tz, timeZoneName: "short",
+  });
 
-  async function selfPardon(tid: number) {
-    setBusyId(tid);
+  function pardonButton(r: HrRow) {
+    if (r.status !== "violated" || !quoted) return null;
+    return (
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => setAsked(r)}
+        className={compact ? "hrcard__btn" :
+          "min-h-11 rounded-full border border-line px-3 text-xs font-bold "
+          + "text-[var(--sky-deep)] disabled:opacity-50"}
+        title={note}
+      >
+        {label}
+      </button>
+    );
+  }
+
+  async function selfPardon() {
+    if (!asked || !quoted || pending.current) return;
+    pending.current = true;
+    setBusy(true);
     try {
-      await api.post("/api/v1/me/hr/pardon", { torrent_id: tid });
+      await api.post("/api/v1/me/hr/pardon", {
+        torrent_id: asked.torrent_id,
+        expected_price: pardonPrice,
+      });
       toast.success(dict.myhr2.pardonOk);
-      setAskTid(null);
-      router.refresh();
     } catch (e) {
       toast.error(apiErrorMessage(dict, e), {
         requestId: e instanceof ApiError ? e.requestId : undefined,
       });
     } finally {
-      setBusyId(null);
+      pending.current = false;
+      setBusy(false);
+      setAsked(null);
+      router.refresh();
     }
   }
 
@@ -99,16 +137,14 @@ export function MyHrTable({
                   </span>
                   <span>
                     {t.colDeadline}{" "}
-                    {new Date(r.deadline).toLocaleString(dl)}
+                    {deadline(r)}
                   </span>
                   <span>
                     {t.colDownloaded}{" "}
-                    {r.downloaded_at
-                      ? new Date(r.downloaded_at).toLocaleDateString(dl)
-                      : "—"}
+                    {downloaded(r)}
                   </span>
                   <span>
-                    {t.colRemaining} {remainLabel(t, r.deadline, now)}
+                    {t.colRemaining} {remainLabel(t, r, now)}
                   </span>
                 </p>
                 <p className="hrcard__ft">
@@ -129,20 +165,7 @@ export function MyHrTable({
                       {t.stPending}
                     </span>
                   )}
-                  {r.status === "violated" && (
-                    <button
-                      type="button"
-                      disabled={busyId === r.torrent_id}
-                      onClick={() => setAskTid(r.torrent_id)}
-                      className="hrcard__btn"
-                      title={dict.myhr2.pardonNote.replace(
-                        "{magic}",
-                        currency,
-                      )}
-                    >
-                      {dict.myhr2.pardonBtn.replace("{magic}", currency)}
-                    </button>
-                  )}
+                  {pardonButton(r)}
                   {/* 申诉走 /appeals（POST /appeals 收 kind='hr'）：那一页
                       读不到 query，所以只递入口、不带 ref_id。 */}
                   <Link href="/appeals" className="hrcard__btn">
@@ -158,18 +181,18 @@ export function MyHrTable({
         <div className="brand-wide-table-scroll">
           <table className="nexus-table">
             <thead>
-        <tr>
-        <th scope="col" className="colhead">{t.colTorrent}</th>
-        <th scope="col" className="colhead">{t.colRequired}</th>
-        <th scope="col" className="colhead">{t.colSeeded}</th>
-        <th scope="col" className="colhead">{t.colDeadline}</th>
-        <th scope="col" className="colhead">{t.colDownloaded}</th>
-        <th scope="col" className="colhead">{t.colRemaining}</th>
-        <th scope="col" className="colhead">{t.colStatus}</th>
-        <td className="colhead" />
-        </tr>
-        </thead>
-      <tbody>
+              <tr>
+                <th scope="col" className="colhead">{t.colTorrent}</th>
+                <th scope="col" className="colhead">{t.colRequired}</th>
+                <th scope="col" className="colhead">{t.colSeeded}</th>
+                <th scope="col" className="colhead">{t.colDeadline}</th>
+                <th scope="col" className="colhead">{t.colDownloaded}</th>
+                <th scope="col" className="colhead">{t.colRemaining}</th>
+                <th scope="col" className="colhead">{t.colStatus}</th>
+                <th scope="col" className="colhead" />
+              </tr>
+            </thead>
+            <tbody>
               {rows.map((r) => {
                 return (
                   <tr key={r.torrent_id}>
@@ -184,15 +207,13 @@ export function MyHrTable({
                     <td className="num">{hours(r.required_seconds)}</td>
                     <td className="num">{hours(r.seeded_seconds)}</td>
                     <td className="nowrap">
-                      {new Date(r.deadline).toLocaleString(dl)}
+                      {deadline(r)}
                     </td>
                     <td className="nowrap num text-xs text-sub">
-                      {r.downloaded_at
-                        ? new Date(r.downloaded_at).toLocaleDateString(dl)
-                        : "—"}
+                      {downloaded(r)}
                     </td>
                     <td className="nowrap num text-xs">
-                      {remainLabel(t, r.deadline, now)}
+                      {remainLabel(t, r, now)}
                     </td>
                     <td>
                       {r.status === "violated" ? (
@@ -214,23 +235,7 @@ export function MyHrTable({
                       )}
                     </td>
                     <td>
-                      {r.status === "violated" && (
-                        <button
-                          type="button"
-                          disabled={busyId === r.torrent_id}
-                          onClick={() => setAskTid(r.torrent_id)}
-                          className="min-h-11 rounded-full border border-line px-3 text-xs font-bold text-[var(--sky-deep)] disabled:opacity-50"
-                          title={dict.myhr2.pardonNote.replace(
-                            "{magic}",
-                            currency,
-                          )}
-                        >
-                          {dict.myhr2.pardonBtn.replace(
-                            "{magic}",
-                            currency,
-                          )}
-                        </button>
-                      )}
+                      {pardonButton(r)}
                       <Link
                         href="/appeals"
                         className="ml-2 text-xs font-bold"
@@ -261,12 +266,14 @@ export function MyHrTable({
       )}
       {/* 自助免罪确认（花费魔力，二次确认防误触） */}
       <ConfirmDialog
-        open={askTid !== null}
-        onClose={() => setAskTid(null)}
-        onConfirm={() => askTid !== null && void selfPardon(askTid)}
+        open={asked !== null && quoted}
+        onClose={() => setAsked(null)}
+        onConfirm={selfPardon}
         tone="danger"
-        title={dict.myhr2.pardonBtn.replace("{magic}", currency)}
-        message={dict.myhr2.pardonConfirm.replace("{magic}", currency)}
+        title={label}
+        message={asked ? `${asked.torrent_name} · ${confirm}` : undefined}
+        confirmLabel={label}
+        busy={busy}
       />
     </div>
   );

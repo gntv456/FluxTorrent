@@ -1,3 +1,5 @@
+import { LoadingLabel } from "./loading-label";
+
 /** 加载骨架通用件（2026-10-03 新建）。
  *
  *  补的是「有内容时好看、没内容/加载时垮掉」这条短板：全站多处加载
@@ -22,7 +24,7 @@ export function SkeletonRows({
 }) {
   return (
     <div className="ui-skeleton" role="status" aria-busy="true">
-      <span className="sr-only">加载中</span>
+      <span className="sr-only"><LoadingLabel /></span>
       {Array.from({ length: rows }, (_, i) => (
         <span
           key={i}
@@ -53,7 +55,7 @@ export function SkeletonBlock({
       role="status"
       aria-busy="true"
     >
-      <span className="sr-only">{label ?? "加载中"}</span>
+      <span className="sr-only">{label ?? <LoadingLabel />}</span>
     </div>
   );
 }

@@ -70,18 +70,12 @@ export function useDims() {
   const [dict, setDict] = useState<Record<string, SectionDictRow[]>>({});
   const [values, setValues] = useState<ValueMap>({});
   useEffect(() => {
-    api
-      .get<SectionKindMeta[]>("/api/v1/admin/section-kinds")
-      .then(setKinds)
-      .catch(() => {});
-    api
-      .get<SectionDictRow[]>("/api/v1/admin/section-dict")
-      .then((rows) => {
-        const m: Record<string, SectionDictRow[]> = {};
-        for (const r of rows) (m[r.kind] ??= []).push(r);
-        setDict(m);
-      })
-      .catch(() => {});
+    // Enabled filter values are available without permission to edit them.
+    api.get<Record<string, unknown>>("/api/v1/section-dict")
+      .then(({ kinds, modes: _modes, ...values }) => {
+        setKinds((kinds ?? []) as SectionKindMeta[]);
+        setDict(values as Record<string, SectionDictRow[]>);
+      }).catch(() => {});
   }, []);
   const set = useCallback((key: string, value: string) => {
     setValues((prev) => ({ ...prev, [key]: value }));

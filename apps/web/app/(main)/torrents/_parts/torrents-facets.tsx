@@ -55,7 +55,11 @@ function FacetChip({
   active: boolean;
 }) {
   return (
-    <a href={href} className="ux-facets__chip" aria-pressed={active}>
+    <a
+      href={href}
+      className="ux-facets__chip"
+      aria-current={active ? "true" : undefined}
+    >
       {label}
     </a>
   );
@@ -164,11 +168,19 @@ export function TorrentsFacets({
     (subtitle && subActive ? 1 : 0);
 
   return (
+    <div className="pt-filters">
+      <FacetChip
+        href={facetHref(sp, {
+          promo: toggleCsv(sp.promo, "free"), adv: undefined,
+        })}
+        label={t2.promoFree}
+        active={inCsv(sp.promo, "free")}
+      />
     <details className="ux-facets-wrap">
       <summary className="ux-facets-summary">
         <span>{u.facetsToggle}</span>
         {activeFacets > 0 && (
-          <span className="ux-facets-count" aria-label={u.filterSaved}>
+          <span className="ux-facets-count">
             {activeFacets}
           </span>
         )}
@@ -273,5 +285,6 @@ export function TorrentsFacets({
       />
       </div>
     </details>
+    </div>
   );
 }

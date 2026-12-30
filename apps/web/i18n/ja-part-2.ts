@@ -6,7 +6,7 @@ export const jaPart2 = {
     newsMore: "あと {n} 件のお知らせ",
     viewNews: "お知らせを見る",
     moreNews: "コミュニティのお知らせをもっと見る",
-    attendanceTitle: "チェックインで火花をもらう",
+    attendanceTitle: "毎日のチェックイン",
     attendanceSub: "毎日チェックインでボーナス。連続日数が長いほど特典増",
     attended: "本日チェックイン済み",
     checkinNow: "今すぐチェックイン",
@@ -92,7 +92,7 @@ export const jaPart2 = {
     heroMsHit: "通過済み",
     heroCardNote: "補填カード {cards} 枚 · 直近30日を補填可",
     mhomeNote:
-      "毎日チェックインして火花をもらえます。連続日数が多いほど報酬も増えます。累計 {total} 日、連続 {streak} 日；漏らした日は直近30日以内から選んで補填できます（補填カード {cards} 枚）。",
+      "毎日チェックインすると報酬を受け取れます。累計 {total} 日、連続 {streak} 日；漏らした日は直近30日以内から選んで補填できます（補填カード {cards} 枚）。",
     closeModal: "お知らせモーダルを閉じる",
   },
   tsplit: {
@@ -162,7 +162,7 @@ export const jaPart2 = {
     quickInvite: "招待",
     quickGames: "娯楽室",
     gaugeLow: "シェア率 {ratio} が観察期間のしきい値 {threshold} を下回っています。あと {gap} 必要です",
-    gaugeOk: "シェア率 {ratio} が観察期間のしきい値 {threshold} を上回っています",
+    gaugeOk: "シェア率 {ratio} が観察期間のしきい値 {threshold} を満たしています",
   },
   fsheet: {
     alive: "生存",
@@ -826,7 +826,7 @@ export const jaPart2 = {
   },
   linkapply: {
     eyebrow: "ヘルプとAPI / 友情リンク",
-    subtitle: "linksmanage の基準：リンク交換を申請",
+    subtitle: "管理チームの審査を通過すると、ホームに表示されます。",
     headCount: "{n} サイトを掲載中",
     scopeTitle: "友情リンクについて",
     scopeBody:

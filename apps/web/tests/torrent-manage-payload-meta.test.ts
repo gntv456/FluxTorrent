@@ -1,6 +1,9 @@
 import { describe, it, expect } from "vitest";
 
-import { buildEditPayload } from "@/components/torrent-manage-submit";
+import {
+  buildEditPayload,
+  toLocalDateTime,
+} from "@/components/torrent-manage-submit";
 
 /**
  * 编辑弹窗对齐发布页（2026-11-20）：豆瓣/TMDB 与 H&R 分成开关此前
@@ -38,6 +41,17 @@ const base = {
 };
 
 describe("编辑载荷对齐发布页 metaIds/H&R", () => {
+  it("保留未修改的置顶时间精度，编辑值使用本地时间", () => {
+    const iso = "2026-12-29T01:23:45.678Z";
+    const body = buildEditPayload({
+      ...base,
+      isStaff: true,
+      fPos: 1,
+      fPosUntil: toLocalDateTime(iso),
+      originalPosStateUntil: iso,
+    });
+    expect(body.pos_state_until).toBe(iso);
+  });
   it("豆瓣/TMDB 始终提交（空串=清除语义）", () => {
     const body = buildEditPayload({ ...base });
     expect(body.douban).toBe("");

@@ -109,7 +109,15 @@ pub(crate) fn html_clean(body: &str, origins: &[String]) -> String {
     b.clean(body).to_string()
 }
 
-/// 公告（home-news）：最新一条为头条 + 其余为列表；返回 (news_json, 最新 id)。
+/// 站点日与首页资源统计、签到日历一致（UTC+8）。
+fn publication_date(ts: chrono::DateTime<chrono::Utc>) -> String {
+    (ts + chrono::Duration::hours(8))
+        .format("%m-%d")
+        .to_string()
+}
+
+/// 公告（home-news）：按实际发布时间选头条，再以 id 破同刻并列。
+/// 定时公告可提前多日录入，按 id 取前 8 条会让它到点后也挤不进首页。
 /// 出站前 ammonia 白名单消毒——管理员账号被盗也不构成全站存储 XSS。
 pub(super) async fn home_news_json(
     db: &sqlx::PgPool,
@@ -119,9 +127,9 @@ pub(super) async fn home_news_json(
         i32, String, String, String, chrono::DateTime<chrono::Utc>,
     )> = sqlx::query_as(
         "SELECT id, title, body, badge, \
-         created_at FROM announcements \
+         COALESCE(published_at, created_at) AS published FROM announcements \
          WHERE COALESCE(published_at, created_at) <= now() \
-         ORDER BY id DESC LIMIT 8",
+         ORDER BY published DESC, id DESC LIMIT 8",
     )
     .fetch_all(db)
     .await
@@ -135,7 +143,7 @@ pub(super) async fn home_news_json(
                 "id": id, "title": title,
                 "body": html_clean(body, &origins),
                 "badge": badge,
-                "date": ts.format("%m-%d").to_string(),
+                "date": publication_date(*ts),
             })
         })
         .collect();
@@ -145,6 +153,16 @@ pub(super) async fn home_news_json(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn publication_date_follows_site_midnight() {
+        let ts = "2026-12-31T15:59:59Z".parse().unwrap();
+        assert_eq!(publication_date(ts), "12-31");
+        assert_eq!(
+            publication_date(ts + chrono::Duration::seconds(1)),
+            "01-01"
+        );
+    }
 
     fn origins() -> Vec<String> {
         vec![

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { HomeData } from "@/components/home-data";
 
 /** 首页两个低频板块（从 home-sections.tsx 按域拆出，给它腾行数）：
  *  幸运大转盘流水 + 免责条款/友情链接。
@@ -16,28 +17,37 @@ export function LuckyDrawPanel({
   sparkLabel,
   empty,
 }: {
-  items: { user: string; kind: string; amount: number }[];
+  items: HomeData["lucky_draw"];
   title: string;
   goDraw: string;
   got: string;
   sparkLabel: string;
   empty: string;
 }) {
+  // 老 API 传的是混合账单；不要将其它游戏或投票的收支显示为转盘奖励。
+  const wins = items.filter((item) =>
+    item.kind === "item"
+      ? item.prize?.trim()
+      : item.kind === "magic" && item.amount > 0,
+  );
   return (
     <aside className="brand-panel home-lucky-draw" aria-label={title}>
       <header className="brand-panel__head">
         <h2>
           <span aria-hidden="true">🎰</span> {title}
         </h2>
-        <Link href="/games">{goDraw}</Link>
+        <Link className="inline-flex min-h-11 items-center" href="/games/wheel">
+          {goDraw}
+        </Link>
       </header>
       <ul className="home-lucky-draw__list">
-        {items.map((l, i) => (
-          <li key={i}>
-            <b className="rainbow">{l.user}</b> {got} {sparkLabel} {l.amount}
+        {wins.map((l, i) => (
+          <li className="wrap-anywhere" key={i}>
+            <b className="rainbow">{l.user}</b> {got}{" "}
+            {l.kind === "item" ? l.prize : `${sparkLabel} ${l.amount}`}
           </li>
         ))}
-        {items.length === 0 && <li className="text-sub">{empty}</li>}
+        {wins.length === 0 && <li className="text-sub">{empty}</li>}
       </ul>
     </aside>
   );

@@ -101,6 +101,27 @@ pub async fn record_download_placeholder(
     .map(|_| ())
 }
 
+/// 一次取回整批实际需要支付的项目，不给已购、本人或缺档种子计价。
+pub async fn batch_prices(
+    repo: &Repo,
+    uid: i64,
+    ids: &[i64],
+) -> Result<std::collections::HashMap<i64, i64>, sqlx::Error> {
+    let rows: Vec<(i64, i64)> = sqlx::query_as(
+        "SELECT t.id, t.price FROM torrents t \
+         JOIN torrent_files f ON f.torrent_id = t.id \
+         WHERE t.id = ANY($1) AND t.approval_status = 1 \
+           AND t.price > 0 AND t.owner_id IS DISTINCT FROM $2 \
+           AND NOT EXISTS (SELECT 1 FROM torrent_purchases p \
+                           WHERE p.user_id = $2 AND p.torrent_id = t.id)",
+    )
+    .bind(ids)
+    .bind(uid)
+    .fetch_all(&repo.db)
+    .await?;
+    Ok(rows.into_iter().collect())
+}
+
 /// ④ 附加 tracker：`(url, with_passkey)`，enabled 且按 priority, id 排序。
 /// 读失败给空列表（少几个 tier 不该让整个下载 500）。
 pub async fn extra_trackers(repo: &Repo) -> Vec<(String, bool)> {

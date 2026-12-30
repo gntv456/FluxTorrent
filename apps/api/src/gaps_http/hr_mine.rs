@@ -43,6 +43,8 @@ struct MyHrResp {
     /// 文案与版本对不上 ⇒ 读错了键，可据此跨页对账。
     policy_version: String,
     policy_updated_at: Option<chrono::DateTime<chrono::Utc>>,
+    /// 无法报价时只展示记录，暂停自助免罪。
+    pardon_price: Option<i64>,
 }
 
 #[get("/me/hr")]
@@ -60,16 +62,17 @@ pub async fn my_hr_status(
     let status = repo_hr::status_filter(q.status.as_deref());
     let off = crate::dto::page_offset(page, per);
     let rows = repo_hr::my_rows(&state.repo, auth.id, status, per, off).await?;
-    // 空结果集拿不到窗口计数与标量计数，退回全 0（前端据此画
-    // 「没有记录」而不是一个空页码）
-    let first = rows.first();
+    // 空筛选、越界页拿不到窗口计数，不代表用户没有其他记录。
+    let (total, open, satisfied, violated, pardoned) = match rows.first() {
+        Some(r) => {
+            (r.total, r.n_open, r.n_satisfied, r.n_violated, r.n_pardoned)
+        }
+        None => repo_hr::my_summary(&state.repo, auth.id, status).await?,
+    };
     let counts = serde_json::json!({
-        "open": first.map(|r| r.n_open).unwrap_or(0),
-        "satisfied": first.map(|r| r.n_satisfied).unwrap_or(0),
-        "violated": first.map(|r| r.n_violated).unwrap_or(0),
-        "pardoned": first.map(|r| r.n_pardoned).unwrap_or(0),
+        "open": open, "satisfied": satisfied,
+        "violated": violated, "pardoned": pardoned,
     });
-    let total = first.map(|r| r.total).unwrap_or(0);
     Ok(ok(MyHrResp {
         rows,
         total,
@@ -81,5 +84,6 @@ pub async fn my_hr_status(
         default_days: policy.hr.days,
         policy_version: policy.version,
         policy_updated_at: policy.updated_at,
+        pardon_price: super::hr::self_pardon_price(&state).await.ok(),
     }))
 }

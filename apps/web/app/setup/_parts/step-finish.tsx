@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Status } from "./setup-types";
 
@@ -32,7 +32,22 @@ export function SetupStepFinish({
   onPrev: () => void;
 }) {
   const router = useRouter();
-  const [copied, setCopied] = useState(false);
+  const [copy, setCopy] = useState<"idle" | "busy" | "ok" | "error">("idle");
+  useEffect(() => {
+    if (copy !== "ok") return;
+    const timer = setTimeout(() => setCopy("idle"), 1500);
+    return () => clearTimeout(timer);
+  }, [copy]);
+  async function copyInvite() {
+    if (!firstInvite || copy === "busy") return;
+    setCopy("busy");
+    try {
+      await navigator.clipboard.writeText(firstInvite);
+      setCopy("ok");
+    } catch {
+      setCopy("error");
+    }
+  }
   return (
     <div className="mt-6 space-y-4">
       {status?.done && !result && (
@@ -52,7 +67,7 @@ export function SetupStepFinish({
           className="mt-0.5"
           checked={ack}
           onChange={(e) => setAck(e.target.checked)}
-          disabled={status?.done}
+          disabled={busy || status?.done}
         />
         <span>
           {t(
@@ -68,7 +83,7 @@ export function SetupStepFinish({
           className="rounded-md border border-success/40 bg-success/10 px-3
             py-3 text-sm"
         >
-          <p>✅ {result}</p>
+          <p role="status">✅ {result}</p>
           {/* P0-2.2：后端自动产的首个邀请码——注册死锁的解口，展示+一键复制 */}
           {firstInvite && (
             <div
@@ -82,20 +97,24 @@ export function SetupStepFinish({
                 )}
               </p>
               <div className="mt-1 flex items-center gap-2">
-                <code className="break-all font-mono text-xs">
+                <code className="select-all break-all font-mono text-xs">
                   {firstInvite}
                 </code>
                 <button
-                  className="rounded border border-line px-2 py-0.5 text-xs"
-                  onClick={() => {
-                    navigator.clipboard?.writeText(firstInvite);
-                    setCopied(true);
-                    setTimeout(() => setCopied(false), 1500);
-                  }}
+                  className="min-h-11 shrink-0 rounded border border-line
+                    px-3 text-sm"
+                  disabled={copy === "busy"}
+                  onClick={copyInvite}
+                  aria-live="polite"
                 >
-                  {copied ? t("copied", "已复制") : t("copy", "复制")}
+                  {copy === "ok" ? t("copied", "已复制") : t("copy", "复制")}
                 </button>
               </div>
+              {copy === "error" && (
+                <p role="alert" className="mt-1 text-sm">
+                  {t("copyFailed", "Select and copy the invite code above.")}
+                </p>
+              )}
               <p className="mt-1 text-xs text-muted">
                 {t(
                   "firstInviteHint",
@@ -212,13 +231,18 @@ export function SetupStepFinish({
                     "chkRegInvite",
                     "（邀请制：需要先在后台「邀请管理」发码）",
                   )
-                : t("chkRegOpen", "（开放注册）")}
+                : status.checklist.registration_mode === "open" &&
+                  t("chkRegOpen", "（开放注册）")}
             </li>
           </ul>
         </div>
       )}
       <div className="flex gap-2">
-        <button className={btn} onClick={onPrev} disabled={status?.done}>
+        <button
+          className={btn}
+          onClick={onPrev}
+          disabled={busy || status?.done}
+        >
           {t("prev", "上一步")}
         </button>
         <button

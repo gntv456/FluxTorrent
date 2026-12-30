@@ -54,19 +54,19 @@ export function StaffUsersPanel({
   const [warnReason, setWarnReason] = useState("");
 
   const load = useCallback(async () => {
-    api
+    if (tab === "warned") api
       .get<WarnedUser[]>("/api/v1/admin/warned")
       .then(setWarned)
       .catch(() => setWarned([]));
-    api
+    if (tab === "ipcheck") api
       .get<IpCheckRow[]>("/api/v1/admin/ipcheck")
       .then(setIpRows)
       .catch(() => setIpRows([]));
-    api
+    if (tab === "maxlogin") api
       .get<FailedLogin[]>("/api/v1/admin/maxlogin")
       .then(setFailRows)
       .catch(() => setFailRows([]));
-  }, []);
+  }, [tab]);
   useEffect(() => {
     load();
   }, [load]);

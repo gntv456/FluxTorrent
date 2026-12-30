@@ -32,6 +32,7 @@ const META = "flex justify-between gap-2";
  */
 export function SubtitleCardList({
   rows,
+  query,
   me,
   canModify,
   onMsg,
@@ -39,6 +40,7 @@ export function SubtitleCardList({
   langs,
 }: {
   rows: SubtitleRow[];
+  query: string;
   me: { id: number; class_id?: number } | null;
   canModify: (s: SubtitleRow) => boolean;
   onMsg: (m: string) => void;
@@ -57,14 +59,14 @@ export function SubtitleCardList({
                 {flagText(s.lang)}
               </span>
               <a
-                href={`/subtitles/${s.id}`}
+                href={`/subtitles/${s.id}${query}`}
                 className="tapx ml-1 font-bold"
               >
                 {s.title}
               </a>
               {s.verified && (
                 <span
-                  className="ml-1 text-xs font-bold text-mint"
+                  className="ml-1 text-xs font-bold text-[var(--success-text)]"
                   title={t.verifiedTip ?? "verified"}
                 >
                   ✓
@@ -92,7 +94,8 @@ export function SubtitleCardList({
             </span>
             <a
               href={`/api/v1/subtitles/${s.id}/download`}
-              className="shrink-0 px-1 text-base text-sub"
+              aria-label={`${t.downloadTitle} ${s.title}`}
+              className="subtitle-download"
               title={t.downloadTitle ?? "download"}
               target="_blank"
               rel="noreferrer"
@@ -137,7 +140,8 @@ export function SubtitleCardList({
               </dd>
             </div>
           </dl>
-          <div className="mt-2 flex items-center justify-between gap-2">
+          <div className="mt-2 flex flex-wrap items-center gap-2
+              justify-between">
             <span className="truncate text-xs text-sub">
               {s.username ?? t.noAccount}
               {s.cert_tier && (
@@ -145,7 +149,7 @@ export function SubtitleCardList({
                   className={
                     s.cert_tier === "gold"
                       ? "ml-1 font-bold text-[var(--warning-text)]"
-                      : "ml-1 font-bold text-mint"
+                      : "ml-1 font-bold text-[var(--success-text)]"
                   }
                   title={
                     s.cert_tier === "gold"
@@ -164,7 +168,7 @@ export function SubtitleCardList({
                 </span>
               )}
             </span>
-            <span className="flex shrink-0 items-center gap-1">
+            <span className="flex flex-wrap items-center gap-1">
               {me && (
                 <SubtitleVoteSelect
                   s={s}

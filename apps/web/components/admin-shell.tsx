@@ -1,15 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useState } from "react";
 import { useI18n } from "@/i18n/client";
 import { Modal } from "@/components/modal";
 import { PageHeader } from "@/components/ui/page-header";
 import {
   AdminNavGroups,
+  NAV_SUBGROUPS,
   splitSubGroups,
   type NavGroup,
 } from "./admin-nav-groups";
-import { STAFF_CLASS_MIN } from "@/lib/domain/user-class";
+import { useAdminSearch } from "./use-admin-search";
+import { toolScore } from "@/lib/admin-find";
+import { fmt } from "@/i18n/config";
 import { classNameOf, useClassNames } from "@/lib/hooks/use-class-names";
 /** 管理面板条目（后端 /admin/staffpanel 返回，已按 min_class 过滤） */
 export interface PanelEntry {
@@ -58,6 +62,7 @@ export function AdminShell({
   headTitle,
   headSub,
   headAside,
+  specialist,
 }: {
   entries: PanelEntry[];
   tool: string;
@@ -72,10 +77,10 @@ export function AdminShell({
   headSub?: React.ReactNode;
   /** 页头右侧追加槽（如「返回后台」按钮） */
   headAside?: React.ReactNode;
+  specialist?: boolean;
 }) {
   const { dict } = useI18n();
   const a = dict.admin as unknown as Record<string, string>;
-  const ops = dict.adminops;
   const nav = dict.adminNav as unknown as Record<
     string,
     { label: string; tip: string } | undefined
@@ -91,7 +96,9 @@ export function AdminShell({
   };
   const [q, setQ] = useState("");
   const [navOpen, setNavOpen] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const { desktop, mobile } = useAdminSearch(
+    navOpen, setNavOpen, !!entries.length,
+  );
 
   /** 分组标题：i18n 缺失时回落 section key（英文），不留中文兜底 */
   const LABEL: Record<string, string> = {
@@ -103,77 +110,25 @@ export function AdminShell({
     system: a.sectionSystem ?? "system",
   };
 
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        // 移动端搜索在抽屉里：先开抽屉，等节点挂载后再聚焦
-        const el = inputRef.current;
-        if (el && el.offsetParent !== null) {
-          el.focus();
-        } else {
-          setNavOpen(true);
-          requestAnimationFrame(() => inputRef.current?.focus());
-        }
-      }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
   /** 导航文案：i18n 优先，回落 DB 文案（DB 即 zh-CN 权威值） */
   const labelOf = (e: PanelEntry) => nav[e.tab_key]?.label ?? e.name;
   const tipOf = (e: PanelEntry) => nav[e.tab_key]?.tip ?? e.info;
 
-  // 运维三件套（0078）入口：面板条目由 DB 种子驱动，可能未含该项——
-  // 面板里恒定补一条「运维」（后端 /admin/version 等按权限校验，无权时面板内报错）
-  const opsEntry: PanelEntry = {
-    section: "system",
-    name: ops.entry,
-    url: "/admin?tool=ops",
-    info: `${ops.versionTitle} / ${ops.backupsTitle} / ${ops.jobsTitle}`,
-    tab_key: "ops",
-    min_class: STAFF_CLASS_MIN,
-  };
-  // 首页排版（0089）/视图布局（E6）：保存端点要 layout.manage（0471 起 98 档），
-  // 兜底只给达 min_class 的档位看（0421）；归 ops「站点配置」（0575 IA 收口）
-  const homeLayoutEntry: PanelEntry = {
-    section: "ops",
-    name: dict.homeLayout.title,
-    url: "/admin?tool=homelayout",
-    info: dict.homeLayout.hint,
-    tab_key: "homelayout",
-    min_class: 98,
-  };
-  const viewLayoutEntry: PanelEntry = {
-    section: "ops",
-    name: dict.viewLayout.title,
-    url: "/admin?tool=viewlayout",
-    info: dict.viewLayout.hint,
-    tab_key: "viewlayout",
-    min_class: 98,
-  };
-  const inject = (list: PanelEntry[], e: PanelEntry): PanelEntry[] =>
-    list.some((x) => x.tab_key === e.tab_key) ||
-    classId === undefined ||
-    classId < e.min_class
-      ? list
-      : [...list, e];
-  const allEntries = inject(
-    inject(inject(entries, opsEntry), homeLayoutEntry),
-    viewLayoutEntry,
-  );
-
-  // 59 条过滤，成本可忽略；不用 useMemo —— 它的依赖（labelOf/tipOf/LABEL
-  // 都随渲染重建）只会带来 useEffect 依赖陈旧的风险，换不来实际收益。
   const kw = q.trim().toLowerCase();
-  const grouped: NavGroup[] = SECTION_ORDER.map((key) => {
-    const items = allEntries.filter(
-      (e) =>
-        e.section === key &&
-        (!kw ||
-          `${labelOf(e)}${tipOf(e)}${e.tab_key}`.toLowerCase().includes(kw)),
-    );
+  const subLabels = a.navSubs as unknown as Record<string, string>;
+  const found = kw ? entries.map(e => {
+    const sub = NAV_SUBGROUPS[e.section]?.find(([, keys]) =>
+      keys.includes(e.tab_key));
+    const context = [LABEL[e.section], sub && subLabels[sub[0]], tipOf(e)];
+    return { e, score: toolScore(
+      dict.admin.toolAliases, e, kw, labelOf(e), context.join(" "),
+    ) };
+  }).filter(hit => hit.score).sort((a,b) => b.score-a.score) : [];
+  const grouped: NavGroup[] = kw
+    ? found.length ? [{ key: "results", label: a.navSearchLabel,
+        items: found.map(hit => hit.e) }] : []
+    : SECTION_ORDER.map((key) => {
+    const items = entries.filter(e => e.section === key);
     return {
       key,
       label: LABEL[key] ?? key,
@@ -184,34 +139,65 @@ export function AdminShell({
 
   // 页头：当前工具条目（overview 等也有 DB 条目）；条目缺失（加载失败/
   // 直接深链到未登记工具）时回落面板总标题，不留空白页头。
-  const cur = allEntries.find((e) => e.tab_key === tool);
+  const cur = entries.find((e) => e.tab_key === tool);
   const headLabel = cur ? labelOf(cur) : a.panelTitle;
   const headTip = cur
     ? `${LABEL[cur.section] ?? cur.section} · ${tipOf(cur)}`
     : undefined;
-  const subLabels = a.navSubs as unknown as Record<string, string>;
 
-  // 搜索框与分组导航同处 navBody：桌面侧栏与移动抽屉共用同一份（此前
-  // 桌面独有，移动端无搜索；Ctrl+K 也会聚焦到 display:none 的隐藏节点）
-  const navBody = (
+  const matches = grouped.reduce((n, g) => n + g.items.length, 0);
+  const select = (key: string) => {
+    setQ("");
+    setNavOpen(false);
+    onTool(key);
+  };
+  // 两种尺寸共用搜索规则，抽屉只在打开时挂载。
+  const navBody = (inputRef: typeof desktop) => (
     <>
-      <div className="px-1 pb-2">
+      <div className="sticky top-0 z-10 bg-[var(--surface-card)] px-1 pb-2">
+        <div className="flex items-center gap-1">
         <input
           ref={inputRef}
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => {
+            e.currentTarget.closest("nav")?.scrollTo({ top: 0 });
+            setQ(e.target.value);
+          }}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return;
+            const list = e.currentTarget.closest("nav")!;
+            const first = list.querySelector<HTMLButtonElement>(".ux-nav-item");
+            if (first && (e.key === "ArrowDown" || (kw && e.key === "Enter"))) {
+              e.preventDefault();
+              if (e.key === "ArrowDown") first.focus();
+              else first.click();
+            }
+            if (e.key === "Escape" && q) {
+              e.stopPropagation();
+              setQ("");
+            }
+          }}
           placeholder={a.navSearchPlaceholder}
           aria-label={a.navSearchLabel}
-          className="min-h-11 w-full rounded-[var(--r-sm)] border
-            border-line bg-cloud px-2 text-xs outline-none focus:border-sky"
+          className="min-h-11 min-w-0 flex-1 rounded-[var(--r-sm)] border
+            border-line bg-[var(--surface-page)] px-2 text-xs outline-none
+            focus:border-[var(--focus-ring)]"
         />
+        {q && (
+          <button className="size-11 shrink-0 rounded-full text-lg"
+            aria-label={a.clearTools}
+            onClick={() => { setQ(""); inputRef.current?.focus(); }}>
+            ×
+          </button>
+        )}
+        </div>
+        <span role="status" className="text-xs text-sub">
+          {kw && matches > 0 && fmt(a.toolMatches, { n: matches })}
+        </span>
       </div>
       <AdminNavGroups
         grouped={grouped} badges={badges} tool={tool}
-        onTool={(t) => {
-          onTool(t);
-          setNavOpen(false);
-        }}
+        onTool={select}
         kwEmpty={kw === ""}
         labelOf={labelOf}
         tipOf={tipOf}
@@ -226,18 +212,23 @@ export function AdminShell({
       {/* 页头卡片（对齐全站 PageHeader；h1=当前工具名，对读屏即页面身份）。
           独立页（设定/论坛/用户详情）可用 headTitle/headSub/headAside 覆盖。 */}
       <PageHeader
-        eyebrow={`${a.crumbAdmin} / ${headLabel}`}
+        eyebrow={specialist ? a.navToggle : `${a.crumbAdmin} / ${headLabel}`}
         title={headTitle ?? headLabel}
         sub={headSub ?? headTip}
         aside={
           <>
             {headAside}
+            {specialist && (
+              <Link className="ui-btn ui-btn--secondary" href="/">
+                {dict.uxOpt.backHome}
+              </Link>
+            )}
             {/* 2026-12-09：无权限用户（staffpanel 403）拿不到等级与职务，身份
                 药丸两个标签都是空——此前渲染成空心蓝胶囊，现在整颗不渲染。 */}
             {(classLabel || ROLE_LABEL[role]) && (
               <span
-                className="shrink-0 rounded-full bg-sky-soft px-3 py-1 text-xs
-                  font-bold text-sky"
+                className="shrink-0 rounded-full bg-[var(--accent-soft)] px-3
+                  py-1 text-xs font-bold text-[var(--text-brand)]"
                 title={
                   ROLE_LABEL[role]
                     ? a.roleTitle.replace("{role}", ROLE_LABEL[role]!)
@@ -247,22 +238,22 @@ export function AdminShell({
                 {classLabel ? `${classId} ${classLabel}` : ROLE_LABEL[role]}
               </span>
             )}
-            <button
+            {entries.length > 0 && <button
               onClick={() => setNavOpen(!navOpen)}
               aria-expanded={navOpen}
-              className="min-h-11 shrink-0 rounded-[var(--r-md)] border
+              className="min-h-11 rounded-[var(--r-md)] border
                 border-line px-3 text-sm font-bold lg:hidden"
             >
               {a.navToggle}
-            </button>
+            </button>}
           </>
         }
       />
 
       <div className="flex flex-col gap-4 lg:flex-row">
-        <nav
+        {entries.length > 0 && <nav
           aria-label={a.navAriaLabel}
-          className="hidden w-[250px] shrink-0 lg:block lg:sticky
+          className="ux-tool-nav hidden w-[250px] shrink-0 lg:block lg:sticky
             lg:top-[84px] lg:max-h-[calc(100vh-108px)] lg:self-start
             lg:overflow-y-auto lg:pr-1"
         >
@@ -272,9 +263,9 @@ export function AdminShell({
               bg-[var(--surface-card)] p-2 shadow-[var(--shadow-card)]"
           >
             <p className="px-2 py-1 text-xs font-bold text-ink">{a.navTitle}</p>
-            {navBody}
+            {navBody(desktop)}
           </div>
-        </nav>
+        </nav>}
         {/* M2：移动端管理导航从「内联展开顶出内容」改左侧滑入抽屉
             （复用 navdrawer 骨架；条目是 onTool button 而非路由 link） */}
         {navOpen && (
@@ -287,12 +278,11 @@ export function AdminShell({
             align="right"
             size="sm"
           >
-            <div className="lg:hidden">{navBody}</div>
+            <nav className="ux-tool-nav lg:hidden" aria-label={a.navAriaLabel}>
+              {navBody(mobile)}
+            </nav>
           </Modal>
         )}
-        {/* M1 裸表兜底：管理面板内容区的裸 <table> 在 <lg 直接撑破容器。
-            CSS 侧（pages.css .admin-panel-content table）统一转块级横滚，
-            组件文件零改动即可救活 39+ 张表；显式包裹的表格不受影响。 */}
         <div className="admin-panel-content min-w-0 flex-1">{children}</div>
       </div>
     </div>

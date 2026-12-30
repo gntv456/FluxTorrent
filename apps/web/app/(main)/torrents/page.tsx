@@ -12,7 +12,6 @@ import type {
   TorrentPage,
 } from "@fluxtorrent/domain-types";
 import { TorrentsSearchBox } from "./_parts/torrents-search-box";
-import { MobileSearch } from "./_parts/torrents-mobile-search";
 import { TorrentsPullRefresh } from "./_parts/refresh-mount";
 import { TorrentSplitView } from "./_parts/torrent-split";
 import { TorrentsViewSwitch } from "./_parts/torrents-view-switch";
@@ -21,7 +20,6 @@ import { TorrentListViews } from "./_parts/torrents-list-views";
 import { TorrentWorks } from "./_parts/torrents-works";
 import { TorrentsHotkeys } from "./_parts/torrents-hotkeys";
 import { TorrentsFacets } from "./_parts/torrents-facets";
-import { TorrentsToolbarRow } from "./_parts/torrents-toolbar-row";
 import {
   emptyClearHref,
   inferEmptyContext,
@@ -248,28 +246,24 @@ export default async function TorrentsPage({
       <h1 className={sp.official === "1" ? "text-lg font-bold" : "sr-only"}>
         {sp.official === "1" ? dict.nav.official : dict.torrents.title}
       </h1>
-      {/* 搜索盒：常驻一行 + 折叠高级面板（0105 重排）；
-          <md 整块收进右下角「搜索」弹层，避免与旧筛选 FAB 重复 */}
-      <MobileSearch>
-        <TorrentsSearchBox
-          dict={dict}
-          sp={sp}
-          categories={categories}
-          catIcons={catIcons}
-          catColors={catColors}
-          tags={tags}
-          tagGroups={tagGroups}
-          secDict={secDict}
-          dimKinds={dimKinds}
-          selectedCats={selectedCats}
-          chips={chips}
-          advancedOpen={advancedOpen}
-          advLazy={!advancedOpen}
-          nonSearchChips={nonSearchChips}
-          showImdb={showImdb}
-          withParam={withParam}
-        />
-      </MobileSearch>
+      <TorrentsSearchBox
+        dict={dict}
+        sp={sp}
+        categories={categories}
+        catIcons={catIcons}
+        catColors={catColors}
+        tags={tags}
+        tagGroups={tagGroups}
+        secDict={secDict}
+        dimKinds={dimKinds}
+        selectedCats={selectedCats}
+        chips={chips}
+        advancedOpen={advancedOpen}
+        advLazy={!advancedOpen}
+        nonSearchChips={nonSearchChips}
+        showImdb={showImdb}
+        withParam={withParam}
+      />
 
       {/* A2 分面发现：分类 / 分辨率 / 体积 / 更多；状态全在 URL，可分享可后退 */}
       <TorrentsFacets
@@ -281,7 +275,8 @@ export default async function TorrentsPage({
         dimKinds={dimKinds}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* 窄屏上将计数与操作分行，列设置和视图切换始终可见。 */}
+      <div className="torrents-tools flex flex-wrap items-center gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className="num text-xs text-sub">
             {grouped
@@ -308,7 +303,7 @@ export default async function TorrentsPage({
             </a>
           );
         })()}
-        <TorrentsToolbarRow>
+        <div className="torrents-toolbar ml-auto flex items-center gap-3">
           {view === "table" && !grouped && (
             <TorrentsColSettings
               initialHidden={userPrefs?.hidden_cols ?? []}
@@ -323,7 +318,7 @@ export default async function TorrentsPage({
             pageSize={pageSize}
             withParam={withParam}
           />
-        </TorrentsToolbarRow>
+        </div>
       </div>
       {/* 键盘快捷键（/ 搜索、j/k 移动、Enter 打开）：挂载后短暂提示，8s 自动消失 */}
       <TorrentsHotkeys />
@@ -358,11 +353,8 @@ export default async function TorrentsPage({
             context={emptyCtx}
             aliveFiltered={sp.alive !== "0" && sp.alive !== "2"}
             search={sp.search}
-            clearHref={
-              emptyCtx === "search"
-                ? withParam(withoutCursor(sp), "search", undefined)
-                : clearEmptyHref
-            }
+            clearHref={clearEmptyHref}
+            requestsOn={profile?.modules?.requests !== false}
           />
         )
       ) : (

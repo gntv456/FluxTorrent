@@ -39,7 +39,7 @@ export function useAdminUserActions2({
   setRoles: (v: { key: string; name: string }[]) => void;
   flash: (m: string) => void;
   load: () => Promise<void>;
-  run: (task: () => Promise<void>) => Promise<void>;
+  run: (task: () => Promise<void>) => Promise<boolean>;
   onTmpPass: (p: string) => void;
 }) {
   const router = useRouter();

@@ -4,6 +4,7 @@
 
 /* ============ 我的 PT 驾驶舱 ============ */
 .ux-cockpit {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -13,7 +14,10 @@
   background: var(--surface-card);
   box-shadow: var(--shadow-card);
 }
+.ux-cockpit__head > div { margin-inline-end: auto; }
 .ux-cockpit__head {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -62,6 +66,7 @@
 .ux-onboard__why:hover { text-decoration: underline; }
 
 .ux-cockpit__guide {
+  max-width: 100%;
   flex: none;
   min-height: var(--tap-min);
   padding: 0 12px;
@@ -80,7 +85,16 @@
   gap: 10px;
   margin: 0;
 }
+.ux-cockpit__stat:is(:hover, :focus-visible) {
+  border-color: var(--tone-brand);
+  background: var(--surface-hover);
+}
+@container (width < 39rem) {
+  .ux-cockpit__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .ux-cockpit__stat {
+  text-decoration: none;
+  overflow-wrap: anywhere;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -93,9 +107,7 @@
 .ux-cockpit__stat dt {
   font-size: 0.75rem;
   color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
 }
 .ux-cockpit__stat dd {
   margin: 0;
@@ -103,13 +115,11 @@
   font-weight: 800;
   line-height: 1.15;
   color: var(--text-strong);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
 }
 .ux-cockpit__stat dd small {
   margin-left: 3px;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -121,7 +131,7 @@
   padding: 1px 8px;
   border: 1px solid transparent;
   border-radius: 99px;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 .ux-chip.is-safe {
@@ -183,15 +193,14 @@
 }
 .ux-btn__gain {
   padding: 1px 5px;
-  border-radius: 8px;
-  background: var(--chip-veil);
+  border-left: 1px solid currentColor;
   font-style: normal;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 .ux-cockpit :focus-visible,
 .ux-onboard :focus-visible,
 .ux-catguide :focus-visible,
-.ux-latest-empty :focus-visible {
+.latest-resources :focus-visible {
   outline: 2px solid var(--tone-brand);
   outline-offset: 2px;
 }
@@ -294,14 +303,54 @@
 }
 .ux-onboard__text i {
   font-style: normal;
-  font-size: 0.71875rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 
 /* ============ 桌面端紧凑签到带（复用 AttendanceStrip） ============ */
+.ux-strip--desktop .mhome-strip__txt { flex: 1 1 12rem; }
+.home-cell[data-sec="attendance"] > #attendance {
+  display: flex;
+  flex-direction: column;
+}
+.home-cell:is([data-sec="news"], [data-sec="attendance"]) {
+  container-type: inline-size;
+  scroll-margin-top: 6rem;
+}
+/* 默认布局里关掉配对的板块后，用剩下的卡填满一行。自定义占宽优先。 */
+.home-stack--default:not(:has(> [data-sec="news"])) > [data-sec="attendance"],
+.home-stack--default:not(:has(> [data-sec="attendance"])) > [data-sec="news"],
+.home-stack--default:not(:has(> [data-sec="funbox"])) > [data-sec="shoutbox"],
+.home-stack--default:not(:has(> [data-sec="shoutbox"])) > [data-sec="funbox"],
+.home-stack--default:not(:has(> [data-sec="lucky_draw"]))
+  > [data-sec="site_data"] {
+  grid-column: 1 / -1;
+}
+@container (width < 33rem) {
+  .home-news__body { grid-template-columns: minmax(0, 1fr); }
+  .home-news__poster { display: none; }
+}
+.home-cell .home-site-data__item { flex-wrap: wrap; overflow-wrap: anywhere; }
+.home-cell :is(.brand-panel__head, .home-resource-stats__metric) {
+  overflow-wrap: anywhere;
+}
+.home-cell .brand-panel__head { flex-wrap: wrap; }
 .ux-strip--desktop {
+  flex: 1;
+  align-content: center;
   flex-wrap: wrap;
   padding: 14px 16px;
+}
+@container (width < 35rem) {
+  .ux-strip--desktop .mhome-strip__txt { flex-basis: calc(100% - 48px); }
+  .ux-strip--desktop .mhome-strip__ms { flex-wrap: wrap; }
+  .ux-strip--desktop .mhome-strip__ms em { white-space: normal; }
+}
+@container (width < 17rem) {
+  .mhome-strip { flex-wrap: wrap; }
+  .mhome-strip .mhome-strip__ico { display: none; }
+  .mhome-strip .mhome-strip__txt { flex-basis: 100%; }
+  .mhome-strip .mhome-strip__btn { flex: 1 1 100%; }
 }
 .ux-strip__cal {
   flex: none;
@@ -368,44 +417,28 @@
   color: var(--tone-brand);
   font-size: 1rem;
 }
-.ux-latest-empty {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 16px;
-  border-radius: var(--r-lg);
-  border: 1px solid var(--border-soft);
-  background: var(--surface-card);
-}
-.ux-latest-empty__head,
 .ux-latest-empty__note {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--text-muted);
-}
-.ux-latest-empty__head {
-  font-size: 0.9375rem;
-  font-weight: 800;
-  color: var(--text-strong);
 }
 .ux-latest-empty__actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
+  padding-top: 6px;
 }
 
-/* ============ 手机端次序：驾驶舱 → 引导 → 排版板块 ============ */
+/* 手机仪表盘和签到条已提供指标与签到操作，保留查找、发布和引导。 */
 @media not all and (min-width: 768px) {
-  .home-stack--mobile .ux-cockpit {
-    order: -2;
+  .ux-cockpit__hi, .ux-cockpit__stats, .ux-cockpit__sub,
+  .ux-cockpit__att, .ux-cockpit__msg,
+  .ux-cockpit__actions :is(.ux-btn--checkin, .ux-btn--done) {
+    display: none;
   }
-  .home-stack--mobile .ux-onboard {
-    order: -1;
-  }
-  .ux-cockpit__stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .ux-cockpit__actions .ux-btn {
-    flex: 1 1 40%;
-  }
+  .ux-cockpit { padding: 12px; gap: 8px; }
+  .ux-cockpit__head { align-items: center; gap: 4px; }
+  .ux-cockpit__title { font-size: 0.9375rem; }
+  .ux-cockpit__actions .ux-btn { flex: 1 1 40%; }
 }

@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { Modal } from "@/components/modal";
 import { api } from "@/lib/api-client";
 import { toast } from "@/components/ui/toast";
 import { useI18n, apiErrorMessage } from "@/i18n/client";
 
 /**
- * 用户级列设置（0316）：勾选要隐藏的列，写进 users.list_prefs。
+ * 用户级列设置（0316）：勾选要显示的列，将取消勾选的列写进 users.list_prefs。
  *
  * 站点级列隐藏（site_settings.view_hidden）是全体生效的；本组件是**个人覆盖**，
  * 叠加在站点级之上（见列表页 hiddenCols 合并口径）。title/选择/行为列恒显，
@@ -47,14 +48,9 @@ export function TorrentsColSettings({
   // 站点级已隐藏的列，用户不该在个人层「取消」——置灰提示
   const siteHiddenSet = new Set(siteHidden);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  const close = () => {
+    if (!saving) setOpen(false);
+  };
 
   const toggle = (k: string) => {
     setHidden((prev) => {
@@ -84,18 +80,22 @@ export function TorrentsColSettings({
       <button
         type="button"
         className="torrents-colset__btn"
+        aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={t.colSettings}
         title={t.colSettings}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          setHidden(new Set(initialHidden));
+          setOpen(true);
+        }}
       >
         <span aria-hidden="true">⚙</span>
         {/* 手机端只留图标（2026-12-06 站长拍板「能纯图标就纯图标」）：
             文字由 CSS 在 <768 隐藏，名称保留在 aria-label/title 里。 */}
         <span className="torrents-colset__label">{t.colSettings}</span>
       </button>
-      {open && (
-        <div className="torrents-colset__panel" role="dialog">
+      <Modal open={open} onClose={close} title={t.colSettings} size="sm">
+        <div className="torrents-colset__panel">
           <p className="torrents-colset__hint">{t.colSettingsHint}</p>
           <ul className="torrents-colset__list">
             {COL_KEYS.map((k) => (
@@ -104,7 +104,7 @@ export function TorrentsColSettings({
                   <input
                     type="checkbox"
                     checked={!hidden.has(k) && !siteHiddenSet.has(k)}
-                    disabled={siteHiddenSet.has(k)}
+                    disabled={saving || siteHiddenSet.has(k)}
                     onChange={() => toggle(k)}
                   />
                   <span>{t.colNames[k] ?? k}</span>
@@ -124,13 +124,14 @@ export function TorrentsColSettings({
             <button
               type="button"
               className="torrents-colset__cancel"
-              onClick={() => setOpen(false)}
+              disabled={saving}
+              onClick={close}
             >
               {dict.common.cancel}
             </button>
           </div>
         </div>
-      )}
+      </Modal>
     </div>
   );
 }

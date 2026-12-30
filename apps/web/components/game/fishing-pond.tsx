@@ -203,6 +203,7 @@ export function FishingPond({
   const wide = useMediaQuery("(min-width: 1024px)", false);
   const sc = wide ? SCENE_WIDE : SCENE_TALL;
 
+  const br = phase === "bite" ? 8 : 6;
   return (
     <div className={`fp-pond-svg${wide ? " fp-wide" : ""}`}>
       <svg
@@ -337,18 +338,16 @@ export function FishingPond({
               strokeWidth="1"
               opacity="0.6"
             />
-            {/* 浮漂：待机随波轻浮，咬钩抖动 */}
-            <circle
-              cx={sc.w / 2}
-              cy={sc.lineBottom}
-              r={phase === "bite" ? 8 : 6}
-              style={{
-                fill: "var(--mood-bobber)",
-                stroke: "var(--mood-bright)",
-              }}
-              strokeWidth="2"
-              className={phase === "bite" ? "fp-bobber fp-bite" : "fp-bobber"}
-            />
+            {/* 红白鱼漂 */}
+            <g className="fp-bobber">
+              <circle cx={sc.w / 2} cy={sc.lineBottom}
+                r={phase === "bite" ? 8 : 6} fill="#fdfdfd" />
+              <path fill="#e04a4a" d={
+                `M ${sc.w / 2 - br} ${sc.lineBottom} ` +
+                `A ${br} ${br} 0 0 1 ${sc.w / 2 + br} ` +
+                `${sc.lineBottom} Z`
+              } />
+            </g>
           </g>
         )}
       </svg>

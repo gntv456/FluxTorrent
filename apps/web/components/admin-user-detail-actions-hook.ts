@@ -8,8 +8,7 @@
  * 新建职务 / 改名 / 重置密码 / 删除用户拆至
  * ./admin-user-detail-actions-hook2.ts。 */
 
-import { useCallback, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
 import { toast } from "@/components/ui/toast";
 import { useI18n } from "@/i18n/client";
@@ -65,7 +64,7 @@ export function useAdminUserActions({
   setNewRole: (v: { key: string; name: string; descr: string }) => void;
   setRoles: (v: { key: string; name: string }[]) => void;
 }) {
-  const router = useRouter();
+  const lock = useRef(false);
   const { dict } = useI18n();
   const t = dict.userDetail;
   const [busy, setBusy] = useState(false);
@@ -77,14 +76,19 @@ export function useAdminUserActions({
   }, []);
 
   async function run(task: () => Promise<void>) {
+    if (lock.current) return false;
+    lock.current = true;
     setBusy(true);
     try {
       await task();
+      return true;
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : t.actionFail, {
         requestId: e instanceof ApiError ? e.requestId : undefined,
       });
+      return false;
     } finally {
+      lock.current = false;
       setBusy(false);
     }
   }
@@ -150,7 +154,7 @@ export function useAdminUserActions({
           status: next,
           reason,
         });
-        flash(next === 0 ? t.restored : next === 2 ? t.muted : t.banned);
+        flash(next === 0 ? t.restored : next === 1 ? t.muted : t.banned);
         await load();
       }),
     [uid, flash, load],

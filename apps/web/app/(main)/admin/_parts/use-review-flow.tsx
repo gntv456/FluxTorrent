@@ -7,34 +7,40 @@ import type { useConfirm } from "@/components/ui/use-confirm";
 import { ReviewDetailDialog } from "./review-detail-dialog";
 
 export function useReviewFlow(args: {
-  doDecide: (id: number, approve: boolean, reason: string) => void;
+  doDecide: (id: number, approve: boolean, reason: string) => Promise<void>;
   ask: ReturnType<typeof useConfirm>;
   reasonId: number | null;
   rejectTitle: string;
   rejectLabel: string;
+  required: string;
+  postponed: boolean;
 }) {
   const [detailFor, setDetailFor] = useState<number | null>(null);
   const open = (id: number) => setDetailFor(id);
   function onApprove(id: number) {
     setDetailFor(null);
-    args.doDecide(id, true, "");
+    void args.doDecide(id, true, "");
   }
   function onReject(id: number) {
     setDetailFor(null);
     if (args.reasonId !== null) {
-      args.doDecide(id, false, "");
+      void args.doDecide(id, false, "");
       return;
     }
     args.ask.open({
       title: args.rejectTitle,
       label: args.rejectLabel,
+      confirmLabel: args.rejectTitle,
       run: (reason) => {
-        if (reason.trim()) args.doDecide(id, false, reason.trim());
+        if (!reason.trim()) throw new Error(args.required);
+        return args.doDecide(id, false, reason.trim());
       },
     });
   }
   const dialog = (
     <ReviewDetailDialog
+      key={detailFor}
+      readOnly={args.postponed || !!args.ask.ask}
       torrentId={detailFor}
       onClose={() => setDetailFor(null)}
       onApprove={onApprove}

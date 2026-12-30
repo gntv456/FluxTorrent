@@ -1,5 +1,142 @@
 # 更新日志（Changelog）
 
+## [0.5.25-dev.36] - 2026-12-30
+
+定位：**Apple HIG 九轮 + IA 审查 + 全产品专项验收的整改批**——付费下载链路
+（先出文件后扣费 + 价格确认 + 批量报价）、首页数据口径、后台控制台、种子库
+搜索筛选、账户页与游客页、触控与可读性、街机「pro」皮肤。api / web 必升，
+worker 同批切换；**无迁移**（台账仍 570 / 583）。445 文件，+22.6k / −7.0k。
+
+### 付费下载：先出文件后扣费 + 价格确认 + 批量报价
+
+- 单种下载改为**先构建 `.torrent` 字节、再扣费**（此前先扣费，原始文件缺失时
+  会留下「已购买却没文件」的记录）。新参数 `?expected_price=`，与当前价格不符
+  返回 1002「种子价格已变化，请刷新后重新确认」。
+- `charge_for_download` 整条扣费路径放进一个事务：先取 `users … FOR UPDATE`
+  行锁再重读 `torrent_purchases`，关掉同一用户并发双扣的窗口；
+  `upload_price_tax` 读失败改为报错，不再静默按 30% 算。
+- 占位的下载 snatch 记录挪到构建 + 扣费都成功之后（`record_delivered()`）：
+  失败 / 余额不足的下载不再出现在「已下载」列表里。
+- 批量下载：新增 `quote_ids`（只报价不出包，返回 `{prices:{id:price}}`）与
+  `expected_prices`（逐个校价，没列到的按 0 元算，任何收费种都对不上就整单
+  拒绝而不是静默扣费）。前端：选中变化即作废旧报价 → 确认总价 → 带
+  `expected_prices` 下载；全选显示半选态。
+- 付费确认框从 4 个组件各渲染一份收进共享 hook `useTorrentDownload`。
+
+### H&R 自助免罪 / 求种 / 银行：价格确认与并发修正
+
+- `POST /me/hr/pardon` 接受可选 `expected_price`（不符 → 1002「免罪价格已变化，
+  请重新确认」）；扣费 + 快照更新 + 两处副作用写进一个事务，去掉独立的退款路径。
+  `GET /me/hr` 新增 `pardon_price`（不可报价时为 null），前端没有报价就不显示
+  付费免罪按钮。
+- 求种加价：`UPDATE … RETURNING bounty` 加上 `status = 0 AND 30 天内` 条件，
+  过期或已处理的返回 1002「该求种已处理或已过期，无法加价」；`request_fulfill`
+  按锁定后的终值结算并同样受 30 天窗口约束。
+- **求种列表默认筛选口径变化**：默认不再包含「待处理且已超 30 天」的求种
+  （此前包含），它们归入 `ing` 筛选。
+- 银行还款：幂等键与事务在区分部分 / 全额之前就定下——此前同金额重试可能从
+  部分还款翻成全额结清键造成双扣。活期取款把不加锁的 `EXISTS` 重放预检换成
+  事务内先锁后查，关掉并发重试双付的窗口。
+
+### 首页数据口径
+
+- `/home` 共享缓存键 `v3 → v4`（旧 Redis 条目作废，升级后首次加载重算）；
+  缓存条目跨日（UTC+8）即丢弃。`resource_stats` 只对图表的 30 天求和，
+  `avg7` 不含今天（加了单测）。
+- 站点数据计数修正：「警告中」= `warned_until > now()`（此前把禁言算进去）、
+  「封禁」排除已注销、「未验证」= 切到邮箱验证模式之后注册的成员。
+- 大转盘动态改读真实开奖记录 `arcade_pool_rounds`（此前按流水备注模糊匹配），
+  尊重 `privacy <> 'strong'`；新增 `wheel_minclass`、`lucky_draw_available`，
+  按会员等级控制是否下发。
+- 签到：`first_reward` = 首签规则值（规则读不到为 null）；新增 `today_reward`
+  按当前连签天数算，修正老会员看到的「+N」显示成首签值的问题。
+  `attendance_milestones` 从共享段挪到按用户响应。新参数 `after_attendance=1`
+  让签到后的回读走主库。
+- 头条按 `COALESCE(published_at, created_at)` 排序，定时公告不再被埋。
+
+### 安装向导：校验前移
+
+- 全部输入校验与站点包查找现在都在 `purge_demo_data()`（不可逆）**之前**执行。
+- `announce_url` 改为真实 URL 解析：仅 http/https，拒绝账号密码 / 查询串 /
+  片段 / 反斜杠 / 空白 / 端口 0，拒绝 `localhost`、`*.localhost`、回环与
+  未指定地址（含 IPv4 映射的 `::ffff:127.x`）。
+
+### 板块字典缓存
+
+- `section_mode_update` 对每个 `section_kinds` 行都写 `mode_kinds`（可见性 =
+  是否在该模式里），此前只写 `true` 的行——「显式全关」被读成「从未配置 =
+  全开」。分类删除 / 套餐应用 / 回滚后补上缓存失效。
+
+### 前端：种子库、后台、IA、账户页、触控
+
+- **种子库搜索筛选**：手机端常驻搜索栏（取代悬浮按钮）；可移除的已选条件
+  chip + 「清空」（桌面 / 手机共用）；「免费」一键 chip 不自动展开高级面板；
+  高级面板首次打开时客户端渲染（不再 `adv=1` 硬跳转，草稿保留）；列设置挪进
+  共享 `Modal`，「勾选即显示」语义（四语的 `colSettingsHint` 一并修正）。
+- **后台 / 职工控制台**（67 文件）：用户菜单与手机抽屉列出有权访问的职工链接
+  （论坛 / 保种值班的角色不用 `staff.panel` 也能进自己的页面）；工具搜索按
+  名称 / 路径 / 键优先、多词 AND、IME 安全，`Ctrl/⌘+K` 在后台归它；总览 =
+  有权的队列在前再加快捷入口；审核队列读真实总数（修正 50 上限，暂缓单列）；
+  用户详情的页签与操作按权限过滤、丢弃过期响应；拒绝对话框允许不依赖字典的
+  自由文本理由。
+- **信息架构与导航**：快速导航的命中（可见名优先、别名）；分类链接带
+  `category_id` + `official=1`；手机抽屉「更多」组展开并设 `aria-current`；
+  模块关闭的入口被过滤；修 `/torrents/{id}` 与 `/user/{id}` 死链；绩效台账
+  `thead` 挪出 `tbody`（修水合错误 #418）；会话线程接口 404 时信箱回落到
+  `/messages` + `/sent`。
+- **账户页 / 404 / 游客页 / API 客户端**：注册单一入口、主动作独占一行、
+  填写后 label 保留、OTP 字段 `autocomplete="one-time-code"`；自助解封页没有
+  token 时隐藏无效按钮；公开的帮助 / FAQ / 申诉 / 封禁记录页不再探测会员接口。
+  `api-client`：并发首写共享一次 CSRF 续期（5s 超时）；非 JSON 或
+  `code:0` + HTTP 错误的响应体按 `ApiError(1000)` 拒绝并保留 `request_id`；
+  会话过期跳转挪进 catch（抛出的 401 也会触发）。
+- **首页组件**：三处签到入口共用提交锁；签到 / 补签后 `after_attendance=1`
+  主库回读；UTC+8 跨日刷新；加载失败显示重试而不是「加载中」；最新资源按
+  `created` 显式排序、12 条带名字；海报飘带（`PosterRibbon` / 生成式兜底）
+  换成常显名字 + 体积 + 做种数的 `HomeLatest`；最近浏览与引导状态按会员 id
+  隔离； shoutbox 草稿失败不丢、表情面板独立 Esc / 焦点。
+- **触控 / 可读性 / 街机皮肤**：28 个样式文件；新 `pt-tasks.css`
+  （H&R / 合同 / 帮助 / 我的 / 绩效 / 我的种子的共用任务头）；
+  `components/ui/loading-label.tsx` + 11 个 `loading.tsx` 的骨架本地化标签；
+  种子详情页规格在标题下、页签 `role=tab` + 方向键、`library-return.tsx`
+  回列表还原筛选、新 `torrent-bookmark.tsx`（`PUT /torrents/:id/bookmark`）；
+  **街机「pro」皮肤**：`arcade-pro{,-games,-lounge,-stage}.css`（3018 行），
+  `games/layout.tsx` 挂 `pro-arcade`，新 `game/scene-lounge.tsx`、
+  `game/pet-avatar.tsx`，7 个游戏页重写；游戏大厅去掉 `.gc-quick` 五格快捷行
+  与独立的外链行（链接挪进页脚）。
+- **斗地主**：叫分阶段从首个叫分者座位开始（此前写死 0）；加倍阶段按 3 次
+  `double` 事件结束（此前 `turn == 2`）；残局自动出牌在轮到对手时先跑 AI 段、
+  空手按真 pass 处理、托管着法同步到两个镜像视图（此前对端会卡在 `Double`）。
+
+### 门禁与基线
+
+- 门禁修复：`validation_details.tsv` 补 5 条新校验文案（zh / zh-TW / en）；
+  `cargo fmt` 4 文件 6 处；`scripts/theme_tokens.json` 重导（源指纹
+  `5afc889b → 6e123564`，30 档 × 102 令牌逐值零变化）。
+- `ui_review_baseline.json`：`<FormField` 8 → 7（注册验证码字段改为手写
+  `ui-field`，`aria-describedby` 同时指向题面与错误节点，a11y 属性齐全）；
+  `ConfirmDialog` 109 → 105（付费下载确认框去重进共享 hook、应求确认去重进
+  `request-actions.tsx`；全站原生 `confirm()` 0 处）。两条都是计数下降、
+  下限收紧，不是放宽。
+- 债务净减少：触摸目标基线 320 → 16（7 文件）；小字号 166 → 152；硬编码串
+  14619 → 14599；行数债条目 599 → 584；design palette 554 → 547。
+  `design_guard` 的 `h1First` 规则接受 `<PageHeader>` 用法。
+
+### 文档
+
+- 13 份审查 / 验收报告入库（`docs/ux/`：Apple HIG 九轮、IA 审计、全产品 /
+  首页专项验收）。`docs/ops/` 与 `docs/webmaster/` 四篇去掉真实主机名 / 域名
+  示例，`security.md` 补高权限强制 2FA、`COOKIE_SECURE`、自助解封令牌等行，
+  `upgrade.md` 新增「版本号与镜像」一节。
+
+### 验证
+
+- 本机镜像 CI：`cargo fmt --check` / `cargo check --workspace --all-targets` /
+  `cargo test --workspace`（6 套件 1158 过 / 0 失败）全过；`tsc --noEmit` 0 错；
+  `eslint` 0 错（49 警告全在本批未触碰的文件）；vitest **248 文件全过**
+  （含 21 个新测试文件）；`next build` 成功；仓库门禁批 **41/41**。
+- `clippy -D warnings` 50 条全部在本批未触碰的文件（CI 对 clippy 为信息性）。
+
 ## [0.5.25-dev.35] - 2026-12-27
 
 定位：**系统告警状态拆分（0582 / 0583）+ `/mail` 告警筛选接回 + 工单写口

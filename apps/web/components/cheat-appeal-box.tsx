@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api, ApiError } from "@/lib/api-client";
+import { api, ApiError, hasSessionCookie } from "@/lib/api-client";
 import { apiErrorMessage, useI18n } from "@/i18n/client";
 
 /** 我的作弊申诉行（GET /my/cheat-appeals，0369 M3） */
@@ -27,7 +27,7 @@ export function CheatAppealBox() {
   const [rows, setRows] = useState<MyAppeal[] | null>(null);
   // P-614：取数失败曾被演成「暂无申诉记录」——会员会以为自己的申诉没了
   const [failed, setFailed] = useState(false);
-  const [loggedIn, setLoggedIn] = useState(true);
+  const [loggedIn, setLoggedIn] = useState(false);
   const [token, setToken] = useState("");
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
@@ -35,11 +35,16 @@ export function CheatAppealBox() {
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!hasSessionCookie()) return;
+    setLoggedIn(true);
     api
       .get<MyAppeal[]>("/api/v1/my/cheat-appeals")
       .then(setRows)
       .catch((e) => {
-        if (e instanceof ApiError && e.code === 2001) {
+        if (e instanceof ApiError && (
+          e.status === 401 || e.status === 403 ||
+          e.code === 2001 || e.code === 2003
+        )) {
           setLoggedIn(false);
           return;
         }

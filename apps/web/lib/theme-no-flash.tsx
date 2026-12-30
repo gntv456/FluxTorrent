@@ -89,7 +89,7 @@ export function ThemeNoFlash() {
     `var cc=null;` +
     `if(saved==='custom'){cc=localStorage.getItem(CK);}` +
     `if(saved==='custom'&&cc&&/^#[0-9a-fA-F]{6}$/.test(cc)){` +
-    `var curT=pick('custom');apply(curT);` +
+    `var curT='brand';apply(curT);` +
     `if(curT.indexOf('shanhaijing')===0){` +
     `applyCustom2(cc,curT==='shanhaijing-light');}` +
     `else{applyCustom(cc);}}` +

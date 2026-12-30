@@ -1,4 +1,5 @@
 import { DownloadButton, MagnetButton } from "@/components/download-button";
+import { TorrentBookmark } from "@/components/torrent-bookmark";
 import { HeadActionsMore } from "@/components/torrent-head-more";
 import { ThankButton, TorrentSocial } from "@/components/torrent-social";
 import { ResurrectButton } from "@/components/resurrect-button";
@@ -27,9 +28,11 @@ export function TorrentHead({
   category,
   categoryColor,
   relTime,
+  specs,
   tags,
   ripLogs,
   manage,
+  wishlist,
 }: {
   t: TorrentListItem;
   ext: TorrentDetailExt | null;
@@ -44,12 +47,14 @@ export function TorrentHead({
   categoryColor: string;
   /** 相对时间（同类站通用口径：x 天前；完整时间放 title） */
   relTime: (iso: string) => string;
+  specs: React.ReactNode;
   /** 标签行（0173：副标题与发布人之间；undefined = 不渲染） */
   tags?: React.ReactNode;
   /** 抓轨日志行（0312）：徽标取多碟**最低**分；无日志行不出徽标 */
   ripLogs?: RipLog[];
   /** 管理操作（编辑/补种/删除/促销购）：渲染进头部管理行 */
   manage?: React.ReactNode;
+  wishlist: boolean;
 }) {
   const d = dict.tdetail;
   const promo = promotionBadge(t.promotion);
@@ -72,8 +77,7 @@ export function TorrentHead({
           <p className="td-head__sub">{t.small_descr}</p>
         )}
 
-        {/* 标签行（0173：副标题与发布人之间） */}
-        {tags && <div className="td-head__tags">{tags}</div>}
+        {specs}
 
         {/* H&R 义务明示（评审 P1-5）：下载前必须可见，否则被追责时无预期。
          *  这里的 `hr_policy` 已由详情/聚合出口换成**本人视角的生效义务**
@@ -169,22 +173,8 @@ export function TorrentHead({
             {d?.lastActivity}：
             <b>{relTime(ext?.last_action ?? t.created_at)}</b>
           </span>
-          {/* 作品页入口（2026-12-17 UI 细节批，0574 物化键）：同 IMDb/TMDB/
-              豆瓣/标题归一化的全部版本都在作品页（分组/排序/比较）；此前只有
-              显式归组的种子才有入口，靠外部 ID 归并的版本散落各处互相找不到 */}
-          {t.work_key && (
-            <a
-              href={`/works/${t.work_key}`}
-              className="td-head__work text-brand hover:underline"
-            >
-              {d?.viewWork} →
-            </a>
-          )}
         </div>
 
-        {/* 操作区（本地完善版样图：行 1 = 下载种子 + 心愿单；行 2 =
-            感谢发布者 + 更多操作。磁力/收藏/评论/打赏/抢种/复活/管理
-            全部收进「更多操作」面板——桌面不再内联铺开） */}
         <div className="td-head__actions">
           <div className="td-head__actions-row">
             <DownloadButton
@@ -195,7 +185,7 @@ export function TorrentHead({
               isOwner={ext?.is_owner}
               showMagnet={false}
             />
-            <WishlistButton keyword={t.name} />
+            <TorrentBookmark />
           </div>
           <div className="td-head__actions-row">
             <ThankButton
@@ -204,6 +194,7 @@ export function TorrentHead({
             />
             <HeadActionsMore label={dict.torrents.moreActions}>
               <MagnetButton torrentId={t.id} />
+              {wishlist && <WishlistButton keyword={t.name} />}
               {/* 「感谢发布者」第二位置：<768 头部整块隐藏，面板内补一枚
                   （两个实例按断点互斥显示，见 base.css .td-thank--sheet） */}
               <span className="td-thank--sheet">
@@ -214,7 +205,6 @@ export function TorrentHead({
               </span>
               <TorrentSocial
                 torrentId={t.id}
-                initialBookmarked={ext?.bookmarked ?? false}
                 initialThanked={ext?.thanked ?? false}
               />
               <div className="td-head__actions-row">
@@ -228,6 +218,18 @@ export function TorrentHead({
               </div>
             </HeadActionsMore>
           </div>
+        </div>
+        <div className="td-head__links">
+          <nav className="td-guides" aria-label={dict.uxOpt.dutyTitle}>
+            {t.work_key && (
+              <a href={`/works/${t.work_key}`} className="td-head__work">
+                {d.viewWork} →
+              </a>
+            )}
+            <a href="/myhr">{dict.nav.myhr}</a>
+            <a href="/clients">{dict.nav.clients}</a>
+          </nav>
+          {tags && <div className="td-head__tags">{tags}</div>}
         </div>
       </div>
     </section>

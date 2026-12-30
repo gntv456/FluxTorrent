@@ -139,6 +139,7 @@ pub async fn site_pack_rollback(
     let (added, _extras) =
         super::pack_core::apply_pack_full(&state.repo.db, &pack, "restore")
             .await?;
+    crate::admin_p3_http::invalidate_section_dict_cache(&state).await;
     // 2) 快照段补齐：等级/经济/元数据按快照覆盖（apply_pack_full 内建 extras 是
     //    按 code 查表的，回滚包不在表里）；标语精确还原（apply 的置空回落不适用）
     let mut tx = state
@@ -190,7 +191,7 @@ pub async fn site_pack_rollback(
     .fetch_all(&state.repo.db)
     .await
     .unwrap_or_default();
-    for cid in stale {
+    for &cid in &stale {
         // 删除被外键拒绝（种子/促销/愿望单引用）或有子级时保留——宁残留
         // 不破坏；但不再静默吞错（2026-11-02 缺陷 #6）：残留行无提示的话，
         // 站长以为回滚干净了，实际「本想删没删掉」的分类还挂在列表里
@@ -206,6 +207,10 @@ pub async fn site_pack_rollback(
                 "site_type_pack rollback: 清理 stale 分类被拒（被引用或有\
                  子级），已保留该行");
         }
+    }
+    // 清理期间可能又缓存了待删除分类的模式和字典。
+    if !stale.is_empty() {
+        crate::admin_p3_http::invalidate_section_dict_cache(&state).await;
     }
     // 5) 标记已回滚（保留快照便于审计）+ 审计 + 模块开关缓存失效
     sqlx::query(

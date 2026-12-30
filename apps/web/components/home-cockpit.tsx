@@ -2,49 +2,49 @@
 
 import Link from "next/link";
 import { useI18n } from "@/i18n/client";
-import { uxMark } from "@/lib/ux-metrics";
+import { fmt, fmtCur } from "@/i18n/config";
+import {
+  ratioWatch,
+  type HomeMeSummary,
+} from "@/app/(main)/_parts/home-me-summary";
 import type { HomeData } from "@/components/home-data";
-import type { HomeMeView } from "@/components/mobile-home-header";
-import { attOf } from "@/components/attendance";
+import { attOf, todayReward } from "@/components/attendance";
 
-/** 驾驶舱比移动仪表盘多读两个已取到的 /me/overview 字段（不新增请求）：
- *  username 用于问候语，seeding 用于「正在做种」；hr 缺省时以处置线做风险代理。 */
-export interface CockpitMe extends HomeMeView {
-  username?: string;
-  seeding?: number;
-  hr?: number;
-}
+export type CockpitMe = HomeMeSummary;
 
 function Stat({
+  href,
   label,
   value,
   unit,
   watch,
-  safeLabel,
-  watchLabel,
 }: {
+  href: string;
   label: string;
   value: string;
   unit?: string;
-  watch: boolean;
-  safeLabel: string;
-  watchLabel: string;
+  watch?: boolean;
 }) {
+  const { dict: { uxOpt: u } } = useI18n();
   return (
-    <div className="ux-cockpit__stat">
-      <dt>{label}</dt>
-      <dd className="num">
-        {value}
-        {unit ? <small>{unit}</small> : null}
-      </dd>
-      <span className={watch ? "ux-chip is-watch" : "ux-chip is-safe"}>
-        {watch ? watchLabel : safeLabel}
-      </span>
-    </div>
+    <Link href={href} className="ux-cockpit__stat" prefetch={false}>
+      <dl className="flex flex-col gap-1">
+        <dt>{label}</dt>
+        <dd className="num">
+          {value}
+          {unit ? <small>{unit}</small> : null}
+        </dd>
+      </dl>
+      {watch != null && (
+        <span className={watch ? "ux-chip is-watch" : "ux-chip is-safe"}>
+          {watch ? u.stateWatch : u.stateSafe}
+        </span>
+      )}
+    </Link>
   );
 }
 
-/** 我的 PT 驾驶舱：排版板块之前的个人健康概览 + 三个主动作。
+/** 我的 PT 驾驶舱：按首页排版显示个人健康概览和常用操作。
  *  纯展示组件：数据全部由调用方（HomeSections 已有的 props）注入，不取数。
  *  SSR 安全——无 window/localStorage 直读，时间口径也不在这里取。 */
 export function HomeCockpit({
@@ -53,6 +53,7 @@ export function HomeCockpit({
   threshold,
   currency,
   brand,
+  attendanceEnabled = true,
   checkin,
   checkinBusy,
   checkinMsg,
@@ -64,6 +65,7 @@ export function HomeCockpit({
   threshold?: number | null;
   currency: string;
   brand: string;
+  attendanceEnabled?: boolean;
   checkin: () => Promise<void>;
   checkinBusy: boolean;
   checkinMsg: string | null;
@@ -75,23 +77,16 @@ export function HomeCockpit({
   // 未登录/概览取不到时整块不渲染（新手引导同样只在 me 非空时出现）
   if (!me) return null;
 
-  const att = attOf(home);
-  const lowRatio =
-    me.ratioValue != null &&
-    threshold != null &&
-    threshold > 0 &&
-    me.ratioValue < threshold;
-  // 个人 H&R 由 /me/overview 的 hr_unresolved 下发；老后端缺字段时降级
-  // 为处置线代理语义，数值位留 —，绝不把站点级 warned 数冒充个人 H&R。
-  const hrWatch = me.hr != null ? me.hr > 0 : lowRatio;
-  const seedWatch = me.seeding != null && me.seeding <= 0;
+  const att = attendanceEnabled ? attOf(home) : null;
+  const reward = att && todayReward(att);
+  const ratio = ratioWatch(me, threshold);
 
   return (
     <section className="ux-cockpit" aria-labelledby="ux-cockpit-title">
       <header className="ux-cockpit__head">
         <div>
           <p className="ux-cockpit__hi">
-            {u.greeting.replace("{name}", me.username || brand)}
+            {fmt(u.greeting, { name: me.username || brand })}
           </p>
           <h2 id="ux-cockpit-title" className="ux-cockpit__title">
             {u.cockpitTitle}
@@ -108,6 +103,7 @@ export function HomeCockpit({
         </Link>
         <button
           type="button"
+          id="ux-onboard-trigger"
           className="ux-cockpit__guide"
           data-ux-event="guide_open"
           data-ux-label="cockpit"
@@ -117,58 +113,48 @@ export function HomeCockpit({
         </button>
       </header>
 
-      <dl className="ux-cockpit__stats">
+      <div className="ux-cockpit__stats">
         <Stat
+          href="/account-health"
           label={u.statRatio}
-          value={me.ratio}
-          watch={lowRatio}
-          safeLabel={u.stateSafe}
-          watchLabel={u.stateWatch}
+          value={ratio?.value ?? me.ratio}
+          watch={ratio?.low}
         />
         <Stat
+          href="/myhr"
           label={u.statHr}
           value={me.hr != null ? String(me.hr) : "—"}
-          watch={hrWatch}
-          safeLabel={u.stateSafe}
-          watchLabel={u.stateWatch}
+          watch={me.hr != null ? me.hr > 0 : undefined}
         />
         <Stat
+          href="/my/torrentlist"
           label={u.statSeeding}
           value={me.seeding != null ? String(me.seeding) : "—"}
-          watch={seedWatch}
-          safeLabel={u.stateSafe}
-          watchLabel={u.stateWatch}
         />
         <Stat
-          label={u.statMagic}
+          href="/me/sparks"
+          label={dict.myspark.balance}
           value={me.spark}
           unit={currency}
-          watch={false}
-          safeLabel={u.stateSafe}
-          watchLabel={u.stateWatch}
         />
-      </dl>
+      </div>
 
       {att ? (
         <p className="ux-cockpit__att">
           {u.streak.replace("{n}", String(att.streak))}
-          {!att.checked_today && att.first_reward
-            ? " · " + u.checkinReward.replace("{n}", String(att.first_reward))
+          {reward
+            ? " · " + fmtCur(u.checkinReward, { n: reward }, currency)
             : ""}
         </p>
       ) : null}
-      {checkinMsg ? (
+      {att && checkinMsg ? (
         <p className="ux-cockpit__msg" role="status">
           {checkinMsg}
         </p>
       ) : null}
 
       <div className="ux-cockpit__actions">
-        <Link
-          href="/torrents"
-          className="ux-btn ux-btn--primary"
-          onClick={() => uxMark("first_torrent_open", "cockpit-search")}
-        >
+        <Link href="/torrents" className="ux-btn ux-btn--primary">
           {u.actionSearch}
         </Link>
         <Link
@@ -176,15 +162,19 @@ export function HomeCockpit({
           className="ux-btn ux-btn--ghost"
           data-ux-event="publish_start"
           data-ux-label="cockpit"
-          onClick={() => uxMark("first_torrent_open", "cockpit-publish")}
         >
           {u.actionPublish}
         </Link>
         {att ? (
           att.checked_today ? (
-            <span className="ux-btn ux-btn--done" aria-live="polite">
-              {u.checkinDone}
-            </span>
+            <button
+              type="button"
+              className="ux-btn ux-btn--done"
+              onClick={onOpenCalendar}
+              aria-haspopup="dialog"
+            >
+              {u.checkinDone} · {u.viewCalendar}
+            </button>
           ) : (
             <button
               type="button"
@@ -195,20 +185,12 @@ export function HomeCockpit({
               disabled={checkinBusy}
             >
               {checkinBusy ? dict.my.checkinBusy : u.actionCheckin}
-              {att.first_reward ? (
-                <i className="ux-btn__gain">+{att.first_reward}</i>
+              {reward ? (
+                <i className="ux-btn__gain">+{reward}</i>
               ) : null}
             </button>
           )
-        ) : (
-          <button
-            type="button"
-            className="ux-btn ux-btn--ghost"
-            onClick={onOpenCalendar}
-          >
-            {u.viewCalendar}
-          </button>
-        )}
+        ) : null}
       </div>
     </section>
   );

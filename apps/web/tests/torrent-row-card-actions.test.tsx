@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 vi.mock("@/lib/api-client", () => ({
   api: {
+    get: vi.fn(async () => ({ price: 0 })),
     getBlob: vi.fn(async () => new ArrayBuffer(1)),
     put: vi.fn(async () => ({ bookmarked: true })),
   },
@@ -42,14 +43,21 @@ describe("移动端行卡片快捷操作", () => {
         }}
       />,
     );
+    const more = screen.getByRole("button", { name: /更多操作/ });
+    expect(screen.queryByRole("button", { name: zhCN.torrents.download }))
+      .toBeNull();
+    fireEvent.click(more);
     fireEvent.click(
       screen.getByRole("button", { name: zhCN.torrents.download }),
     );
     await waitFor(() =>
       expect(api.getBlob).toHaveBeenCalledWith(
-        "/api/v1/torrents/5/download",
+        "/api/v1/torrents/5/download?expected_price=0",
       ),
     );
+    await waitFor(() => expect(more.getAttribute("aria-expanded"))
+      .toBe("false"));
+    fireEvent.click(more);
     fireEvent.click(
       screen.getByRole("button", { name: zhCN.torrents.bookmark }),
     );

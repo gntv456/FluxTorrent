@@ -107,7 +107,7 @@ pub(crate) async fn sync_mirror_tx(
                 }
                 "discard" => row.state.discard(seat as u8, &ev.cards),
                 "double" => row.state.double(seat as u8, ev.score.unwrap_or(0)),
-                "play" => row.state.play(seat as u8, &ev.cards),
+                "play" | "pass" => row.state.play(seat as u8, &ev.cards),
                 _ => Ok(()),
             };
             if let Err(e) = res {
@@ -140,6 +140,11 @@ pub(crate) async fn run_ai_segments(
     row: &mut GameRow,
 ) -> DomainResult<()> {
     if row.state.phase == Phase::Done {
+        // 玩家本人打完最后一手时不会进入下面的 AI 循环。
+        if row.status != "settled" {
+            super::doudizhu_settle_repo::settle_finished_tx(tx, uid, row)
+                .await?;
+        }
         return Ok(());
     }
     while row.state.phase == Phase::Bidding && row.state.turn != 0 {

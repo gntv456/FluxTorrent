@@ -1,28 +1,5 @@
 /* ===== FluxTorrent 全局样式 · 导航/用户条/登录画布/控制面板/首页板块 =====
    （从 globals.css 按域拆出；本文件是 @import 链的一环，顺序不可调换） */
-/* ============ 首页最新资源海报墙（匀速滚动 + 悬停暂停放大） ============ */
-@keyframes poster-marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-.poster-marquee {
-  animation: poster-marquee var(--marquee-duration, 40s) linear infinite;
-  will-change: transform;
-}
-.poster-marquee-wrap:hover .poster-marquee {
-  animation-play-state: paused;
-}
-.poster-card {
-  transition:
-    transform 0.22s ease,
-    box-shadow 0.22s ease;
-}
-.poster-card:hover {
-  transform: scale(1.09);
-  z-index: 10;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
-}
-
 /* ============ 娱乐屋（四玩法共用动效） ============
    纪律：只动 transform/opacity，不触发重排；
    prefers-reduced-motion 由下方全局降级统一处理。 */
@@ -827,10 +804,6 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   color: var(--sky-text);
 }
 
-.bz-pwd-toggle[aria-pressed="true"] .bz-toggle-slash {
-  display: none;
-}
-
 /* 记住登录 + 两步验证行 */
 .bz-options {
   display: grid;
@@ -982,45 +955,6 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   border-radius: 9px;
   background: var(--chip-veil-thin);
   box-shadow: inset 0 0 0 1px var(--hairline-soft);
-}
-
-.bz-assistance p {
-  position: relative;
-  margin: 0;
-  padding: 4px 2px 4px 15px;
-  color: var(--text-body);
-  font-size: 0.71875rem;
-  line-height: 1.42;
-  overflow-wrap: anywhere;
-}
-
-.bz-assistance p + p {
-  border-top: 1px dashed rgba(125, 177, 232, 0.58);
-}
-
-.bz-assistance p::before {
-  content: "";
-  position: absolute;
-  top: 10px;
-  left: 2px;
-  width: 5px;
-  height: 5px;
-  border: 1px solid var(--compat-orange);
-  transform: rotate(45deg);
-}
-
-.bz-assistance a {
-  margin-left: 4px;
-  /* 字色走 --tone-brand（品牌色文字位）：--compat-orange 在淡彩档压卡片底只有 2.8–4.0 */
-  color: var(--tone-brand);
-  font-weight: 800;
-  padding-bottom: 1px;
-  border-bottom: 1px dashed var(--accent-rule);
-}
-
-.bz-assistance a:hover {
-  color: var(--compat-orange-dark);
-  border-bottom-style: solid;
 }
 
 /* 其他登录方式 */
@@ -1717,8 +1651,10 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 .home-cell {
   display: flex;
   flex-direction: column;
+  gap: 14px;
   min-width: 0;
 }
+.home-cell:empty { display: none; }
 .home-cell > * {
   flex: 1 1 auto;
   width: 100%;
@@ -1773,7 +1709,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 }
 .brand-panel__head small {
   color: var(--text-faint);
-  font-size: 0.71875rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 /* 2026-12-10 第六轮界面体检：面板内「单字段 + 单提交钮」的查状态表单
@@ -1848,7 +1784,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 /* ---- 社区新鲜事 ---- */
 .home-news__body {
   display: grid;
-  grid-template-columns: 200px 1fr;
+  grid-template-columns: 200px minmax(0, 1fr);
   gap: 14px;
   padding: 14px;
 }
@@ -1897,6 +1833,9 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 .home-news__summary-footer {
   margin-top: 10px;
 }
+.home-news__summary-footer button {
+  min-height: var(--tap-min);
+}
 .home-news__list {
   display: flex;
   flex-direction: column;
@@ -1924,7 +1863,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   padding: 1px 8px;
   border-radius: 999px;
   color: var(--text-on-accent);
-  font-size: 0.71875rem;
+  font-size: 0.75rem;
   font-weight: 700;
   background: var(--compat-on-fill);
 }
@@ -2153,19 +2092,17 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   flex-direction: column-reverse;
   align-items: stretch;
   flex: 1 1 0;
-  min-width: 6px;
+  min-width: 0;
   height: 100%;
 }
 .rs-bar__ordinary {
   display: block;
   border-radius: 2px 2px 0 0;
   background: var(--text-faint, #a7a7a7);
-  min-height: var(--tap-min);
 }
 .rs-bar__official {
   display: block;
   background: var(--compat-orange);
-  min-height: var(--tap-min);
 }
 .rs-bar:hover .rs-bar__ordinary,
 .rs-bar:hover .rs-bar__official {
@@ -2276,7 +2213,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 }
 .home-native-modules h2 small {
   color: var(--text-faint);
-  font-size: 0.71875rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 .home-native-modules h2 + h2 {
@@ -2324,9 +2261,9 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   align-items: center;
   justify-content: center;
   width: 100vw;
-  height: 100vh;
+  height: 100dvh;
   max-width: 100vw;
-  max-height: 100vh;
+  max-height: 100dvh;
   margin: 0;
   padding: 20px;
   border: 0;
@@ -2354,7 +2291,7 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
 }
 .home-news-modal__head span {
   color: var(--compat-orange-dark);
-  font-size: 0.71875rem;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 .home-news-modal__head h2 {
@@ -2363,8 +2300,8 @@ img.bz-login-intro-mascot.bz-login-intro-logo {
   font-size: 1.0625rem;
 }
 .home-news-modal__head button {
-  width: 30px;
-  height: 30px;
+  width: var(--tap-min);
+  height: var(--tap-min);
   border: 1px solid var(--compat-line);
   border-radius: 8px;
   background: var(--surface-card);
@@ -2849,22 +2786,13 @@ button.navdrawer__link {
   color: var(--text-muted);
 }
 .auth-card__links a {
+  display: inline-flex;
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  align-items: center;
+  justify-content: center;
   color: var(--sky-deep);
   font-weight: 700;
-}
-/* 2026-12-10 第六轮界面体检：认证卡底部链接行（「返回登录」等）每行只有
-   18~20px 高（/apply /self-unban /login）。手机上每条撑到 32px，行距由
-   gap 4px 收到 0——两条链接时行高 17+4+17=38 → 32+32=64，底部多 26px，
-   换「返回登录」点得中。 */
-@media not all and (min-width: 768px) {
-  .auth-card__links {
-    gap: 0;
-  }
-  .auth-card__links a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 32px;
-  }
 }
 /* 「或」分隔（邮箱验证页：一键验证 / 重发激活） */
 .auth-card__or {

@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { api, setSessionCookie } from "@/lib/api-client";
 import { postWithCsrfRetry, setupErrorMessage } from "./csrf-retry";
-import { tokenSecondsLeft } from "@/lib/session-ttl";
 import type { Status } from "./setup-types";
 import {
   SetupAdminCredential,
@@ -101,7 +100,7 @@ export function SetupStepSite({
     }
     setBusy(true);
     try {
-      const resp = await api.post<{ token: string }>("/api/v1/auth/login", {
+      await api.post("/api/v1/auth/login", {
         username: cred.username,
         password: cred.password,
       });
@@ -111,8 +110,8 @@ export function SetupStepSite({
         old_password: cred.password,
         new_password: cred.newPassword,
       });
-      // 标记跟着票长（lib/session-ttl），与登录口同一口径
-      setSessionCookie(true, tokenSecondsLeft(resp.token));
+      // 改密使刚才的登录失效，完成安装时才会重新登录。
+      setSessionCookie(false);
       setBusy(false);
       // 交回新口令：主组件用它重新登录完成安装
       onNext({
@@ -148,7 +147,7 @@ export function SetupStepSite({
         cred.newPassword !== cred.newPassword2));
 
   return (
-    <div className="mt-6 space-y-4">
+    <fieldset className="mt-6 min-w-0 space-y-4" disabled={busy}>
       <label className="block text-sm">
         <span className="text-muted">{t("siteName", "站点名称")}</span>
         <input
@@ -176,6 +175,7 @@ export function SetupStepSite({
 
       {err && (
         <p
+          role="alert"
           className="rounded-md border border-danger/40 bg-danger/10 px-3
             py-2 text-sm text-[var(--danger-text)]"
         >
@@ -237,6 +237,6 @@ export function SetupStepSite({
           {busy ? t("working", "执行中…") : t("next", "下一步")}
         </button>
       </div>
-    </div>
+    </fieldset>
   );
 }

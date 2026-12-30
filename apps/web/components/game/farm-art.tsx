@@ -128,7 +128,7 @@ const MARKET_CARD_CLS =
 
 const PLANT_BTN_CLS =
   "mt-2 min-h-11 w-full rounded-full bg-sun px-3 text-xs " +
-  "font-bold text-ink active:scale-[0.97]";
+  "font-bold text-ink active:scale-[0.97] pro-fp-plant";
 
 /** 作物图鉴卡（行情） */
 export function MarketCard({

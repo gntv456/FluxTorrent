@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { TorrentBookmark } from "@/components/torrent-bookmark";
+import { Icon } from "@/components/icons";
 import { useMediaQuery } from "@/lib/hooks/use-media";
 
 /** 种子详情底部固定操作条（M3，方案 §4）：<md 显示
@@ -12,25 +14,30 @@ import { useMediaQuery } from "@/lib/hooks/use-media";
 export function TorrentMobileActionBar({
   torrentId,
   onDownload,
-  onFavorite,
+  busy,
   onCopyLink,
   labels,
 }: {
   torrentId: number;
   onDownload: () => void;
-  onFavorite: () => void;
+  busy: boolean;
   onCopyLink: () => void;
-  labels: {
-    fav: string;
-    copy: string;
-    download: string;
-    favLabel?: string;
-    copyLabel?: string;
-    downloadLabel?: string;
-  };
+  labels: { copy: string; download: string };
 }) {
   const compact = useMediaQuery("(max-width: 767px)", false);
   const [hidden, setHidden] = useState(false);
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!compact || typeof ResizeObserver === "undefined") return;
+    const tabs = document.querySelector(".mobile-tabbar");
+    if (!tabs) return;
+    const observer = new ResizeObserver(() => {
+      const h = tabs.getBoundingClientRect().height;
+      bar.current?.style.setProperty("--pt-tabs", `${h}px`);
+    });
+    observer.observe(tabs);
+    return () => observer.disconnect();
+  }, [compact]);
   const lastVV = useRef<number | null>(null);
 
   useEffect(() => {
@@ -53,31 +60,26 @@ export function TorrentMobileActionBar({
   if (!compact) return null;
   return (
     <div
+      ref={bar}
       id="td-actionbar"
       className="td-actionbar"
       style={hidden ? { transform: "translateY(120%)" } : undefined}
       data-tid={torrentId}
     >
+      <TorrentBookmark mobile />
       <button
-          type="button"
-          aria-label={labels.favLabel ?? labels.fav}
-          className="td-actionbar__btn"
-          onClick={onFavorite}
-        >
-        {labels.fav}
-      </button>
-      <button
-          type="button"
-          aria-label={labels.copyLabel ?? labels.copy}
-          className="td-actionbar__btn"
-          onClick={onCopyLink}
-        >
-        {labels.copy}
+        type="button"
+        aria-label={labels.copy}
+        className="td-actionbar__btn"
+        onClick={onCopyLink}
+      >
+        <Icon name="copy" size={18} />
       </button>
       <button
         type="button"
         className="td-actionbar__btn is-primary"
-        aria-label={labels.downloadLabel ?? labels.download}
+        disabled={busy}
+        aria-busy={busy}
         onClick={onDownload}
       >
         {labels.download}

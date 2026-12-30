@@ -31,7 +31,12 @@ export function RoomControls({
   const tg = dict.games.bigsmall;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="pro-bs-ctrl flex flex-col gap-3">
+      <div
+          className="flex items-center text-xs font-bold text-sub"
+        >
+        <span>{tg.roomChipsLabel}</span>
+      </div>
       <ChipDenoms
         value={bet}
         onChange={onBet}
@@ -50,7 +55,11 @@ export function RoomControls({
             {tg.bsPickSmallSub.replace("{n}", fmtMult(winMult))}
           </div>
           <div className="bs-pick-s num">
-            {fmtCur("{n}", { n: room?.round.total_small ?? 0 }, currency)}
+            {fmtCur(
+              "{n} {magic}",
+              { n: room?.round.total_small ?? 0 },
+              currency,
+            )}
           </div>
         </button>
         <button
@@ -64,7 +73,11 @@ export function RoomControls({
             {tg.bsPickBigSub.replace("{n}", fmtMult(winMult))}
           </div>
           <div className="bs-pick-s num">
-            {fmtCur("{n}", { n: room?.round.total_big ?? 0 }, currency)}
+            {fmtCur(
+              "{n} {magic}",
+              { n: room?.round.total_big ?? 0 },
+              currency,
+            )}
           </div>
         </button>
         <div className="bs-pick" aria-disabled="true">

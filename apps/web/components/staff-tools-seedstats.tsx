@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { api } from "@/lib/api-client";
+import { useAdminRead, AdminReadStatus } from "./admin-read";
 import { useI18n } from "@/i18n/client";
 import { fmt } from "@/i18n/config";
 
@@ -19,19 +18,30 @@ interface SeedStats {
 export function StaffSeedStatsPanel() {
   const { dict } = useI18n();
   const t = dict.adminSeedStats;
-  const [seedStats, setSeedStats] = useState<SeedStats | null>(null);
-
-  useEffect(() => {
-    api
-      .get<SeedStats>("/api/v1/seed-stats")
-      .then(setSeedStats)
-      .catch(() => setSeedStats(null));
-  }, []);
+  const seed = useAdminRead<SeedStats>("/api/v1/seed-stats");
+  const { value: site } = useAdminRead<{
+    modules: Record<string, boolean>;
+  }>("/api/v1/site-profile");
+  const seedStats = seed.value;
+  if (!seedStats) return <AdminReadStatus {...seed} />;
 
   return (
     <section className="brand-panel p-4">
       <h2 className="mb-2 text-base font-bold">{t.title}</h2>
       <p className="mb-3 text-xs text-sub">{t.intro}</p>
+      <nav className="mb-4 flex flex-wrap gap-2" aria-label={t.title}>
+        {site?.modules && site.modules.preserve !== false &&
+          <a href="/preserve" className="ui-btn ui-btn--secondary">
+            {dict.nav.preserve}
+          </a>}
+        {site?.modules && site.modules.resurrections !== false &&
+          <a href="/resurrections" className="ui-btn ui-btn--secondary">
+            {dict.nav.resurrections}
+          </a>}
+        <a href="/my/torrentlist" className="ui-btn ui-btn--secondary">
+          {dict.mytl.title}
+        </a>
+      </nav>
       {seedStats ? (
         <>
           <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -71,8 +81,8 @@ export function StaffSeedStatsPanel() {
                       <td className="rowfollow num">{i + 1}</td>
                       <td className="rowfollow">
                         <a
-                          href={`/user/${r.user_id}`}
-                          className="hover:text-sky"
+                          href={`/users/${r.user_id}`}
+                          className="hover:text-[var(--text-brand)]"
                         >
                           {r.username}
                         </a>
@@ -106,8 +116,8 @@ export function StaffSeedStatsPanel() {
                       <td className="rowfollow num">{i + 1}</td>
                       <td className="rowfollow">
                         <a
-                          href={`/user/${r.user_id}`}
-                          className="hover:text-sky"
+                          href={`/users/${r.user_id}`}
+                          className="hover:text-[var(--text-brand)]"
                         >
                           {r.username}
                         </a>

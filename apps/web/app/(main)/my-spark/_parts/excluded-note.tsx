@@ -83,7 +83,7 @@ export function ExcludedNote({
                   {rows.map((d) => (
                     <li key={d.torrent_id} className="text-xs text-sub">
                       <a
-                        href={`/torrents/${d.torrent_id}`}
+                        href={`/torrent/${d.torrent_id}`}
                         className="text-link hover:underline"
                       >
                         {d.name}

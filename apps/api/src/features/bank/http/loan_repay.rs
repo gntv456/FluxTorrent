@@ -76,37 +76,47 @@ async fn loan_repay(
         0
     };
     let payoff = remaining + accrued + today_interest;
+    // 请求键不能取决于当前欠款：同一笔 120 的还款，欠 200 时是部分
+    // 还款，重试时只欠 80。两次必须查同一键，不能第二次又扣 80 结清。
+    let part = partial.filter(|&amount| amount < payoff);
+    let idem =
+        match crate::http::idempotency::body_or_header(&body.idempotency_key) {
+            Some(k) => format!("loan_repay_p:{}:{}", auth.id, k),
+            None if part.is_none() => format!("loan_repay:{}", id),
+            None => {
+                return Err(DomainError::Validation(
+                    "部分还款缺少幂等键".into(),
+                ))
+            }
+        };
+    let kind = if part.is_some() {
+        "bank_loan_repay_partial"
+    } else {
+        "bank_loan_repay"
+    };
+    if !matches!(
+        spend_spark_tx(
+            &mut tx,
+            auth.id,
+            part.unwrap_or(payoff),
+            kind,
+            &idem,
+            "bank",
+            id,
+        )
+        .await?,
+        SpendOutcome::Spent
+    ) {
+        return Err(DomainError::Validation(
+            "该笔还款已受理，请勿重复提交".into(),
+        ));
+    }
     // 部分还款（D 缺口）：先息后本——付不掉全额时按「今日+累计利息 → 本金」顺序冲抵，
     // 余额不足报错。全额结清走原路径（销账+status='paid'）。
-    let (paid_total, principal_paid, interest_paid, settled_all) = match partial
-    {
-        Some(amount) if amount < payoff => {
+    let (paid_total, principal_paid, interest_paid, settled_all) = match part {
+        Some(amount) => {
             let to_interest = amount.min(accrued + today_interest);
             let to_principal = amount - to_interest;
-            // 体字段优先、Idempotency-Key 头兜底（部分还款必填口径不变）
-            let idem =
-                crate::http::idempotency::body_or_header(&body.idempotency_key)
-                    .map(|k| format!("loan_repay_p:{}:{}", auth.id, k))
-                    .ok_or_else(|| {
-                        DomainError::Validation("部分还款缺少幂等键".into())
-                    })?;
-            if !matches!(
-                spend_spark_tx(
-                    &mut tx,
-                    auth.id,
-                    amount,
-                    "bank_loan_repay_partial",
-                    &idem,
-                    "bank",
-                    id,
-                )
-                .await?,
-                SpendOutcome::Spent
-            ) {
-                return Err(DomainError::Validation(
-                    "该笔还款已受理，请勿重复提交".into(),
-                ));
-            }
             // 利息冲抵顺序：今日计提先于往期累计（时序上更「新」的债务先清）。
             // P-84：未付的今日计提必须落回 accrued_interest——旧版在还息不足
             // 今日计提时把游标推到今天、「今日计提-已付」却漏在账外，该段债务
@@ -130,26 +140,7 @@ async fn loan_repay(
             .map_err(|e| DomainError::Internal(e.into()))?;
             (amount, to_principal, to_interest, false)
         }
-        _ => {
-            let idem = format!("loan_repay:{}", id);
-            // 幂等重放闸门（#[must_use] 连审）：重放不重复扣款
-            if !matches!(
-                spend_spark_tx(
-                    &mut tx,
-                    auth.id,
-                    payoff,
-                    "bank_loan_repay",
-                    &idem,
-                    "bank",
-                    id,
-                )
-                .await?,
-                SpendOutcome::Spent
-            ) {
-                return Err(DomainError::Validation(
-                    "该笔还款已受理，请勿重复提交".into(),
-                ));
-            }
+        None => {
             // 销账校验影响行数（审计 P1）：与 worker bank_auto_deduct 并发时贷款可能已被结清。
             // 单事务下销账 0 行 = 整体回滚（扣款一并撤销），不再需要退款补偿路径。
             let settled = sqlx::query(

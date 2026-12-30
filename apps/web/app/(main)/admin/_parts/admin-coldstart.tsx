@@ -9,10 +9,11 @@ import { Badge } from "@/components/ui/badge";
 export function AdminColdstart({
   ov,
   stats,
-  onOpen,
+  can, onOpen,
 }: {
   ov: Overview | null;
   stats: StatsData | null;
+  can: (key: string) => boolean;
   onOpen: (tool: string) => void;
 }) {
   const { dict } = useI18n();
@@ -48,7 +49,8 @@ export function AdminColdstart({
       done: (stats?.comments ?? 0) > 0,
       to: "content",
     },
-  ];
+  ].filter(t => can(t.to));
+  if (!tasks.length || tasks.every(t => t.done)) return null;
   const doneCount = tasks.filter((t) => t.done).length;
 
   return (

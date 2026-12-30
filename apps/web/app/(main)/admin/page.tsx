@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { api, ApiError } from "@/lib/api-client";
@@ -10,7 +10,7 @@ import { useConfirm, AskDialog } from "@/components/ui/use-confirm";
 // C 批：StaffTools 改从 admin-tool-switch 的 lazy 壳取（同文件 renderTool
 // 的 STAFF_TOOL_TABS 分支与这里共用一份分割件），避免 35+ 工具面板全量
 // 进 admin 路由入口（W-33 同法）。
-import { AdminShell, type PanelEntry } from "@/components/admin-shell";
+import { AdminShell } from "@/components/admin-shell";
 import type { ToolTab } from "@/components/staff-tools";
 import { useReviewQueue } from "./_parts/use-review-queue";
 import { AdminOverviewPanel } from "./_parts/admin-overview-panel";
@@ -28,10 +28,12 @@ import {
   type AuditRow,
   type CheaterRow,
   type Overview,
-  type PendingTorrent,
   type StatsData,
 } from "./_parts/admin-shared";
-import { LEGACY_TOOL } from "./_parts/legacy-tool";
+import { useAdminTool } from "./_parts/use-admin-tool";
+import { AdminAccess,
+  useAdminDirectory } from "@/components/use-admin-directory";
+import { AdminReadStatus, useAdminRead } from "@/components/admin-read";
 import { ADMIN_MSG } from "@/lib/ui-classes";
 
 /** ApiError → dict.errors[code] ?? message，否则 actionFailed */
@@ -53,136 +55,37 @@ function errText(
  * 总览/队列/工具面板拆至 ./_parts/（300 行门禁）。
  */
 export default function AdminPage() {
-  const { dict, locale } = useI18n();
+  const { dict } = useI18n();
   const a = dict.admin as unknown as Record<string, string>;
-  const [entries, setEntries] = useState<PanelEntry[]>([]);
-  const [role, setRole] = useState("");
-  const [classId, setClassId] = useState<number | undefined>(undefined);
-  const [tool, setTool] = useState("overview");
-  const [cheaters, setCheaters] = useState<CheaterRow[]>([]);
-  const [ov, setOv] = useState<Overview | null>(null);
-  // 0288：审核队列（分页 + 拒因字典）状态在 ./_parts/use-review-queue.ts
-  const rq = useReviewQueue();
-  // P2 清偿：审核/申诉的 prompt+confirm 全部收编到这一个状态机——
-  // prompt 语义走输入槽（label），confirm 语义直接挂 run；danger 按场景给。
+  const directory = useAdminDirectory();
+  const { entries, role, classId, can } = directory;
+  const { tool, handleTool } = useAdminTool(entries);
+  const home = tool === "overview";
+  const read = (name: string, visible = true) =>
+    visible && can(name) ? `/api/v1/admin/${name}` : null;
+  const summary = useAdminRead<Overview>(read("overview"));
+  const ov = summary.value;
+  const appeals = useAdminRead<AppealRow[]>(read("appeals"));
+  const audit = useAdminRead<AuditRow[]>(
+    read("audit", home || tool === "audit"),
+  );
+  const stats = useAdminRead<StatsData>(read("stats", home));
+  const mail = useAdminRead<{
+    staff: { alerts: number; staffbox: number } | null;
+  }>(can("staff-inbox") ? "/api/v1/me/badges" : null);
+  const [scan, setScan] = useState(false);
+  const cheaters = useAdminRead<CheaterRow[]>(read("cheaters", scan));
+  const rq = useReviewQueue(tool === "reviews" && can("reviews"),
+    directory.permissions.includes("settings.manage"));
   const ask = useConfirm();
-
-  // 种子审核详情弹窗 + 审核按钮流程（逻辑在 use-review-flow.tsx）
   const rvf = useReviewFlow({
     doDecide, ask, reasonId: rq.reasonId,
     rejectTitle: a.reject, rejectLabel: a.rejectReason,
+    required: a.reasonRequired, postponed: rq.status === 4,
   });
-  const [appeals, setAppeals] = useState<AppealRow[]>([]);
-  const [audit, setAudit] = useState<AuditRow[]>([]);
-  const [stats, setStats] = useState<StatsData | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
-  /** P1-7：导航/权限拉取失败时整页只给一张说明卡，不再继续渲染空面板。 */
-  const [blocked, setBlocked] = useState(false);
-
-  // 初始工具：读 URL ?tool=，并把历史命名映射到新 tab_key（旧书签不失效）
-  //
-  // ⚠️ `tool` 的初始值是 "overview"，URL 派生的值要在本 effect 之后才写入。
-  // 下面「按需拉取」的 effect 依赖 tool —— 若不加 toolReady 闸门，它会在首轮
-  // 以 tool="overview" 抢先拉一次 audit/stats，`?tool=faq` 就白拉了。
-  const [toolReady, setToolReady] = useState(false);
-  useEffect(() => {
-    const raw = new URLSearchParams(window.location.search).get("tool");
-    if (raw) setTool(LEGACY_TOOL[raw] ?? raw);
-    setToolReady(true);
-  }, []);
-
-  /** 深链兜底：DB 中 url 不以 `/admin?tool=` 开头的条目（站点设定 → /admin/settings、
-   *  论坛结构 → /admin/forums）在 handleTool 里走整页跳转，但**直接加载**
-   *  `?tool=settings` 会绕过 handleTool、落进 panelEmpty 空面板。拿到导航条目后
-   *  补一次同样的跳转（replace 不留历史，避免后退回到空面板）。 */
-  useEffect(() => {
-    if (entries.length === 0) return;
-    const e = entries.find((x) => x.tab_key === tool);
-    if (e && !e.url.startsWith("/admin?tool=")) {
-      window.location.replace(e.url);
-    }
-  }, [entries, tool]);
-
-  const loadCheaters = useCallback(async () => {
-    try {
-      setCheaters(await api.get<CheaterRow[]>("/api/v1/admin/cheaters"));
-    } catch {
-      setCheaters([]); setMsg(dict.common.loadFailed);
-    }
-  }, [dict]);
-
-  /** 核心四件：导航条目 + 徽章计数来源。
-   *  徽章常驻左侧导航（reviews / reports / appeals），所以这四个任何工具页都需要。
-   *  概览与审计的明细（audit / stats）**不在这里**，见下面的按需 effect。 */
-  const load = useCallback(async () => {
-    try {
-      const [ovr, pnl, aps] = await Promise.all([
-        api.get<Overview>("/api/v1/admin/overview"),
-        api.get<{
-          entries: PanelEntry[];
-          role: string;
-          class_id?: number;
-        }>("/api/v1/admin/staffpanel"),
-        api
-          .get<AppealRow[]>("/api/v1/admin/appeals")
-          .catch(() => [] as AppealRow[]),
-      ]);
-      setOv(ovr);
-      setEntries(pnl.entries);
-      setRole(pnl.role);
-      setClassId(pnl.class_id);
-      setAppeals(aps);
-      setBlocked(false);
-    } catch (e) {
-      setBlocked(true);
-      setMsg(
-        e instanceof ApiError && e.code === 2003
-          ? a.needAdmin
-          : dict.common.loadFailed,
-      );
-    }
-  }, [a, dict]);
-
-  /** 概览/审计的明细按需拉取。
-   *  此前 audit 与 stats 在 load() 里**无条件**拉，导致每个工具页多两个请求
-   *  （实测 ?tool=faq 共 13 个端点，其中这 2 个与该工具无关）。
-   *  `toolReady` 是必须的：否则首轮 tool 还是默认的 "overview"，会白拉一次。 */
-  useEffect(() => {
-    if (!toolReady) return;
-    if (tool !== "overview" && tool !== "audit") return;
-    api
-      .get<AuditRow[]>("/api/v1/admin/audit")
-      .then(setAudit)
-      .catch(() => {});
-    if (tool !== "overview") return;
-    api
-      .get<StatsData>("/api/v1/admin/stats")
-      .then(setStats)
-      .catch(() => {});
-  }, [tool, toolReady]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  /** 切换工具：更新 URL（可深链、可分享）；外链型条目（如站点设定）直接跳转 */
-  const handleTool = useCallback(
-    (t: string) => {
-      const entry = entries.find((e) => e.tab_key === t);
-      if (entry && !entry.url.startsWith("/admin?tool=")) {
-        window.location.href = entry.url;
-        return;
-      }
-      setTool(t);
-      window.history.replaceState(
-        null,
-        "",
-        `/admin?tool=${encodeURIComponent(t)}`,
-      );
-    },
-    [entries],
-  );
-
+  useEffect(() => { setMsg(null); }, [tool]);
+  const load = summary.retry;
   async function doDecide(torrentId: number, approve: boolean, reason: string) {
     const useDict = !approve && rq.reasonId !== null;
     try {
@@ -198,8 +101,9 @@ export default function AdminPage() {
           : fmt(a.rejected, { id: torrentId }),
       );
       load();
-      rq.reload().catch(() => {});
+      void rq.reload();
     } catch (e) {
+      if (!approve && !useDict) throw new Error(errText(e, a, dict));
       setMsg(errText(e, a, dict));
     }
   }
@@ -210,7 +114,8 @@ export default function AdminPage() {
     ask.open({
       title: a.postpone ?? a.reject,
       label: a.postponeReason ?? "postpone-reason",
-      run: (reason) => void doPostpone(torrentId, reason),
+      confirmLabel: a.postpone,
+      run: (reason) => doPostpone(torrentId, reason),
     });
   }
 
@@ -222,9 +127,9 @@ export default function AdminPage() {
       });
       setMsg(fmt(a.postponed, { id: torrentId }));
       load();
-      rq.reload().catch(() => {});
+      void rq.reload();
     } catch (e) {
-      setMsg(errText(e, a, dict));
+      throw new Error(errText(e, a, dict));
     }
   }
 
@@ -259,7 +164,7 @@ export default function AdminPage() {
         tone: "danger",
         confirmLabel: approve ? a.approve : a.reject,
         detail: batchDetail,
-        run: () => void doBatch(ids, approve, ""),
+        run: () => doBatch(ids, approve, ""),
       });
       return;
     }
@@ -274,7 +179,8 @@ export default function AdminPage() {
       confirmLabel: a.reject,
       detail: batchDetail,
       run: (reason) => {
-        if (reason.trim()) void doBatch(ids, approve, reason.trim());
+        if (!reason.trim()) throw new Error(a.reasonRequired);
+        return doBatch(ids, approve, reason.trim());
       },
     });
   }
@@ -299,9 +205,9 @@ export default function AdminPage() {
         }),
       );
       load();
-      rq.reload().catch(() => {});
+      void rq.reload();
     } catch (e) {
-      setMsg(errText(e, a, dict));
+      throw new Error(errText(e, a, dict));
     }
   }
 
@@ -316,17 +222,20 @@ export default function AdminPage() {
         tone: "danger",
         check: {
           label: a.appealUnbanConfirm ?? "unban-confirm",
-          initial: true,
+          initial: false,
         },
-        run: (note, unban) => void doAppeal(id, true, note.trim(), unban),
+        confirmLabel: a.appealAccept,
+        run: (note, unban) => doAppeal(id, true, note.trim(), unban),
       });
       return;
     }
     ask.open({
       title: a.appealReject,
       label: a.appealRejectNote ?? "reject-reason",
+      confirmLabel: a.appealReject,
       run: (note) => {
-        if (note.trim()) void doAppeal(id, false, note.trim(), false);
+        if (!note.trim()) throw new Error(a.reasonRequired);
+        return doAppeal(id, false, note.trim(), false);
       },
     });
   }
@@ -351,31 +260,52 @@ export default function AdminPage() {
         fmt(a.appealHandled, { id }) +
           (r.unbanned ? ` · ${a.appealUnbanned ?? "unbanned"}` : ""),
       );
-      load();
+      appeals.retry();
     } catch (e) {
-      setMsg(errText(e, a, dict));
+      throw new Error(errText(e, a, dict));
     }
   }
 
   const badges: Record<string, number> = {
-    reviews: rq.total,
+    reviews: ov?.pending_reviews ?? 0,
     reports: ov?.open_reports ?? 0,
-    // 申诉也是待办队列，此前只有 reviews/reports 有徽标
-    appeals: appeals.filter((x) => x.status === "open").length,
+    appeals: appeals.value?.filter(x => x.status === "open").length ?? 0,
+    "staff-inbox": mail.value?.staff?.staffbox ?? 0,
+    "staff-alerts": mail.value?.staff?.alerts ?? 0,
   };
-
+  const unavailable = (
+    <div className="brand-panel flex flex-wrap items-center gap-3 p-4">
+      <p role="status">{a.toolUnavailable}</p>
+      <button className="ui-btn ui-btn--secondary"
+        onClick={() => handleTool("overview")}>{a.backToAdmin}</button>
+    </div>
+  );
   function renderTool() {
+    if (directory.error === "network") {
+      return <AdminReadStatus failed retry={directory.retry} />;
+    }
+    if (!tool || !directory.ready) {
+      return <p role="status" aria-busy>{dict.common.loading}</p>;
+    }
+    if (!home && !can(tool)) return unavailable;
     switch (tool) {
       case "overview":
         return (
-          <AdminOverviewPanel
-            ov={ov}
-            stats={stats}
-            reviews={rq.items}
-            appeals={appeals}
-            audit={audit}
-            onOpen={handleTool}
-          />
+          <>
+            {[
+              [summary, a.queueTitle], [appeals, a.pendingAppeals],
+              [stats, a.siteTitle], [audit, a.recentActions],
+              [mail, dict.mail.inbox],
+            ].map(([res, label]) => typeof res !== "string" && res?.failed && (
+              <AdminReadStatus key={String(label)} failed retry={res.retry}
+                label={String(label)} />
+            ))}
+            <AdminOverviewPanel ov={ov ?? null} stats={stats.value ?? null}
+              classId={classId} entries={entries} badges={badges}
+              audit={audit.value}
+              hasAppeals={!!appeals.value} hasMail={!!mail.value?.staff}
+              onOpen={handleTool} />
+          </>
         );
 
       case "reviews":
@@ -388,26 +318,32 @@ export default function AdminPage() {
             denyReasons={rq.reasons}
             denyReasonId={rq.reasonId}
             onDenyReason={rq.setReasonId}
-            onDecide={rvf.open}
             onDetail={rvf.open}
             onPostpone={postpone}
             onBatch={batchDecide}
             onResume={doResume}
             status={rq.status}
             onStatus={rq.setStatus}
+            loading={rq.loading}
             failed={rq.failed}
             onRetry={() => void rq.reload()}
           />
         );
 
       case "appeals":
-        return <AppealsPanel appeals={appeals} onHandle={handleAppeal} />;
+        return appeals.value
+          ? <AppealsPanel appeals={appeals.value} onHandle={handleAppeal} />
+          : <AdminReadStatus {...appeals} />;
 
       case "cheaters":
-        return <CheatersPanel cheaters={cheaters} onScan={loadCheaters} />;
+        return scan && !cheaters.value ? <AdminReadStatus {...cheaters} /> : (
+          <CheatersPanel cheaters={cheaters.value}
+            onScan={() => scan ? cheaters.retry() : setScan(true)} />
+        );
 
       case "audit":
-        return <AuditListPanel audit={audit} />;
+        return audit.value ? <AuditListPanel audit={audit.value} />
+          : <AdminReadStatus {...audit} />;
 
       default: {
         const simple = renderSimpleTool(tool, a, dict);
@@ -415,7 +351,7 @@ export default function AdminPage() {
         if (STAFF_TOOL_TABS.includes(tool as ToolTab)) {
           return <StaffTools initialTab={tool as ToolTab} />;
         }
-        return <p className="py-8 text-center text-sub">{a.panelEmpty}</p>;
+        return unavailable;
       }
     }
   }
@@ -428,17 +364,13 @@ export default function AdminPage() {
       badges={badges}
       role={role}
       classId={classId}
+      specialist={directory.specialist}
     >
-      {/* 页头 h1 由 AdminShell 的 PageHeader 自持（= 当前工具名），
-          此处不再挂 sr-only 标题，避免同一页两个 h1。 */}
-      {/* B4-12：403/无权限专用空态——图标 + needStaff + backHome 链接。
-          防回潮注释：历史实现已在 blocked 时跳过 renderTool()，数据面板与
-          空态必须二选一；后续改动不得把 renderTool() 移到条件之外。 */}
-      {blocked ? (
+      {directory.error === "denied" ? (
         <div className="ux-admin-denied" role="alert">
           <Icon name="shield" size={36} className="ux-admin-denied__icon" />
           <p className="ux-admin-denied__title">{dict.uxOpt.needStaff}</p>
-          <p className="ux-admin-denied__hint">{msg ?? a.needAdminHint}</p>
+          <p className="ux-admin-denied__hint">{a.needAdminHint}</p>
           <Link href="/" className="ux-admin-denied__home">
             <Icon name="home" size={16} />
             {dict.uxOpt.backHome}
@@ -446,8 +378,10 @@ export default function AdminPage() {
         </div>
       ) : (
         <>
-          {msg && <p className={ADMIN_MSG}>{msg}</p>}
-          {renderTool()}
+          {msg && <p role="status" className={ADMIN_MSG}>{msg}</p>}
+          <AdminAccess.Provider value={directory.permissions}>
+            {renderTool()}
+          </AdminAccess.Provider>
         </>
       )}
       <AskDialog {...ask} />

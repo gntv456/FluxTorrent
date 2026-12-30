@@ -78,11 +78,10 @@ export function TopicComposer({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<number | null>(forumId ?? null);
-  // 全局入口：懒拉可发帖版块（can_create = 读/回/发三档全过 或 版主）；
-  // null = 版块页入口（无需选择器）
-  const [boards, setBoards] = useState<CreatableBoard[] | null>(
-    forumId != null ? null : [],
-  );
+  // null 等待加载；[] 是没有可发帖版块的终态，不能反复重查。
+  const [boards, setBoards] = useState<CreatableBoard[] | null | "error">(null);
+  const target = forumId ?? (Array.isArray(boards) &&
+    boards.some(b => b.id === picked) ? picked : null);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const bodyRef = useRef<HTMLTextAreaElement>(null);
@@ -108,19 +107,19 @@ export function TopicComposer({
 
   // 全局入口：首次打开弹窗时拉一次可发帖版块（/forums 已带 can_create）
   useEffect(() => {
-    if (forumId != null || !open || boards === null || boards.length > 0)
-      return;
+    if (forumId != null || !open || boards !== null) return;
     let alive = true;
     api.get<{ forums: CreatableBoard[] }>("/api/v1/forums")
       .then((r) => {
         if (alive) setBoards((r?.forums ?? []).filter((f) => f.can_create));
       })
-      .catch(() => {});
+      .catch(() => { if (alive) setBoards("error"); });
     return () => { alive = false; };
   }, [open, forumId, boards]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (busy || !target || !title.trim() || !body.trim()) return;
     setBusy(true);
     setMsg(null);
     const bountyNum = Math.floor(Number(bounty));
@@ -133,7 +132,7 @@ export function TopicComposer({
       Number.isFinite(lw) && lw > 0 && Number.isFinite(lp) && lp > 0;
     try {
       const r = await api.post<{ topic_id: number }>("/api/v1/forums/topics", {
-        forum_id: picked,
+        forum_id: target,
         title: title.trim(),
         body: body.trim(),
         tags,
@@ -213,9 +212,9 @@ export function TopicComposer({
                 ] as const
               ).map(([k, label]) => (
                 <button
-                  key={k}
-                  type="button"
+                  key={k} type="button"
                   className={"tp-edcard__tab" + (tab === k ? " is-on" : "")}
+                  aria-pressed={tab === k}
                   onClick={() => setTab(k)}
                 >
                   {label}
@@ -229,9 +228,9 @@ export function TopicComposer({
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 required
-                rows={12}
-                maxLength={5000}
+                rows={12} maxLength={5000}
                 placeholder={dict.forums2.edPh}
+                aria-label={dict.forums2.edWrite}
                 className="tp-edcard__area"
               />
             ) : (
@@ -259,23 +258,24 @@ export function TopicComposer({
         <div className="tp-comp__side">
           <section className="side-card">
             <h2 className="side-card__title">{dict.forums2.edSettings}</h2>
-            {boards !== null && (
+            {forumId == null && (boards === "error" ? (
+              <div role="alert">
+                {dict.common.loadFailed}{" "}
+                <button type="button" className={BTN_CANCEL}
+                  onClick={() => setBoards(null)}>{dict.common.retry}</button>
+              </div>
+            ) : boards === null || !boards.length ? (
+              <p role="status">{boards === null
+                ? dict.common.loading : dict.forums2.noBoard}</p>
+            ) : (
               <label className="flex flex-col gap-1">
-                <span className="text-sm text-sub">
-                {dict.forums2.pickBoard}
-              </span>
+                <span className="text-sm">{dict.forums2.pickBoard}</span>
                 <select
-                  value={picked ?? ""}
+                  value={target ?? ""}
                   onChange={(e) => setPicked(Number(e.target.value))}
-                  required
-                  className={INP}
+                  required className={INP}
                 >
-                  <option value="" disabled>
-                    {dict.forums2.pickBoardPh}
-                  </option>
-                  {boards.length === 0 && (
-                    <option value="">{dict.forums2.noBoard}</option>
-                  )}
+                  <option value="" disabled>{dict.forums2.pickBoardPh}</option>
                   {boardGroups(boards, dict.forums.uncategorized).map((g) => (
                     <optgroup key={g.key} label={g.name}>
                       {g.items.map((b) => (
@@ -285,7 +285,7 @@ export function TopicComposer({
                   ))}
                 </select>
               </label>
-            )}
+            ))}
             <TagPicker
               selected={tags}
               onToggle={(id) => setTags((ts) => ts.includes(id)
@@ -294,8 +294,7 @@ export function TopicComposer({
             {/* 悬赏（0124）：填金额即悬赏帖（冻结立扣）；留空=普通帖 */}
             <label className="flex flex-col gap-1">
               <span className="text-sm text-sub">
-                {dict.forums.bountyLabel}
-              </span>
+                {dict.forums.bountyLabel}</span>
               <input
                 type="number"
                 min={0}
@@ -378,7 +377,8 @@ export function TopicComposer({
               <p role="alert" className="text-sm text-[var(--danger-text)]">{msg}</p>
             )}
             <div className="flex flex-col gap-2">
-              <button type="submit" disabled={busy} className={BTN_SUBMIT}>
+              <button type="submit" className={BTN_SUBMIT}
+                disabled={busy || !target || !title.trim() || !body.trim()}>
                 {busy ? dict.forums.posting : dict.forums.submitTopic}
               </button>
               <button

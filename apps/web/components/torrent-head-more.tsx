@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "@/components/icons";
 import { createPortal } from "react-dom";
 import { useFocusTrap } from "@/lib/use-focus-trap";
 import { useIsCompact } from "@/lib/hooks/use-media";
+import { useI18n } from "@/i18n/client";
 import { REPLY_EVENT } from "@/components/comment-reply-button";
 
 /** 头部「更多操作」收纳（M5.10/M5.11；M6.5 改全断点面板）：
@@ -23,6 +25,7 @@ export function HeadActionsMore({
   children: React.ReactNode;
 }) {
   const compact = useIsCompact();
+  const { dict } = useI18n();
   const [open, setOpen] = useState(false);
   const [bar, setBar] = useState<HTMLElement | null>(null);
   // 面板 portal 挂 document.body：SSR 期 document 不存在，直接在渲染期
@@ -85,11 +88,12 @@ export function HeadActionsMore({
     <button
       type="button"
       className={`js-td-more ${compact ? "td-actionbar__btn" : "td-more-btn"}`}
+      aria-label={label}
       aria-haspopup="dialog"
       aria-expanded={open}
       onClick={() => setOpen(true)}
     >
-      {label}
+      {compact ? <Icon name="more" size={20} /> : label}
     </button>
   );
 
@@ -112,7 +116,7 @@ export function HeadActionsMore({
         <button
           type="button"
           className="more-sheet__close"
-          aria-label={label}
+          aria-label={`${dict.tsplit.close} · ${label}`}
           onClick={() => setOpen(false)}
         >
           ×

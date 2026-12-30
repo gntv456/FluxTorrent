@@ -18,7 +18,8 @@ import { LoginAssistLinks } from "./login-assist-links";
 import { LoginOptionsRow } from "./login-options-row";
 import { tokenSecondsLeft } from "@/lib/session-ttl";
 import { useRegisterMode } from "@/lib/use-register-mode";
-import { IconUser, IconLock, IconShield } from "./login-icons";
+import { LoginFields } from "./login-fields";
+import { Icon } from "@/components/icons";
 
 /** 登录表单域（从 app/login/page.tsx 按域拆出，再从 login-view 细分）：
  *  SVG 图标 + 登录表单本体（错误展示/剩余尝试/2FA 展开/辅助链接卡）。 */
@@ -50,10 +51,14 @@ export function LoginForm() {
   const [busy, setBusy] = useState(false);
   const [powWorking, setPowWorking] = useState(false); // 正在完成工作量证明
   const [showTotp, setShowTotp] = useState(false);
-  const [showPwd, setShowPwd] = useState(false);
-  const pwdDict = dict.login as unknown as
-    Record<string, string | undefined>;
-  const pwdToggleLabel = pwdDict[showPwd ? "hidePwd" : "showPwd"] ?? "";
+  const [totpError, setTotpError] = useState<string | null>(null);
+
+  function requestCode(err: ApiError) {
+    setShowTotp(true);
+    setTotpError(apiErrorMessage(dict, err) ||
+      fmt(dict.login.fail, { code: err.code }));
+  }
+
   // 「记住登录」：默认勾上（与旧装饰态视觉一致），现在真的进请求体
   const [remember, setRemember] = useState(true);
   // P-683：并排注册按钮的样式分级依据（与辅助链接卡同源判定）
@@ -82,6 +87,7 @@ export function LoginForm() {
     if (busy) return;
     setBusy(true);
     setError(null);
+    setTotpError(null);
     try {
       // PoW 闸门（sha256-pow-v1）：后端 2012（连续失败≥2）或本地 attempts≥2
       // 时先解一轮再提交——把第 3~5 次尝试的每次成本从 0 抬到一段 CPU。
@@ -114,6 +120,10 @@ export function LoginForm() {
         // P-568：1002 的服务端 message 是「参数校验失败: 具体判据」，
         // 旧写法优先取字典标签，把停用/归档/邮箱未激活三类账号的**原因与
         // 下一步**整条盖掉。统一走 apiErrorMessage 取「标签后的正文」。
+        if (err.code === 2010 || err.code === 2011) {
+          requestCode(err);
+          return;
+        }
         setError(
           apiErrorMessage(dict, err) ||
             fmt(dict.login.fail, { code: err.code }),
@@ -130,10 +140,6 @@ export function LoginForm() {
             await resubmitWithPow();
             return;
           }
-        }
-        // 2FA：密码已对但缺/错验证码 —— 展开验证码输入框并聚焦，让用户立刻知道下一步
-        if (err.code === 2010 || err.code === 2011) {
-          setShowTotp(true);
         }
       } else {
         setError(dict.common.networkError);
@@ -162,12 +168,15 @@ export function LoginForm() {
       if (err instanceof ApiError) {
         // 与主路径同口径用 `||`：apiErrorMessage 查不到时回的是空串，
         // 用 `??` 会把空串当有效值，界面弹一条没有字的错误条。
+        if (err.code === 2010 || err.code === 2011) {
+          requestCode(err);
+          return;
+        }
         setError(
           apiErrorMessage(dict, err) ||
             fmt(dict.login.fail, { code: err.code }),
         );
         if (err.code === 2004) setAttempts((n) => n + 1);
-        if (err.code === 2010 || err.code === 2011) setShowTotp(true);
       } else {
         setError(dict.common.networkError);
       }
@@ -192,86 +201,36 @@ export function LoginForm() {
       )}
       {/* 工作量证明进行中提示（PoW 闸门触发时按钮文案同步变化） */}
       {powWorking && (
-        <p className="bz-form-error bz-form-error--soft">
+        <p role="status" className="bz-form-error bz-form-error--soft">
           {dict.login.powWorking}
         </p>
       )}
       {/* 剩余尝试提醒（后端 §5.7：5 次/分钟/用户名） */}
       {attempts > 0 && (
-        <p className="bz-form-error bz-form-error--soft">
+        <p role="status" className="bz-form-error bz-form-error--soft">
           {attempts >= 5
             ? dict.review.loginAttemptsExhausted
             : fmt(dict.review.loginAttemptsLeft, { n: 5 - attempts })}
         </p>
       )}
 
-      <div className="bz-fields">
-        <label className="bz-field" htmlFor="login-username">
-          <span className="bz-field-icon"><IconUser /></span>
-          <span className="sr-only">{dict.login.username}</span>
-          <input
-            id="login-username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            autoComplete="username"
-            required
-            placeholder={dict.login.username}
-          />
-        </label>
-        <div className="bz-field">
-          <label htmlFor="login-password" className="bz-field-icon">
-            <IconLock />
-          </label>
-          <label htmlFor="login-password" className="sr-only">
-            {dict.login.password}
-          </label>
-          <input
-            id="login-password"
-            type={showPwd ? "text" : "password"}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
-            required
-            placeholder={dict.login.password}
-          />
-          <button
-            type="button"
-            className="bz-pwd-toggle"
-            aria-pressed={showPwd}
-            aria-label={pwdToggleLabel}
-            onClick={() => setShowPwd((v) => !v)}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden>
-              <path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z" />
-              <circle cx="12" cy="12" r="2.6" />
-              {!showPwd && <path d="M5 5l14 14" className="bz-toggle-slash" />}
-            </svg>
-          </button>
-        </div>
-        {showTotp && (
-          <label className="bz-field" htmlFor="login-totp">
-            <span className="bz-field-icon"><IconShield /></span>
-            <span className="sr-only">{dict.login.twoStepCode}</span>
-            <input
-              id="login-totp"
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              maxLength={6}
-              value={totp}
-              onChange={(e) => setTotp(e.target.value.replace(/\D/g, ""))}
-              placeholder={dict.login.twoStepCode}
-            />
-          </label>
-        )}
-      </div>
+      <LoginFields
+        username={username} onUsername={setUsername}
+        password={password} onPassword={setPassword}
+        showTotp={showTotp} totp={totp} onTotp={setTotp}
+        totpError={totpError}
+      />
 
       {/* 记住登录 + 两步验证开关行（拆到 login-options-row，300 行门禁） */}
       <LoginOptionsRow
         remember={remember}
         onRemember={setRemember}
         showTotp={showTotp}
-        onToggleTotp={() => setShowTotp((v) => !v)}
+        onToggleTotp={() => {
+          setShowTotp(!showTotp);
+          setTotp("");
+          setTotpError(null);
+        }}
       />
 
       <div className="bz-actions">
@@ -288,7 +247,8 @@ export function LoginForm() {
           href="/register"
           className={openReg ? "bz-reg-btn bz-reg-btn--open" : "bz-reg-btn"}
         >
-          {openReg ? dict.login.regBtnOpen : dict.login.regBtn}
+          {openReg ? dict.login.regBtnOpen :
+            openReg === false ? dict.login.signup : dict.login.regBtn}
         </Link>
         {/* Passkey 与注册钮共用基座：原先它是全页唯一不吃 .bz-* 类的按钮，
             内联 Tailwind 写死 min-h-40px，低于全站 --tap-min 44 的触控下限 */}
@@ -298,11 +258,11 @@ export function LoginForm() {
           onClick={() => void runPasskeyLogin(username.trim())}
           className="bz-reg-btn bz-passkey-btn"
         >
-          🔑 {dict.login.passkey}
+          <Icon name="lock" size={18} /> {dict.login.passkey}
         </button>
       </div>
 
-      <LoginAssistLinks />
+      <LoginAssistLinks openReg={openReg} />
     </form>
   );
 }

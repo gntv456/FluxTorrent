@@ -60,6 +60,21 @@ export function SubtitleRowActionsInner({
       >
         ⚑
       </button>
+      <ConfirmDialog
+        open={ask !== null}
+        onClose={() => setAsk(null)}
+        onConfirm={() => void confirmAsk()}
+        tone={ask === "del" ? "danger" : "neutral"}
+        title={ask === "del" ? (t.delLabel ?? "delete") : t.reportTitle}
+        message={
+          ask === "del"
+            ? (t.delConfirm ?? "delete?")
+            : t.badMarkConfirm
+        }
+        confirmLabel={
+          ask === "del" ? dict.ui.confirmDelete : dict.ui.confirmOk
+        }
+      />
       {canModify && (
         <>
           {" "}
@@ -75,28 +90,13 @@ export function SubtitleRowActionsInner({
           {" "}
           <button
             type="button"
-            className="subtitles-report"
+            className="subtitles-report subtitle-delete"
             title={t.delLabel}
             aria-label={t.delLabel}
             onClick={() => setAsk("del")}
           >
             ✕
           </button>
-          <ConfirmDialog
-            open={ask !== null}
-            onClose={() => setAsk(null)}
-            onConfirm={() => void confirmAsk()}
-            tone={ask === "del" ? "danger" : "neutral"}
-            title={ask === "del" ? (t.delLabel ?? "delete") : t.reportTitle}
-            message={
-              ask === "del"
-                ? (t.delConfirm ?? "delete?")
-                : t.badMarkConfirm
-            }
-            confirmLabel={
-              ask === "del" ? dict.ui.confirmDelete : dict.ui.confirmOk
-            }
-          />
           {editing && (
             <SubtitleEditDialog
               sid={s.id}

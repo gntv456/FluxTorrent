@@ -64,8 +64,17 @@ function sessionCookieTrueCalls(): [string, boolean][] {
 describe("flux.session 标记跟票长（全仓登录出口普查）", () => {
   const calls = sessionCookieTrueCalls();
 
-  it("普查确实抓到了登录出口（不是空扫描假绿）", () => {
-    expect(calls.length).toBeGreaterThanOrEqual(6);
+  it("覆盖两条密码登录路径、注册、安装重登与通行密钥", () => {
+    const files = calls.map(([f]) => f.replaceAll("\\", "/"));
+    expect(files).toEqual(expect.arrayContaining([
+      "app/(auth)/register/page.tsx",
+      "app/setup/page.tsx",
+      "lib/use-passkey-login.ts",
+    ]));
+    expect(files.filter(f => f === "app/login/login-form.tsx"))
+      .toHaveLength(2);
+    // 安装第二步改密撤销会话，不能再用改密前的票设置标记。
+    expect(files).not.toContain("app/setup/_parts/step-site.tsx");
   });
 
   it("每一处 setSessionCookie(true) 都带了会话时长", () => {

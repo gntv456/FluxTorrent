@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api-client";
 import { ResubButton } from "@/components/attendance/home-resub-button";
-import { Icon } from "@/components/icons";
 import type { DictT, Home2T, HomeData } from "@/components/home-data";
 import {
   attOf,
+  todayReward,
   todayStr,
   type AttendanceShape,
 } from "@/components/attendance/home-attendance-shared";
@@ -40,6 +40,7 @@ export function AttendanceCard({
   checkinMsg: string | null;
 }) {
   const att = attOf(home);
+  const gain = att && todayReward(att);
   // 站点时区（UTC+8）的今天
   const today = todayStr();
   // 翻月：cursor 指向当前展示的年月；days 为对应月逐日签到（初始用后端当月）
@@ -62,6 +63,7 @@ export function AttendanceCard({
   const [loading, setLoading] = useState(false);
   useEffect(() => {
     if (isCurrentMonth) {
+      setLoading(false);
       setDays(att?.calendar ?? []);
       return;
     }
@@ -100,8 +102,8 @@ export function AttendanceCard({
     });
   };
   // 周一开头对齐：展示月 1 号之前补空位（周一=0）
-  const firstDate = new Date(days[0]?.date ?? `${cursor.y}-${cursor.m}-01`);
-  const leadingBlanks = (firstDate.getDay() + 6) % 7;
+  const firstDate = new Date(Date.UTC(cursor.y, cursor.m - 1, 1));
+  const leadingBlanks = (firstDate.getUTCDay() + 6) % 7;
   return (
     <aside className="brand-panel attendance-card">
       <header className="brand-panel__head">
@@ -119,9 +121,8 @@ export function AttendanceCard({
               disabled={checkinBusy}
             >
               {checkinBusy ? dict.my.checkinBusy : t.checkinNow}
-              {/* 利益前置（2026-11-15）：今日首签可得直接标在按钮上 */}
-              {att?.first_reward ? (
-                <i className="attendance-gain">+{att.first_reward}</i>
+              {gain ? (
+                <i className="attendance-gain">+{gain}</i>
               ) : null}
             </button>
           )}
@@ -175,7 +176,8 @@ export function AttendanceCard({
             className="attendance-calendar__day is-outside"
           />
         ))}
-        {days.map((d) => {
+        {loading && <span role="status">{dict.common.loading}</span>}
+        {!loading && days.map((d) => {
           const isToday = d.date === today;
           const isFuture = d.date > today;
           const cls = [

@@ -71,6 +71,8 @@ export default async function ForumsShellLayout({
     });
   }
   const totalTopics = index.forums.reduce((a, f) => a + f.topics, 0);
+  // 仅标识负责部分版块的成员。全站管帖者已有完整的版块导航。
+  const managed = index.forums.filter(f => f.can_mod);
   const sideState = !signed ? "guest" : side ? "ok" : "fail";
   // 左列与搜索框的 RSC 节点：桌面原位 + 手机弹窗，两处复用同一份
   const leftColumn = (
@@ -126,6 +128,20 @@ export default async function ForumsShellLayout({
             search: searchBox,
           }}
         />
+        {managed.length > 0 && managed.length < index.forums.length && (
+          <nav aria-label={dict.forums.myBoards}
+            className="flex flex-wrap items-center gap-2 px-2 py-1 text-sm">
+            <span className="font-semibold text-sub">
+              {dict.forums.myBoards}
+            </span>
+            {managed.map(f => (
+              <Link key={f.id} href={`/forums/${f.id}`}
+                className="ui-btn ui-btn--secondary break-words">
+                {f.name}
+              </Link>
+            ))}
+          </nav>
+        )}
         {children}
       </div>
 

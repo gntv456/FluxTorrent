@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, type ReactNode, type RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
+import { FormatPicker } from "./format-picker";
 import { useI18n } from "@/i18n/client";
 
 /** 回复/发帖编辑器工具栏（2026-11-12，参考机窝编辑器形态）。
@@ -19,10 +20,7 @@ export interface ToolbarHandle {
   insert: (text: string, selectPlaceholder?: string) => void;
 }
 
-const BTN =
-  "inline-flex h-9 min-w-9 items-center justify-center rounded px-1.5 " +
-  "text-sm font-bold text-sub hover:bg-[var(--surface-sunken)] " +
-  "hover:text-[var(--sky-text)] md:h-7 md:min-w-7 md:text-xs";
+const BTN = "tp-ed__key";
 
 const EMOJIS = [
   "😀", "😂", "🤣", "😊", "😍", "🤔", "😎", "😢", "😭", "😡",
@@ -41,7 +39,6 @@ export function EditorToolbar({
   /** 尾部扩展位：引用种子/视频插入行等既有插入器挂这里 */
   children?: ReactNode;
 }) {
-  const emojiOpen = useRef<HTMLDetailsElement>(null);
   // 工具栏提示与占位文案（2026-11-13 收编 i18n 门禁，四语同步；
   // ja 段回落 zh-CN）
   const et = useI18n().dict.forums3;
@@ -60,20 +57,15 @@ export function EditorToolbar({
     });
   }
 
-  function insert(text: string, selectPlaceholder?: string) {
+  function insert(text: string) {
     const el = areaRef.current;
     if (!el) return;
     const { selectionStart: s, selectionEnd: e, value } = el;
-    const body = selectPlaceholder ?? text;
-    const next = value.slice(0, s) + body + value.slice(e);
+    const next = value.slice(0, s) + text + value.slice(e);
     onChange(next);
     requestAnimationFrame(() => {
       el.focus();
-      if (selectPlaceholder != null) {
-        el.setSelectionRange(s, s + body.length);
-      } else {
-        el.setSelectionRange(s + text.length, s + text.length);
-      }
+      el.setSelectionRange(s + text.length, s + text.length);
     });
   }
 
@@ -100,70 +92,77 @@ export function EditorToolbar({
 
   return (
     <div className="tp-ed__bar">
-      <button type="button" className={BTN} title={et.etTitle}
+      <button type="button" className={BTN}
+        title={et.etTitle} aria-label={et.etTitle}
         onClick={() => linePrefix("## ")}>
         H2
       </button>
-      <button type="button" className={BTN} title={et.etBold}
+      <button type="button" className={BTN}
+        title={et.etBold} aria-label={et.etBold}
         onClick={() => wrap("**", "**", et.etPhBold)}>
         <b>B</b>
       </button>
-      <button type="button" className={BTN} title={et.etItalic}
+      <button type="button" className={BTN}
+        title={et.etItalic} aria-label={et.etItalic}
         onClick={() => wrap("*", "*", et.etPhItalic)}>
         <i>I</i>
       </button>
-      <button type="button" className={BTN} title={et.etStrike}
+      <button type="button" className={BTN}
+        title={et.etStrike} aria-label={et.etStrike}
         onClick={() => wrap("~~", "~~", et.etPhStrike)}>
         <s>S</s>
       </button>
-      <button type="button" className={BTN} title={et.etCode}
+      <button type="button" className={BTN}
+        title={et.etCode} aria-label={et.etCode}
         onClick={() => wrap("`", "`", "code")}>
         {"<>"}
       </button>
-      <button type="button" className={BTN} title={et.etCodeBlock}
+      <button type="button" className={BTN}
+        title={et.etCodeBlock} aria-label={et.etCodeBlock}
         onClick={() =>
-          insert("\n```\n" + et.etPhCode + "\n```\n", et.etPhCode)}>
+          wrap("\n```\n", "\n```\n", et.etPhCode)}>
         {"{}"}
       </button>
-      <button type="button" className={BTN} title={et.etQuote}
+      <button type="button" className={BTN}
+        title={et.etQuote} aria-label={et.etQuote}
         onClick={() => linePrefix("> ")}>
         ❝
       </button>
-      <button type="button" className={BTN} title={et.etLink}
+      <button type="button" className={BTN}
+        title={et.etLink} aria-label={et.etLink}
         onClick={() => wrap("[", "](https://)", et.etPhLink)}>
         🔗
       </button>
-      <button type="button" className={BTN} title={et.etMention}
-        onClick={() => insert(et.etPhMention, "@")}>
+      <button type="button" className={BTN}
+        title={et.etMention} aria-label={et.etMention}
+        onClick={() => wrap("@", " ", et.etPhMention.slice(1).trim())}>
         @
       </button>
-      <button type="button" className={BTN} title={et.etList}
+      <button type="button" className={BTN}
+        title={et.etList} aria-label={et.etList}
         onClick={() => linePrefix("- ")}>
         ≡
       </button>
-      <details
-        ref={emojiOpen}
+      <FormatPicker
         className="tp-ed__emoji"
-        onMouseLeave={() => emojiOpen.current?.removeAttribute("open")}
+        triggerClass={BTN}
+        title={et.etEmoji}
+        label="😀"
       >
-        <summary className={BTN} title={et.etEmoji}>😀</summary>
         <div className="tp-ed__emoji-pop">
           {EMOJIS.map((e) => (
             <button
               key={e}
               type="button"
               className="tp-ed__emoji-btn"
-              onClick={() => {
-                insert(e);
-                emojiOpen.current?.removeAttribute("open");
-              }}
+              onClick={() => insert(e)}
             >
               {e}
             </button>
           ))}
         </div>
-      </details>
-      {children}
+      </FormatPicker>
+      <div className="tp-ed__inserts">{children}</div>
     </div>
   );
 }

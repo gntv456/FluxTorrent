@@ -66,11 +66,11 @@ async function mountAndFill() {
     </LocaleProvider>,
   );
   await userEvent.type(
-    screen.getByPlaceholderText(zhCN.login.username),
+    screen.getByLabelText(zhCN.login.username),
     "alice",
   );
   await userEvent.type(
-    screen.getByPlaceholderText(zhCN.login.password),
+    screen.getByLabelText(zhCN.login.password),
     "pw",
   );
   return screen.getByRole("button", { name: zhCN.login.submit });

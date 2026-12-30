@@ -59,19 +59,25 @@ pub async fn charge_for_download(
     db: &PgPool,
     user_id: i64,
     torrent_id: i64,
+    expected_price: Option<i64>,
 ) -> DomainResult<()> {
     // 审核中种子对发种人本人放行（论坛11 #169）：此前这里 approval_status = 1
     // 硬闸把待审种连同发种人一起 404——请求根本到不了 build_torrent_bytes
     // 的本人豁免。放行条件与 RAW 读取同一口径（owner + 待审）；扣费逻辑
     // 本就对 owner 免扣，待审种也无人可买，风险面为零。
+    let mut tx = db
+        .begin()
+        .await
+        .map_err(|e| DomainError::Internal(e.into()))?;
+    // 共享锁允许多人同时下载，事务内保持价格、归属、审核状态不变。
     let row: Option<(i64, Option<i64>)> = sqlx::query_as(
-        "SELECT price, \
-         owner_id FROM torrents WHERE id = $1 AND \
-         (approval_status = 1 OR (approval_status = 0 AND owner_id = $2))",
+        "SELECT price, owner_id FROM torrents WHERE id = $1 AND \
+         (approval_status = 1 OR (approval_status = 0 AND owner_id = $2)) \
+         FOR SHARE",
     )
     .bind(torrent_id)
     .bind(user_id)
-    .fetch_optional(db)
+    .fetch_optional(&mut *tx)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
     let Some((price, owner_id)) = row else {
@@ -80,37 +86,7 @@ pub async fn charge_for_download(
     if price <= 0 || owner_id == Some(user_id) {
         return Ok(());
     }
-    let purchased: bool = sqlx::query_scalar(
-        "SELECT EXISTS(SELECT 1 FROM torrent_purchases WHERE user_id = \
-         $1 AND torrent_id = $2)",
-    )
-    .bind(user_id)
-    .bind(torrent_id)
-    .fetch_one(db)
-    .await
-    .map_err(|e| DomainError::Internal(e.into()))?;
-    if purchased {
-        return Ok(());
-    }
-    let tax: i32 = sqlx::query_scalar(
-        "SELECT COALESCE((SELECT value::int FROM site_settings WHERE \
-         name = 'upload_price_tax'), 30)",
-    )
-    .fetch_one(db)
-    .await
-    .unwrap_or(30)
-    .clamp(0, 90);
-    let net = price * (100 - tax as i64) / 100;
-    let tax_amount = price - net;
-    // 三轮遗留：月度计费帽与绩效结算同一月键口径（站点时区 UTC+8）
-    // 月键一律走 economy::pool_month——自己抄一份 `%Y-%m` 就是第二把尺
-    let month = crate::economy::pool_month(chrono::Utc::now());
-
-    let mut tx = db
-        .begin()
-        .await
-        .map_err(|e| DomainError::Internal(e.into()))?;
-    // 余额校验（锁行）：不足直接拦下，不发流水
+    // 同一会员同时下载时，后到的请求须在拿到行锁后重新读取已购状态。
     let balance: i64 = sqlx::query_scalar(
         "SELECT spark_balance FROM users WHERE id = $1 FOR UPDATE",
     )
@@ -118,6 +94,35 @@ pub async fn charge_for_download(
     .fetch_one(&mut *tx)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
+    let purchased: bool = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM torrent_purchases WHERE user_id = \
+         $1 AND torrent_id = $2)",
+    )
+    .bind(user_id)
+    .bind(torrent_id)
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(|e| DomainError::Internal(e.into()))?;
+    if purchased {
+        return Ok(());
+    }
+    if expected_price.is_some_and(|v| v != price) {
+        return Err(DomainError::Validation(
+            "种子价格已变化，请刷新后重新确认".into(),
+        ));
+    }
+    let tax: i32 = sqlx::query_scalar::<_, i32>(
+        "SELECT COALESCE((SELECT value::int FROM site_settings WHERE \
+         name = 'upload_price_tax'), 30)",
+    )
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(|e| DomainError::Internal(e.into()))?
+    .clamp(0, 90);
+    let net = price * (100 - tax as i64) / 100;
+    let tax_amount = price - net;
+    let month = crate::economy::pool_month(chrono::Utc::now());
+    // 余额校验（锁行）：不足直接拦下，不发流水
     if balance < price {
         // P-401：这里原先回 `Validation("魔力不足：该种子为付费种子…")` ⇒
         // HTTP 400 + code 1002「参数校验失败」。付费下载是经济操作，全站口径

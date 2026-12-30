@@ -236,48 +236,51 @@
 }
 .funbox__history-meta {
   color: var(--text-faint);
-  font-size: 0.71875rem;
+  font-size: 0.75rem;
 }
-.linkapply__note {
-  color: var(--danger-text);
-  font-size: 0.78125rem;
+.linkapply {
+  min-width: 0;
+  padding: clamp(12px, 2vw, 24px);
+}
+.linkapply__note, .linkapply__field small {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+.linkapply fieldset {
+  min-width: 0;
+  margin-top: 12px;
+  display: grid;
+  gap: 16px;
+}
+.linkapply__field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.linkapply__field label {
+  font-size: 0.875rem;
+  color: var(--text-strong);
   font-weight: 700;
+}
+.linkapply__field :is(input, textarea) {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  color: var(--text-strong);
+  background: var(--surface-raised);
+  border: 1px solid var(--compat-line);
+  border-radius: var(--r-sm);
 }
 .linkapply__msg {
-  margin-top: 10px;
   color: var(--success-text);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
-/* 2026-12-09 第五轮界面体检：友链申请表在手机上「标签行 + 输入行」并回
-   一行。base.css 的窄屏表单堆叠（M5.7）把每个字段的 rowhead / rowfollow
-   上下排成两行——6 个纯文本字段各吃 104px（标签 38 + 输入 44 + 备注），
-   表格 912px。本页字段都是短标签 + 单行输入，标签固定 5.5em、输入占满
-   余下宽度：每字段 104 → 66px，表格 912 → 684px，无横滚。
-   ⚠ 只作用于 .linkapply，不做全站规则：实测全站 tr 改 flex 后，控制面板
-   「默认分类」多选行 842 → 874、「电影…」级联行 514 → 688（富控件被挤窄
-   反而变高），发布页的资源简介/标签行输入只剩 0~98px。富控件表单保持
-   上下堆叠是对的。 */
-@media not all and (min-width: 768px) {
-  .linkapply .nexus-table tbody tr:has(> td.rowhead) {
-    display: flex;
-    align-items: flex-start;
-  }
-  .linkapply .nexus-table td.rowhead {
-    flex: 0 0 5.5em;
-    width: auto;
-    padding: 12px 10px 12px 12px;
-    line-height: 1.4;
-  }
-  .linkapply .nexus-table td.rowfollow {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-  /* 提交 / 重置两个钮统一 44px：brand-button 没有 min-height，实高只有
-     33px（紧贴 32px 下限），旁边的重置钮却是 44px，一高一低。 */
-  .linkapply .toolbox input[type="submit"] {
-    min-height: 44px;
-  }
+.linkapply__msg[role="alert"] { color: var(--danger-text); }
+@media (min-width: 768px) {
+  .linkapply fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .linkapply fieldset > :not(.linkapply__field),
+  .linkapply__field:has(textarea, #link-title) { grid-column: 1 / -1; }
 }
 
 /* ============ 聊天盒 + 我的 H&R ============ */
@@ -337,6 +340,7 @@
   font-weight: 700;
 }
 .shoutbox__form {
+  position: relative;
   display: flex;
   gap: 8px;
   padding: 10px 14px 12px;
@@ -344,12 +348,45 @@
 }
 .shoutbox__form input {
   flex: 1 1 auto;
+  min-width: 0;
   min-height: var(--tap-min);
   padding: 6px 12px;
   border: 1px solid var(--compat-line);
   border-radius: 8px;
   background: var(--surface-raised);
   font-size: 0.84375rem;
+}
+/* Short conversations leave no space above the field for a floating grid.
+   In a sheet the picker takes its own row, inside the scrollable body. */
+.bsheet .shoutbox__form {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.bsheet .shoutbox__form > div {
+  display: contents;
+}
+.bsheet .shoutbox__form .bottom-full {
+  position: static;
+  order: -1;
+  flex: 0 0 100%;
+  max-width: 100%;
+  max-height: 42dvh;
+  overflow-y: auto;
+  margin: 0;
+}
+.bsheet .shoutbox__form > div > button {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  width: auto;
+  height: auto;
+  padding-inline: 6px;
+}
+.bsheet .shoutbox__form input {
+  flex: 1 1 5rem;
+  font-size: 1rem;
+}
+.bsheet .shoutbox__form > button {
+  min-height: var(--tap-min);
 }
 
 /* ============ 论坛（pting.club 布局：左侧节点栏 + 版块卡片流） ============ */

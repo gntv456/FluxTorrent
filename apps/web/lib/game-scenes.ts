@@ -17,14 +17,20 @@ import {
 } from "@/components/game/scene-b";
 import { SceneSlot, SceneFruit, SceneWheel } from "@/components/game/scene-c";
 import { SceneMole } from "@/components/game/scene-mole";
+import {
+  SceneBigsmallPro,
+  SceneDoudizhu,
+  SceneFruitPro,
+  SceneLottery,
+} from "@/components/game/scene-lounge";
 
 export const SCENES: Record<string, ComponentType<{ className?: string }>> = {
-  bigsmall: SceneBigsmall,
+  bigsmall: SceneBigsmallPro,
   scratch: SceneScratch,
   jgg: SceneJgg,
   mole: SceneMole,
   slot: SceneSlot,
-  fruit: SceneFruit,
+  fruit: SceneFruitPro,
   // 旧 capsule 键保留兜底：历史卡片回退到老虎机画面
   capsule: SceneSlot,
   wheel: SceneWheel,
@@ -32,4 +38,6 @@ export const SCENES: Record<string, ComponentType<{ className?: string }>> = {
   farm: SceneFarm,
   pet: ScenePet,
   fishing: SceneFishing,
+  doudizhu: SceneDoudizhu,
+  lottery: SceneLottery,
 };

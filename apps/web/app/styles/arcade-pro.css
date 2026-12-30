@@ -1,0 +1,1196 @@
+/* 娱乐屋专业游艺皮肤 · 框架层（2026-12-27）
+   设计原则：外层框架跟随 TIDE 明亮克制，内层机台舞台做深色聚光剧场。
+   色板统一在 --cab-* 声明，规则体内只引用 var()/color-mix()。 */
+
+[data-arcade="sweet"].pro-arcade {
+  --cab-void: #0b1324;
+  --cab-deep: #111d35;
+  --cab-navy: #1d2f52;
+  --cab-panel: #172542;
+  --cab-ruby: #8c1d2f;
+  --cab-ruby-hi: #b02a3e;
+  --cab-ruby-deep: #4d0f1b;
+  --cab-gold: #e9c46a;
+  --cab-gold-hi: #f8e3a1;
+  --cab-gold-deep: #8a621c;
+  --cab-gold-ink: #4a3312;
+  --cab-cream: #fdfbf5;
+  --cab-cream-dim: #cfc6b4;
+  --cab-felt: #176048;
+  --cab-felt-deep: #072b20;
+  --cab-leaf: #2d7a4f;
+  --cab-leaf-deep: #123f29;
+  --cab-soil: #7b5233;
+  --cab-soil-dark: #2a190e;
+  --cab-ink: #f5f8ff;
+  --cab-ink-dim: #a9b8d4;
+  --cab-win: #1f9d66;
+  --cab-lose: #d94848;
+  --cab-sh-lg: 0 24px 48px -20px rgba(8, 15, 32, 0.58);
+  --cab-sh-card: 0 12px 28px -16px rgba(18, 35, 68, 0.22);
+  --cab-sh-inset: inset 0 2px 8px rgba(4, 8, 18, 0.45);
+  --cab-hi-top: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --cab-chip-red-bg: radial-gradient(circle at 50% 38%,#e85a5a,#b82835 72%);
+  --cab-chip-green-bg: radial-gradient(circle at 50% 38%,#46b87a,#1f7d4b 72%);
+  --cab-chip-blue-bg: radial-gradient(circle at 50% 38%,#5a94e8,#2457ab 72%);
+  --cab-chip-ink-red: #b82835;
+  --cab-chip-ink-green: #1c6e43;
+  --cab-chip-ink-blue: #2457ab;
+  --cab-gem-bg: linear-gradient(145deg,#f8e3a1,#e9c46a 50%,#b8862d);
+  --cab-soil-bed: linear-gradient(180deg,#fbf5ea,#f2e5cf);
+  --cab-leaf-btn: linear-gradient(180deg,#369a63,#23754a);
+  --cab-sc-hue: var(--cab-root-hue, #4a7ab0);
+  --cab-sc-deep: color-mix(in srgb,var(--cab-sc-hue) 38%,#0e1526);
+  --cab-sc-mid: color-mix(in srgb,var(--cab-sc-hue) 56%,#1a2540);
+  --cab-sc-void: color-mix(in srgb,var(--cab-sc-hue) 22%,#0b1324);
+  --cab-hero-bg: linear-gradient(118deg,var(--cab-sc-deep),var(--cab-sc-mid));
+  --cab-hero-orb: radial-gradient(circle,rgba(233,196,106,0.3),transparent
+    70%);
+}
+
+/* 主题场景色相：--theme-hue（淡彩主题）→ 根 --sky（自定义主题） */
+:root { --cab-root-hue: var(--theme-hue, var(--sky)); }
+html[data-theme="shanhaijing"] .pro-arcade {
+  --cab-sc-hue: var(--sky);
+}
+html[data-theme="shanhaijing-light"] .pro-arcade {
+  --cab-sc-hue: var(--sky);
+}
+/* 夜场剧场压暗：保留主题色相，避免亮蓝 --sky 把舞台顶光推得过亮 */
+html[data-theme$="-night"] .pro-arcade,
+html[data-theme="shanhaijing"] .pro-arcade {
+  --cab-sc-deep: color-mix(in srgb,var(--cab-sc-hue) 26%,#0d1526);
+  --cab-sc-mid: color-mix(in srgb,var(--cab-sc-hue) 34%,#162136);
+  --cab-sc-void: color-mix(in srgb,var(--cab-sc-hue) 16%,#090f1d);
+}
+
+/* ── 页头：去掉宋体冕与装饰星号，回归现代无衬线 ── */
+
+[data-arcade="sweet"].pro-arcade .gs-shell {
+  gap: 14px;
+}
+
+[data-arcade="sweet"].pro-arcade h1.gs-title.font-display,
+  [data-arcade="sweet"].pro-arcade h1.gs-title {
+  font-family: var(--font-body);
+  font-weight: 800;
+  letter-spacing: 0;
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+.pro-arcade .scratch-promo .gs-title::before,
+  .pro-arcade .scratch-promo .gs-title::after,
+  .pro-arcade .wheel-page .gs-title::before,
+  .pro-arcade .wheel-page .gs-title::after {
+  content: none !important;
+}
+
+.pro-arcade .gs-title-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--sky) 10%, var(--surface-card));
+}
+
+.pro-arcade .gs-title-ic > svg, .pro-arcade .gs-title-ic > span {
+  width: 20px;
+  height: 20px;
+}
+
+.pro-arcade .gs-back {
+  border-color: var(--border-soft);
+  background: var(--surface-card);
+  color: var(--text-body);
+  border-radius: var(--r-pill);
+  box-shadow: var(--cab-sh-card);
+}
+
+.pro-arcade .gs-head-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.pro-arcade .wp-badge, .pro-arcade .sp-badge {
+  border-radius: var(--r-pill);
+  padding: 3px 10px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-soft);
+  color: var(--text-body);
+  font-weight: 600;
+  font-size: 0.75rem;
+}
+
+/* ── 顶部分段标签：统一胶囊控件，与右侧辅助按钮同高对齐 ── */
+
+.pro-arcade .gtabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--text-strong) 5%, var(--surface-card));
+  border: 1px solid var(--border-soft);
+  box-shadow: none;
+}
+
+.pro-arcade .gtab {
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-sub);
+  background: transparent;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background var(--motion-fast), color var(--motion-fast);
+}
+
+.pro-arcade .gtab.on {
+  background: var(--surface-card);
+  color: var(--sky-text);
+  box-shadow: var(--cab-sh-card);
+}
+
+.pro-arcade .gtab-ic {
+  font-size: 0.875rem;
+  line-height: 1;
+}
+
+.pro-arcade .gs-meta-row > a.arc-chip {
+  min-height: 38px;
+  height: 38px;
+  border-radius: var(--r-pill);
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  background: var(--surface-card);
+  border: 1px solid var(--border-soft);
+  color: var(--sky-text);
+  font-weight: 700;
+  font-size: 0.8125rem;
+}
+
+/* ── 舞台容器：深色聚光剧场替代惨白珍珠盒与 460px 漂浮小图 ── */
+
+[data-arcade="sweet"].pro-arcade .gs-stage-box {
+  background: radial-gradient(80% 60% at 50% 0%,
+    var(--cab-sc-mid), transparent 85%),
+    linear-gradient(180deg, var(--cab-sc-deep), var(--cab-sc-void)) !important;
+  border: 1px solid color-mix(in srgb, var(--cab-gold) 18%,
+    transparent) !important;
+  border-radius: var(--r-xl) !important;
+  box-shadow: var(--cab-sh-lg), var(--cab-hi-top) !important;
+  padding: 24px !important;
+  position: relative;
+  overflow: hidden;
+}
+
+.pro-arcade .gs-stage-box::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(color-mix(in srgb, var(--cab-ink) 7%,
+    transparent) 1px, transparent 1.5px);
+  background-size: 22px 22px;
+  pointer-events: none;
+}
+
+.pro-arcade .gs-stage-box > * {
+  position: relative;
+  z-index: 10;
+}
+
+.pro-arcade .gs-stage {
+  width: 100%;
+  max-width: 560px !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+.pro-arcade .gs-stage .gs-art, .pro-arcade .gs-stage .gs-scrim {
+  background: none !important;
+  display: none;
+}
+
+.pro-arcade .gs-stage .gs-inner {
+  position: relative;
+  padding: 0 !important;
+}
+
+.pro-arcade .gs-body > div:first-child > div[class*="rounded"] {
+  border-color: var(--border-soft);
+  border-radius: var(--r-lg);
+  box-shadow: var(--cab-sh-card);
+}
+
+/* ── 按钮层级：一屏一个实心主行动，次行动柔金，辅助行动中性灰 ── */
+
+.pro-arcade .sw-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+}
+
+.pro-arcade .sw-cta {
+  flex: 1 1 140px;
+  min-height: 48px;
+  border-radius: var(--r-md);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-shadow: none;
+  transition: transform var(--motion-fast), filter var(--motion-fast);
+}
+
+.pro-arcade .sw-cta:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.pro-arcade .sw-cta.cta-primary {
+  background: linear-gradient(180deg, var(--sweet-cta-top),
+    var(--sweet-cta-bottom));
+  color: var(--cab-ink);
+  box-shadow: var(--cab-hi-top);
+}
+
+.pro-arcade .sw-cta.cta-gold {
+  background: color-mix(in srgb, var(--cab-gold) 20%, var(--surface-card));
+  color: var(--cab-gold-deep);
+  border: 1px solid color-mix(in srgb, var(--cab-gold) 45%, transparent);
+  box-shadow: none;
+}
+
+.pro-arcade .sw-cta.cta-auto {
+  background: var(--surface-sunken);
+  color: var(--text-body);
+  border: 1px solid var(--border-soft);
+  box-shadow: none;
+}
+
+.pro-arcade .sw-cta.cta-auto.on {
+  background: color-mix(in srgb, var(--cab-gold) 30%, var(--surface-card));
+  color: var(--cab-gold-ink);
+  border-color: var(--cab-gold);
+}
+
+/* ── 数据条 / 侧栏 / 战绩：对齐紧凑，消除零散药丸云 ── */
+
+.pro-arcade .sw-stat-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.pro-arcade .sw-stat {
+  background: var(--surface-card);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-md);
+  padding: 10px 12px;
+  text-align: center;
+}
+
+.pro-arcade .sw-stat-vl {
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.pro-arcade .gs-side-panel {
+  border: 1px solid var(--border-soft) !important;
+  border-radius: var(--r-lg) !important;
+  box-shadow: var(--cab-sh-card) !important;
+  padding: 16px !important;
+}
+
+.pro-arcade .gs-side-tabbar {
+  background: var(--surface-sunken);
+  border-radius: var(--r-md);
+  padding: 3px;
+}
+
+.pro-arcade .gs-side-tab {
+  border-radius: var(--r-s);
+  min-height: 32px;
+}
+
+.pro-arcade .gs-side-tab.on {
+  background: var(--surface-card);
+  box-shadow: var(--cab-sh-card);
+}
+
+.pro-arcade .sw-hrow {
+  border-bottom: 1px solid var(--border-soft);
+  padding: 9px 2px;
+  font-size: 0.8125rem;
+}
+
+.pro-arcade .sw-hrow:last-child {
+  border-bottom: none;
+}
+
+/* ── 大厅：收敛橙标噪音、卡片与快捷入口统一质感 ── */
+
+.pro-arcade .gc-hero {
+  border-radius: var(--r-xl);
+  border: 1px solid var(--border-soft);
+}
+
+.pro-arcade .gc-hot {
+  background: color-mix(in srgb, var(--cab-ruby) 88%, var(--cab-void));
+  color: var(--cab-ink);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.pro-arcade .gc-badge {
+  background: color-mix(in srgb, var(--cab-gold) 92%, var(--cab-gold-hi));
+  color: var(--cab-gold-ink);
+  font-weight: 800;
+  box-shadow: 0 2px 8px rgba(60 40 8 0.25);
+}
+
+.pro-arcade .gc-card {
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  box-shadow: var(--cab-sh-card);
+}
+
+.pro-arcade .gc-qi {
+  background: var(--surface-card);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-md);
+}
+
+@media (max-width: 1024px) {
+  [data-arcade="sweet"].pro-arcade .gs-stage-box {
+    padding: 16px !important;
+
+  }
+  .pro-arcade .gs-side-stack > section {
+    margin-bottom: 12px;
+
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pro-arcade .gtab, .pro-arcade .sw-cta {
+    transition: none !important;
+
+  }
+}
+
+/* ── 第二轮收口：标题去楷体、深底统计细条与字重统一 ── */
+
+.pro-arcade h2.font-display, .pro-arcade h3.font-display {
+  font-family: var(--font-body) !important;
+  letter-spacing: 0.01em;
+}
+
+.pro-arcade .sw-stat-vl {
+  font-family: var(--font-body) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.pro-arcade .pro-stat-line {
+  color: var(--cab-ink-dim) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.pro-arcade .pro-stat-line b {
+  color: var(--cab-ink) !important;
+}
+
+.pro-arcade .pro-stat-line [class*="warning-text"],
+  .pro-arcade .pro-stat-line [class*="success-text"] {
+  color: var(--cab-gold-hi) !important;
+}
+
+.pro-arcade .pro-chip-row > span {
+  white-space: nowrap;
+  flex: none;
+}
+
+.pro-arcade .pro-chip-row button[aria-pressed="true"] {
+  background: linear-gradient(180deg, var(--sweet-cta-top),
+    var(--sweet-cta-bottom)) !important;
+  color: var(--cab-ink) !important;
+  border-color: transparent !important;
+  box-shadow: var(--cab-sh-card) !important;
+}
+
+/* ── 大厅头图：深海军蓝剧场横幅替代发灰浅蓝与糊棕光斑 ── */
+
+[data-arcade="sweet"].pro-arcade .gc-hero {
+  background: var(--cab-hero-bg) !important;
+  border: 1px solid color-mix(in srgb, var(--cab-gold) 30%,
+    transparent) !important;
+  border-radius: var(--r-xl) !important;
+  box-shadow: var(--cab-sh-lg) !important;
+  color: var(--cab-ink);
+}
+
+.pro-arcade .gc-hero h1.font-display, .pro-arcade .gc-hero h1 {
+  font-family: var(--font-body) !important;
+  color: var(--cab-ink) !important;
+  letter-spacing: 0.01em !important;
+}
+
+.pro-arcade .gc-hero h1::before, .pro-arcade .gc-hero h1::after {
+  display: none !important;
+}
+
+.pro-arcade .gc-hero .pg-eyebrow {
+  color: var(--cab-gold-hi) !important;
+}
+
+.pro-arcade .gc-hero-sub {
+  color: var(--cab-ink) !important;
+}
+
+.pro-arcade .gc-hero-cta {
+  background: var(--cab-gold) !important;
+  color: var(--cab-gold-ink) !important;
+  box-shadow: none !important;
+  font-family: var(--font-body);
+}
+
+.pro-arcade .gc-hero-stat {
+  background: color-mix(in srgb, var(--cab-ink) 7%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--cab-gold) 28%,
+    transparent) !important;
+  box-shadow: none !important;
+}
+
+.pro-arcade .gc-hero-stat b {
+  color: var(--cab-gold-hi) !important;
+  text-shadow: none !important;
+}
+
+.pro-arcade .gc-hero-stat span {
+  color: var(--cab-ink) !important;
+}
+
+.pro-arcade .gc-hero-orb {
+  background: var(--cab-hero-orb) !important;
+}
+
+/* ── 大厅快捷入口与分组头 ── */
+
+.pro-arcade .gc-qi {
+  background: var(--surface-card) !important;
+  border: 1px solid var(--border-soft) !important;
+  border-radius: var(--r-lg) !important;
+  padding: 10px 8px 9px !important;
+  box-shadow: var(--cab-sh-card);
+}
+
+.pro-arcade .gc-qi-ic {
+  overflow: hidden !important;
+  border: 1px solid var(--border-soft) !important;
+  background: var(--cab-deep) !important;
+}
+
+.pro-arcade .gc-qi-ic .gc-scene {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.pro-arcade .gc-qi-lb {
+  color: var(--text-body);
+}
+
+.pro-arcade .gc-group-hd h2 {
+  font-family: var(--font-body) !important;
+  color: var(--text-strong) !important;
+  letter-spacing: 0.02em !important;
+}
+
+.pro-arcade .gc-group-line {
+  height: 1px !important;
+  background: var(--border-soft) !important;
+}
+
+.pro-arcade .gc-group-line::before {
+  display: none !important;
+}
+
+.pro-arcade .gc-group-n {
+  background: var(--surface-sunken) !important;
+  color: var(--text-sub) !important;
+  border: 1px solid var(--border-soft) !important;
+  box-shadow: none !important;
+  font-family: var(--font-body) !important;
+}
+
+/* ── 大厅卡片：彻底修复 position:static 与 42px 残留造成的错位 ── */
+
+[data-arcade="sweet"].pro-arcade .gc-card {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 0 !important;
+  padding: 0 !important;
+  position: relative !important;
+}
+
+[data-arcade="sweet"].pro-arcade .gc-art {
+  position: relative !important;
+  width: 100% !important;
+  height: 116px !important;
+  flex: none !important;
+  border-radius: 0 !important;
+  overflow: hidden !important;
+  display: block !important;
+}
+
+.pro-arcade .gc-art::before, .pro-arcade .gc-art::after {
+  display: none !important;
+}
+
+.pro-arcade .gc-art .gc-scene {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  transition: transform var(--motion-normal);
+}
+
+.pro-arcade .gc-card:hover .gc-scene {
+  transform: scale(1.03);
+}
+
+[data-arcade="sweet"].pro-arcade .gc-hot {
+  top: 10px !important;
+  left: 10px !important;
+  right: auto !important;
+  transform: none !important;
+  padding: 3px 9px !important;
+  letter-spacing: 0.04em;
+  border-radius: var(--r-pill) !important;
+}
+
+[data-arcade="sweet"].pro-arcade .gc-badge,
+  [data-arcade="sweet"].pro-arcade .gc-art:has(.gc-hot) .gc-badge {
+  top: 10px !important;
+  right: 10px !important;
+  left: auto !important;
+  transform: none !important;
+  padding: 3px 9px !important;
+  border-radius: var(--r-pill) !important;
+  font-family: var(--font-body) !important;
+}
+
+[data-arcade="sweet"].pro-arcade .gc-art:has(.gc-badge) .gc-hot {
+  top: 10px !important;
+}
+
+.pro-arcade .gc-soon {
+  top: 10px !important;
+  right: 10px !important;
+  left: auto !important;
+  transform: none !important;
+}
+
+.pro-arcade .gc-body {
+  padding: 12px 14px 14px !important;
+  gap: 4px !important;
+}
+
+.pro-arcade .gc-title {
+  font-family: var(--font-body);
+  font-size: 0.9375rem !important;
+  color: var(--text-strong);
+}
+
+.pro-arcade .gc-sub {
+  color: var(--text-sub);
+  font-size: 0.75rem !important;
+}
+
+.pro-arcade .gc-go {
+  color: var(--sky-text) !important;
+  font-size: 0.75rem !important;
+  font-weight: 700;
+  margin-top: 4px;
+}
+
+/* ── 大厅周常任务：两列任务卡网格 ── */
+
+.pro-arcade .arc-sec {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.pro-arcade .arc-sec > h3 {
+  grid-column: 1 / -1;
+  color: var(--text-strong);
+  font-size: 0.9375rem !important;
+}
+
+.pro-arcade .arc-q {
+  background: var(--surface-card);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+  gap: 10px;
+}
+
+.pro-arcade .arc-q > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.pro-arcade .arc-btn {
+  min-height: 38px;
+  border-radius: var(--r-md);
+  font-family: var(--font-body);
+}
+
+.pro-arcade .arc-btn.primary {
+  background: linear-gradient(180deg, var(--sweet-cta-top),
+    var(--sweet-cta-bottom)) !important;
+  color: var(--cab-ink) !important;
+  border: none !important;
+}
+
+@media (max-width: 768px) {
+  .pro-arcade .arc-sec {
+    grid-template-columns: 1fr;
+
+  }
+  [data-arcade="sweet"].pro-arcade .gc-art {
+    height: 96px !important;
+
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pro-arcade .gc-scene {
+    transition: none !important;
+
+  }
+}
+
+/* ── 第三轮收口：大厅角标排序与快捷封面聚焦 ── */
+.pro-arcade .gc-group-hd h2 { order: 1; }
+.pro-arcade .gc-group-n {
+  order: 2;
+  min-width: 24px;
+  text-align: center;
+}
+.pro-arcade .gc-group-line { order: 3; }
+.pro-arcade .gc-qi-ic .gc-scene {
+  transform: scale(1.18);
+}
+
+/* ── 终轮：清除甜皮渐变字填充，恢复深底白字与柔金光晕 ── */
+.pro-arcade .gc-hero h1,
+.pro-arcade .gc-hero h1.font-display {
+  background: none !important;
+  background-image: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  color: var(--cab-ink) !important;
+  -webkit-text-fill-color: var(--cab-ink) !important;
+}
+.pro-arcade .gc-hero::before {
+  background: var(--cab-hero-orb) !important;
+}
+.pro-arcade .gc-hero-stat b,
+.pro-arcade .gc-hero-stat b.num {
+  background: none !important;
+  background-image: none !important;
+  color: var(--cab-gold-hi) !important;
+  -webkit-text-fill-color: var(--cab-gold-hi) !important;
+}
+
+/* ══ 第四轮：减乱与秩序收敛（统一栏宽 / 卡面同调 / 页头合并 / 面板降噪） ══ */
+
+/* 1. 大厅与所有游戏共用同一条 1200px 中轴栏，消除 1392/1180 乱跳 */
+[data-arcade="sweet"].pro-arcade {
+  max-width: 1200px;
+  margin-inline: auto;
+}
+[data-arcade="sweet"].pro-arcade .gs-shell {
+  max-width: 100% !important;
+  width: 100% !important;
+  margin-inline: 0 !important;
+  gap: 12px !important;
+}
+
+/* 2. 大厅横幅压扁、分组标题去衬线 */
+.pro-arcade .gc-hero {
+  padding: 20px 24px !important;
+  gap: 16px !important;
+}
+.pro-arcade .gc-hero h1 {
+  font-family: var(--font-body) !important;
+  font-size: 1.625rem !important;
+  letter-spacing: 0.02em !important;
+}
+.pro-arcade .gc-group-hd h2 {
+  font-family: var(--font-body) !important;
+  font-size: 0.9375rem !important;
+  color: var(--text-strong) !important;
+  letter-spacing: 0 !important;
+}
+
+/* 3. 卡面去彩虹拼盘：统一深靛蓝剧场底，由 SVG 主视觉提供识别色 */
+.pro-arcade .gc-grid {
+  gap: 12px !important;
+}
+[data-arcade="sweet"].pro-arcade .gc-card {
+  border: 1px solid var(--border-soft) !important;
+  border-radius: var(--r-lg) !important;
+  background: var(--surface-card) !important;
+  box-shadow: none !important;
+  overflow: hidden;
+}
+[data-arcade="sweet"].pro-arcade .gc-art,
+.pro-arcade .gc-tone-sky,
+.pro-arcade .gc-tone-coral,
+.pro-arcade .gc-tone-mint,
+.pro-arcade .gc-tone-sun,
+.pro-arcade .gc-tone-candy,
+.pro-arcade .gc-tone-indigo,
+.pro-arcade .gc-tone-violet,
+.pro-arcade .gc-tone-teal {
+  background-color: var(--cab-sc-deep) !important;
+  background-image: radial-gradient(
+    85% 95% at 50% 0%,
+    var(--cab-sc-mid),
+    var(--cab-sc-deep)
+  ) !important;
+}
+/* 去掉泛滥的红「热门」标，只留右上角真实倍率角标 */
+.pro-arcade .gc-hot {
+  display: none !important;
+}
+.pro-arcade .gc-go {
+  display: none !important;
+}
+[data-arcade="sweet"].pro-arcade .gc-badge,
+[data-arcade="sweet"].pro-arcade .gc-art .gc-badge {
+  top: 8px !important;
+  right: 8px !important;
+  padding: 2px 8px !important;
+  font-size: 0.75rem !important;
+  box-shadow: none !important;
+}
+.pro-arcade .gc-body {
+  padding: 10px 12px 11px !important;
+  gap: 3px !important;
+}
+.pro-arcade .gc-title {
+  font-family: var(--font-body) !important;
+  font-size: 0.875rem !important;
+  font-weight: 700 !important;
+}
+.pro-arcade .gc-sub {
+  padding-right: 0 !important;
+  font-size: 0.75rem !important;
+  white-space: nowrap !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pro-hall-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  border: 1px solid var(--border-soft);
+  color: var(--sky-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* 4. 大厅奖池运营块：去纹章虚线框 / 门禁运维词 / 压边绶带，变素净白卡 */
+[data-arcade="sweet"].pro-arcade .arc {
+  margin-top: 0 !important;
+  padding: 18px !important;
+  gap: 12px !important;
+  background: var(--surface-card) !important;
+  border: 1px solid var(--border-soft) !important;
+  border-radius: var(--r-lg) !important;
+  box-shadow: none !important;
+}
+.pro-arcade .arc-hd h2 {
+  font-family: var(--font-body) !important;
+  font-size: 1rem !important;
+  color: var(--text-strong) !important;
+  letter-spacing: 0 !important;
+}
+.pro-arcade .arc-gate,
+.pro-arcade .arc-gatebox {
+  display: none !important;
+}
+[data-arcade="sweet"].pro-arcade .arc-crest.crest-frame {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px 24px !important;
+  padding: 14px 16px !important;
+  background: var(--surface-sunken) !important;
+  border: 1px solid var(--border-soft) !important;
+  border-radius: var(--r-md) !important;
+  box-shadow: none !important;
+}
+[data-arcade="sweet"].pro-arcade .arc-crest::before {
+  display: none !important;
+  content: none !important;
+}
+.pro-arcade .arc-crest-side,
+.pro-arcade .arc-crest-side.r {
+  order: 1;
+  align-items: flex-start;
+  text-align: left;
+  gap: 2px;
+}
+.pro-arcade .arc-bignum,
+[data-arcade="sweet"].pro-arcade .arc-bignum {
+  font-family: var(--font-body) !important;
+  font-size: 1.125rem !important;
+  font-weight: 800 !important;
+  color: var(--text-strong) !important;
+}
+.pro-arcade .arc-bignum small {
+  font-size: 0.75rem !important;
+  color: var(--text-sub) !important;
+  opacity: 1 !important;
+}
+.pro-arcade .arc-qsub {
+  color: var(--text-sub) !important;
+}
+.pro-arcade .arc-ring {
+  order: 2;
+  width: 56px !important;
+  height: 56px !important;
+  flex: none;
+}
+.pro-arcade .arc-ring::after {
+  inset: 6px !important;
+  background: var(--surface-sunken) !important;
+  border: none !important;
+}
+.pro-arcade .arc-ring b {
+  font-family: var(--font-body) !important;
+  font-size: 0.75rem !important;
+  color: var(--text-body) !important;
+}
+.pro-arcade .arc-ribbon {
+  position: static !important;
+  order: 3;
+  margin-left: auto;
+  padding: 4px 10px !important;
+  border-radius: var(--r-pill) !important;
+  background: var(--sun-soft) !important;
+  border: 1px solid color-mix(in srgb, var(--sun) 24%, transparent) !important;
+  color: var(--sun-text) !important;
+  font-family: var(--font-body) !important;
+  font-size: 0.75rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  box-shadow: none !important;
+}
+.pro-arcade .arc-note {
+  text-align: left !important;
+  margin-top: 0 !important;
+  color: var(--text-sub) !important;
+  line-height: 1.5;
+}
+.pro-arcade .arc-q {
+  background: var(--surface-sunken) !important;
+  box-shadow: none !important;
+}
+
+/* 5. 游戏页头：两种版式统一成「返回 + 图标标题 + 副标 + 右侧音效圆钮」 */
+[data-arcade="sweet"].pro-arcade .gs-head-center {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 8px 10px !important;
+}
+.pro-arcade .gs-head-center .gs-head-mid {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap;
+  align-items: center !important;
+  gap: 4px 12px !important;
+  text-align: left !important;
+  min-width: 0;
+}
+.pro-arcade .gs-head-center .gs-head-line {
+  justify-content: flex-start !important;
+  gap: 8px !important;
+}
+.pro-arcade .gs-head-badges {
+  justify-content: flex-start !important;
+}
+.pro-arcade .gs-head-sub {
+  font-size: 0.8125rem !important;
+  color: var(--text-sub) !important;
+}
+.pro-arcade .mole-page .gs-head-sub,
+.pro-arcade .mole-page .gs-head-mid {
+  color: var(--text-sub) !important;
+}
+[data-arcade="sweet"].pro-arcade .gs-title,
+[data-arcade="sweet"].pro-arcade h1.gs-title.font-display,
+[data-arcade="sweet"].pro-arcade .mole-page .gs-title,
+[data-arcade="sweet"].pro-arcade .wheel-page .gs-title {
+  background: none !important;
+  background-image: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  color: var(--text-strong) !important;
+  -webkit-text-fill-color: var(--text-strong) !important;
+  text-shadow: none !important;
+  font-family: var(--font-body) !important;
+  font-size: 1.375rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0 !important;
+}
+.pro-arcade .gs-title-ic,
+.pro-arcade .mole-page .gs-title-ic {
+  color: var(--sky-text) !important;
+  background: var(--sky-soft) !important;
+}
+.pro-arcade .gs-back,
+.pro-arcade .mole-page .gs-back {
+  display: inline-flex !important;
+  align-items: center;
+  min-height: 34px !important;
+  height: 34px !important;
+  padding: 0 12px !important;
+  border-radius: var(--r-pill) !important;
+  background: var(--surface-card) !important;
+  border: 1px solid var(--border-soft) !important;
+  color: var(--text-body) !important;
+  font-size: 0.75rem !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+.pro-arcade .gs-sfx {
+  margin-left: auto !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  background: var(--surface-card) !important;
+  border: 1px solid color-mix(in srgb, var(--text-strong) 26%,
+    transparent) !important;
+  color: var(--text-body) !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  box-shadow: none !important;
+}
+.pro-arcade .gs-sfx .sfx-state {
+  display: none !important;
+}
+
+/* 6. 余额条与 tabs 归拢到左侧舞台上方，消灭悬空右漂与重复统计 */
+.pro-arcade .gs-meta-row {
+  justify-content: flex-start !important;
+  align-items: center !important;
+  gap: 10px !important;
+  flex-wrap: wrap;
+}
+.pro-arcade .gs-meta-row .gtabs {
+  flex: 0 1 auto !important;
+  margin-left: 0 !important;
+  max-width: 100%;
+}
+[data-arcade="sweet"].pro-arcade .gs-balance {
+  min-height: 42px;
+  padding: 6px 14px !important;
+  gap: 14px !important;
+  background: var(--surface-card) !important;
+  border: 1px solid var(--border-soft) !important;
+  border-radius: var(--r-md) !important;
+  box-shadow: none !important;
+}
+.pro-arcade .gs-balance .num {
+  font-family: var(--font-body) !important;
+  font-variant-numeric: tabular-nums;
+}
+.pro-arcade .wp-bal-row,
+.pro-arcade .mole-page .wp-bal-row {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center;
+  flex: 0 1 auto !important;
+  width: auto !important;
+  max-width: 100% !important;
+  gap: 0 !important;
+  padding: 3px 4px !important;
+  background: var(--surface-card) !important;
+  border: 1px solid var(--border-soft) !important;
+  border-radius: var(--r-md) !important;
+  box-shadow: none !important;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pro-arcade .wp-bal-row > .wp-bal-chip {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  flex: none !important;
+  gap: 6px !important;
+  min-height: 32px;
+  padding: 3px 10px !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.pro-arcade .wp-bal-row > .wp-bal-chip + .wp-bal-chip {
+  border-left: 1px solid var(--border-soft) !important;
+}
+.pro-arcade .wp-bal-chip .wp-bal-ic {
+  width: auto !important;
+  height: auto !important;
+  padding: 0 !important;
+  background: none !important;
+  border: none !important;
+  font-size: 0.875rem !important;
+}
+.pro-arcade .wp-bal-mid {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: baseline;
+  gap: 6px !important;
+}
+.pro-arcade .wp-bal-lb {
+  font-size: 0.75rem !important;
+  color: var(--text-sub) !important;
+  white-space: nowrap;
+}
+.pro-arcade .wp-bal-vl {
+  font-family: var(--font-body) !important;
+  font-size: 0.875rem !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* 舞台内与余额条重复的局数/净收格去掉（转盘与地鼠） */
+[data-arcade="sweet"].pro-arcade .wp-stats {
+  display: none !important;
+}
+
+/* 7. 右栏 340px 真正生效（压过 sweet 的 1280px 断点 320px 强规则） */
+@media (min-width: 1024px) {
+  [data-arcade="sweet"].pro-arcade .gs-body:has(> .gs-side-col) {
+    grid-template-columns: minmax(0, 1fr) 340px !important;
+  }
+  [data-arcade="sweet"].pro-arcade .gs-body:not(:has(> .gs-side-col)) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* 8. 移动端：大厅卡改两列紧凑竖卡，减少一半下滑长度 */
+@media (max-width: 640px) {
+  [data-arcade="sweet"].pro-arcade .gc-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  [data-arcade="sweet"].pro-arcade .gc-art {
+    height: 84px !important;
+  }
+  .pro-arcade .gc-body {
+    padding: 8px 9px 9px !important;
+  }
+  .pro-arcade .gc-title {
+    font-size: 0.8125rem !important;
+  }
+  .pro-arcade .arc-ribbon {
+    margin-left: 0;
+  }
+  .pro-arcade .arc {
+    padding: 14px !important;
+  }
+}
+
+/* 9. 移动端页头收口：音效钮不再被副标题挤落单行，副标题整行省略 */
+@media (max-width: 640px) {
+  [data-arcade="sweet"].pro-arcade .gs-head-center {
+    row-gap: 8px !important;
+  }
+  .pro-arcade .gs-head-center > .gs-back,
+  .pro-arcade .gs-shell > div:has(> .gs-sfx) > .gs-back {
+    order: 1;
+  }
+  .pro-arcade .gs-head-center > .gs-sfx,
+  .pro-arcade .gs-shell > div:has(> .gs-sfx) > .gs-sfx {
+    order: 2;
+    margin-left: auto !important;
+  }
+  .pro-arcade .gs-head-center > .gs-head-mid {
+    order: 3;
+    flex: 1 1 100% !important;
+  }
+  .pro-arcade .gs-head-center .gs-head-sub {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .pro-arcade .gs-shell > div:has(> .gs-sfx) > h1.gs-title {
+    order: 1;
+  }
+  .pro-arcade .gs-shell > div:has(> .gs-sfx) > span {
+    order: 3;
+    flex: 1 1 100% !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 0.75rem !important;
+  }
+}
+
+/* 10. 360px 窄屏余额三格完整内嵌，不在胶囊内横向裁切 */
+@media (max-width: 640px) {
+  .pro-arcade .wp-bal-row,
+  .pro-arcade .mole-page .wp-bal-row {
+    flex-wrap: wrap !important;
+    justify-content: center;
+  }
+  .pro-arcade .wp-bal-row > .wp-bal-chip {
+    flex: 1 0 auto !important;
+    max-width: 100%;
+    justify-content: center;
+    padding: 3px 7px !important;
+    gap: 4px !important;
+  }
+  .pro-arcade .wp-bal-mid {
+    flex-direction: column !important;
+    align-items: center;
+    gap: 2px !important;
+  }
+  .pro-arcade .wp-bal-lb,
+  .pro-arcade .wp-bal-vl {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

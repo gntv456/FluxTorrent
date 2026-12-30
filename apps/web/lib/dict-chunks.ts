@@ -13,6 +13,8 @@
 let cache: Record<string, string | string[]> | null | undefined;
 
 export function readDictChunk(locale: string): string[] | null {
+  // next dev 的 chunk 名与生产构建不同，不能使用上次 build 留下的清单。
+  if (process.env.NODE_ENV === "development") return null;
   if (cache === undefined) {
     try {
       // process.cwd() 在 standalone server 下是 apps/web

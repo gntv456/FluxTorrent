@@ -103,7 +103,6 @@ html[data-glass="on"] :is(
   .td-side-card,
   .td-head,
   .td-curate,
-  .td-specs,
   .td-anchor,
   .wk-panel,
   .wk-card,
@@ -144,7 +143,6 @@ html[data-glass="on"] :is(
   .mainmenu-drop,
   .usermenu__drop,
   .usertools-popover,
-  .torrents-colset__panel,
   .tsb-adv__body,
   /* 银行页「站点银行」弹层（叶子浮层，absolute，内部无再定位子元素）：
      原先漏在清单外——只透了半透明底、没有磨砂，压在亮色净资产条上时
@@ -189,5 +187,34 @@ html[data-glass="on"] :is(
   }
   html[data-glass="on"] .bz-login-card {
     backdrop-filter: blur(var(--glass-blur, 0px)) saturate(1.35);
+  }
+}
+
+/* 减少透明度时，blur(0) 仍会建立包含块，且 saturate 会改变底色。
+   直接撤销滤镜；高对比度用户也使用实心表面。 */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  html[data-glass="on"] body {
+    --glass-alpha: 1;
+  }
+  html .tide-header,
+  html .td-actionbar,
+  html .mobile-tabbar {
+    background: var(--sc-solid);
+  }
+  html body :is(.tide-header, .td-actionbar, .cp-overlay, .mobile-tabbar),
+  html[data-glass="on"] body * {
+    backdrop-filter: none !important;
+  }
+}
+@media (prefers-contrast: more) {
+  html body {
+    --border-soft: var(--text-muted);
+    --line: var(--text-muted);
+    --text-faint: var(--text-strong);
+    --text-sub: var(--text-strong);
+  }
+  html body :focus-visible {
+    outline: 3px solid var(--text-strong);
+    outline-offset: 2px;
   }
 }

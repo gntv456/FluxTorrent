@@ -1,6 +1,13 @@
 "use client";
 
+import "@/app/styles/pt-tasks.css";
+import Link from "next/link";
+import { Icon } from "@/components/icons";
 import { useI18n } from "@/i18n/client";
+import {
+  ratioWatch,
+  type HomeMeSummary,
+} from "@/app/(main)/_parts/home-me-summary";
 
 /** 首页移动仪表盘（M3 方案 §5 + 11-02 重设计）：<md 显示。
  *
@@ -12,14 +19,7 @@ import { useI18n } from "@/i18n/client";
  *  数据来自 /me/overview（个人口径，由调用方 RSC 注入）+ /home 的
  *  ratio_watch_threshold（站点处置线）；组件只做展示，不自己取数。 */
 
-/** 仪表盘要用的个人四项（/me/overview 摘要的形状）。 */
-export interface HomeMeView {
-  uploaded: string;
-  downloaded: string;
-  ratio: string;
-  spark: string;
-  ratioValue: number | null;
-}
+export type HomeMeView = HomeMeSummary;
 
 function greet(h: number, t: { m: string; a: string; e: string; n: string }) {
   if (h < 6) return t.n;
@@ -54,30 +54,22 @@ function siteHour(): number {
  *  刻度按「处置线的 1.5 倍」铺满，处置线本身落在 2/3 处——用户的柱子短于
  *  刻度线就是低于处置线。阈值取不到（后端没下发）时整条不画：画一条没有
  *  刻度的进度条等于骗人说「你离处置线还有一截」。 */
-function RatioGauge({
-  ratio,
-  threshold,
-  lowLabel,
-  okLabel,
-}: {
-  ratio: number | null;
-  threshold: number | null;
-  lowLabel: string;
-  okLabel: string;
+function RatioGauge({ watch }: {
+  watch: NonNullable<ReturnType<typeof ratioWatch>>;
 }) {
-  if (ratio === null || threshold === null || threshold <= 0) return null;
-  const scale = threshold * 1.5;
-  const pct = Math.min(100, (ratio / scale) * 100);
-  const mark = (threshold / scale) * 100;
-  const low = ratio < threshold;
+  const { dict: { mhome: t } } = useI18n();
+  const { low, value, line, gap, pct } = watch;
   return (
     <div className="mhome-gauge">
-      <div className="mhome-gauge__bar">
+      <div className="mhome-gauge__bar" aria-hidden="true">
         <i className={low ? "is-low" : ""} style={{ width: `${pct}%` }} />
-        <u style={{ left: `${mark}%` }} />
+        <u style={{ left: `${100 / 1.5}%` }} />
       </div>
       <p className={low ? "mhome-gauge__note is-low" : "mhome-gauge__note"}>
-        {low ? lowLabel : okLabel}
+        {(low ? t.gaugeLow : t.gaugeOk)
+          .replace("{ratio}", value)
+          .replace("{threshold}", line)
+          .replace("{gap}", gap)}
       </p>
     </div>
   );
@@ -98,25 +90,26 @@ export function MobileHomeHeader({
   /** 站点分享率处置线（ratio_watch_threshold） */
   threshold?: number | null;
 }) {
-  const { dict } = useI18n();
+  const { dict, currency, locale } = useI18n();
   const t = dict.mhome;
   const h = siteHour();
   // -1（ICU 异常）→ 中性问候，避免 SSR/CSR 分歧又避免出现 NaN
   const hello = h < 0 ? t.a : greet(h, t);
-  const hasStreak = typeof streak === "number" && typeof totalDays === "number";
-  const fmt = (v: number) => v.toFixed(2);
-  const gap = threshold != null && me?.ratioValue != null
-    ? Math.max(0, threshold - me.ratioValue).toFixed(2)
-    : "0";
+  const hasStreak =
+    typeof streak === "number" && typeof totalDays === "number";
+  const watch = me && ratioWatch(me, threshold);
+  const initials = brand.match(/[A-Z]/g);
   return (
     <div className="mhome-hero md:hidden">
       <div className="mhome-hero__row">
         <span className="mhome-hero__lg" aria-hidden="true">
-          FT
+          {(initials && initials.length >= 2 ? initials : Array.from(brand))
+            .slice(0, 2)
+            .join("")}
         </span>
         <span className="mhome-hero__hi">
           <b>
-            {hello}，{brand}
+            {hello}{locale === "en" ? ", " : "，"}{me?.username || brand}
           </b>
           {hasStreak ? (
             <i>
@@ -129,7 +122,7 @@ export function MobileHomeHeader({
         {me ? (
           <dl className="mhome-hero__spark num">
             <div>
-              <dt>{t.spark}</dt>
+              <dt>{currency || t.spark}</dt>
               <dd>★ {me.spark}</dd>
             </div>
           </dl>
@@ -148,20 +141,28 @@ export function MobileHomeHeader({
             </div>
             <div>
               <dt>{t.ratio}</dt>
-              <dd>∑ {me.ratio}</dd>
+              <dd>∑ {watch?.value ?? me.ratio}</dd>
             </div>
           </dl>
-          <RatioGauge
-            ratio={me.ratioValue}
-            threshold={threshold ?? null}
-            lowLabel={t.gaugeLow
-              .replace("{ratio}", fmt(me.ratioValue ?? 0))
-              .replace("{threshold}", fmt(threshold ?? 0))
-              .replace("{gap}", gap)}
-            okLabel={t.gaugeOk
-              .replace("{ratio}", fmt(me.ratioValue ?? 0))
-              .replace("{threshold}", fmt(threshold ?? 0))}
-          />
+          {watch && <RatioGauge watch={watch} />}
+          <nav className="mhome-pt" aria-label={dict.my.center}>
+            <Link href="/my/torrentlist" prefetch={false}>
+              <Icon name="seed" size={16} />
+              <span>
+                {dict.mytl.tabSeeding}
+                {me.seeding != null ? ` ${me.seeding}` : ""}
+              </span>
+            </Link>
+            <Link href="/myhr" prefetch={false}>
+              <Icon name="clock" size={16} />
+              <span>
+                {me.hr ? `${dict.uxOpt.statHr} ${me.hr}` : dict.nav.myhr}
+              </span>
+            </Link>
+            <Link href="/me/subscriptions?tab=bookmarks" prefetch={false}>
+              <Icon name="star" size={16} />{dict.my.bookmarksCount}
+            </Link>
+          </nav>
         </>
       ) : null}
     </div>

@@ -16,6 +16,234 @@
   display: none;
 }
 
+/* 七页共用的表单节奏。输入和操作根据卡片的实际可用宽度换行。 */
+.bz-login-intro-brand,
+.bz-login-card,
+.bz-help-row {
+  overflow-wrap: anywhere;
+}
+
+.bz-login-card {
+  container: auth-form / inline-size;
+}
+
+.bz-login-card .auth-card__brand {
+  display: none;
+}
+
+.bz-login-card .auth-card__title {
+  font-family: inherit;
+  font-weight: 750;
+  line-height: 1.25;
+}
+
+.bz-login-card :is(.auth-card__desc, .auth-card__links, .bz-options) {
+  font-size: 0.875rem;
+}
+
+.bz-login-card :is(.auth-card__desc, .auth-card__notice,
+  .auth-card__title, .auth-card__badge) + :is(form, div.flex) {
+  margin-top: 18px;
+}
+
+.bz-login-card :is(.auth-card__badge, .auth-card__foot,
+  .auth-card__notice, .bz-login-notice, .bz-form-error) {
+  font-size: 0.8125rem;
+}
+
+.bz-login-card .auth-card__badge {
+  flex-wrap: wrap;
+  max-width: 100%;
+  border-radius: var(--r-md);
+}
+
+.bz-login-card :is(.auth-card__badge, .auth-card__foot, [role="status"]) a,
+.bz-login-card a[href="/forgot"]:not(.bz-help-row) {
+  display: inline-flex;
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  justify-content: center;
+  align-items: center;
+}
+
+.bz-login-card :is(input:not([type="checkbox"], [type="radio"]), textarea) {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.bz-login-card .ui-field__ctl > input {
+  width: 100%;
+  height: auto;
+  min-height: var(--tap-min);
+  padding-block: 9px;
+}
+
+.bz-login-card :is(.ui-field__label, .bz-fields label) {
+  color: var(--text-body-deep);
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.bz-fields label {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.bz-login-card #login-code-error {
+  margin-top: 8px;
+}
+
+.bz-login-card > div:has(.auth-card__badge) + form {
+  margin-top: 16px;
+}
+
+.bz-login-card .bz-field input {
+  padding-inline: 46px 12px;
+}
+
+.bz-login-card #login-password {
+  padding-right: 56px;
+}
+
+.bz-login-card .bz-field-icon {
+  left: 14px;
+  width: 22px;
+  height: 22px;
+}
+
+.bz-login-card .bz-pwd-toggle svg {
+  width: 20px;
+  height: 20px;
+}
+
+.bz-login-card .bz-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-top: 8px;
+}
+
+.bz-remember {
+  min-height: var(--tap-min);
+}
+
+.bz-checkbox-mark,
+.bz-passkey-btn svg {
+  flex-shrink: 0;
+}
+
+.bz-login-card .bz-totp-toggle {
+  font-size: 0.875rem;
+  color: var(--text-brand);
+  border: none;
+  background: none;
+  padding-inline: 6px;
+  gap: 8px;
+}
+
+.bz-login-card .bz-totp-toggle::before {
+  content: none;
+}
+
+.bz-totp-toggle::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.bz-totp-toggle[aria-expanded="true"]::after {
+  transform: rotate(225deg);
+}
+
+.bz-login-card .bz-actions {
+  margin-top: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+}
+
+.bz-login-card .bz-actions > .bz-submit {
+  grid-column: 1 / -1;
+  font-size: 1.0625rem;
+  letter-spacing: normal;
+}
+
+.bz-login-card .bz-actions > button.bz-passkey-btn:last-child {
+  grid-column: auto;
+}
+
+.bz-login-card .bz-reg-btn {
+  padding: 8px;
+  min-height: var(--tap-min);
+  letter-spacing: normal;
+  font-size: 0.9375rem;
+}
+
+.bz-login-card .bz-account-links {
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.bz-open-reg-slots {
+  text-align: center;
+  font-size: 0.875rem;
+}
+
+.bz-login-card .bz-login-notice {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  color: var(--text-muted);
+}
+
+.auth-resend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.auth-resend input {
+  flex: 2 1 14rem;
+}
+
+.auth-resend button {
+  flex: 1 1 auto;
+  max-width: 100%;
+}
+
+.bz-login-card .auth-captcha {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.auth-captcha button {
+  min-width: var(--tap-min);
+}
+
+@container auth-form (width < 18rem) {
+  .bz-login-card .auth-captcha {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .auth-captcha #captcha-question {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+}
+
+.bz-login-card :is(button, a, input, textarea):focus-visible {
+  outline: 2px solid var(--text-brand);
+  outline-offset: 2px;
+}
+
 /* 登录页左栏标语（日档）向标题色靠两成（2026-12-21）。标语的底是「multiply 配置
  * 图 + 文字纱」，日档纯黑图 100% 时最薄的四档只有 3.98~4.41（summer / orange-pop /
  * gold / calm-green；净底 5.11~5.55，经不起再暗）。30 档逐档实测：靠两成后黑图
@@ -56,6 +284,7 @@
     min-height: 100vh;
     min-height: 100svh;
     align-items: flex-start;
+    container: auth / inline-size;
     padding: 0;
     background: var(--surface-page);
   }
@@ -65,13 +294,15 @@
    * Tab，这 92px（上 12 + 下 80）白吃首屏，贴底抽屉两侧还各留一道缝。
    * 写成 main#main-content 是为了比 ui.css 那一条高一级特异性——本文件
    * 走路由级 import，不该赌它在打包链里排前还是排后。 */
-  main#main-content {
+  main#main-content:has(> .bz-login-page) {
     padding: 0;
   }
 
   .bz-login-canvas {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr;
+    align-items: center;
     width: 100%;
     min-height: 100vh;
     min-height: 100svh;
@@ -82,91 +313,82 @@
     box-shadow: none;
   }
 
-  /* 品牌带：原左栏压成一行（logo 46 + 站名 + 标语 + 说明两行）。
-     带底铺一层「页面底色 → 透明」的渐隐纱：站名 / 标语直接压在站长可配的
-     整页底图上，夜档底图是中灰，浅蓝标语压上去只有 2.45（2026-12-20 手机视口
-     全路由扫描 15 个夜档 × 4 页）。文字是按页面底色调的，纱把底拉回页面底色；
-     下端渐隐，底图在带子以下照常露出。 */
+  /* 品牌与工具各有独立列；字号增大时工具可换到第二行。 */
   .bz-login-intro {
-    z-index: 10;
-    flex: none;
     min-height: 0;
-    /* 底部留 10px 给纱渐隐：说明文字在带子的最后一行，原先渐隐从 62% 高度就开始，
-       那一行压在 72% 的纱上，夜档底图透上来只剩 3.8（13 个夜档 × 4 个认证页） */
-    padding: calc(12px + env(safe-area-inset-top)) 16px 10px;
-    border-right: 0;
-    border-bottom: 0;
-    background: linear-gradient(
-      180deg,
-      var(--surface-page) 0%,
-      var(--surface-page) calc(100% - 10px),
-      color-mix(in srgb, var(--surface-page) 60%, transparent) calc(100% - 4px),
-      transparent 100%
-    );
+    border: 0;
+    background: none;
+    padding: calc(12px + env(safe-area-inset-top)) 6px 12px 14px;
   }
 
-  /* 左栏那张配置图在手机端让位给整页底图，两张叠着只会糊 */
-  .bz-login-intro-bg {
+  .bz-login-intro-bg,
+  .bz-login-intro-tagline,
+  .bz-login-intro-desc {
     display: none;
   }
 
   .bz-login-intro-inner {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-content: center;
-    gap: 0 11px;
-    padding: 0 108px 0 0;
-    background: none; /* 手机端带子已是实心页面底、配置图关掉，不要再叠桌面的垫纱 */
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 0;
+    background: none;
     text-align: left;
   }
 
-  .bz-login-intro-mascot {
-    grid-row: span 3;
-    font-size: 2.875rem;
-  }
-
   img.bz-login-intro-mascot.bz-login-intro-logo {
-    width: 46px;
-    height: 46px;
-    padding: 5px;
+    flex: none;
+    width: 38px;
+    height: 38px;
+    padding: 4px;
     border-radius: var(--r-md);
   }
 
   .bz-login-intro-brand {
-    font-size: 1.3125rem;
+    font-size: 1.125rem;
     line-height: 1.25;
-    letter-spacing: -0.2px;
+    letter-spacing: normal;
   }
 
-  .bz-login-intro-tagline {
-    font-size: 0.8125rem;
-    line-height: 1.4;
-    letter-spacing: 0;
-  }
-
-  .bz-login-intro-desc {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    max-width: none;
-    font-size: 0.75rem;
-    line-height: 1.5;
-  }
-
-  /* 主题 / 语言：从独占一行改成压在品牌带右端的托盘里 */
   .bz-login-lang-row {
-    position: absolute;
+    position: relative;
     z-index: 30;
-    top: calc(12px + env(safe-area-inset-top));
-    right: 12px;
-    gap: 2px;
-    grid-column: auto;
-    grid-row: auto;
-    padding: 2px;
-    border: 1px solid var(--border-soft);
-    border-radius: var(--r-md);
-    background: var(--surface-card);
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    padding: 0;
+    margin: calc(8px + env(safe-area-inset-top)) 12px 8px 0;
+  }
+
+  .bz-login-canvas::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    grid-column: 1 / -1;
+    grid-row: 1;
+    background: var(--surface-page);
+  }
+
+  @container auth (width < 19rem) {
+    .bz-login-canvas {
+      grid-template-rows: auto auto 1fr;
+    }
+    .bz-login-intro {
+      grid-column: 1 / -1;
+      padding-bottom: 4px;
+    }
+    .bz-login-lang-row {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      margin-top: 0;
+    }
+    .bz-login-canvas::before {
+      grid-row: 1 / 3;
+    }
+    .bz-login-canvas .bz-login-card {
+      grid-row: 3;
+    }
   }
 
   .bz-login-lang-row button {
@@ -184,7 +406,9 @@
     flex: none;
     width: 100%;
     max-height: none;
-    margin-top: auto;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-top: clamp(12px, 4svh, 36px);
     overflow: visible;
     padding: 22px 16px calc(20px + env(safe-area-inset-bottom));
     border-top: 1px solid var(--border-soft);
@@ -236,7 +460,7 @@
     letter-spacing: 0.01em;
   }
 
-  /* 辅助链接：桌面那张多行卡收进抽屉，开放注册横幅留在原位常显 */
+  /* 手机端的辅助操作收进抽屉。 */
   .bz-account-links {
     padding: 0;
     border: 0;
@@ -244,12 +468,6 @@
     box-shadow: none;
   }
 
-  /* 开放注册横幅留在原位常显（P-682 的主入口），热区从 38 补到 44 */
-  .bz-open-reg-banner {
-    min-height: var(--tap-min);
-  }
-
-  .bz-no-account,
   .bz-assist-desktop {
     display: none;
   }
@@ -462,7 +680,7 @@
   }
 
   /* 卡内品牌行回来（左栏此刻是「另一块屏」，右栏标一次身份不算重复） */
-  .auth-card__brand {
+  .bz-login-card .auth-card__brand {
     display: flex;
   }
 
@@ -492,8 +710,8 @@
 
   .bz-pwd-toggle {
     right: 17px;
-    width: 30px;
-    height: 30px;
+    width: var(--tap-min);
+    height: var(--tap-min);
     padding: 3px;
   }
 
@@ -510,7 +728,6 @@
     box-shadow: inset 0 0 0 1px var(--hairline-soft);
   }
 
-  .bz-no-account,
   .bz-assist-desktop {
     display: block;
   }
@@ -519,9 +736,6 @@
     display: none;
   }
 
-  .bz-open-reg-banner {
-    min-height: 0;
-  }
 
   .bz-login-notice {
     margin-top: 10px;

@@ -1,6 +1,7 @@
+import "@/app/styles/pt-tasks.css";
 import Link from "next/link";
 import { UsercpPanel, type Overview } from "@/components/usercp";
-import { USERCP_NAV, type UsercpTab } from "@/lib/usercp-nav";
+import { USERCP_NAV } from "@/lib/usercp-nav";
 import { PageHeader } from "@/components/ui/page-header";
 import { Badge } from "@/components/ui/badge";
 import { getDict } from "@/i18n/server";
@@ -9,18 +10,6 @@ import { getSiteProfile } from "@/lib/site-profile";
 import { api } from "@/lib/api-client";
 
 export const dynamic = "force-dynamic";
-
-const VALID_TABS: UsercpTab[] = [
-  "overview",
-  "personal",
-  // 「自定义字段」此前只在 USERCP_NAV 与 UsercpPanel 里存在，这一份白名单漏了它
-  // ⇒ 侧栏点得动、`/my?tab=fields` 却静默回落概览（样图 § ucp 的七档之一）。
-  "fields",
-  "tracker",
-  "forum",
-  "security",
-  "wishlist",
-];
 
 /** 控制面板 —— 像素级复刻 NexusPHP usercp：侧边六项导航 + 账户概览/四组设定 */
 export default async function MyPage({
@@ -33,19 +22,12 @@ export default async function MyPage({
   // 页面头所需的身份信息（样图 § pg-head：面包屑 + 标题 + 描述 + 右侧徽章）。
   // 取不到就降级为无描述，绝不因此挡住控制面板本身。
   const ov = await api.get<Overview>("/api/v1/me/overview").catch(() => null);
-  // 心愿单 tab 受模块开关（0209 P2-15：此前关模块后 tab 仍在，点了看空面板）
-  const wishlistOn = profile?.modules?.wishlist !== false;
-  const valid = wishlistOn
-    ? VALID_TABS
-    : VALID_TABS.filter((t) => t !== "wishlist");
+  const nav = USERCP_NAV.filter(({ key }) =>
+    (key !== "wishlist" || profile?.modules?.wishlist !== false) &&
+    (key !== "forum" || profile?.modules?.forums !== false),
+  );
   const sp = await searchParams;
-  const tab = valid.includes(sp.tab as UsercpTab)
-    ? (sp.tab as UsercpTab)
-    : "overview";
-  // 侧边栏与页面级过滤同源（0209 P2-15：客户端 setTab 绕过了页面滤 tab）
-  const nav = wishlistOn
-    ? USERCP_NAV
-    : USERCP_NAV.filter((n) => n.key !== "wishlist");
+  const tab = nav.find(n => n.key === sp.tab)?.key ?? "overview";
   // 站龄（整年）：描述行「用户名 · 等级 · N 年站龄」（样图措辞）
   const years = ov?.created_at
     ? Math.max(
@@ -78,9 +60,10 @@ export default async function MyPage({
       />
       <UsercpPanel initialTab={tab} nav={nav} />
       <p className="flex flex-wrap gap-x-3 text-xs text-sub">
+        {tab !== "overview" &&
         <Link href="/account-health" className="faqlink tapx">
           {accountHealthCopy[locale].title}
-        </Link>
+        </Link>}
         <Link href="/faq" className="faqlink tapx">
           {dict.faq.title}
         </Link>

@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useMediaQuery } from "@/lib/hooks/use-media";
-import { FoldMobile } from "@/components/fold-mobile";
+import { useIsCompact, useMediaQuery } from "@/lib/hooks/use-media";
+import { Fold } from "@/components/fold";
 
 /** 详情页主栏标签组（2026-11-13 省高改版）：左主栏十来块折叠卡平铺、
  *  全收起时折叠头也要吃 ~700px——改为规格条/简介之外的段落收进一个
@@ -41,26 +41,42 @@ export function TorrentSectionTabs({
 }) {
   // 与移动端锚点条（td-anchor 的 768 档）同断点：≤768 平铺回落
   const compact = useMediaQuery("(max-width: 768px)", false);
+  // 由同一层判定折叠态，避免子组件二次探测宽度又关掉直链目标。
+  const phone = useIsCompact();
   const [active, setActive] = useState(items[0]?.id ?? "");
   // 挂载过的 tab 集合（Fold revealed 语义）：首访问才挂载、切回不重拉
   const [visited, setVisited] = useState<ReadonlySet<string>>(
     () => new Set(items[0] ? [items[0].id] : []),
   );
 
-  // 旧锚点兼容（桌面）：#td-files 等命中即切 tab 并挂载。
-  // hashchange 覆盖侧栏「查看全部」与站外旧链；初始 hash 同样生效。
+  function select(id: string) {
+    setActive(id);
+    setVisited(prev => prev.has(id) ? prev : new Set(prev).add(id));
+  }
+
+  // 隐藏的 tabpanel 不能原生定位，等切换完成后再对齐导航。
   useEffect(() => {
+    let frame = 0;
     const apply = () => {
-      const h = decodeURIComponent(location.hash.slice(1));
-      if (h && items.some((it) => it.id === h)) {
-        setActive(h);
-        setVisited((prev) => (prev.has(h) ? prev : new Set(prev).add(h)));
-      }
+      cancelAnimationFrame(frame);
+      const h = location.hash.slice(1);
+      if (!items.some(it => it.id === h) && h !== "td-sec-descr") return;
+      if (h !== "td-sec-descr") select(h);
+      frame = requestAnimationFrame(() => {
+        const target = document.getElementById(h);
+        if (target instanceof HTMLDetailsElement) target.open = true;
+        (target?.closest(".td-tabs") ?? target)?.scrollIntoView({
+          block: "start", behavior: "instant",
+        });
+      });
     };
     apply();
     window.addEventListener("hashchange", apply);
-    return () => window.removeEventListener("hashchange", apply);
-  }, [items]);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange", apply);
+    };
+  }, [items, compact, phone]);
 
   // router.refresh 后 items 可能变（段落显隐调整）：active 失效回落首 tab
   const cur = items.some((it) => it.id === active)
@@ -72,9 +88,10 @@ export function TorrentSectionTabs({
     return (
       <>
         {items.map((it) => (
-          <FoldMobile key={it.id} title={it.label} count={it.count} id={it.id}>
+          <Fold key={it.id} title={it.label} count={it.count}
+            id={it.id} open={!phone}>
             {it.node}
-          </FoldMobile>
+          </Fold>
         ))}
       </>
     );
@@ -83,20 +100,30 @@ export function TorrentSectionTabs({
   if (items.length === 0) return null;
   return (
     <section className="td-tabs">
-      <nav className="td-tabs__bar" aria-label={navLabel}>
-        {items.map((it) => (
+      <div role="tablist" className="td-tabs__bar" aria-label={navLabel}>
+        {items.map((it, i) => (
           <button
             key={it.id}
             type="button"
             role="tab"
             aria-selected={cur === it.id}
-            aria-controls={`td-tabpanel-${it.id}`}
+            id={`tab-${it.id}`}
+            aria-controls={it.id}
+            tabIndex={cur === it.id ? 0 : -1}
             className={`td-tabs__tab${cur === it.id ? " is-on" : ""}`}
-            onClick={() => {
-              setActive(it.id);
-              setVisited((prev) =>
-                prev.has(it.id) ? prev : new Set(prev).add(it.id),
-              );
+            onClick={() => select(it.id)}
+            onKeyDown={e => {
+              if (e.altKey || e.metaKey || e.ctrlKey) return;
+              const n = items.length;
+              const next = {
+                Home: 0, End: n - 1,
+                ArrowRight: (i + 1) % n, ArrowLeft: (i + n - 1) % n,
+              }[e.key];
+              if (next == null) return;
+              e.preventDefault();
+              const { id } = items[next];
+              select(id);
+              document.getElementById(`tab-${id}`)?.focus();
             }}
           >
             {it.label}
@@ -105,12 +132,14 @@ export function TorrentSectionTabs({
             ) : null}
           </button>
         ))}
-      </nav>
+      </div>
       {items.map((it) => (
         <div
           key={it.id}
           id={it.id}
           role="tabpanel"
+          aria-labelledby={`tab-${it.id}`}
+          tabIndex={0}
           hidden={cur !== it.id}
           className="td-tabs__panel"
         >

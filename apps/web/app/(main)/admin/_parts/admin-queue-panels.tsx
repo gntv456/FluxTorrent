@@ -30,14 +30,13 @@ export function ReviewsPanel({
   denyReasons,
   denyReasonId,
   onDenyReason,
-  onDecide,
   onDetail,
   onPostpone,
   onBatch,
   onResume,
   status,
   onStatus,
-  failed,
+  loading, failed,
   onRetry,
 }: {
   reviews: PendingTorrent[];
@@ -47,7 +46,6 @@ export function ReviewsPanel({
   denyReasons: DenyReason[];
   denyReasonId: number | null;
   onDenyReason: (id: number | null) => void;
-  onDecide: (torrentId: number, approve: boolean) => void;
   /** 打开「种子审核详情」弹窗（种子详情页内容，审核员就地查看） */
   onDetail: (torrentId: number) => void;
   /** 暂缓（证据不足挂起，POST /admin/reviews/postpone；0306 补接线） */
@@ -55,6 +53,7 @@ export function ReviewsPanel({
   /** 批量通过本页全部待审（POST /admin/reviews/batch；自审条目由后端跳过） */
   onBatch: (ids: number[], approve: boolean) => void;
   /** P0-4：队列取数失败，不能被读成「队列为空」 */
+  loading: boolean;
   failed: boolean;
   onRetry: () => void;
   /** 暂缓恢复（POST /admin/reviews/resume；暂缓视图专用） */
@@ -65,7 +64,8 @@ export function ReviewsPanel({
 }) {
   const { dict } = useI18n();
   const a = dict.admin as unknown as Record<string, string>;
-  const pageSize = reviews.length || 50;
+  if (loading) return <p aria-busy role="status">{dict.common.loading}</p>;
+  const pageSize = 50;
   const pageIds = reviews.map((t) => t.id);
   const postponed = status === 4;
   // 审核动作钮走 .ui-btn 令牌按钮族（primary 通过 / danger 拒绝 /
@@ -74,7 +74,7 @@ export function ReviewsPanel({
   return (
     <section className={PANEL_LG}>
       <ReviewQueueToolbar
-        total={total}
+        total={failed ? null : total}
         offset={offset}
         pageSize={pageSize}
         itemCount={pageIds.length}
@@ -155,7 +155,7 @@ export function ReviewsPanel({
                 onClick={() => onDetail(t.id)}
                 className="ui-btn ui-btn--ghost ui-btn--sm"
               >
-                {a.queueOpen}
+                {postponed ? a.queueOpen : a.reviewDetailTitle}
               </button>
             {postponed ? (
               /* 暂缓视图：只能先恢复待审（decide 的 WHERE 谓词只认
@@ -166,18 +166,6 @@ export function ReviewsPanel({
               </button>
             ) : (
               <>
-                <button
-                  onClick={() => onDecide(t.id, true)}
-                  className="ui-btn ui-btn--primary ui-btn--sm"
-                >
-                  {a.approve}
-                </button>
-                <button
-                  onClick={() => onDecide(t.id, false)}
-                  className="ui-btn ui-btn--danger ui-btn--sm"
-                >
-                  {a.reject}
-                </button>
                 {/* 0306：暂缓口（证据不足挂起），后端 v4_http 早已就绪 */}
                 <button
                   onClick={() => onPostpone(t.id)}

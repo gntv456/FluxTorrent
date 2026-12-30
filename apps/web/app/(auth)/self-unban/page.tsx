@@ -82,7 +82,7 @@ export default function SelfUnbanPage() {
             {dict.selfUnban.noToken}
           </p>
         )}
-        {!done && (
+        {!done && token && (
           <button
             type="button"
             onClick={() => void unban()}
@@ -99,7 +99,7 @@ export default function SelfUnbanPage() {
         )}
       </div>
       <div className="auth-card__links">
-        <Link href="/login">{dict.forgot.backToLogin}</Link>
+        {!done && <Link href="/login">{dict.forgot.backToLogin}</Link>}
         {/* IA 路由普查（2026-12-22）：本页此前只有「返回登录」一个出口——
             被封用户回到登录页还是登不进来，页脚文案让他「申诉」却没给路。
             补与登录页辅助链接同款的两条出路；文案复用 dict.login 现成键。 */}

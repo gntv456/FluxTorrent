@@ -65,13 +65,22 @@ function VerifyInner() {
   }, [email, busy]);
 
   const resendForm = (
-    <div className="flex flex-col gap-2">
-      <label className="flex flex-col gap-1">
-        <span className="text-xs text-sub">
-          {dict.emailVerify.resendLabel}
-        </span>
-        <div className="flex gap-2">
+    <form
+      className="flex flex-col gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void resend();
+      }}
+    >
+      <label htmlFor="resend-email" className="text-sm text-sub">
+        {dict.emailVerify.resendLabel}
+      </label>
+      <div className="auth-resend">
           <input
+            id="resend-email"
+            type="email"
+            autoComplete="email"
+            required
             className={`${INPUT_LG} flex-1`}
             placeholder={dict.emailVerify.emailPh}
             value={email}
@@ -79,18 +88,16 @@ function VerifyInner() {
             inputMode="email"
           />
           <button
-            type="button"
+            type="submit"
             className="min-h-[44px] shrink-0 rounded-full border
-              border-line bg-[var(--surface-card)] px-4 text-xs font-bold
+              border-line bg-[var(--surface-card)] px-4 text-sm font-bold
               text-ink disabled:opacity-40"
-            disabled={!email.includes("@") || busy}
+            disabled={busy}
             aria-busy={busy}
-            onClick={() => void resend()}
           >
             {dict.emailVerify.resendBtn}
           </button>
-        </div>
-      </label>
+      </div>
       {/* P-110：重发的失败必须有落点。旧版把错误写进 msg，而 msg 只在
           「验证失败」那一支渲染——空手进来（没带 token）的用户点重发，
           限流/未配邮件服务时界面一动不动，像按钮坏了。 */}
@@ -104,7 +111,7 @@ function VerifyInner() {
           {dict.emailVerify.resentNote}
         </p>
       )}
-    </div>
+    </form>
   );
 
   return (
@@ -112,9 +119,9 @@ function VerifyInner() {
       title={dict.emailVerify.title}
       heroTag={dict.emailVerify.heroTag}
       heroDesc={dict.emailVerify.heroDesc}
-      badge={dict.emailVerify.badge}
+      badge={state === "idle" ? dict.emailVerify.badge : undefined}
       notice={
-        token
+        state !== "idle" ? undefined : token
           ? fmt(dict.emailVerify.intro, { hours: 48 })
           : dict.emailVerify.noTokenHint
       }
@@ -135,7 +142,7 @@ function VerifyInner() {
         {state === "ok" && (
           <p role="status" className="text-sm">
             {dict.emailVerify.okPrefix}
-            <Link className="font-bold text-sky" href="/login">
+            <Link className="font-bold text-[var(--text-brand)]" href="/login">
               {dict.emailVerify.okLink}
             </Link>
             {dict.emailVerify.okSuffix}
@@ -144,7 +151,7 @@ function VerifyInner() {
         {state === "already" && (
           <p role="status" className="text-sm">
             {dict.emailVerify.alreadyPrefix}
-            <Link className="font-bold text-sky" href="/login">
+            <Link className="font-bold text-[var(--text-brand)]" href="/login">
               {dict.emailVerify.alreadyLink}
             </Link>
             {dict.emailVerify.alreadySuffix}
@@ -167,9 +174,11 @@ function VerifyInner() {
           </>
         )}
       </div>
-      <div className="auth-card__links">
-        <Link href="/login">{dict.forgot.backToLogin}</Link>
-      </div>
+      {(state === "idle" || state === "err") && (
+        <div className="auth-card__links">
+          <Link href="/login">{dict.forgot.backToLogin}</Link>
+        </div>
+      )}
     </AuthCanvas>
   );
 }

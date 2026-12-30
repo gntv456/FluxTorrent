@@ -2,7 +2,7 @@
 
 import { CELL_CARD_SUB } from "@/lib/ui-classes";
 
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { useParams } from "next/navigation";
 import { dateLocale, fmt } from "@/i18n/config";
 import { useI18n } from "@/i18n/client";
@@ -19,6 +19,8 @@ import { useClassNames } from "@/lib/hooks/use-class-names";
 import { UserDetailHero } from "./admin-user-detail-hero";
 import { ProfilePanels } from "./admin-user-detail-panels";
 import { DetailTabsBody } from "./admin-user-detail-tabs";
+import { AdminAccess } from "./use-admin-directory";
+import { AdminReadStatus } from "./admin-read";
 
 /** 后台用户详情（同类站 Filament UserResource 的 user-profile 口径）：
  *  字段全景 + 管理动作 + 关联数据 tab（火花流水 / 登录记录 / 做种列表）。
@@ -34,14 +36,45 @@ const TAB_BTN = "min-h-11 rounded-full px-4 text-sm font-bold";
 const TAB_BTN_OFF = CELL_CARD_SUB;
 // 临时密码提示条样式
 const TMP_PASS_CLS =
-  "rounded-[var(--r-md)] bg-sky-soft p-3 font-mono text-sm text-ink";
+  "rounded-[var(--r-md)] bg-[var(--tone-brand-soft)] p-3 font-mono text-sm";
+
+// 与 admin_http/user_grant_item.rs 的效果与权限分派保持一致。
+const creditItems = new Set(["gift_spark", "upload_credit"]);
+const propItems = new Set([
+  "invite", "temp_invite", "voucher_free", "voucher_neutral",
+  "makeup_card", "resub_card",
+]);
+
+export function grantableAdminItems(
+  items: { id: number; name: string; kind: string }[],
+  perms: readonly string[],
+) {
+  return items.filter(({ kind }) =>
+    (creditItems.has(kind) && perms.includes("user.adjust")) ||
+    (propItems.has(kind) && perms.includes("prop.manage")),
+  );
+}
 
 export function AdminUserDetailPage() {
   const params = useParams<{ id: string }>();
+  const { dict } = useI18n();
+  const uid = Number(params.id);
+  const perms = useContext(AdminAccess);
+  if (!perms.includes("user.view")) {
+    return <p role="alert">{dict.admin.toolUnavailable}</p>;
+  }
+  if (!Number.isSafeInteger(uid) || uid <= 0 || !/^\d+$/.test(params.id)) {
+    return <p role="alert">{dict.userDetail.loadFail}</p>;
+  }
+  // 更换对象时连同操作草稿、弹窗、临时密码及关联数据一起重建。
+  return <UserDetail key={uid} uid={uid} />;
+}
+
+function UserDetail({ uid }: { uid: number }) {
   const { locale, dict, currency } = useI18n();
+  const perms = useContext(AdminAccess);
   // 等级名来自 user_classes（站长可改），不再读 i18n 写死名单
   const classList = useClassNames();
-  const uid = Number(params.id);
   const [adjust, setAdjust] = useState(false);
   const [adj, setAdj] = useState({
     up: "0",
@@ -56,9 +89,11 @@ export function AdminUserDetailPage() {
   const [askStatus, setAskStatus] = useState<0 | 1 | 2 | null>(null);
   const [statusReason, setStatusReason] = useState("");
   const [askAct, setAskAct] = useState<AskAct | null>(null);
-  const ud = dict.userDetail;
   const dicts = useAdminPanelDicts(uid);
   const tabs = useDetailTabs(uid);
+  const items = grantableAdminItems(dicts.items, perms);
+  const itemId = items.some(it => String(it.id) === dicts.itemId)
+    ? dicts.itemId : "";
 
   const actions = useAdminUserActions({
     uid,
@@ -72,7 +107,7 @@ export function AdminUserDetailPage() {
       permGrant: dicts.permGrant,
       medalId: dicts.medalId,
       medalDays: dicts.medalDays,
-      itemId: dicts.itemId,
+      itemId,
       jixiaoTypeId: dicts.jixiaoTypeId,
       jixiaoPeriod: dicts.jixiaoPeriod,
       newName: dicts.newName,
@@ -87,12 +122,7 @@ export function AdminUserDetailPage() {
     setRoles: dicts.setRoles,
   });
 
-  if (!d)
-    return (
-      <p className="py-8 text-center text-sub">
-        {msg ?? dict.userDetail.loading}
-      </p>
-    );
+  if (!d || msg) return <AdminReadStatus failed={!!msg} retry={load} />;
 
   const dt = (s: string | null) =>
     s ? new Date(s).toLocaleString(dateLocale(locale)) : "—";
@@ -106,13 +136,14 @@ export function AdminUserDetailPage() {
       <div className="flex flex-wrap gap-2" role="tablist">
         {(
           [
-            ["profile", dict.userDetail.tabProfile],
-            ["spark", fmt(dict.userDetail.tabSpark, { magic: currency })],
-            ["logins", dict.userDetail.tabLogins],
-            ["seeding", dict.userDetail.tabSeeding],
-            ["audit", dict.userDetail.tabAudit],
+            ["profile", dict.userDetail.tabProfile, "user.view"],
+            ["spark", fmt(dict.userDetail.tabSpark, { magic: currency }),
+              "sparklog.view"],
+            ["logins", dict.userDetail.tabLogins, "loginlogs.view"],
+            ["seeding", dict.userDetail.tabSeeding, "user.view"],
+            ["audit", dict.userDetail.tabAudit, "audit.view"],
           ] as const
-        ).map(([k, label]) => (
+        ).map(([k, label, perm]) => perms.includes(perm) && (
           <button
             key={k}
             role="tab"
@@ -120,7 +151,7 @@ export function AdminUserDetailPage() {
             onClick={() => tabs.setTab(k)}
             className={`${TAB_BTN} ${
               tabs.tab === k
-                ? "bg-sky text-[var(--text-on-accent)]"
+                ? "bg-[var(--tone-brand-strong)] text-[var(--tone-on-accent)]"
                 : TAB_BTN_OFF
             }`}
           >
@@ -133,7 +164,8 @@ export function AdminUserDetailPage() {
         <>
           <ProfilePanels d={d} currency={currency} dt={dt} />
           {/* 自定义字段值（G4）：运营侧查看/代改；站长没建字段时组件自身不渲染 */}
-          <AdminUserFieldsPanel userId={d.id} />
+          {perms.includes("userfields.manage") &&
+            <AdminUserFieldsPanel userId={d.id} />}
           {actions.tmpPass && (
             <p className={TMP_PASS_CLS}>
               {fmt(dict.userDetail.tmpPass, { pass: actions.tmpPass })}
@@ -176,8 +208,8 @@ export function AdminUserDetailPage() {
             medalDays={dicts.medalDays}
             setMedalDays={dicts.setMedalDays}
             setMedalId={dicts.setMedalId}
-            items={dicts.items}
-            itemId={dicts.itemId}
+            items={items}
+            itemId={itemId}
             setItemId={dicts.setItemId}
             jixiaoTypes={dicts.jixiaoTypes}
             jixiaoTypeId={dicts.jixiaoTypeId}
@@ -215,6 +247,7 @@ export function AdminUserDetailPage() {
 
       <DetailTabsBody tabs={tabs} dt={dt} />
       <UserDetailDialogs
+        busy={actions.busy}
         askStatus={askStatus}
         setAskStatus={setAskStatus}
         statusReason={statusReason}
@@ -226,11 +259,11 @@ export function AdminUserDetailPage() {
         uid={uid}
         onStatus={(next, reason) => actions.changeStatus(next, reason)}
         onAct={(act) => {
-          if (act === "rename") actions.submitRename();
-          else if (act === "resetPass") actions.resetPass();
-          else if (act === "clearUp") actions.clearTraffic("up");
-          else if (act === "clearDown") actions.clearTraffic("down");
-          else actions.deleteUser();
+          if (act === "rename") return actions.submitRename();
+          if (act === "resetPass") return actions.resetPass();
+          if (act === "clearUp") return actions.clearTraffic("up");
+          if (act === "clearDown") return actions.clearTraffic("down");
+          return actions.deleteUser();
         }}
       />
     </div>

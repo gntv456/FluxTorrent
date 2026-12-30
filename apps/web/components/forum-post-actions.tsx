@@ -188,7 +188,7 @@ export function PostActions({
   // 文字色 text-sub 而非 text-sub/70（2026-12-18 HIG 对比度审查）：七成透明
   // 压 94% 白卡只有 2.9:1，低于 4.5；与楼层底条的时间/等级同为次级色。
   const btn =
-    "inline-flex min-h-9 items-center justify-center rounded-full " +
+    "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full " +
     "border border-transparent px-1.5 text-xs text-sub transition " +
     "hover:border-line hover:bg-[var(--surface-sunken)] " +
     "hover:text-[var(--tone-brand)] active:scale-[0.97] disabled:opacity-50";
@@ -227,7 +227,7 @@ export function PostActions({
       </button>
       {canMod && !isSelf && (
         <button
-          className="inline-flex min-h-9 items-center justify-center rounded-full border border-transparent px-1.5 text-xs text-sub transition hover:border-line hover:bg-[var(--surface-sunken)] hover:text-[var(--danger-text)] disabled:opacity-50"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-transparent px-1.5 text-xs text-sub transition hover:border-line hover:bg-[var(--surface-sunken)] hover:text-[var(--danger-text)] disabled:opacity-50"
           disabled={busy}
           onClick={() => setAskDel(true)}
         >

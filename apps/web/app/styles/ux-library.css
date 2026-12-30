@@ -3,6 +3,20 @@
    色值只走语义令牌；触控底线只用 --tap-min。 */
 
 /* 折叠壳（2026-11-23 站长拍板）：四行 chip 墙默认收起，首屏只留一行 summary。 */
+.pt-filters {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pt-filters > .ux-facets__chip {
+  min-height: 44px;
+  min-width: 44px;
+  font-weight: 600;
+}
+.pt-filters .ux-facets-wrap { flex: 1 1 8rem; min-width: 0; }
+.pt-filters .ux-facets-wrap[open] { flex-basis: 100%; }
+.pt-filters .ux-facets-summary { min-height: 44px; }
 .ux-facets-wrap > .ux-facets {
   margin-top: 8px;
 }
@@ -61,7 +75,7 @@
   border-radius: 99px;
   background: var(--accent-soft, var(--surface-sunken));
   color: var(--sky-text);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.25rem;
   text-align: center;
@@ -127,11 +141,16 @@
   transform: scale(0.97);
   background: var(--tone-brand-soft);
 }
-.ux-facets__chip[aria-pressed="true"] {
+.ux-facets__chip[aria-current="true"] {
   border-color: var(--tone-brand-border);
   background: var(--tone-brand-soft);
   color: var(--tone-brand);
   font-weight: 800;
+}
+.ux-facets__chip[aria-current="true"]::before,
+.torrents-modes a[aria-current="true"]::before {
+  content: "✓";
+  margin-inline-end: 0.25em;
 }
 .ux-facets__chip:focus-visible,
 .ux-facets__save-btn:focus-visible,
@@ -179,7 +198,7 @@
    时渲染（torrents/page.tsx 以 chips.length 门控）——没筛选时它不说明任何
    状态，只是在手机端独占一行。 */
 .ux-total__sync {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 

@@ -225,81 +225,22 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  /* 工具行五个控件合计 ~400px，356px 宽放不下、此前折成错位的两行
-     （列设置垂直居中、每页条数掉行）。改一行横向滚动：不折行、
-     右缘被裁即是「可滑」暗示。行的结构是 TorrentsToolbarRow（客户端壳，
-     挂 data-scroll-edge）。 */
-  .torrents-colset {
-    flex: none;
+  /* 第一行：总数 + 列设置 + 官种。第二行：三项展示偏好，
+     选项过长或文字放大时按原生 select 的固有宽度自动换行。 */
+  .torrents-tools > div:first-child { margin-inline-end: auto; }
+  .torrents-tools .torrents-toolbar,
+  .torrents-tools .torrents-modes { display: contents; }
+  .torrents-options {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
   }
-  .torrents-toolbar {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    gap: 8px;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
+  .torrents-options select {
+    flex: 1 1 auto;
+    max-width: 100%;
   }
-  .torrents-toolbar::-webkit-scrollbar {
-    display: none;
-  }
-  .torrents-toolbar > * {
-    flex: none;
-  }
-  /* 2026-12-17 UI 审查 #8：被裁的那一侧画 28px 渐隐（data-scroll-edge 由
-     use-scroll-edge 打标，滚到头自动撤销；手法同勋章页签）。遮罩只取
-     不透明度，色值借用文字令牌而不写字面色。 */
-  .torrents-toolbar[data-scroll-edge~="end"] {
-    -webkit-mask-image: linear-gradient(
-      to right,
-      var(--text-strong) calc(100% - 28px),
-      transparent
-    );
-    mask-image: linear-gradient(
-      to right,
-      var(--text-strong) calc(100% - 28px),
-      transparent
-    );
-  }
-  .torrents-toolbar[data-scroll-edge~="start"] {
-    -webkit-mask-image: linear-gradient(
-      to right,
-      transparent,
-      var(--text-strong) 28px
-    );
-    mask-image: linear-gradient(
-      to right,
-      transparent,
-      var(--text-strong) 28px
-    );
-  }
-  .torrents-toolbar[data-scroll-edge~="start"][data-scroll-edge~="end"] {
-    -webkit-mask-image: linear-gradient(
-      to right,
-      transparent,
-      var(--text-strong) 28px,
-      var(--text-strong) calc(100% - 28px),
-      transparent
-    );
-    mask-image: linear-gradient(
-      to right,
-      transparent,
-      var(--text-strong) 28px,
-      var(--text-strong) calc(100% - 28px),
-      transparent
-    );
-  }
-}
-.torrents-colset__panel {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 40;
-  width: 220px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface-card);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
 }
 .torrents-colset__hint {
   margin-bottom: 8px;
@@ -311,8 +252,10 @@
 .torrents-colset__item {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.75rem;
+  gap: 10px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--border-soft);
+  font-size: 0.9375rem;
   cursor: pointer;
 }
 .torrents-colset__item input { accent-color: var(--sky-deep); }
@@ -330,9 +273,11 @@
 }
 .torrents-colset__save,
 .torrents-colset__cancel {
-  padding: 3px 12px;
-  border-radius: 999px;
-  font-size: 0.71875rem;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: var(--r-md);
+  font-weight: 600;
+  font-size: 0.875rem;
   cursor: pointer;
 }
 .torrents-colset__save {

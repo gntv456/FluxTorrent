@@ -15,7 +15,8 @@ import {
   type ForumAdminForum,
 } from "./_parts/forum-structure-types";
 
-const MSG_CLS = "mb-3 rounded-[var(--r-md)] bg-sky-soft p-3 text-sm text-ink";
+const MSG_CLS =
+  "mb-3 rounded-[var(--r-md)] bg-[var(--accent-soft)] p-3 text-sm text-ink";
 
 /** 论坛结构（独立整页 /admin/forums）。
  *
@@ -23,6 +24,29 @@ const MSG_CLS = "mb-3 rounded-[var(--r-md)] bg-sky-soft p-3 text-sm text-ink";
  *  左栏分区树（改名前移可见性）+ 右栏该分区的版块表，分区与版块同屏闭环。
  *  后台导航条目已指向本页，`/admin?tool=forums` 旧深链也会跳过来。 */
 export default function AdminForumsPage() {
+  const { dict } = useI18n();
+  const f = dict.adminForums;
+  return (
+    <AdminPageShell
+      active="forums"
+      headTitle={f.title}
+      headSub={f.hint}
+      headAside={
+        <Link
+          href="/admin"
+          className="min-h-11 rounded-full border border-line
+            px-4 text-xs font-bold text-ink"
+        >
+          ‹ {dict.admin.backToAdmin}
+        </Link>
+      }
+    >
+      <ForumContent />
+    </AdminPageShell>
+  );
+}
+
+function ForumContent() {
   const { dict } = useI18n();
   const f = dict.adminForums;
   const [data, setData] = useState<ForumAdminData | null>(null);
@@ -80,20 +104,7 @@ export default function AdminForumsPage() {
       : (cats.find((c) => c.id === selected)?.name ?? "—");
 
   return (
-    <AdminPageShell
-      active="forums"
-      headTitle={f.title}
-      headSub={f.hint}
-      headAside={
-        <Link
-          href="/admin"
-          className="min-h-11 rounded-full border border-line
-            px-4 text-xs font-bold text-ink"
-        >
-          ‹ {dict.admin.backToAdmin}
-        </Link>
-      }
-    >
+    <>
       {msg && <p className={MSG_CLS}>{msg}</p>}
 
       {loadFailed ? (
@@ -101,7 +112,7 @@ export default function AdminForumsPage() {
           <p className="mb-2">{f.loadFailed}</p>
           <button
             type="button"
-            className="text-sky"
+            className="ui-btn ui-btn--secondary"
             onClick={() => {
               setMsg(null);
               load();
@@ -156,6 +167,6 @@ export default function AdminForumsPage() {
         run={run}
         onClose={() => setDrawerOpen(false)}
       />
-    </AdminPageShell>
+    </>
   );
 }

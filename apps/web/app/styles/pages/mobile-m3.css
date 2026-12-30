@@ -92,7 +92,9 @@
 }
 .trow-card__nums {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  overflow-wrap: anywhere;
   margin-top: auto;
   font-size: 0.75rem;
   color: var(--sub);
@@ -227,56 +229,64 @@
 /* ============ 行卡片左滑（M3） ============ */
 .trow-swipe {
   position: relative;
-  /* 2026-10-07 模拟器真机联调修：acts 靠 translateX(100%) 藏在右缘外，
-     但绝对定位盒仍参与文档横向溢出——安卓 WebView 整页可横滚 112px、
-     底 TabBar(inset-x-0) 被同一溢出拉宽到 525px。裁剪掉两侧。 */
-  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: clip;
+  border-radius: var(--r-md);
 }
-/* 操作层藏在前层右侧之外：未滑动时不可见，滑动时随前层左移露出。
-   2026-10-03 修：此前缺初始位移，acts 直接压在卡片右缘，
-   移动端每行露出一块砖红（--coral）色块，像渲染破损。 */
 .trow-swipe__acts {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  display: flex;
-  transform: translateX(100%);
+  grid-area: 1 / 1;
+  justify-self: end;
+  width: 128px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(4rem, 100%), 1fr));
 }
 .trow-swipe__act {
   display: flex;
-  width: 64px;
+  flex-direction: column;
+  width: 100%;
   align-items: center;
   justify-content: center;
-  /* 底走表面位：--sky-deep 在夜档是亮档（原白字 2.01；改语义字色后是白字压
-     亮蓝 1.18）。侧滑钮收在画外，静态画面扫描抓不到——静态配对审计查出 */
-  background: var(--accent-surface, #0a3d6b);
+  gap: 3px;
+  background: var(--accent-surface);
   color: var(--text-on-accent);
-  font-size: 1.125rem;
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 .trow-swipe__act.is-fav {
-  background: var(--coral-surface, #e11d48);
+  background: var(--sky-soft);
+  color: var(--sky-text);
+}
+.trow-swipe__act { min-height: 44px; overflow-wrap: anywhere; }
+.trow-swipe__acts[aria-hidden="true"] { display: none; }
+body:has(.trow-toggle[aria-expanded="true"]) .fixed.right-4.bottom-20 {
+  visibility: hidden;
 }
 .trow-swipe__front {
+  grid-area: 1 / 1;
+  min-width: 0;
   position: relative;
-  /* 兜底背景：前层必须不透明，否则 acts 的色块会从内层透出 */
+  z-index: 1;
   background: var(--surface-card);
   transition: transform 0.15s var(--ease-out, ease-out);
   touch-action: pan-y;
 }
-/* 手机版审计 2026-12-06：左滑行操作（下载/收藏）藏在右缘外且无任何提示，
-   用户不知道能滑。前层右缘加一枚静态「‹」提示（不拦截点击）。 */
-.trow-swipe__front::after {
-  content: "‹";
+.trow-swipe__front .trow-card { padding-right: 48px; }
+.trow-toggle {
   position: absolute;
-  top: 50%;
+  top: 10px;
   right: 2px;
-  transform: translateY(-50%);
-  color: var(--text-faint);
-  font-size: 0.875rem;
-  line-height: 1;
-  pointer-events: none;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  color: var(--sky-text);
+  border-radius: var(--r-md);
 }
+.trow-toggle:is(:hover, :active, [aria-expanded="true"]) {
+  background: var(--sky-soft);
+}
+.trow-swipe :focus-visible { outline-offset: -3px; }
 
 /* 手机版审计 2026-12-06：详情页内联表单控件实测 122×29 / 26px 高、
    12px 字号（iOS 聚焦放大）。窄屏统一提到 44px 命中区。 */

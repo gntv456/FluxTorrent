@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 
 import { useI18n } from "@/i18n/client";
 
@@ -15,45 +15,52 @@ export function HomeNewsModal({
   item,
   onClose,
 }: {
-  item: { title: string; body: string };
+  item: { title: string; body: string; badge?: string; date?: string };
   onClose: () => void;
 }) {
   const t = useI18n().dict.home2;
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
-    el.showModal();
-    // Esc / 点遮罩都由原生 close 事件收敛，统一回写父级，避免状态滞留
-    el.addEventListener("close", onClose);
-    return () => el.removeEventListener("close", onClose);
-  }, [onClose]);
+    if (el && !el.open) el.showModal();
+  }, []);
 
   return (
     <dialog
       ref={ref}
       className="home-news-modal"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      aria-labelledby={titleId}
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) e.currentTarget.close();
+      }}
     >
       <section className="home-news-modal__panel">
         <header className="home-news-modal__head">
-          <div>
-            <span>{t.newsBadge}</span>
-            <h2>{item.title}</h2>
+          <div className="min-w-0 max-h-[30dvh] overflow-y-auto wrap-anywhere">
+            <span>{item.badge || t.newsBadge}</span>
+            {item.date && (
+              <time className="ml-2 text-xs text-sub">{item.date}</time>
+            )}
+            <h2 id={titleId}>{item.title}</h2>
           </div>
           <button
             type="button"
+            className="min-h-11 min-w-11 shrink-0"
             aria-label={t.closeModal}
             title={t.closeModal}
-            onClick={onClose}
+            onClick={() => ref.current?.close()}
           >
             ×
           </button>
         </header>
         {/* 视频内嵌（0190）：iframe/video 全宽 16:9 响应式（任意子代选择器） */}
         <div
-          className={"home-news-modal__body " +
+          className={"home-news-modal__body wrap-anywhere overscroll-contain " +
+            "[&_img]:max-w-full [&_img]:h-auto [&_pre]:overflow-x-auto " +
+            "[&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto " +
             "[&_iframe]:block [&_iframe]:aspect-video " +
             "[&_iframe]:w-full [&_iframe]:max-w-full " +
             "[&_iframe]:border-0 [&_video]:w-full [&_video]:max-w-full"}

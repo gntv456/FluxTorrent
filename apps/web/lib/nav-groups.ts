@@ -72,7 +72,10 @@ export function defaultGroups({
         ...(dimOn("subtitle_group")
           ? [{ href: "/subtitle-groups", label: nav.subtitleGroups }]
           : []),
-        // 保种区已升一级（2026-11-16），组里不再重复
+        // 两个开关独立：没有保种区下拉时，拯救区仍应有入口。
+        ...g(!modules("preserve") && modules("resurrections"), {
+          href: "/resurrections", label: nav.rescueZone ?? nav.resurrections,
+        }),
         ...(socialOn
           ? [
               { href: "/endangered", label: nav.endangered },
@@ -160,5 +163,5 @@ export function defaultGroups({
           : []),
       ],
     },
-  ];
+  ].filter((group) => group.items.length > 0);
 }

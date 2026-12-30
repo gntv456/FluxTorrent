@@ -6,6 +6,8 @@
  * + ActivityPanel 当前活动。明细两张表在 usercp-overview-details.tsx。
  */
 
+import { Icon } from "@/components/icons";
+import { accountHealthCopy } from "@/i18n/account-health";
 import Link from "next/link";
 import { useI18n } from "@/i18n/client";
 import type { LevelProgress } from "@/lib/usercp-level";
@@ -103,15 +105,32 @@ export function ActivityPanel({
 }: {
   ov: Overview;
 } & DictProp) {
-  const u = dict.usercp;
+  const { locale } = useI18n();
+  const t = dict.mytl;
+  const tasks: [string, string, string, number?][] = [
+    ["/my/torrentlist", "seed", t.tabSeeding, ov.seeding],
+    [`/users/${ov.id}?tab=leeching`, "download", t.badgeLeeching, ov.leeching],
+    ["/my/torrentlist?kind=completed", "check", t.tabCompleted],
+    ["/my/torrentlist?kind=uploads", "upload", t.tabUploads],
+    ["/me/subscriptions?tab=bookmarks", "star",
+      dict.subscriptions.tabBookmarks],
+    ["/myhr", "clock", dict.nav.myhr],
+    ["/contracts", "exam", dict.nav.contracts],
+    ["/account-health", "shield", accountHealthCopy[locale].title],
+  ];
   return (
-    <section className="uc-summary-card">
-      <h3>{u.activityTitle}</h3>
-      <strong className="num">{ov.seeding}</strong>
-      <p>
-        {u.actLeeching} {ov.leeching} · {u.actUploads} {ov.uploads}
-      </p>
-      <Link href="/my/torrentlist">{dict.mytl.title} ›</Link>
-    </section>
+    <nav className="uc-pt" aria-label={dict.usercp.activityTitle}>
+      <h3>{dict.usercp.activityTitle}</h3>
+      <div>
+        {tasks.map(([href, icon, label, count]) => (
+          <Link key={href} href={href} prefetch={false}>
+            <Icon name={icon} size={18} />
+            <span>{label}</span>
+            {count != null && <b className="num">{count}</b>}
+            <span aria-hidden="true">›</span>
+          </Link>
+        ))}
+      </div>
+    </nav>
   );
 }

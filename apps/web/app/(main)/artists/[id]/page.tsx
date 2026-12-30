@@ -12,6 +12,7 @@ const ITEM_CLS =
 const TITLE_CLS = "min-w-0 flex-1 truncate font-bold";
 
 interface ArtistDetail {
+  kind?: string;
   id: number;
   name: string;
   items: {
@@ -42,11 +43,15 @@ export default async function ArtistDetailPage({
   }
   const { dict } = await getDict();
   const t = dict.artists;
+  const kind = a.kind ?? "artist";
+  const artist = kind === "artist";
+  const list = artist ? "/artists"
+    : `/artists?kind=${encodeURIComponent(kind)}`;
 
   return (
     <div className="flex flex-col gap-4">
       <nav className="text-sm text-sub" aria-label={dict.review.ariaBreadcrumb}>
-        <Link href="/artists">{t.backToList}</Link>
+        <Link href={list}>{artist ? t.backToList : t.backOther}</Link>
         <span aria-hidden> › </span>
         <span className="text-body">{a.name}</span>
       </nav>
@@ -67,7 +72,9 @@ export default async function ArtistDetailPage({
         ))}
       </ul>
       {a.items.length === 0 && (
-        <p className="py-8 text-center text-sub">{t.emptyItems}</p>
+        <p className="py-8 text-center text-sub">
+          {artist ? t.emptyItems : t.noTorrents}
+        </p>
       )}
     </div>
   );

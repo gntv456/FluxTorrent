@@ -26,7 +26,7 @@ pub(super) struct SectionModeRow {
     show_team: bool,
     categories: i64,
     /// B2（0195）：该模式下**可见**的维度清单（来自 mode_kinds）。
-    /// 无行的维度 = 可见（与旧 `_ => true` 一致），故这里等于 visible 行的集合。
+    /// 整个模式无关联行时沿用旧站全开；一旦配置则只显示 visible 行。
     visible_kinds: Option<serde_json::Value>,
     /// B2：该模式下**被显式关闭**的维度清单（管理面板直接编辑这个集合）。
     hidden_kinds: Option<serde_json::Value>,
@@ -193,17 +193,17 @@ async fn section_mode_update(
             .execute(&mut *tx)
             .await
             .map_err(|e| DomainError::Internal(e.into()))?;
-        for k in &seen {
-            sqlx::query(
-                "INSERT INTO mode_kinds (mode_id, kind, visible) \
-                 VALUES ($1, $2, true)",
-            )
-            .bind(id)
-            .bind(k)
-            .execute(&mut *tx)
-            .await
-            .map_err(|e| DomainError::Internal(e.into()))?;
-        }
+        // 0195 同样保存 false 行。取消最后一项必须与从未配置（全开）
+        // 区分；只写 true 行会让前台把显式全关解释成全开。
+        sqlx::query(
+            "INSERT INTO mode_kinds (mode_id, kind, visible) \
+             SELECT $1, kind, kind = ANY($2::text[]) FROM section_kinds",
+        )
+        .bind(id)
+        .bind(&seen)
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| DomainError::Internal(e.into()))?;
         tx.commit()
             .await
             .map_err(|e| DomainError::Internal(e.into()))?;

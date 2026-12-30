@@ -1,0 +1,604 @@
+/* 娱乐屋专业游艺皮肤 · 机台材质组一（老虎机/水果机/刮刮乐/地鼠/转盘） */
+
+[data-arcade="sweet"].pro-arcade {
+  --cab-silver: linear-gradient(135deg, #e7eaef 0%, #bcc4cf 38%, #e2e6ec 52%,
+    #b2bbc7 100%);
+  --cab-silver-metal: linear-gradient(90deg, #8d97a6, #eef2f7 45%, #8a94a3);
+  --cab-burrow: #140b05;
+  --cab-win-bright: #5ad69b;
+  --cab-sign-sh: 0 2px 0 #4d0f1b, 0 6px 16px rgba(30, 4, 10, 0.5);
+  --cab-reel-sh: inset 0 12px 14px -10px rgba(25, 18, 8, 0.45), inset 0 -12px
+    14px -10px rgba(25, 18, 8, 0.4);
+  --cab-coin-ring: inset 0 0 0 2px rgba(90, 102, 120, 0.28), 0 1px 2px
+    rgba(255, 255, 255, 0.7);
+  --cab-gold-glow: 0 0 18px rgba(233, 196, 106, 0.55);
+  --cab-berry-glow: 0 0 20px rgba(176, 42, 62, 0.65);
+}
+
+/* ── 奖池明细表（slot / fruit 右栏） ── */
+
+.pro-arcade .pro-pool-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pro-arcade .pro-pool-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.pro-arcade .pro-pool-row:last-child {
+  border-bottom: none;
+}
+
+.pro-arcade .pro-pool-ic {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-s);
+  background: color-mix(in srgb, var(--surface-sunken) 40%,
+    var(--surface-card));
+  font-size: 1rem;
+}
+
+.pro-arcade .pro-pool-ic b {
+  font-size: 0.75rem;
+  letter-spacing: 0;
+}
+
+.pro-arcade .pro-pool-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.pro-arcade .pro-pool-t {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8125rem;
+  margin-bottom: 5px;
+}
+
+.pro-arcade .pro-pool-name {
+  font-weight: 600;
+  color: var(--text-body);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pro-arcade .pro-pool-pct {
+  color: var(--text-strong);
+  font-weight: 700;
+}
+
+.pro-arcade .pro-pool-track {
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--surface-sunken);
+  overflow: hidden;
+}
+
+.pro-arcade .pro-pool-track i {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: linear-gradient(90deg, var(--sky), var(--sky-text));
+}
+
+.pro-arcade .pro-pool-mult {
+  width: 44px;
+  text-align: right;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  color: var(--text-sub);
+}
+
+.pro-arcade .pro-pool-mult.win {
+  color: var(--success-text);
+}
+
+.pro-arcade .pro-pool-mult.top {
+  color: var(--cab-gold-deep);
+}
+
+/* ── 老虎机：酒红金属机身 + 香槟金框 + 瓷白滚筒 + 拉杆 ── */
+
+.pro-arcade .pro-slot {
+  max-width: 344px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.pro-arcade .pro-slot-rigwrap {
+  position: relative;
+  width: 100%;
+}
+
+.pro-arcade .pro-slot-cab {
+  width: calc(100% - 30px) !important;
+  margin-right: 30px;
+  padding: 16px 16px 14px !important;
+  gap: 12px !important;
+  border-radius: 22px !important;
+  border: 3px solid var(--cab-gold) !important;
+  background: linear-gradient(165deg, var(--cab-ruby-hi) 0%,
+    var(--cab-ruby) 48%, var(--cab-ruby-deep) 100%) !important;
+  box-shadow: var(--cab-sh-lg), var(--cab-hi-top), inset 0 0 0 3px
+    var(--cab-ruby-deep) !important;
+  color: var(--cab-ink) !important;
+}
+
+.pro-arcade .pro-slot-cab.jackpot {
+  box-shadow: var(--cab-gold-glow), var(--cab-sh-lg) !important;
+}
+
+.pro-arcade .pro-slot-marquee {
+  width: 100%;
+  background: var(--cab-void);
+  border: 1px solid color-mix(in srgb, var(--cab-gold) 45%, transparent);
+  border-radius: 14px;
+  padding: 9px 10px 11px;
+  text-align: center;
+  box-shadow: var(--cab-sh-inset);
+}
+
+.pro-arcade .pro-slot-bulbs {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 8px 6px;
+}
+
+.pro-arcade .pro-slot-bulbs i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cab-gold);
+  opacity: 0.4;
+}
+
+.pro-arcade .pro-slot-cab.spinning .pro-slot-bulbs i {
+  animation: proLamp 0.6s ease-in-out infinite;
+  animation-delay: calc(var(--bi, 0) * 0.07s);
+}
+
+.pro-arcade .pro-slot-bulbs i:nth-child(even) {
+  opacity: 0.9;
+}
+
+.pro-arcade .pro-slot-sign {
+  font-family: var(--font-body);
+  font-size: 1.5rem;
+  font-weight: 900;
+  letter-spacing: 4px;
+  color: var(--cab-gold-hi);
+  text-shadow: var(--cab-sign-sh);
+}
+
+@keyframes proLamp {
+  0%, 100% {
+    opacity: 0.3;
+
+  }
+  50% {
+    opacity: 1;
+
+  }
+}
+
+.pro-arcade .pro-slot-reels {
+  width: 100%;
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--cab-void);
+  border: 2px solid color-mix(in srgb, var(--cab-gold) 55%, transparent);
+  box-shadow: var(--cab-sh-inset);
+}
+
+.pro-arcade .pro-reel {
+  flex: 1;
+  width: auto !important;
+  height: 104px !important;
+  border-radius: 10px !important;
+  background: linear-gradient(180deg, var(--cab-cream-dim) 0%,
+    var(--cab-cream) 24%, var(--cab-cream) 76%,
+    var(--cab-cream-dim) 100%) !important;
+  border: 1px solid color-mix(in srgb, var(--cab-gold-deep) 30%, transparent);
+  box-shadow: var(--cab-reel-sh) !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  overflow: hidden;
+}
+
+.pro-arcade .pro-reel.hot {
+  border-color: var(--cab-ruby-hi);
+  box-shadow: var(--cab-berry-glow) !important;
+}
+
+.pro-arcade .pro-reel-cur {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.875rem;
+  line-height: 1.2;
+}
+
+.pro-arcade .pro-reel-cur .slot-glyph {
+  font-family: var(--font-body);
+  font-size: 1.625rem;
+  font-weight: 900;
+  letter-spacing: 0;
+}
+
+/* 专业皮滚筒恒为浅米色（--cab-cream），字色须固定深墨；
+   原 inline var(--danger-text)/var(--sun-text) 在夜档变浅，白底仅 1.2:1 */
+.pro-arcade .pro-reel-cur .slot-glyph[style*="--danger-text"] {
+  color: var(--cab-ruby) !important;
+}
+
+.pro-arcade .pro-reel-cur .slot-glyph[style*="--sun-text"] {
+  color: var(--cab-gold-ink) !important;
+}
+
+.pro-arcade .pro-slot-led {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--cab-void);
+  border: 1px solid color-mix(in srgb, var(--cab-gold) 35%, transparent);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+
+.pro-arcade .pro-slot-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cab-ruby-hi);
+}
+
+.pro-arcade .pro-slot-msg {
+  flex: 1;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--cab-gold);
+}
+
+.pro-arcade .pro-slot-price {
+  color: var(--cab-gold-hi);
+  font-size: 0.8125rem;
+}
+
+.pro-arcade .pro-slot-slot {
+  width: 44px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--cab-void);
+  box-shadow: inset 0 1px 2px var(--cab-burrow), 0 1px 0 color-mix(in srgb,
+    var(--cab-gold) 35%, transparent);
+}
+
+.pro-arcade .pro-lever {
+  position: absolute;
+  right: -6px;
+  top: 38%;
+  width: 34px;
+  height: 128px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  z-index: 10;
+}
+
+.pro-arcade .pro-lever-base {
+  position: absolute;
+  bottom: 0;
+  left: 3px;
+  width: 28px;
+  height: 24px;
+  border-radius: 8px 8px 6px 6px;
+  background: linear-gradient(90deg, var(--cab-gold-deep), var(--cab-gold));
+  box-shadow: var(--cab-sh-card);
+}
+
+.pro-arcade .pro-lever-arm {
+  position: absolute;
+  bottom: 20px;
+  left: 12px;
+  width: 8px;
+  height: 76px;
+  border-radius: 4px;
+  background: var(--cab-silver-metal);
+  transform-origin: 50% 100%;
+  transition: transform var(--motion-normal);
+}
+
+.pro-arcade .pro-lever-knob {
+  position: absolute;
+  bottom: 86px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--cab-ruby-hi),
+    var(--cab-ruby-deep));
+  box-shadow: var(--cab-hi-top), 0 6px 12px rgba(40 8 14 0.4);
+  transition: transform var(--motion-normal);
+}
+
+.pro-arcade .pro-lever.pulled .pro-lever-arm {
+  transform: rotate(36deg) scaleY(0.76);
+}
+
+.pro-arcade .pro-lever.pulled .pro-lever-knob {
+  transform: translate(30px, 34px);
+}
+
+/* ── 水果机：环形跑马灯阵 + 荧光主窗 ── */
+
+.pro-arcade .pro-fruit {
+  max-width: 396px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.pro-arcade .pro-fruit-cab {
+  padding: 16px !important;
+  border-radius: 24px !important;
+  border: 3px solid var(--cab-gold) !important;
+  background: linear-gradient(160deg, var(--cab-navy),
+    var(--cab-void)) !important;
+  box-shadow: var(--cab-sh-lg), var(--cab-hi-top) !important;
+}
+
+.pro-arcade .pro-fruit-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: repeat(5, 52px);
+  gap: 7px;
+}
+
+.pro-arcade .pro-fl {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--cab-ink) 6%, var(--cab-void));
+  border: 1px solid color-mix(in srgb, var(--cab-gold) 22%, transparent);
+  font-size: 1.125rem;
+  transition: background var(--motion-fast), box-shadow var(--motion-fast);
+}
+
+.pro-arcade .pro-fl.on {
+  background: color-mix(in srgb, var(--cab-gold) 32%, var(--cab-void));
+  border-color: var(--cab-gold);
+  box-shadow: var(--cab-gold-glow);
+}
+
+.pro-arcade .pro-fl.hit {
+  background: linear-gradient(160deg, var(--cab-ruby-hi),
+    var(--cab-ruby-deep));
+  border-color: var(--cab-gold-hi);
+  box-shadow: var(--cab-gold-glow);
+  transform: scale(1.06);
+}
+
+.pro-arcade .pro-fl-ic {
+  font-family: var(--font-body);
+  font-weight: 900;
+  font-size: 0.95rem;
+  color: var(--cab-ink);
+}
+
+.pro-arcade .pro-fruit-core {
+  grid-row: 2 / 5;
+  grid-column: 2 / 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 14px;
+  background: var(--cab-void);
+  border: 2px solid color-mix(in srgb, var(--cab-gold) 42%, transparent);
+  box-shadow: var(--cab-sh-inset);
+  padding: 8px;
+}
+
+.pro-arcade .pro-fruit-marqueetitle {
+  color: var(--cab-gold);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 3px;
+}
+
+.pro-arcade .pro-fruit-win {
+  width: 100%;
+  max-width: 128px;
+  height: 92px;
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 38%, color-mix(in
+    srgb, var(--cab-gold) 20%, var(--cab-void)), var(--cab-void)) !important;
+  border: 1px solid color-mix(in srgb, var(--cab-gold) 35%,
+    transparent) !important;
+  box-shadow: var(--cab-sh-inset) !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.pro-arcade .pro-fruit-big {
+  font-size: 2.375rem;
+  line-height: 1.05;
+}
+
+.pro-arcade .pro-fruit-name {
+  font-size: 0.75rem;
+  color: var(--cab-gold-hi);
+}
+
+.pro-arcade .pro-fruit-wait {
+  font-size: 2rem;
+  opacity: 0.6;
+}
+
+.pro-arcade .pro-fruit-meter {
+  padding: 2px 12px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--cab-gold) 32%, transparent);
+}
+
+.pro-arcade .pro-fruit-mult {
+  color: var(--cab-gold);
+  font-size: 0.8125rem;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.pro-arcade .pro-fruit-pays {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 12px;
+  width: 100%;
+}
+
+@media (max-width: 640px) {
+  .pro-arcade .pro-fruit-pays {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.pro-arcade .pro-fpay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-wrap: anywhere;
+  gap: 3px;
+  padding: 5px 2px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--cab-ink) 6%, var(--cab-void));
+  border: 1px solid color-mix(in srgb, var(--cab-ink) 12%, transparent);
+}
+
+.pro-arcade .pro-fpay.on {
+  border-color: var(--cab-gold);
+  background: color-mix(in srgb, var(--cab-gold) 22%, var(--cab-void));
+}
+
+.pro-arcade .pro-fpay-ic {
+  font-size: 0.75rem;
+  font-weight: 900;
+  color: var(--cab-ink);
+  line-height: 1.2;
+}
+
+.pro-arcade .pro-fpay-m {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--cab-gold);
+}
+
+.pro-arcade .pro-fruit-caption {
+  margin-top: 10px;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--cab-ink-dim);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pro-arcade .pro-slot-cab.spinning .pro-slot-bulbs i {
+    animation: none !important;
+    opacity: 0.8;
+
+  }
+  .pro-arcade .pro-lever-arm,
+    .pro-arcade .pro-lever-knob,
+    .pro-arcade .pro-fl {
+    transition: none !important;
+
+  }
+}
+
+/* ── 第二轮收口：机台占比、奖池进度条与魔力宝石标 ── */
+
+.pro-arcade .pro-slot {
+  max-width: 380px;
+}
+
+.pro-arcade .pro-reel {
+  height: 112px !important;
+}
+
+.pro-arcade .pro-fruit {
+  max-width: 424px;
+}
+
+.pro-arcade .pro-fruit-grid {
+  grid-template-rows: repeat(5, 56px);
+}
+
+.pro-arcade .pro-fruit-big {
+  font-size: 2.6rem;
+  line-height: 1;
+}
+
+.pro-arcade .pro-fruit-win {
+  height: 104px;
+  border-color: color-mix(in srgb, var(--cab-gold) 48%, transparent);
+}
+
+.pro-arcade .pro-pool-ic {
+  background: color-mix(in srgb, var(--surface-sunken) 40%,
+    var(--surface-card));
+  border: 1px solid var(--border-soft);
+}
+
+.pro-arcade .pro-pool-track {
+  height: 5px;
+  margin-top: 2px;
+  background: var(--border-soft);
+}
+
+.pro-arcade .pro-pool-gem {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  transform: rotate(45deg);
+  background: var(--cab-gem-bg);
+  border: 1px solid var(--cab-gold-deep);
+  box-shadow: var(--cab-hi-top);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pro-arcade .pro-fl {
+    transition: none !important;
+
+  }
+}
+
+/* 精修：奖池卡底部「概率公示」辅助链接点击热区 */
+.pro-arcade a.tapx {
+  display: inline-flex !important;
+  align-items: center;
+  min-height: 28px;
+  padding: 2px 6px;
+  white-space: nowrap;
+}

@@ -5,6 +5,7 @@ import { api, ApiError } from "@/lib/api-client";
 import { apiErrorMessage, useI18n } from "@/i18n/client";
 import { useFocusTrap } from "@/lib/use-focus-trap";
 import { petLineOf, PET_SPECIES, PET_SPECIES_KEY } from "@/lib/pet-lines";
+import { PetAvatar } from "@/components/game/pet-avatar";
 import type { PetSpecies } from "@/lib/pet-lines";
 
 export interface PetStatus {
@@ -68,15 +69,20 @@ export function PetPen({
         <span className="pp-glow" aria-hidden />
         <span
           key={i}
-          className={`pp-pet${maxed ? " max" : ""}${eating ? " eating" : ""}${
-            evolved ? " pp-evolve" : ""
-          }`}
+          className={`pp-pet pro-pp-pet${maxed ? " max" : ""}${
+            eating ? " eating" : ""
+          }${evolved ? " pp-evolve" : ""}`}
           aria-hidden
         >
-          {line[i]}
+          <PetAvatar
+            species={status.species}
+            level={status.level}
+            mood={mood}
+            className="pro-pp-svg"
+          />
         </span>
         <span className="pp-lv num" aria-label={`Lv.${status.level}`}>
-          {status.level}
+          Lv.{status.level}
         </span>
         <span className="pp-bubble" aria-hidden>
           {mood === "hungry" ? tp.moodHungry : tp.moodHappy}

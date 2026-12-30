@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { api } from "@/lib/api-client";
 import { useI18n } from "@/i18n/client";
 
@@ -32,6 +32,8 @@ export function TorrentInsertRow({
   const [active, setActive] = useState(-1);
   const [busy, setBusy] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const listId = useId();
+  const dismissed = useRef(false);
 
   useEffect(() => {
     const query = q.trim();
@@ -49,7 +51,7 @@ export function TorrentInsertRow({
         );
         if (aborted) return;
         setItems(r?.items ?? []);
-        setOpen(true);
+        setOpen(!dismissed.current && !!r?.items?.length);
         setActive(-1);
       } catch {
         if (!aborted) setOpen(false);
@@ -67,6 +69,7 @@ export function TorrentInsertRow({
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
       if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+        dismissed.current = true;
         setOpen(false);
       }
     };
@@ -83,6 +86,16 @@ export function TorrentInsertRow({
   }
 
   function onKey(e: React.KeyboardEvent) {
+    if (e.nativeEvent.isComposing) return;
+    // 引用种子位于发帖表单内，尚无候选或未选中时回车不能提交整篇帖子。
+    if (e.key === "Enter") e.preventDefault();
+    if (e.key === "Escape" && (open || busy || q.trim().length >= 2) &&
+        !dismissed.current) {
+      e.stopPropagation();
+      dismissed.current = true;
+      setOpen(false);
+      return;
+    }
     if (!open || items.length === 0) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
@@ -90,10 +103,7 @@ export function TorrentInsertRow({
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setActive((a) => (a <= 0 ? items.length - 1 : a - 1));
-    } else if (e.key === "Escape") {
-      setOpen(false);
     } else if (e.key === "Enter" && active >= 0) {
-      e.preventDefault();
       const it = items[active];
       if (it) pick(it);
     }
@@ -105,17 +115,25 @@ export function TorrentInsertRow({
       <div className="relative flex items-center gap-1.5">
         <input
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => {
+            dismissed.current = false;
+            setOpen(false);
+            setActive(-1);
+            setQ(e.target.value);
+          }}
           onKeyDown={onKey}
           placeholder={t.torrentSearchPh}
           maxLength={80}
           role="combobox"
+          aria-label={t.torrentInsertTitle}
           aria-expanded={open}
-          aria-controls="fti-list"
+          aria-controls={open ? listId : undefined}
+          aria-activedescendant={open && active >= 0
+            ? `${listId}-${active}` : undefined}
           className={
             "w-full min-h-11 rounded-[var(--r-sm)] border " +
-            "border-line bg-cloud px-3 text-sm outline-none " +
-            "focus:border-sky"
+            "border-line bg-[var(--surface-card)] px-3 text-sm " +
+            "focus:border-[var(--focus-ring)]"
           }
         />
         {busy && (
@@ -125,7 +143,7 @@ export function TorrentInsertRow({
         )}
         {open && items.length > 0 && (
           <div
-            id="fti-list"
+            id={listId}
             role="listbox"
             className="tsb-suggest fti-pop"
             aria-label={t.torrentInsertTitle}
@@ -134,6 +152,7 @@ export function TorrentInsertRow({
               <button
                 type="button"
                 key={it.id}
+                id={`${listId}-${i}`}
                 role="option"
                 aria-selected={i === active}
                 className={`tsb-suggest__item${

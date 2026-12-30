@@ -12,7 +12,7 @@ import { posterSrc } from "@/lib/poster-src";
  *
  *  刻意整体 client 化（而非 CSS 回退保持 server）：onError 只能在 client
  *  附加，而 CSS 无法检测 <img> 加载失败、藏不住破图；组件唯一状态就是
- *  一个 broken 布尔，props 全可序列化，server 消费方走「RSC 渲染 client
+ *  失败的图片地址，props 全可序列化，server 消费方走「RSC 渲染 client
  *  子组件」标准模式（fallback 传 ReactNode 跨边界），SSR 首帧照常直出。 */
 
 /** 海报尺寸档（宽度；高度一律由 2:3 宽高比推导）：
@@ -58,7 +58,7 @@ export function PosterImage({
    *  首屏海报是 LCP 候选，写死 lazy 会把 LCP 主动降级。 */
   loading?: "lazy" | "eager";
 }) {
-  const [broken, setBroken] = useState(false);
+  const [broken, setBroken] = useState<string | null>(null);
   // 豆瓣图床防盗链（2026-11）：外链图床一律改走 api 代理出站
   // （见 lib/poster-src）；站内/相对路径原样直出
   const realSrc = posterSrc(src);
@@ -71,7 +71,7 @@ export function PosterImage({
     .filter(Boolean)
     .join(" ");
 
-  if (realSrc && !broken) {
+  if (realSrc && broken !== realSrc) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
@@ -82,7 +82,11 @@ export function PosterImage({
         decoding="async"
         referrerPolicy="no-referrer"
         sizes={sizes}
-        onError={() => setBroken(true)}
+        ref={(el) => {
+          // 首屏图片可能在 React 接管前已失败，此时不会再收到 error 事件。
+          if (el?.complete && !el.naturalWidth) setBroken(realSrc);
+        }}
+        onError={() => setBroken(realSrc)}
         className={cls}
       />
     );

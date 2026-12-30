@@ -7,6 +7,7 @@
  */
 
 import { ErrorPanel } from "@/components/ui/error-panel";
+import { AdminReadStatus } from "./admin-read";
 import { useDetailTabs } from "./admin-user-detail-hooks";
 import { UserAuditLogPanel } from "./admin-user-audit-log";
 import {
@@ -23,6 +24,14 @@ export function DetailTabsBody({
   dt: (s: string | null) => string;
 }) {
   const fail = tabs.tabErr !== null;
+  const loading =
+    (tabs.tab === "spark" && !tabs.spark) ||
+    (tabs.tab === "logins" && !tabs.logins) ||
+    (tabs.tab === "seeding" && !tabs.seeds) ||
+    (tabs.tab === "audit" && !tabs.audit);
+  if (!fail && loading) {
+    return <AdminReadStatus failed={false} retry={tabs.reloadTab} />;
+  }
   return (
     <>
       {fail && <ErrorPanel error={tabs.tabErr} onRetry={tabs.reloadTab} />}

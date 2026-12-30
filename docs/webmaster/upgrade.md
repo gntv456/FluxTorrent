@@ -25,10 +25,29 @@ docker compose -f docker/docker-compose.yml up -d --build   # 用镜像方式则
 - **你的设置不会丢**：站点设定都存在数据库里，升级代码不动数据；
 - **看变更说明**：每个版本的升级注意项（比如删了某个旧设置、需要手工处理的迁移）写在 `CHANGELOG.md` 对应版本段，动手前扫一眼。
 
+### 版本号与镜像：什么时候能拉到
+
+- **`vX.Y.Z-dev.N` 是预发布版**，`vX.Y.Z`（无后缀）是正式版。两者的镜像都发布在 GHCR，差别只在稳定度——预发布版功能更新、正式版攒够几轮再打。
+- **tag 推上去不等于镜像立刻能拉**（v0.5.25-dev.33 起）：镜像构建改为在 `build-test`（Rust + web 两套门禁）**成功之后**才触发，再经 manifest 合并、自动建 Release。正常十几分钟到半小时；门禁红了镜像就**不会发出来**，这时 `docker pull` 报 not found 是设计如此，不是网络问题——去仓库 Actions 看 `build-test` 红在哪。
+- **`update.sh --check` 的迁移守卫在目标镜像还没拉到时读的是旧镜像**，可能误报「无新迁移」。拉到镜像之后再跑一次 `--check`。
+
 ### 近期版本注意项速查（v0.5.x）
 
 | 版本 | 迁移 | 升级注意 |
 | :--- | :--- | :--- |
+| v0.5.25-dev.35 | 0582–0583 | 系统告警状态拆到独立列 `alert_state`。**api / worker 必须同批切换**（会写旧状态列的只有这两个服务），`update.sh` 默认清单一次切完即可；**0583 之后不要回滚到 0582 之前的二进制** |
+| v0.5.25-dev.32 | 0581 | `users` 加触发器：任何对 `status` 的写入都焚掉旧的自助解封令牌。**api + worker + web 必须同版**（触发器与 worker 读写的新列互相依赖，单升一端会出错）。上线前存量：两站实测解封令牌 0 枚，触发器不会焚掉任何人的凭据 |
+| v0.5.25-dev.27 | 0580 | 头像框权益链路重做，**含一次存量回填**（按流水特征补 `user_dressups`）。api + web 必升。迁移为幂等，没有头像框数据的站为空操作 |
+| v0.5.25-dev.25 | 0579 | 私信「发出的信对自己始终可见」，回填发件人 `save_pm=false` 的真私信（**只回填 `kind IS NULL`** 的私信，不碰员工广播 / 通知）。api + web + worker 三端都要升 |
+| v0.5.25-dev.24 | 0578 | 信箱 `/mail` 收编四个旧路由（`/messages` `/notifications` `/staffbox` `/contactstaff` 转发）+ 工单追问。api + web 必须同升（新接口与界面） |
+| v0.5.25-dev.18 | 0576 | 自助解封令牌化。**默认关闭**：上线后需在后台把 `self_unban_cooldown_hours` 设为 >0，封禁邮件才会带解封链接（0 = 不签发）。`/self-unban` 已进 middleware 白名单，匿名可达 |
+| v0.5.25-dev.16 | 0574–0575 | ⚠ **0574 含一次存量回填**（`torrents.work_key` 物化列，单事务 UPDATE 全表）——种子量大的站该表会短暂持锁，迁移步骤比平时慢。⚠ **0575 带防呆断言**：列出的 83 个 `staff_panel_entries.tab_key` 若线上库缺失（被改名 / 删过的站），迁移抛异常、API 起不来——**升级前先核对这 83 个键齐全** |
+| v0.5.25-dev.12 | 无 | `COOKIE_SECURE=1` 从本版起才真正接进 compose，更早版本写了不生效（见 [安全姿态](../ops/security.md)） |
+| v0.5.25-dev.10 | 0573 | ⚠ **高危权限强制两步验证**（`twofa_required_perms`）。升级后持有后台高危权限且未开 TOTP 的管理账号会进入**受限会话**，需先开 2FA 才能继续操作；**不会自动通知**，升级前告知或先让他们开好。不想强制就把该键清空。⚠ dev.10 本身有新装站点装不起来的缺陷，**直接升到 dev.11 或更新**。详见 [安全姿态 › 受限会话](../ops/security.md) |
+| v0.5.25-dev.9 | 无 | **compose 两处变更**（tracker healthcheck 改发真实 HTTP 请求 + 新增 `ANN_DB_POOL_MAX` / `ANN_DB_ACQUIRE_MS`），升级前先同步 `docker/docker-compose.yml`。新旧 compose 与新旧镜像任意组合都兼容。容量边界见 [capacity-limits](../ops/capacity-limits.md) |
+| v0.5.25-dev.5 | 无 | tracker peer 快照改分块形态。⚠ **tracker / api / worker 三个镜像必须同版上线、回滚也要三个一起回**（只回滚 api 详情页在线面板 30 分钟后变空；只回滚 tracker 面板显示 0 人）。compose 有改动（`FLUX_TRACKER_MEM` 参数化） |
+| v0.5.24 | 0568–0570 | 三条纯数据迁移（抽卡「百美千娇」108 + 系列键改名），秒级完成；抽卡未启用的站点 0569/0570 整段跳过只记台账 |
+| v0.5.22 | 0558 / 0562–0564 / 0566–0567（自 v0.5.21 正式版升上来共 6 条） | 银行利率改革 + 多项数据修正，详见 CHANGELOG 该版「升级」段。升级后核对 `fun_polls` 序列已对齐（后台「新建趣味投票」恢复可用）。⚠ 部署目录的 `docker/docker-compose.yml` 与 `scripts/` 需同步到本版 |
 | v0.5.13 | 无 | 旧站（NexusPHP 系）导入用户首次登录不再强制改密——bcrypt 密码自动验证并透明升级（见下方「从 NexusPHP 迁过来」） |
 | v0.5.12 | 0462 | 新增 [维护模式](maintenance.md)；错误码新增 4104。无手工步骤 |
 | v0.5.11 | 0461 | **破坏性：旧 passkey RSS 链接失效**——订阅改用 `fxr_` token（「获取 RSS」页生成）；已下载的 .torrent 与 tracker 汇报不受影响。邮件统一品牌模板（自动） |

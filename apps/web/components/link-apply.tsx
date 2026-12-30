@@ -4,117 +4,133 @@ import { useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
 import { useI18n } from "@/i18n/client";
 
-/** 友情链接申请（参考站 linksmanage.php?action=apply 复刻）：rowhead/rowfollow 表格 */
 export function LinkApply() {
   const { dict } = useI18n();
   const t = dict.linkapply;
-  const [name, setName] = useState("");
-  const [url, setUrl] = useState("");
-  const [title, setTitle] = useState("");
-  const [admin, setAdmin] = useState("");
-  const [email, setEmail] = useState("");
-  const [reason, setReason] = useState("");
-  const [msg, setMsg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const fields = [
+    ["name", t.fldName, t.noteName, "text"],
+    ["url", t.fldUrl, t.noteUrl, "url"],
+    ["title", t.fldTitle, t.noteTitle, "text"],
+    ["admin", t.fldAdmin, t.noteAdmin, "text"],
+    ["email", t.fldEmail, t.noteEmail, "email"],
+  ] as const;
 
-  async function submit() {
+  function clearFeedback() {
+    setError(null);
+    setSent(false);
+  }
+  async function submit(form: HTMLFormElement) {
+    if (busy) return;
+    const data = new FormData(form);
+    const read = (key: string) => String(data.get(key) ?? "").trim();
     setBusy(true);
-    setMsg(null);
+    clearFeedback();
     try {
       await api.post("/api/v1/links/apply", {
-        name,
-        url,
-        title,
-        admin,
-        email,
-        reason,
+        name: read("name"),
+        url: read("url"),
+        title: read("title"),
+        admin: read("admin"),
+        email: read("email"),
+        reason: read("reason"),
       });
-      setMsg(t.ok);
-      setName("");
-      setUrl("");
-      setTitle("");
-      setAdmin("");
-      setEmail("");
-      setReason("");
+      form.reset();
+      setSent(true);
     } catch (e) {
-      setMsg(e instanceof ApiError ? e.message : dict.common.networkError);
+      setError(
+        e instanceof ApiError ? e.message : dict.common.networkError,
+      );
     } finally {
       setBusy(false);
     }
   }
-
-  const fields: [string, string, string, (v: string) => void, string?][] = [
-    [t.fldName, name, "", setName, t.noteName],
-    [t.fldUrl, url, "", setUrl, t.noteUrl],
-    [t.fldTitle, title, "", setTitle, t.noteTitle],
-    [t.fldAdmin, admin, "", setAdmin, t.noteAdmin],
-    [t.fldEmail, email, "", setEmail, t.noteEmail],
-  ];
-
   return (
     <form
-      className="linkapply"
+      className="linkapply brand-panel"
+      onInput={clearFeedback}
+      onReset={(e) => {
+        clearFeedback();
+        e.currentTarget.querySelector("textarea")?.setCustomValidity("");
+      }}
       onSubmit={(e) => {
         e.preventDefault();
-        void submit();
+        void submit(e.currentTarget);
       }}
     >
       <p className="linkapply__note">{t.required}</p>
-      <div className="brand-wide-table-scroll">
-      <table className="nexus-table nexus-form">
-        <tbody>
-          {fields.map(([label, value, , setter, note]) => (
-            <tr key={label}>
-              <td className="rowhead">
-                {label}
-                <span className="req-star">*</span>
-              </td>
-              <td className="rowfollow">
-                <input
-                  className="uc-input-wide"
-                  value={value}
-                  onChange={(e) => setter(e.target.value)}
-                />
-                {note && <br />}
-                {note && <span className="uc-note">{note}</span>}
-              </td>
-            </tr>
-          ))}
-          <tr>
-            <td className="rowhead">
-              {t.fldReason}
-              <span className="req-star">*</span>
-            </td>
-            <td className="rowfollow">
-              <textarea
-                className="uc-textarea"
-                rows={10}
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-              />
-              <br />
-              <span className="uc-note">{t.noteReason}</span>
-            </td>
-          </tr>
-          <tr>
-            <td className="toolbox" colSpan={2} align="center">
-              <input
-                type="submit"
-                className="brand-button"
-                value={t.submit}
-                disabled={busy}
-              />
-              <input
-                type="reset"
-                className="min-h-11 ml-3 rounded-full border-0 bg-brand-soft px-4 text-xs font-bold text-[var(--text-brand)]"
-                value={t.reset}
-              />
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      </div>
-      {msg && <p className="linkapply__msg">{msg}</p>}
+      <fieldset disabled={busy}>
+        {fields.map(([key, label, note, type]) => (
+          <div className="linkapply__field" key={key}>
+            <label htmlFor={`link-${key}`}>
+              {label}
+              {key !== "title" && (
+                <span aria-hidden className="req-star">
+                  *
+                </span>
+              )}
+            </label>
+            <input
+              type={type}
+              id={`link-${key}`}
+              name={key}
+              required={key !== "title"}
+              aria-describedby={`link-${key}-hint`}
+              autoComplete={key === "email" ? "email" : undefined}
+              pattern={
+                type === "url"
+                  ? "https?://.+"
+                  : key !== "title" && type === "text"
+                    ? ".*\\S.*"
+                    : undefined
+              }
+            />
+            <small id={`link-${key}-hint`}>{note}</small>
+          </div>
+        ))}
+        <div className="linkapply__field">
+          <label htmlFor="link-reason">
+            {t.fldReason}
+            <span aria-hidden className="req-star">
+              *
+            </span>
+          </label>
+          <textarea
+            name="reason"
+            id="link-reason"
+            required
+            rows={4}
+            aria-describedby="link-reason-hint"
+            onInput={({ currentTarget: el }) => {
+              // 与服务端 trim().chars().count() 一致，表情不按两个 UTF-16 单元算。
+              el.setCustomValidity(
+                Array.from(el.value.trim()).length < 20 ? t.noteReason : "",
+              );
+            }}
+          />
+          <small id="link-reason-hint">{t.noteReason}</small>
+        </div>
+        {error && (
+          <p role="alert" className="linkapply__msg">
+            {error}
+          </p>
+        )}
+        {sent && (
+          <p role="status" className="linkapply__msg">
+            {t.ok}
+          </p>
+        )}
+        <div className="flex flex-wrap gap-3">
+          <button type="submit" className="brand-button min-h-11">
+            {busy ? dict.common.loading : t.submit}
+          </button>
+          <button type="reset" className="btn2 min-h-11">
+            {t.reset}
+          </button>
+        </div>
+      </fieldset>
     </form>
   );
 }

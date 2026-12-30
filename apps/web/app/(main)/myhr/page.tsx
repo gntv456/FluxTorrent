@@ -1,3 +1,4 @@
+import "@/app/styles/pt-tasks.css";
 import { api } from "@/lib/api-client";
 import { getDict } from "@/i18n/server";
 import { fmt } from "@/i18n/config";
@@ -46,6 +47,7 @@ interface MyHrResp {
   /** 生效策略的版本与更新时间（与 /system/policies 同源） */
   policy_version: string;
   policy_updated_at: string | null;
+  pardon_price?: number | null;
 }
 
 const ZERO_COUNTS = {
@@ -77,14 +79,21 @@ export default async function MyHrPage({
     ? (sp.status as string)
     : "";
   const pageNum = Number(sp.page);
-  const page =
-    Number.isFinite(pageNum) && pageNum > 1 ? Math.floor(pageNum) : 1;
+  let page = Number.isSafeInteger(pageNum) && pageNum > 1
+    ? Math.min(10_000, pageNum) : 1;
 
   let data: MyHrResp | null = null;
   try {
     const q = new URLSearchParams({ page: String(page), per: String(PER) });
     if (status) q.set("status", status);
     data = await api.get<MyHrResp>(`/api/v1/me/hr?${q.toString()}`);
+    // 最末页的最后一条刚刚获免，继续展示当前筛选的最后一页。
+    const last = Math.max(1, Math.ceil(data.total / data.per));
+    if (page > last && data.total > 0) {
+      page = last;
+      q.set("page", String(page));
+      data = await api.get<MyHrResp>(`/api/v1/me/hr?${q.toString()}`);
+    }
   } catch {
     // 未登录 / 后端不可达：留 null 交给 ReadState 说「读取失败」
     data = null;
@@ -101,6 +110,9 @@ export default async function MyHrPage({
   const rows = data?.rows ?? [];
   const per = data?.per ?? PER;
   const total = data?.total ?? 0;
+  const counts = data?.counts ?? ZERO_COUNTS;
+  const all = counts.open + counts.satisfied + counts.violated
+    + counts.pardoned;
   const pages = Math.max(1, Math.ceil(total / per));
   const hrefs = Array.from({ length: pages }, (_, i) =>
     href(status, i + 1),
@@ -116,7 +128,7 @@ export default async function MyHrPage({
         aside={
           data ? (
             <span className="sticker">
-              {t.kpiTotal} {total.toLocaleString()}
+              {t.kpiTotal} {all.toLocaleString(locale)}
             </span>
           ) : undefined
         }
@@ -133,21 +145,22 @@ export default async function MyHrPage({
         </p>
       )}
 
-      {data?.policy_version && (
-        <p className="-mt-2 text-xs text-sub">
-          {fmt(ah.policyVersion, { version: data.policy_version })}
-          {" · "}
-          <Link href="/account-health" className="text-link">
-            {ah.title}
-          </Link>
-        </p>
-      )}
+      <nav className="pt-context" aria-label={t.title}>
+        <Link href="/my/torrentlist">{dict.mytl.tabSeeding}</Link>
+        <Link href="/account-health">{ah.title}</Link>
+        <Link href="/help#survival">{dict.help.title}</Link>
+        {data?.policy_version && (
+          <span className="text-xs text-sub">
+            {fmt(ah.policyVersion, { version: data.policy_version })}
+          </span>
+        )}
+      </nav>
 
       {data && (
         <HrKpiStrip
           t={t}
-          total={total}
-          counts={data.counts ?? ZERO_COUNTS}
+          total={all}
+          counts={counts}
         />
       )}
 
@@ -167,10 +180,12 @@ export default async function MyHrPage({
             <h2>{t.panelTitle}</h2>
           </div>
           <MyHrTable
+            key={`${page}:${status}:${data?.pardon_price}`}
             rows={rows}
             locale={locale}
             status={status}
             now={Date.now()}
+            pardonPrice={data?.pardon_price}
           />
         </div>
       </ReadState>

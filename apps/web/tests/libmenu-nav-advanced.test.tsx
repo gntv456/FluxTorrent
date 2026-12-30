@@ -6,7 +6,7 @@
  *  grade_id/sec_subject 进导航白名单、details 换受控壳 AdvDetails，
  *  判据见下方「症状①（2026-11-09 复发）」与「受控壳」两组。 */
 import { describe, expect, it, vi } from "vitest";
-import { render } from "@testing-library/react";
+import { fireEvent, render, waitFor } from "@testing-library/react";
 
 // useSearchParams 按「最近一次 setQuery」动态返回：vi.mock 工厂在模块
 // 加载期执行，拿不到用例里的动态 query，经 holder 中转
@@ -19,7 +19,9 @@ vi.mock("next/navigation", () => ({
 
 import { advAutoOpen } from "@/app/(main)/torrents/_parts/torrents-utils";
 import { buildTorrentChips } from "@/app/(main)/torrents/_parts/torrents-chips";
-import { AdvDetails } from "@/app/(main)/torrents/_parts/adv-details";
+import {
+  TorrentsSearchBox,
+} from "@/app/(main)/torrents/_parts/torrents-search-box";
 import { MainMenu } from "@/components/main-menu";
 import { zhCN } from "@/i18n/zh-CN";
 import {
@@ -203,51 +205,44 @@ describe("症状①（2026-11-09 复发）：教育四级导航落地不弹面�
 });
 
 describe("受控壳：手开的面板不跨导航粘滞（AdvDetails）", () => {
-  it("渲染后 DOM open 对齐 prop（true 开）", () => {
-    const { container } = render(
-      <AdvDetails open={true}>
-        <summary>x</summary>
-      </AdvDetails>,
+  // URL 变更现在由表单的 key 隔离，断言导航后用户实际看到的节点。
+  function form(sp: Record<string, string>, open: boolean) {
+    return (
+      <TorrentsSearchBox
+        dict={zhCN} sp={sp} categories={[{ id: 1, label: "电影" }]}
+        tags={[]} secDict={null} dimKinds={[]} selectedCats={new Set()}
+        chips={[]} advancedOpen={open} advLazy={!open} nonSearchChips={0}
+        showImdb={false} withParam={() => "/torrents"}
+      />
     );
-    expect(
-      (container.querySelector("details") as HTMLDetailsElement).open,
-    ).toBe(true);
+  }
+  const panel = (root: HTMLElement) => root.querySelector("details")!;
+
+  it("真筛选落地渲染完整展开的面板", () => {
+    const { container } = render(form({ owner: "alice" }, true));
+    expect(panel(container).open).toBe(true);
+    expect(panel(container).querySelector('input[name="owner"]')).toBeTruthy();
   });
 
-  it("软导航到手开态之外（false→false）：effect 强制收起", async () => {
-    // 复现路径：教育叶子落地弹开（修复前）→ 手动展开后切纯导航 URL。
-    // 手改 DOM 开 + prop 恒 false 的下一次渲染必须回收。
-    const { container, rerender } = render(
-      <AdvDetails open={false}>
-        <summary>x</summary>
-      </AdvDetails>,
-    );
-    const el = container.querySelector("details") as HTMLDetailsElement;
-    el.open = true; // 齿轮/summary 的直改 DOM 行为
-    rerender(
-      <AdvDetails open={false}>
-        <summary>x</summary>
-      </AdvDetails>,
-    );
-    // effect 在 commit 后跑；flush 微任务再断言
-    await Promise.resolve();
-    expect(el.open).toBe(false);
+  it("手开后切纯导航 URL：false→false 必须收起", async () => {
+    const { container, rerender } = render(form({ grade_id: "1" }, false));
+    expect(panel(container).open).toBe(false);
+    fireEvent.click(container.querySelector(".tsb-adv-btn")!);
+    await waitFor(() => expect(container.querySelector(".tsb-actions"))
+      .toBeTruthy());
+    expect(panel(container).open).toBe(true);
+    rerender(form({ grade_id: "2" }, false));
+    expect(panel(container).open).toBe(false);
+    expect(container.querySelector(".tsb-actions")).toBeNull();
   });
 
-  it("真筛选落地（prop true）在导航后强制展开（手关也不粘滞）", async () => {
-    const { container, rerender } = render(
-      <AdvDetails open={false}>
-        <summary>x</summary>
-      </AdvDetails>,
-    );
-    const el = container.querySelector("details") as HTMLDetailsElement;
-    el.open = false; // 用户手关后带了真筛选参数导航（如 promo=free）
-    rerender(
-      <AdvDetails open={true}>
-        <summary>x</summary>
-      </AdvDetails>,
-    );
-    await Promise.resolve();
-    expect(el.open).toBe(true);
+  it("手关后切真筛选 URL：重新展开，展示新条件", () => {
+    const { container, rerender } = render(form({ owner: "alice" }, true));
+    fireEvent.click(container.querySelector(".tsb-adv__collapse")!);
+    expect(panel(container).open).toBe(false);
+    rerender(form({ owner: "bob" }, true));
+    expect(panel(container).open).toBe(true);
+    const input = container.querySelector<HTMLInputElement>('[name="owner"]');
+    expect(input?.value).toBe("bob");
   });
 });

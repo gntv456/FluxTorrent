@@ -84,7 +84,7 @@ export const jaPart1 = {
     errorDesc: "データの読み込みや描画中にエラーが発生しました。通常は一時的なものです。一度再試行してください。繰り返し発生する場合は「管理組への連絡」からご報告ください。",
     backHome: "ホームに戻る",
     notFoundTitle: "404 · ページが見つかりません",
-    notFoundDesc: "リンクが無効になった、またはリソースが削除された可能性があります。シードページのURLは /torrent/{id} の形式です。ホームに戻ってキーワード検索すると同様のリソースが見つかります。",
+    notFoundDesc: "リンクが無効か、ページが削除された可能性があります。アドレスを確認するか、ライブラリで検索してください。",
     backIndex: "ホームに戻る",
     gsGoRequest: "サイトにありませんか？リクエストを出す",
     gsFullSearch: "ライブラリで全文検索",
@@ -169,13 +169,15 @@ export const jaPart1 = {
       "/avatar-frames=frame frames アバター枠 アイコンフレーム 枠;" +
       "/contests=contest コンテスト 大会 競争 イベント;" +
       "/gomoku=gomoku 五目並べ 盤;" +
-      "/messages=message pm メッセージ チャット;" +
+      "/mail=mail mailbox メールボックス メッセージ;" +
+      "/mail?v=pm=message pm inbox 個人メッセージ チャット 受信箱;" +
+      "/mail?v=sent=sent 送信済み 送信箱;" +
       "/friends=friend フレンド 友達;" +
       "/clients=client クライアント ダウンローダー ガイド;" +
       "/faq=faq help よくある質問 ヘルプ 使い方;" +
       "/rules=rule ルール 規約;" +
       "/wiki=wiki ドキュメント マニュアル ガイド;" +
-      "/myhr=hr hit and run hnr 契約;" +
+      "/myhr=hr hit and run hnr;" +
       "/contracts=contract 契約;" +
       "/magic-pool=pool プール ボーナスプール free;" +
       "/my-spark=spark bonus ボーナス マイページ 残高 ポイント;" +
@@ -193,15 +195,16 @@ export const jaPart1 = {
       "/users=users user member members profile メンバー 会員一覧 ユーザー 一覧;" +
       "/my=me my マイページ アカウント 個人 設定 環境設定 オプション;" +
       "/upload=upload アップロード 公開;" +
-      "/notifications=notification 通知 通知センター 未読 お知らせ;" +
+      "/mail?v=notices=notification 通知 通知センター 未読 お知らせ;" +
       "/help=help docs guide ヘルプ ヘルプセンター ガイド 使い方;" +
       "/collections=collection series コレクション シリーズ 合集 作品;" +
       "/about=about サイトについて 運営情報;" +
-      "/reports=report reports feedback 通報 報告 フィードバック 違反報告;" +
-      "/contactstaff=contact staff 運営 管理者 お問い合わせ 問い合わせ チケット;" +
+      "/mail?compose=report=report reports feedback 通報 報告 フィードバック 違反報告;" +
+      "/mail?v=tickets=contact staff 運営 管理者 お問い合わせ 問い合わせ チケット;" +
       "/getrss=rss 購読 フィード 購読rss;" +
       "/api-docs=api docs ドキュメント インターフェース apiドキュメント;" +
-      "/staffbox=staff 管理者 パネル チケット",
+      "/my?tab=security=security 2fa セキュリティ パスワード変更 メールアドレス 二段階認証;" +
+      "/me/subscriptions?tab=bookmarks=bookmark ブックマーク お気に入り;",
     library: "ライブラリ",
     eduRes: "教育リソース",
     eduIntro: "学段を選んで教科書・教材・講座を探せます。",
@@ -394,6 +397,8 @@ export const jaPart1 = {
     checklistTitle: "サイト開設チェックリスト",
     chkReg: "登録モード：",
     chkRegOpen: "（登録開放）",
+    copyFailed: "コピーできません。上の招待コードを選択してコピーしてください。",
+    purgedCount: "デモデータを {n} 件削除しました",
   },
   mod: {
     disabledTitle: "この機能はこのサイトでは有効ではありません",
@@ -464,7 +469,8 @@ export const jaPart1 = {
     batchDownload: "まとめてダウンロード",
     batchClear: "クリア",
     batchSelectAll: "このページをすべて選択",
-    batchSkipped: "{n} 件をスキップしました（権限がない、または存在しません）",
+    batchSkipped: "{n} 件をスキップしました。残高、価格、配信状況をご確認ください。",
+    batchConfirm: "この一括処理では最大 {n} {magic}を消費します。続行しますか？",
     colType: "種類",
     colTitle: "タイトル",
     colComments: "コメント",
@@ -476,7 +482,7 @@ export const jaPart1 = {
     colOwner: "公開者",
     colActions: "操作",
     colSettings: "列の設定",
-    colSettingsHint: "非表示にする列を選択してください（自分にのみ適用。サイト全体で非表示の列は変更できません）",
+    colSettingsHint: "表示する列を選んでください。自分にのみ適用されます。サイトで非表示の列は選べません。",
     colSave: "保存",
     colSaving: "保存中…",
     colNames: {
@@ -596,7 +602,7 @@ export const jaPart1 = {
     loginTitle: "ユーザーログイン",
     forgotLink: "パスワードをお忘れですか",
     introTagline: "共有 · 交流 · 共創",
-    introDesc: "リソース共有コミュニティ。招待制登録です",
+    introDesc: "共有・交流・協力",
     securityNote: "ログインするとコミュニティ規約に同意したものとみなされます",
     remember: "ログインを記憶",
     passkey: "Passkey でログイン",
@@ -609,6 +615,7 @@ export const jaPart1 = {
     fail: "ログインに失敗しました。しばらくしてからもう一度お試しください",
     reset: "リセット",
     advancedOptions: "詳細オプション",
+    verificationCode: "6桁の確認コード",
     twoStepCode: "二段階認証",
     twoStepTooltip: "設定している場合は入力必須です",
     remainingTries: "あと {n} 回試行できます（超えると一時的に制限されます）",
@@ -874,7 +881,7 @@ export const jaPart1 = {
   },
   upload: {
     title: "リソースを公開",
-    subtitle: "公開後は審査待ちとなり、承認されるとサイト全体に表示されます",
+    subtitle: "投稿後は自分の投稿一覧で進捗を確認できます。審査免除の対象はすぐに公開されます。",
     fileLabel: ".torrent ファイル",
     smallDescr: "サブタイトル",
     smallDescrPlaceholder: "一言説明（任意、120文字以内）",
@@ -961,6 +968,23 @@ export const jaPart1 = {
     recommendHint: "固定表示とおすすめには管理組の権限が必要です。プロモーションはサイトの自動方針に従うため、ここでの設定は不要です",
     bbColor: "色",
     bbFont: "フォント",
+    bbFontSimSun: "宋体",
+    bbFontKaiTi: "楷書体",
+    bbColorBlack: "黒",
+    bbColorGray: "灰",
+    bbColorWhite: "白",
+    bbColorRed: "赤",
+    bbColorCrimson: "深紅",
+    bbColorOrange: "橙",
+    bbColorYellow: "黄",
+    bbColorGold: "金",
+    bbColorGreen: "緑",
+    bbColorTeal: "青緑",
+    bbColorBlue: "青",
+    bbColorIndigo: "藍",
+    bbColorPurple: "紫",
+    bbColorPink: "桃",
+    bbColorBrown: "茶",
     bbFontSimHei: "ゴシック体",
     bbFontMono: "等幅",
     bbColorSky: "空色",

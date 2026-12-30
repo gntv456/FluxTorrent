@@ -231,7 +231,7 @@
 .alm-detail__tri dd s {
   font-weight: 500;
   /* 2026-12-09：9.5 → 10.5px，与 .alm-cal__cell em/s 同一下限 */
-  font-size: 0.65625rem;
+  font-size: 0.75rem;
   text-decoration: none;
   color: var(--text-faint);
 }
@@ -258,7 +258,7 @@
 .alm-detail__more > summary::after {
   content: "▾";
   margin-left: auto;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 .alm-detail__more[open] > summary {
   margin-bottom: 10px;
@@ -314,7 +314,7 @@
   padding: 2px 5px;
   border-radius: var(--r-sm);
   /* 2026-12-09：9.5 → 10.5px（同上） */
-  font-size: 0.65625rem;
+  font-size: 0.75rem;
   text-decoration: none;
   color: var(--text-faint);
   background: var(--surface-sunken);

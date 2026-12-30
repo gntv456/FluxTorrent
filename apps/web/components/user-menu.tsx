@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { api, setSessionCookie, hasSessionCookie } from "@/lib/api-client";
 import { useI18n } from "@/i18n/client";
 import {
@@ -13,7 +12,7 @@ import { useSparkSync } from "@/lib/spark-event";
 import { useUserMenuMe } from "@/components/use-user-menu-me";
 import { useMenuUnread } from "@/components/use-menu-unread";
 import { MedalIcon } from "@/components/medal-icon";
-import { isStaffClass } from "@/lib/domain/user-class";
+import { StaffLinks } from "./staff-links";
 
 /**
  * 头像弹窗（同类站布局口径，0147）：按钮弹宽下拉——摘要区（大头像+
@@ -23,40 +22,25 @@ import { isStaffClass } from "@/lib/domain/user-class";
 export function UserMenu({
   loginLabel,
   initialUsername,
+  mods = {},
+  chipOn = false,
 }: {
   loginLabel: string;
+  mods?: Record<string, boolean>;
+  chipOn?: boolean;
   /** 服务端已拿到的用户名：首屏先渲染头像占位，避免 /me 到达前闪「登录」 */
   initialUsername?: string | null;
 }) {
   const { dict, currency } = useI18n();
   // 头像图床不可达：true 回落首字母（avatar() 的 onError）；换号重置
   const [avatarFailed, setAvatarFailed] = useState(false);
-  // 模块开关（G2-7）：快捷链接按模块过滤（medals/tasks/jixiao）
-  const [mods, setMods] = useState<Record<string, boolean>>({});
-  // 顶栏魔力 chip（0446 缺省翻转）：topbar_spark_chip 显式 yes 才显示
-  const [chipOn, setChipOn] = useState(false);
-  useEffect(() => {
-    fetch("/api/v1/site-profile")
-      .then((r) => r.json())
-      .then(
-        (b: {
-          data?: {
-            modules?: Record<string, boolean>;
-            topbar_spark_chip?: boolean;
-          };
-        }) => {
-          setMods(b?.data?.modules ?? {});
-          setChipOn(b?.data?.topbar_spark_chip === true);
-        },
-      )
-      .catch(() => setMods({}));
-  }, []);  const mod = (k: string) => mods[k] !== false;
+  const mod = (k: string) => mods[k] !== false;
   const [spark, setSpark] = useState<number | null>(null);
   const [sparkText, setSparkText] = useState<string>("…");
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const { me, meFailed } = useUserMenuMe(setSpark);
-  const unread = useMenuUnread(me?.unread_messages);
+  const unread = useMenuUnread(me?.unread_messages, mod("messages"));
   useEffect(() => setAvatarFailed(false), [me?.avatar_url]);
   useEffect(() => {
     if (spark !== null) setSparkText(Number(spark).toLocaleString());
@@ -201,7 +185,7 @@ export function UserMenu({
                   <span>{currency}：</span>
                   <b className="num">{sparkText}</b>
                 </a>
-                <UserCheckin />
+                {mod("attendance") && <UserCheckin />}
               </div>
             </div>
             <button
@@ -217,7 +201,7 @@ export function UserMenu({
           {/* 数据条五卡同构 → 数组驱动（渲染口径单一源） */}
           <div className="usermenu__stats">
             {[
-              { href: "/my", k: t.ratio, v: ratio },
+              { href: "/account-health", k: t.ratio, v: ratio },
               {
                 href: "/my",
                 k: t.uploaded,
@@ -231,7 +215,10 @@ export function UserMenu({
                 cls: "leech-arrow",
               },
               { href: "/my/torrentlist", k: t.seedingCount, v: me.seeding },
-              { href: "/my/torrentlist", k: t.leechingLabel, v: me.leeching },
+              {
+                href: `/users/${me.id}?tab=leeching`,
+                k: t.leechingLabel, v: me.leeching,
+              },
             ].map((s) => (
               <a key={s.k} href={s.href} className="userstat">
                 <span>{s.k}</span>
@@ -242,22 +229,18 @@ export function UserMenu({
 
           {/* ── 快捷链接行（一行收纳高频入口） ── */}
           <nav className="usermenu__links" aria-label={t.center}>
-            <a href="/mail?v=notices">{dict.mail.title}</a>
+            {mod("messages") && (
+              <a href="/mail?v=notices">{dict.mail.notices}</a>
+            )}
             <a href="/my">{t.center}</a>
             <a href="/me/subscriptions?tab=bookmarks">{t.bookmarksCount}</a>
             <a href="/my/torrentlist">{dict.mytl.title}</a>
+            <a href="/myhr">{dict.nav.myhr}</a>
             {mod("medals") && <a href="/medals">{dict.nav.medals}</a>}
             {mod("tasks") && <a href="/tasks">{dict.nav.tasks}</a>}
             {mod("invites") && <a href="/invites">{dict.nav.invites}</a>}
             {mod("jixiao") && <a href="/jixiao">{dict.nav.jixiao}</a>}
-            {isStaffClass(me.class_id) && (
-              <Link
-                href="/admin"
-                className="usermenu__staff font-bold"
-              >
-                {dict.admin.panelTitle}
-              </Link>
-            )}
+            <StaffLinks />
           </nav>
           {/* ── 信箱工具行（收件箱未读角标/发件箱/作弊者/举报/管理组/社交/RSS） ── */}
           <div className="usermenu__tools">

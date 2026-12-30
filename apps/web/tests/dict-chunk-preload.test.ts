@@ -39,9 +39,16 @@ async function load(manifest: unknown, raw?: () => string) {
 const realRead = fs.readFileSync.bind(fs);
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   spy?.mockRestore();
   spy = undefined;
   vi.resetModules();
+});
+
+it("开发服务不预取上次生产构建的旧脚本", async () => {
+  vi.stubEnv("NODE_ENV", "development");
+  const read = await load({ "zh-CN": [A, B] });
+  expect(read("zh-CN")).toBeNull();
 });
 
 it("数组清单：原样返回每个 chunk URL", async () => {

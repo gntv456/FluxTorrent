@@ -58,6 +58,17 @@ export function JixiaoClaimTable({
               : "nexus-table"
           }
         >
+          {!compact && (
+            <thead>
+              <tr>
+                <th scope="col" className="colhead">{t.colName}</th>
+                <th scope="col" className="colhead">{t.colPeriod}</th>
+                <th scope="col" className="colhead">{t.colAmount}</th>
+                <th scope="col" className="colhead">{t.colPaidBy}</th>
+                <th scope="col" className="colhead">{t.colAt}</th>
+              </tr>
+            </thead>
+          )}
           <tbody>
             {compact && (
               <tr>
@@ -65,17 +76,6 @@ export function JixiaoClaimTable({
                   <EmptyState title={emptyLabel} compact />
                 </td>
               </tr>
-            )}
-            {!compact && (
-              <thead>
-                <tr>
-                  <th scope="col" className="colhead">{t.colName}</th>
-                  <th scope="col" className="colhead">{t.colPeriod}</th>
-                  <th scope="col" className="colhead">{t.colAmount}</th>
-                  <th scope="col" className="colhead">{t.colPaidBy}</th>
-                  <th scope="col" className="colhead">{t.colAt}</th>
-                </tr>
-              </thead>
             )}
             {!compact && (
               <>

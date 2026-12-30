@@ -3,6 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { AdminDenyDialog } from "@/components/admin-deny-dialog";
+import { AdminAccess } from "@/components/use-admin-directory";
 import { LocaleProvider } from "@/i18n/client";
 import { zhCN } from "@/i18n/zh-CN";
 
@@ -40,15 +41,17 @@ function res(body: unknown): Response {
   } as unknown as Response;
 }
 
-function mount() {
+function mount(permissions = ["settings.manage", "torrent.review"]) {
   return render(
     <LocaleProvider dict={zhCN} locale="zh-CN">
+      <AdminAccess.Provider value={permissions}>
       <AdminDenyDialog
         open
         torrentId={77}
         onClose={() => undefined}
         onDone={(m) => done.push(m)}
       />
+      </AdminAccess.Provider>
     </LocaleProvider>,
   );
 }
@@ -89,6 +92,20 @@ afterEach(() => {
 });
 
 describe("审核拒绝理由弹窗", () => {
+  it("仅有审种权限仍可手填理由，不访问管理字典或显示假空态", async () => {
+    mount(["torrent.review"]);
+    const note = await screen.findByRole("textbox");
+    expect(screen.queryByText(at.denyEmptyDict)).toBeNull();
+    expect(vi.mocked(fetch).mock.calls.some(([url]) =>
+      String(url).includes("/admin/deny-reasons"))).toBe(false);
+    const submit = screen.getByRole("button", { name: at.denySubmit });
+    expect((submit as HTMLButtonElement).disabled).toBe(true);
+    await userEvent.type(note, "需要补全信息");
+    await userEvent.click(submit);
+    await waitFor(() => expect(sent).toEqual({
+      torrent_id: 77, approve: false, reason: "需要补全信息",
+    }));
+  });
   it("字典渲染成可选项，没选之前不许提交", async () => {
     const dlg = await opened();
     expect(dlg.textContent).toContain(RS[1].reason);

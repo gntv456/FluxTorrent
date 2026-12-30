@@ -196,11 +196,14 @@ export function AdminArcadeCrops({ onChanged }: { onChanged?: () => void }) {
                       : r.expected_value.toFixed(3)}
                   </td>
                   <td className="py-1 text-center">
+                    <label className="ux-check-cell">
                     <input
                       type="checkbox"
+                      aria-label={`${t.colActive} · ${r.name}`}
                       checked={r.active}
                       onChange={(e) => set(i, { active: e.target.checked })}
                     />
+                    </label>
                   </td>
                   <td className="py-1 pl-1 text-right whitespace-nowrap">
                     {r.id !== null && (
@@ -255,8 +258,8 @@ export function AdminArcadeCrops({ onChanged }: { onChanged?: () => void }) {
           className={`rounded-[var(--r-sm)] p-2 text-xs ${
             msg.startsWith(t.saved.slice(0, 2)) ||
             msg.startsWith(t.deleted.slice(0, 2))
-              ? "bg-mint-soft text-ink"
-              : "bg-sun-soft text-ink"
+              ? "bg-[var(--tone-success-soft)] text-ink"
+              : "bg-[var(--tone-warn-soft)] text-ink"
           }`}
         >
           {msg}

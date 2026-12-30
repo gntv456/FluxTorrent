@@ -5,7 +5,7 @@ import { INPUT_LG } from "@/lib/ui-classes";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { getRegisterMode } from "@/lib/use-register-mode";
+import { allowsOpenSignup, getRegisterMode } from "@/lib/use-register-mode";
 import { api, setSessionCookie, ApiError } from "@/lib/api-client";
 import { tokenSecondsLeft } from "@/lib/session-ttl";
 import { uxMark } from "@/lib/ux-metrics";
@@ -85,6 +85,7 @@ export default function RegisterPage() {
   // 模式未知（探测失败）不能默认成 invite_only：那会给邀请码加 required
   // 把开放注册的访客挡在浏览器校验上；null = 不标必填，交后端裁决。
   const [openMode, setOpenMode] = useState<boolean | null>(null);
+  const [canApply, setCanApply] = useState(false);
   // P-684 开放轮窗口（剩余额度/预约预告）
   const [regWindow, setRegWindow] =
     useState<ModeInfo["reg_window"]>(undefined);
@@ -145,8 +146,8 @@ export default function RegisterPage() {
     // 注册模式与后端 registration_mode 同步（open 下邀请码非必填）
     getRegisterMode<ModeInfo>()
       .then((r) => {
-        const open = r.mode === "open" || r.mode === "email_verify";
-        setOpenMode(open);
+        setOpenMode(allowsOpenSignup(r));
+        setCanApply(r.application_signup === "open");
         setVerifyMode(r.mode === "email_verify");
         setRegWindow(r.reg_window);
         setDriver(r.captcha_provider ?? "none");
@@ -237,19 +238,18 @@ export default function RegisterPage() {
   }
 
   const first = (f: string) => fieldErrs[f]?.[0];
-  // P-689：预约窗口未开始时，免邀请码入口并未开放（后端窗口闸会拒），
-  // 前端不能沿用 registration_mode=open 的「邀请码可空」——否则访客
-  // 填完表单才在提交处吃「尚未开始」。此时按邀请制渲染并给出开放预告。
+  // 尚未开放的预约窗口按邀请制渲染，并给出开放预告。
   const windowSoon = regWindow?.not_started === true;
 
   return (
     <AuthCanvas
       title={dict.register.title}
-      desc={dict.register.subtitle}
+      desc={openMode ? dict.login.openRegNote :
+        openMode === false ? dict.register.subtitle : undefined}
       heroTag={dict.register.heroTag}
-      heroDesc={dict.register.heroDesc}
+      heroDesc={openMode === false ? dict.register.heroDesc : undefined}
       badge={
-        openMode === false ? (
+        openMode === false && canApply ? (
           <>
             {dict.register.inviteBadge} ·{" "}
             <Link href="/apply" className="underline">
@@ -277,7 +277,7 @@ export default function RegisterPage() {
             if (patch.password !== undefined) setPassword(patch.password);
           }}
           first={first}
-          openMode={windowSoon ? false : openMode}
+          openMode={openMode}
         />
         {/* 验证码（0227）：none=自研算术题；pow=自托管 PoW；其他=第三方组件 */}
         {driver === "pow" ? (

@@ -234,6 +234,10 @@ export const jaPart7 = {
     packSaved: "カスタムサイトタイプパックを保存しました",
     packApplied: "「{name}」タイプパックを適用しました",
     packCurrent: "使用中",
+    packRename: "トレント {n} 件のカテゴリ名を変更",
+    packAddCat: "カテゴリを追加：{name}",
+    packKeepCat: "カテゴリとトレント {n} 件を残し、サイト側で管理",
+    packUnset: "未設定",
     packDiffHead: "{n}項目を変更します：\n",
     packNoDiff: "設定の差分はありません（カテゴリ再構築は実行されます）",
     packAppliesTitle: "サイトタイプ適用履歴",
@@ -601,7 +605,7 @@ export const jaPart7 = {
     emptyFilter: "このレア度に一致する勲章がありません。",
   },
   torrentCurate: {
-    title: "キュレーション",
+    title: "コレクションとバージョングループ",
     collectionAria: "コレクションを選択",
     noCollections: "（コレクションはまだありません）",
     pickCollection: "既存のコレクションを選ぶ",
@@ -621,6 +625,8 @@ export const jaPart7 = {
     reloadHint: "収録/グループ化後は、このページを更新すると該当セクションが表示されます",
   },
   tdetail: {
+    backToResults: "検索結果に戻る",
+    rootDirectory: "ルートフォルダ",
     sparkReward: "{magic}値の報酬",
     thankSparkOk: "ありがとうを送りました +{n} {magic}",
     heatViews: "閲覧",

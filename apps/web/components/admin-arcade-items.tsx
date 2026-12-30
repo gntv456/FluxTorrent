@@ -1,5 +1,4 @@
 "use client";
-
 /**
  * 物品目录编辑器（配置面第二件）。
  *
@@ -9,12 +8,10 @@
  * use_kind/use_ref 是「这件奖品在站内能干什么」：collect 收藏、spark 按 anchor
  * 兑现、sku 绑一件商店 SKU 走同一条生效链（绑了就得兑得出等价的东西）。
  */
-
 import { useCallback, useEffect, useState } from "react";
 import { useI18n } from "@/i18n/client";
 import { api, ApiError } from "@/lib/api-client";
 import { AdminArcadeItemsNew } from "./admin-arcade-items-new";
-
 interface Item {
   key: string;
   name: string;
@@ -253,11 +250,14 @@ export function AdminArcadeItems({ onChanged }: { onChanged?: () => void }) {
                   />
                 </td>
                 <td className="py-1 text-center">
+                  <label className="ux-check-cell">
                   <input
                     type="checkbox"
+                    aria-label={`${t.colOn} · ${r.name}`}
                     checked={r.enabled}
                     onChange={(e) => set(i, { enabled: e.target.checked })}
                   />
+                  </label>
                 </td>
                 <td className="py-1 pl-1 text-right">
                   <button

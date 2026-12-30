@@ -21,14 +21,19 @@ const MAX_BATCH: usize = 50;
 
 #[derive(Deserialize, utoipa::ToSchema)]
 pub(super) struct BatchReq {
+    #[serde(default)]
     ids: Vec<i64>,
+    /// 报价请求不发 ids，旧服务器不识别新字段时也不会意外打包扣款。
+    quote_ids: Option<Vec<i64>>,
+    /// 兼容既有客户端；传入此字段时，未列出的项目一律只允许免费交付。
+    expected_prices: Option<std::collections::HashMap<i64, i64>>,
 }
 
 #[utoipa::path(
     post,
     path = "/api/v1/torrents/batch-download",
     tag = "种子",
-    description = "批量下载（一次下发多个 .torrent；仍逐条过下载闸门与扣费）。",
+    description = "传 quote_ids 只报价；传 ids 打包，可附 expected_prices。",
     responses(
         (status = 200, description = "ok"),
         (status = 401, description = "会话未登录（code 2001）"),
@@ -44,7 +49,7 @@ pub(crate) async fn batch_download(
     let auth = require_auth(&req, &state).await?;
     // 去重（保序）+ 丢弃非法 id
     let mut ids: Vec<i64> = Vec::new();
-    for id in &body.ids {
+    for id in body.quote_ids.as_ref().unwrap_or(&body.ids) {
         if *id > 0 && !ids.contains(id) {
             ids.push(*id);
         }
@@ -57,6 +62,16 @@ pub(crate) async fn batch_download(
             "单次最多打包 {MAX_BATCH} 个种子"
         )));
     }
+    torrents::ensure_downloadable(&state.repo.db, auth.id).await?;
+    if body.quote_ids.is_some() {
+        let prices =
+            crate::repo::torrent::batch_prices(&state.repo, auth.id, &ids)
+                .await
+                .map_err(|e| DomainError::Internal(e.into()))?;
+        return Ok(crate::openapi_http::no_store(crate::dto::ok(
+            serde_json::json!({ "prices": prices }),
+        )));
+    }
     // 种子名进 zip 条目名（安全清洗后）；查不到的 id 会走 build 失败分支
     let rows: Vec<(i64, String)> =
         sqlx::query_as("SELECT id, name FROM torrents WHERE id = ANY($1)")
@@ -67,10 +82,6 @@ pub(crate) async fn batch_download(
     let names: std::collections::HashMap<i64, String> =
         rows.into_iter().collect();
 
-    // 资格闸门整单只判一次，且必须在扣费循环之前（P-162）：被停下载/挂起
-    // 的账号此前会把选中的付费种逐个扣完（实测上限 50 × 价）才发现一个都
-    // 发不出去 —— 已购流水留下，重试还会跳过扣费段，钱回不来。
-    torrents::ensure_downloadable(&state.repo.db, auth.id).await?;
     let mut files: Vec<(String, Vec<u8>)> = Vec::new();
     let mut skipped: usize = 0;
     // P-432（批二百零六）：先发货，后动账。旧顺序把 charge_for_download 排在
@@ -86,7 +97,11 @@ pub(crate) async fn batch_download(
                 continue;
             }
         };
-        if torrents::charge_for_download(&state.repo.db, auth.id, *id)
+        let expected = body
+            .expected_prices
+            .as_ref()
+            .map(|prices| prices.get(id).copied().unwrap_or(0));
+        if torrents::charge_for_download(&state.repo.db, auth.id, *id, expected)
             .await
             .is_err()
         {
@@ -99,6 +114,7 @@ pub(crate) async fn batch_download(
             .cloned()
             .unwrap_or_else(|| format!("torrent-{id}"));
         let clean = archive::safe_name(&label);
+        crate::publish_http::record_delivered(&state, auth.id, *id).await;
         files.push((format!("{clean}-{id}.torrent"), bytes));
     }
     if files.is_empty() {
@@ -108,7 +124,7 @@ pub(crate) async fn batch_download(
         // 口径相反（HX2/HX4 钉的那条）。
         return Err(DomainError::Validation(format!(
             "{skipped} 个种子都没能打包（原始 .torrent 未存档、已下架，\
-             或余额不足），请联系管理组"
+             价格变化或余额不足），请重新核对后重试"
         )));
     }
     let count = files.len();

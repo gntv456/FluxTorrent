@@ -63,11 +63,11 @@ describe("登录失败原因（P-568）", () => {
       </LocaleProvider>,
     );
     await userEvent.type(
-      screen.getByPlaceholderText(zhCN.login.username),
+      screen.getByLabelText(zhCN.login.username),
       "alice",
     );
     await userEvent.type(
-      screen.getByPlaceholderText(zhCN.login.password),
+      screen.getByLabelText(zhCN.login.password),
       "pw",
     );
     await userEvent.click(

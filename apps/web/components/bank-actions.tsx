@@ -1,14 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { api, ApiError } from "@/lib/api-client";
+import { useState } from "react";
+import { api } from "@/lib/api-client";
 import { useI18n } from "@/i18n/client";
-import type {
-  BankDeposit,
-  BankInterestRecord,
-  BankLoanHistoryItem,
-  BankOverview,
-} from "@/lib/data";
+import { useBankData } from "@/components/bank/use-bank-data";
 import {
   NetStrip,
   SiteBankPill,
@@ -21,8 +16,6 @@ import { LoanPanel } from "@/components/bank/loan-panel";
 import { RecordsPanel } from "@/components/bank/records-panel";
 import { Tabs, TabPanel } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { clientUuid } from "@/lib/client-uuid";
-import { toast } from "@/components/ui/toast";
 
 // 银行系统（2026-12-08 重设计）：净资产条 → 三页签（存款 / 贷款 / 记录）。
 // 本文件只管状态与动作；展示拆在 components/bank/*。
@@ -31,11 +24,7 @@ import { toast } from "@/components/ui/toast";
 
 export function BankCard() {
   const { dict, currency } = useI18n();
-  const [ov, setOv] = useState<BankOverview | null>(null);
-  const [ovFailed, setOvFailed] = useState(false);
-  const [deposits, setDeposits] = useState<BankDeposit[]>([]);
-  const [loanHistory, setLoanHistory] = useState<BankLoanHistoryItem[]>([]);
-  const [interest, setInterest] = useState<BankInterestRecord[]>([]);
+  const { data, busy, act, transfer } = useBankData();
   const [tab, setTab] = useState<BankTab>("save");
   const [amount, setAmount] = useState("");
   const [term, setTerm] = useState(365);
@@ -43,56 +32,10 @@ export function BankCard() {
   const [loanAmount, setLoanAmount] = useState("");
   const [loanTerm, setLoanTerm] = useState(30);
   const [repayAmount, setRepayAmount] = useState("");
-  const [busy, setBusy] = useState(false);
-  // 部分还款幂等键：一次输入会话一个键，成功后轮换（§8.2 幂等语义）
-  const repayIdemRef = useRef<string>("");
-
-  const refresh = useCallback(async () => {
-    setOvFailed(false);
-    try {
-      setOv(await api.get<BankOverview>("/api/v1/bank/overview"));
-    } catch {
-      setOv(null);
-      setOvFailed(true);
-    }
-    // 三张表失败只 setX([]) 会与「真没记录」分不开（P-314）：grab 吞错并弹 toast
-    const grab = async <T,>(url: string, set: (v: T[]) => void) => {
-      try {
-        set(await api.get<T[]>(url));
-      } catch {
-        set([]);
-        toast.error(dict.common.loadFailed);
-      }
-    };
-    await Promise.all([
-      grab<BankDeposit>("/api/v1/bank/deposits", setDeposits),
-      grab<BankLoanHistoryItem>("/api/v1/bank/loans", setLoanHistory),
-      grab<BankInterestRecord>("/api/v1/bank/interest/records", setInterest),
-    ]);
-  }, [dict]);
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
-
-  async function act(fn: () => Promise<string>) {
-    setBusy(true);
-    try {
-      // A1 反馈协议：存取/贷款结果走 toast（失败带 requestId 芯片）
-      toast.success(await fn());
-      await refresh();
-    } catch (e) {
-      toast.error(
-        e instanceof ApiError ? e.message : dict.common.networkError,
-        { requestId: e instanceof ApiError ? e.requestId : undefined },
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
 
   const deposit = () =>
     act(async () => {
-      await api.post("/api/v1/bank/deposit", {
+      await transfer("deposit", {
         amount: Number(amount),
         term_days: term,
       });
@@ -104,21 +47,22 @@ export function BankCard() {
     });
   const withdraw = (depositId: number) =>
     act(async () => {
-      const r = await api.post<{ penalty: number; matured: boolean }>(
+      type Receipt = { paid: number; penalty: number; matured: boolean };
+      const r = await api.post<Receipt>(
         "/api/v1/bank/withdraw",
         { deposit_id: depositId },
       );
-      return r.matured
-        ? dict.review.bankWithdrawOk
-            .replace("{n}", "—")
-            .replace("{magic}", currency)
-        : dict.bank.penaltyTaken
+      const paid = dict.review.bankWithdrawOk
+        .replace("{n}", fmtNum(r.paid))
+        .replace("{magic}", currency);
+      return r.matured ? paid
+        : paid + " · " + dict.bank.penaltyTaken
             .replace("{n}", fmtNum(r.penalty))
             .replace("{magic}", currency);
     });
   const demandIn = () =>
     act(async () => {
-      await api.post("/api/v1/bank/demand/deposit", {
+      await transfer("demand/deposit", {
         amount: Number(demandAmount),
       });
       const n = Number(demandAmount);
@@ -129,7 +73,7 @@ export function BankCard() {
     });
   const demandOut = () =>
     act(async () => {
-      await api.post("/api/v1/bank/demand/withdraw", {
+      await transfer("demand/withdraw", {
         amount: Number(demandAmount),
       });
       const n = Number(demandAmount);
@@ -150,61 +94,47 @@ export function BankCard() {
   const loanRepay = (partial?: number) =>
     act(async () => {
       if (partial !== undefined) {
-        repayIdemRef.current ||= `web-repay-${clientUuid()}`;
-        const r = await api.post<{
+        const r = await transfer<{
           paid: number;
           principal: number;
           interest: number;
           settled: boolean;
-        }>("/api/v1/bank/loan/repay", {
-          amount: partial,
-          idempotency_key: repayIdemRef.current,
-        });
+        }>("loan/repay", { amount: partial });
+        setRepayAmount("");
         if (r.settled) {
-          setRepayAmount("");
-          repayIdemRef.current = "";
           return dict.bank.repaid
             .replace("{n}", fmtNum(r.paid))
             .replace("{magic}", currency);
         }
-        // P0：部分还款成功必须轮换幂等键——键只在结清分支清，
-        // 想分两次还清的玩家第二次必被后端判重锁死
-        repayIdemRef.current = "";
         return dict.bank.repaidPartial
           .replace("{p}", fmtNum(r.principal))
           .replace("{i}", fmtNum(r.interest))
           .replace("{n}", fmtNum(r.paid))
           .replace("{magic}", currency);
       }
-      const r = await api.post<{ paid: number }>("/api/v1/bank/loan/repay", {});
+      const r = await transfer<{ paid: number }>("loan/repay", {});
+      setRepayAmount("");
       return dict.bank.repaid
         .replace("{n}", fmtNum(r.paid))
         .replace("{magic}", currency);
     });
 
-  // overview 拉取失败且无任何本地数据：显式错误态 + 重试
-  if (ov === null) {
-    if (ovFailed && deposits.length === 0 && loanHistory.length === 0) {
-      return (
-        <div role="alert" className="bank-error">
-          <p>{dict.common.loadFailed}</p>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => refresh()}
-            className="bank-error__btn"
-          >
-            {dict.common.retry}
-          </button>
-        </div>
-      );
-    }
-    // 加载中：不借用「暂无存单」文案——那会让首屏闪一下错误的空态
-    return <p className="bank-note">{dict.common.loading}</p>;
+  if (!data) {
+    return <p role="status" className="bank-note">{dict.common.loading}</p>;
   }
-
-  const active = deposits.filter((d) => d.status === 0);
-  const dueInterest = active.reduce((s, d) => s + d.interest, 0);
+  const { ov, deposits, loanHistory, interest } = data;
+  const retry = (
+    <div role="alert" className="bank-error">
+      <p>{dict.common.loadFailed}</p>
+      <button type="button" disabled={busy} className="bank-error__btn"
+        onClick={() => void act()}>
+        {dict.common.retry}
+      </button>
+    </div>
+  );
+  if (!ov) return retry;
+  const active = deposits?.filter((d) => d.status === 0) ?? [];
+  const dueInterest = deposits && active.reduce((s, d) => s + d.interest, 0);
   const matured = active.filter(
     (d) => new Date(d.maturity_at).getTime() <= Date.now(),
   ).length;
@@ -274,6 +204,7 @@ export function BankCard() {
             onDemandIn={demandIn}
             onDemandOut={demandOut}
           />
+          {!deposits && retry}
           {active.length > 0 && (
             <DepositTable
               dict={dict}
@@ -286,6 +217,7 @@ export function BankCard() {
         </div>
       </TabPanel>
       <TabPanel idPrefix="bank" tabKey="loan" hidden={tab !== "loan"}>
+        {!loanHistory && retry}
         <LoanPanel
           dict={dict}
           currency={currency}
@@ -303,7 +235,7 @@ export function BankCard() {
         />
       </TabPanel>
       <TabPanel idPrefix="bank" tabKey="records" hidden={tab !== "records"}>
-        <RecordsPanel dict={dict} records={interest} />
+        {interest ? <RecordsPanel dict={dict} records={interest} /> : retry}
       </TabPanel>
     </div>
   );

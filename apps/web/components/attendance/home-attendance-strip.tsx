@@ -2,7 +2,8 @@
 
 import { Icon } from "@/components/icons";
 import type { Home2T, HomeData } from "@/components/home-data";
-import { attOf } from "@/components/attendance/home-attendance-shared";
+import { useI18n } from "@/i18n/client";
+import { attOf, todayReward } from "./home-attendance-shared";
 
 /** 手机端首屏签到条（79px 一条）：签到主动作 + 连签概况 + 下一档里程碑。
  *  整月日历与补签都收进抽屉（AttendanceSheet），首屏不再常驻 490px。 */
@@ -24,19 +25,20 @@ export function AttendanceStrip({
   variant?: "mobile" | "desktop";
   calendarLabel?: string;
 }) {
+  const { dict, currency } = useI18n();
   const att = attOf(home);
   if (!att) return null;
-  const ms = home.attendance_milestones ?? [];
-  const next = ms.find((m) => m.day > att.streak);
-  const prevMilestone = [...ms].reverse().find((m) => m.day <= att.streak);
-  const from = prevMilestone?.day ?? 0;
+  // 连签不会清零，奖励却按最大档循环。例：第 483 天的下一档是 490 天。
+  const ms = (home.attendance_milestones ?? [])
+    .filter((m) => m.day > 0 && m.value > 0)
+    .sort((a, b) => a.day - b.day);
+  const cycle = ms.at(-1)?.day;
+  const pos = cycle ? att.streak % cycle : 0;
+  const next = ms.find((m) => m.day > pos);
+  const from = ms.filter((m) => m.day <= pos).at(-1)?.day ?? 0;
   const span = next ? next.day - from : 1;
-  const pct = next
-    ? Math.max(0, Math.min(100, ((att.streak - from) / span) * 100))
-    : 0;
-  // 利益前置（2026-11-15）：未签时按钮标「今日可得 +N」（attendance_first）；
-  // 已签是 is-done 态不标——按钮上的数字必须是「点了能拿到」的
-  const firstReward = att.checked_today ? null : (att.first_reward ?? null);
+  const pct = ((pos - from) / span) * 100;
+  const gain = todayReward(att);
   return (
     <div
       className={
@@ -51,15 +53,15 @@ export function AttendanceStrip({
       <button
         type="button"
         className="mhome-strip__txt"
+        aria-haspopup="dialog"
         onClick={onOpenCalendar}
       >
+        <span className="sr-only">{t.calendar}</span>
         <b>{t.attendanceTitle}</b>
         <i>
-          {att.checked_today ? t.attended : t.mhomeUnchecked}
-          {" · "}
-          {t.streak} {att.streak} {t.days}
-          {" · "}
-          {t.totalShort} {att.total_days} {t.days}
+          <span>{att.checked_today ? t.attended : t.mhomeUnchecked}</span>
+          <span>{t.streak} {att.streak} {t.days}</span>
+          <span>{t.totalShort} {att.total_days} {t.days}</span>
         </i>
         {next ? (
           <span className="mhome-strip__ms">
@@ -67,15 +69,26 @@ export function AttendanceStrip({
               <i style={{ width: `${pct}%` }} />
             </u>
             <em>
-              {t.milestoneNext.replace("{day}", String(next.day))}{" "}
+              {t.rulesNextBadge.replace(
+                "{day}", String(att.streak - pos + next.day),
+              )}{" "}
               <b>
-                +{next.value} {t.sparkShort}
+                +{next.value} {currency}
               </b>
             </em>
           </span>
         ) : null}
       </button>
-      {att.checked_today ? (
+      {att.checked_today && variant === "mobile" ? (
+        <button
+          type="button"
+          className="mhome-strip__btn is-done"
+          aria-haspopup="dialog"
+          onClick={onOpenCalendar}
+        >
+          {calendarLabel ?? t.calendar}
+        </button>
+      ) : att.checked_today ? (
         <span className="mhome-strip__btn is-done">{t.attended}</span>
       ) : (
         <button
@@ -84,11 +97,9 @@ export function AttendanceStrip({
           onClick={checkin}
           disabled={checkinBusy}
         >
-          {t.checkinNow}
-          {/* 利益前置（2026-11-15）：首签奖励直接标在按钮上，
-              /attendance rules.first（未签=今日可得）；已签不标 */}
-          {firstReward ? (
-            <i className="mhome-strip__gain">+{firstReward}</i>
+          {checkinBusy ? dict.my.checkinBusy : t.checkinNow}
+          {gain && !checkinBusy ? (
+            <i className="mhome-strip__gain">+{gain}</i>
           ) : null}
         </button>
       )}
@@ -96,6 +107,7 @@ export function AttendanceStrip({
         <button
           type="button"
           className="ux-strip__cal"
+          aria-haspopup="dialog"
           onClick={onOpenCalendar}
         >
           {calendarLabel}

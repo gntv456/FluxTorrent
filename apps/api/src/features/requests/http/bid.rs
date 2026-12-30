@@ -114,15 +114,22 @@ pub(crate) async fn request_bid(
     .execute(&mut *tx)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
-    let total: i64 = sqlx::query_scalar(
-        "UPDATE requests SET bounty = bounty + $2 WHERE id = $1 \
+    let total: Option<i64> = sqlx::query_scalar(
+        "UPDATE requests SET bounty = bounty + $2 \
+         WHERE id = $1 AND status = 0 \
+           AND created_at >= now() - interval '30 days' \
          RETURNING bounty",
     )
     .bind(request_id)
     .bind(body.amount)
-    .fetch_one(&mut *tx)
+    .fetch_optional(&mut *tx)
     .await
     .map_err(|e| DomainError::Internal(e.into()))?;
+    let Some(total) = total else {
+        return Err(DomainError::Validation(
+            "该求种已处理或已过期，无法加价".into(),
+        ));
+    };
     tx.commit()
         .await
         .map_err(|e| DomainError::Internal(e.into()))?;

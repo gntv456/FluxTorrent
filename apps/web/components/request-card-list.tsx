@@ -1,33 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { api, ApiError } from "@/lib/api-client";
+import { RequestActions } from "@/components/request-actions";
+import type { RequestRow } from "@/components/request-board";
 import { useI18n } from "@/i18n/client";
 import { timeAgo } from "@/lib/time-ago";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { toast } from "@/components/ui/toast";
 
 /** 样式常量（抽出来避免 JSX 内联 className 行超 80 列门禁） */
 const CARD =
   "rounded-[var(--r-md)] border border-line " + "bg-[var(--surface-card)] p-3";
-const FULFILL_BTN =
-  "min-h-11 rounded-full border border-line px-2 " +
-  "text-xs font-bold text-sky-deep";
 const ROW = "flex justify-between gap-2";
 
-export interface RequestCardRow {
-  id: number;
-  username: string | null;
-  title: string;
-  descr: string | null;
-  bounty: number;
-  latest_bounty: number | null;
-  comments: number | null;
-  bids: number | null;
-  status: number;
-  fulfilled_torrent_id: number | null;
-  created_at: string;
-}
+export type RequestCardRow = RequestRow;
 
 /** 求种卡片视图（窄屏 < md 渲染）。
  *
@@ -43,70 +26,8 @@ export function RequestCardList({
   /** 应求成功后通知父级刷新列表 */
   onChanged: () => void;
 }) {
-  const { dict, currency } = useI18n();
+  const { dict } = useI18n();
   const t = dict.requests;
-  // A1 反馈协议：应求（prompt/alert）→ ConfirmDialog + toast
-  const [askId, setAskId] = useState<number | null>(null);
-  const [tid, setTid] = useState("");
-  // 0417 加价（与桌面表共用一口）
-  const [bidId, setBidId] = useState<number | null>(null);
-  const [bidAmount, setBidAmount] = useState("");
-
-  function submitBid() {
-    const id = bidId;
-    if (id == null) return;
-    const n = parseInt(bidAmount, 10);
-    if (!Number.isFinite(n) || n <= 0) {
-      toast.warn(t.bidInvalid);
-      return;
-    }
-    api
-      .post<{ bounty_total?: number }>(`/api/v1/requests/${id}/bid`, {
-        amount: n,
-      })
-      .then((d) => {
-        toast.success(
-          t.bidOk
-            .replace("{n}", (d?.bounty_total ?? 0).toLocaleString())
-            .replaceAll("{magic}", currency),
-        );
-        setBidId(null);
-        setBidAmount("");
-        onChanged();
-      })
-      .catch((e: unknown) => {
-        toast.error(t.bidFailed + (e instanceof Error ? e.message : ""), {
-          requestId: e instanceof ApiError ? e.requestId : undefined,
-        });
-      });
-  }
-
-  function submit() {
-    const id = askId;
-    if (id == null) return;
-    const n = parseInt(tid, 10);
-    if (!Number.isFinite(n) || n <= 0) {
-      toast.warn(t.fulfillInvalid);
-      return;
-    }
-    api
-      .post("/api/v1/requests/fulfill", {
-        request_id: id,
-        torrent_id: n,
-      })
-      .then(() => {
-        toast.success(t.fulfillOk);
-        setAskId(null);
-        setTid("");
-        onChanged();
-      })
-      .catch((e: unknown) => {
-        toast.error(t.fulfillFailed + (e instanceof Error ? e.message : ""), {
-          requestId: e instanceof ApiError ? e.requestId : undefined,
-        });
-      });
-  }
-
   return (
     <ul className="flex flex-col gap-2">
       {rows.map((r) => (
@@ -139,80 +60,10 @@ export function RequestCardList({
             <span className="truncate text-xs text-sub">
               {r.username ?? "—"} · {timeAgo(r.created_at, dict.common)}
             </span>
-            {r.fulfilled_torrent_id ? (
-              <a
-                className="request-status is-done"
-                href={`/torrent/${r.fulfilled_torrent_id}`}
-              >
-                {t.fulfilled}
-              </a>
-            ) : r.status === 2 ? (
-              <span className="request-status text-sub">
-                {dict.invites.expired}
-              </span>
-            ) : (
-              <span className="flex items-center gap-1">
-                <span className="request-status is-progress">{t.pending}</span>
-                <button
-                  type="button"
-                  className={FULFILL_BTN}
-                  onClick={() => setBidId(r.id)}
-                >
-                  {t.bidBtn}
-                </button>
-                <button
-                  type="button"
-                  className={FULFILL_BTN}
-                  onClick={() => setAskId(r.id)}
-                >
-                  {t.fulfillBtn}
-                </button>
-              </span>
-            )}
+            <RequestActions row={r} onChanged={onChanged} />
           </div>
         </li>
       ))}
-      <ConfirmDialog
-        open={askId !== null}
-        onClose={() => setAskId(null)}
-        onConfirm={submit}
-        title={t.fulfillBtn}
-        confirmLabel={t.fulfillBtn}
-      >
-        <label className="mt-2 flex flex-col gap-1 text-xs text-sub">
-          {t.fulfillTorrentId}
-          <input
-            value={tid}
-            onChange={(e) => setTid(e.target.value.replace(/\D/g, ""))}
-            inputMode="numeric"
-            placeholder="#"
-            autoFocus
-            className="min-h-11 rounded-[var(--r-sm)] border border-line
-              bg-[var(--surface-card)] px-3 text-sm text-ink"
-          />
-        </label>
-      </ConfirmDialog>
-      {/* 0417 加价对话框（窄屏卡片入口） */}
-      <ConfirmDialog
-        open={bidId !== null}
-        onClose={() => setBidId(null)}
-        onConfirm={submitBid}
-        title={t.bidTitle}
-        confirmLabel={t.bidBtn}
-      >
-        <label className="mt-2 flex flex-col gap-1 text-xs text-sub">
-          {t.bidAmount.replaceAll("{magic}", currency)}
-          <input
-            value={bidAmount}
-            onChange={(e) => setBidAmount(e.target.value.replace(/\D/g, ""))}
-            inputMode="numeric"
-            placeholder="100"
-            autoFocus
-            className="min-h-11 rounded-[var(--r-sm)] border border-line
-              bg-[var(--surface-card)] px-3 text-sm text-ink"
-          />
-        </label>
-      </ConfirmDialog>
     </ul>
   );
 }
