@@ -52,7 +52,7 @@ function stubFetch() {
 
 function renderTopbar() {
   return render(
-    <LocaleProvider dict={zhCN}>
+    <LocaleProvider dict={zhCN} locale="zh-CN">
       <UserMenu loginLabel="登录" mods={{}} />
       <StaffDutyBadge />
     </LocaleProvider>,
