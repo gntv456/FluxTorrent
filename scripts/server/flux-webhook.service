@@ -1,0 +1,33 @@
+# FluxTorrent 部署 webhook 接收器（release-automation → 本机 → scripts/update.sh）
+#
+# 安装：bash scripts/server/install_webhook_unit.sh（幂等；见脚本头）
+#
+# 为什么不用 rc.local / crontab @reboot（2026-12-30 定案）：
+#   百灵机上这两个入口从 11-01 安装起就没对过——rc.local 没有执行位（rc-local.service
+#   一直 inactive），crontab 的 `@reboot (pgrep -f deploy_webhook) || …` 里 pgrep -f 会
+#   匹配到自己所在的 sh -c 命令行，条件恒真，启动命令永远不执行。接收器一直靠手动
+#   nohup 起的那个裸进程活着，12-29 机器重启后没再起来，8741 无人监听，nginx 对
+#   /_deploy 回 502，dev.37 的自动升级因此没触发。
+#   systemd unit 比「开机起一次」多一层：进程崩了会被拉起来（Restart=on-failure）。
+
+[Unit]
+Description=FluxTorrent deploy webhook receiver (127.0.0.1:8741)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /root/FluxTorrent/scripts/server/deploy_webhook.py
+Restart=on-failure
+RestartSec=5
+# 接收器自己往 stdout 打时间戳行（历史日志都在这个文件里，排障习惯是 grep '^\[20'）
+StandardOutput=append:/root/flux-webhook.log
+StandardError=append:/root/flux-webhook.log
+# 一次部署（update.sh 拉镜像 + 重建 + 健康检查）最长 2400s（脚本内 subprocess timeout）
+TimeoutStartSec=60
+TimeoutStopSec=30
+# 升级进行中 stop/restart 本 unit 时只发信号给接收器本身，不连坐 update.sh 那棵子进程树
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target
