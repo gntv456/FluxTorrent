@@ -74,7 +74,9 @@ function hitsOf(file) {
     if (t.startsWith("//") || t.startsWith("*") || t.startsWith("/*")) return;
     const n = i + 1;
     if (isPage && /<h1[\s>]/.test(l)) h1s.push(n);
-    if (isPage && /<PageHeader[\s>]/.test(l)) pageHeader ??= n;
+    // 开标签独占一行是多行 JSX 的常见写法：LF 检出下后面就是行尾，
+    // `[\s>]` 匹配不到（CRLF 下靠 \r 侥幸匹配 → 本机绿、CI 红，dev.36 踩过）。
+    if (isPage && /<PageHeader(?=[\s>]|$)/.test(l)) pageHeader ??= n;
     COLOR_CLASS.lastIndex = 0;
     if (COLOR_CLASS.test(l)) out.palette.push(n);
     RAW_COLOR.lastIndex = 0;
