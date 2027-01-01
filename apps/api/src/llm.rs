@@ -3,9 +3,11 @@
 //!
 //! 与适配器侧的 blocking 版（adapter_host_llm.rs，wasm 沙箱在
 //! spawn_blocking 上下文里只能用同步客户端）同一套边界：
-//!   * 配置：**设置中心（site_settings「AI 助手」分区）非空优先，
-//!     环境变量兜底**——`LLM_BASE_URL` + `LLM_API_KEY` 两处都缺 ⇒
-//!     未配置（明确报错，不留半可用态）；`LLM_ROUTE` 可选；
+//!   * 配置（仅本模块，即管理端 AI 助手）：**设置中心（site_settings
+//!     「AI 助手」分区）非空优先，环境变量兜底**——`LLM_BASE_URL` +
+//!     `LLM_API_KEY` 任一缺失 ⇒ 未配置（明确报错，不留半可用态）；
+//!     `LLM_ROUTE` 可选，四处全空回落缺省路由。适配器侧 `host.llm_chat`
+//!     （adapter_host_llm.rs）仍只读环境变量，不受设置中心影响；
 //!   * OpenAI 兼容 `chat/completions`，非流式只取 choices[0].content；
 //!   * 禁跟随重定向：既防白名单域 302 跳内网，也不让 bearer key 跟着
 //!     跳到别的 host（与 adapter_call.rs 的 P2 审计同一条纪律）；
@@ -26,30 +28,26 @@ pub struct Config {
 }
 
 impl Config {
-    /// 环境变量兜底（apps/api/.env 或部署 env）。
-    fn from_env() -> Self {
-        Self {
-            base_url: std::env::var("LLM_BASE_URL").unwrap_or_default(),
-            api_key: std::env::var("LLM_API_KEY").unwrap_or_default(),
-            route: std::env::var("LLM_ROUTE")
-                .unwrap_or_else(|_| "openai/gpt-4o-mini".into()),
-        }
-    }
-
     /// 组装生效配置：**后台存储值非空优先，env 兜底**。
-    /// base_url 与 api_key 至少一侧缺失 ⇒ None（未配置）。
+    /// base_url 与 api_key 任一缺失 ⇒ None（未配置）。
     pub fn assemble(
         db: crate::repo::admin_ai::StoredLlmSettings,
+    ) -> Option<Self> {
+        Self::assemble_with(db, |k| std::env::var(k).ok())
+    }
+
+    /// 同 assemble，但环境变量来源由调用方注入——测试不改进程环境
+    /// （`adapter_host_llm` 的用例会读同一组 `LLM_*`，避免竞态）。
+    fn assemble_with(
+        db: crate::repo::admin_ai::StoredLlmSettings,
+        env: impl Fn(&str) -> Option<String>,
     ) -> Option<Self> {
         let pick = |db_value: &str, env_key: &str| {
             let trimmed = db_value.trim();
             if !trimmed.is_empty() {
                 trimmed.to_string()
             } else {
-                std::env::var(env_key)
-                    .unwrap_or_default()
-                    .trim()
-                    .to_string()
+                env(env_key).unwrap_or_default().trim().to_string()
             }
         };
         let cfg = Self {
@@ -163,36 +161,41 @@ mod tests {
         }
     }
 
-    /// 环境变量是进程级的：四个分支放在同一测试里顺序跑。
+    /// 环境变量由闭包注入，不改进程环境（避免与 adapter_host_llm 用例竞态）。
     #[test]
     fn assemble_db_first_env_fallback_and_route_default() {
-        for k in ["LLM_BASE_URL", "LLM_API_KEY", "LLM_ROUTE"] {
-            std::env::remove_var(k);
-        }
+        let none = |_: &str| None;
         // 四处全空 ⇒ 未配置
-        assert!(Config::assemble(stored("", "", "")).is_none());
+        assert!(Config::assemble_with(stored("", "", ""), none).is_none());
         // 只有一半 ⇒ 未配置（不留半可用态）
-        assert!(Config::assemble(stored("http://x/v1", "", "")).is_none());
-        assert!(Config::assemble(stored("", "k", "")).is_none());
+        assert!(Config::assemble_with(
+            stored("http://x/v1", "", ""),
+            none
+        )
+        .is_none());
+        assert!(Config::assemble_with(stored("", "k", ""), none).is_none());
         // env 兜底 + route 全空回落缺省
-        std::env::set_var("LLM_BASE_URL", "http://env/v1");
-        std::env::set_var("LLM_API_KEY", "env-key");
-        let cfg = Config::assemble(stored("", "", "")).unwrap();
+        let env = |k: &str| match k {
+            "LLM_BASE_URL" => Some("http://env/v1".to_string()),
+            "LLM_API_KEY" => Some("env-key".to_string()),
+            _ => None,
+        };
+        let cfg = Config::assemble_with(stored("", "", ""), env).unwrap();
         assert_eq!(cfg.base_url, "http://env/v1");
         assert_eq!(cfg.api_key, "env-key");
         assert_eq!(cfg.route, "openai/gpt-4o-mini");
         // DB 非空优先于 env
-        let cfg = Config::assemble(stored(
-            "http://db/v1",
-            "db-key",
-            "anthropic/claude-sonnet",
-        ))
+        let cfg = Config::assemble_with(
+            stored(
+                "http://db/v1",
+                "db-key",
+                "anthropic/claude-sonnet",
+            ),
+            env,
+        )
         .unwrap();
         assert_eq!(cfg.base_url, "http://db/v1");
         assert_eq!(cfg.api_key, "db-key");
         assert_eq!(cfg.route, "anthropic/claude-sonnet");
-        for k in ["LLM_BASE_URL", "LLM_API_KEY", "LLM_ROUTE"] {
-            std::env::remove_var(k);
-        }
     }
 }
