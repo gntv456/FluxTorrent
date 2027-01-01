@@ -1,12 +1,11 @@
-//! LLM 管理端直连（2027-01-01，路 B「管理端点直连」）：
-//! 管理后台 AI 助手共用的 chat 实现（async 版）。
+//! LLM 调用共享实现（2027-01-01 路 B「管理端点直连」，2027-01-02 起接入
+//! 后台可配置）。管理后台 AI 助手共用的 chat 实现（async 版）。
 //!
 //! 与适配器侧的 blocking 版（adapter_host_llm.rs，wasm 沙箱在
-//! spawn_blocking 上下文里只能用同步客户端）同一套配置与边界：
-//!   * `LLM_BASE_URL` + `LLM_API_KEY` 缺一 ⇒ 未配置（明确报错，不留
-//!     半可用态——一个「配了 key 才能用」的能力比「明确不可用」更难排查）；
-//!   * `LLM_ROUTE` 可选，缺省 `openai/gpt-4o-mini`（OpenAI 兼容中转
-//!     普遍可用；route 形如 "anthropic/claude-sonnet"）；
+//! spawn_blocking 上下文里只能用同步客户端）同一套边界：
+//!   * 配置：**设置中心（site_settings「AI 助手」分区）非空优先，
+//!     环境变量兜底**——`LLM_BASE_URL` + `LLM_API_KEY` 两处都缺 ⇒
+//!     未配置（明确报错，不留半可用态）；`LLM_ROUTE` 可选；
 //!   * OpenAI 兼容 `chat/completions`，非流式只取 choices[0].content；
 //!   * 禁跟随重定向：既防白名单域 302 跳内网，也不让 bearer key 跟着
 //!     跳到别的 host（与 adapter_call.rs 的 P2 审计同一条纪律）；
@@ -14,40 +13,76 @@
 //!
 //! 边界立场（承 adapter_host_llm.rs 注释）：LLM 只在两个有权限闸的
 //! 位置出现——wasm 适配器（能力声明白名单）与管理端点（staff 门卫），
-//! 不进核心业务、不开能直连 PG 的新口子。
+//! 不进核心业务、不开能直连 PG 的新口子。取数走 repo
+//! （repo::admin_ai::llm_settings），本文件保持 DB-free。
 
 use crate::errors::{DomainError, DomainResult};
 
-/// LLM 是否已在本站配置（启动期一次性读 env，避免每次调用查环境变量）。
-pub fn configured() -> bool {
-    static OK: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *OK.get_or_init(|| {
-        std::env::var("LLM_BASE_URL").is_ok()
-            && std::env::var("LLM_API_KEY").is_ok()
-    })
+/// 一次 AI 调用的接入配置（组装完成后不可变）。
+pub struct Config {
+    pub base_url: String,
+    pub api_key: String,
+    pub route: String,
 }
 
-/// 管理端默认路由：`LLM_ROUTE` 可覆盖。
-pub fn route() -> String {
-    static R: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-    R.get_or_init(|| {
-        std::env::var("LLM_ROUTE")
-            .unwrap_or_else(|_| "openai/gpt-4o-mini".into())
-    })
-    .clone()
+impl Config {
+    /// 环境变量兜底（apps/api/.env 或部署 env）。
+    fn from_env() -> Self {
+        Self {
+            base_url: std::env::var("LLM_BASE_URL").unwrap_or_default(),
+            api_key: std::env::var("LLM_API_KEY").unwrap_or_default(),
+            route: std::env::var("LLM_ROUTE")
+                .unwrap_or_else(|_| "openai/gpt-4o-mini".into()),
+        }
+    }
+
+    /// 组装生效配置：**后台存储值非空优先，env 兜底**。
+    /// base_url 与 api_key 至少一侧缺失 ⇒ None（未配置）。
+    pub fn assemble(
+        db: crate::repo::admin_ai::StoredLlmSettings,
+    ) -> Option<Self> {
+        let pick = |db_value: &str, env_key: &str| {
+            let trimmed = db_value.trim();
+            if !trimmed.is_empty() {
+                trimmed.to_string()
+            } else {
+                std::env::var(env_key)
+                    .unwrap_or_default()
+                    .trim()
+                    .to_string()
+            }
+        };
+        let cfg = Self {
+            base_url: pick(&db.base_url, "LLM_BASE_URL"),
+            api_key: pick(&db.api_key, "LLM_API_KEY"),
+            route: pick(&db.route, "LLM_ROUTE"),
+        };
+        if cfg.base_url_non_empty() && cfg.api_key_non_empty() {
+            // route 三处（DB/env）都空时回落缺省路由——空 model 发上游必 400
+            let mut cfg = cfg;
+            if cfg.route.trim().is_empty() {
+                cfg.route = "openai/gpt-4o-mini".into();
+            }
+            return Some(cfg);
+        }
+        None
+    }
+
+    fn base_url_non_empty(&self) -> bool {
+        !self.base_url.trim().is_empty()
+    }
+
+    fn api_key_non_empty(&self) -> bool {
+        !self.api_key.trim().is_empty()
+    }
 }
 
-fn base_and_key() -> DomainResult<(String, String)> {
-    let base = std::env::var("LLM_BASE_URL")
-        .map_err(|_| config_missing())?;
-    let key = std::env::var("LLM_API_KEY")
-        .map_err(|_| config_missing())?;
-    Ok((base.trim_end_matches('/').to_string(), key))
-}
-
-fn config_missing() -> DomainError {
+/// 未配置文案（面板直接展示；同时给出设置中心与环境变量两条路径）。
+pub fn config_missing() -> DomainError {
     DomainError::Validation(
-        "AI 未配置：需在环境变量设置 LLM_BASE_URL 与 LLM_API_KEY".into(),
+        "AI 未配置：请到 设置中心 → AI 助手 填写接入信息；\
+或在环境变量设置 LLM_BASE_URL / LLM_API_KEY"
+            .into(),
     )
 }
 
@@ -55,17 +90,16 @@ fn config_missing() -> DomainError {
 /// 上游失败统一记日志并回「LLM 调用失败」可读文案（管理面板直接展示，
 /// 不冒成哑的「内部错误」——staff 需要能自己判断是站点坏了还是配置错了）。
 pub async fn chat(
-    route: &str,
+    cfg: &Config,
     prompt: &str,
     max_tokens: u32,
 ) -> DomainResult<String> {
-    if !configured() {
-        return Err(config_missing());
-    }
-    let (base, key) = base_and_key()?;
-    let url = format!("{base}/chat/completions");
+    let url = format!(
+        "{}/chat/completions",
+        cfg.base_url.trim_end_matches('/')
+    );
     let body = serde_json::json!({
-        "model": route,
+        "model": cfg.route,
         "messages": [{"role": "user", "content": prompt}],
         "max_tokens": max_tokens,
         "stream": false,
@@ -77,7 +111,7 @@ pub async fn chat(
         .map_err(|e| DomainError::Internal(e.into()))?;
     let resp = client
         .post(&url)
-        .bearer_auth(&key)
+        .bearer_auth(&cfg.api_key)
         .header("Content-Type", "application/json")
         .json(&body)
         .send()
@@ -87,7 +121,7 @@ pub async fn chat(
         Err(e) => {
             tracing::error!(error = ?e, "admin ai: upstream unreachable");
             return Err(DomainError::Validation(
-                "LLM 调用失败：上游不可达（检查 LLM_BASE_URL）".into(),
+                "LLM 调用失败：上游不可达（检查接入地址）".into(),
             ));
         }
     };
@@ -114,4 +148,51 @@ pub async fn chat(
         ));
     }
     Ok(content)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::repo::admin_ai::StoredLlmSettings;
+
+    fn stored(b: &str, k: &str, r: &str) -> StoredLlmSettings {
+        StoredLlmSettings {
+            base_url: b.into(),
+            api_key: k.into(),
+            route: r.into(),
+        }
+    }
+
+    /// 环境变量是进程级的：四个分支放在同一测试里顺序跑。
+    #[test]
+    fn assemble_db_first_env_fallback_and_route_default() {
+        for k in ["LLM_BASE_URL", "LLM_API_KEY", "LLM_ROUTE"] {
+            std::env::remove_var(k);
+        }
+        // 四处全空 ⇒ 未配置
+        assert!(Config::assemble(stored("", "", "")).is_none());
+        // 只有一半 ⇒ 未配置（不留半可用态）
+        assert!(Config::assemble(stored("http://x/v1", "", "")).is_none());
+        assert!(Config::assemble(stored("", "k", "")).is_none());
+        // env 兜底 + route 全空回落缺省
+        std::env::set_var("LLM_BASE_URL", "http://env/v1");
+        std::env::set_var("LLM_API_KEY", "env-key");
+        let cfg = Config::assemble(stored("", "", "")).unwrap();
+        assert_eq!(cfg.base_url, "http://env/v1");
+        assert_eq!(cfg.api_key, "env-key");
+        assert_eq!(cfg.route, "openai/gpt-4o-mini");
+        // DB 非空优先于 env
+        let cfg = Config::assemble(stored(
+            "http://db/v1",
+            "db-key",
+            "anthropic/claude-sonnet",
+        ))
+        .unwrap();
+        assert_eq!(cfg.base_url, "http://db/v1");
+        assert_eq!(cfg.api_key, "db-key");
+        assert_eq!(cfg.route, "anthropic/claude-sonnet");
+        for k in ["LLM_BASE_URL", "LLM_API_KEY", "LLM_ROUTE"] {
+            std::env::remove_var(k);
+        }
+    }
 }

@@ -36,6 +36,36 @@ pub struct PendingTrumpRow {
     pub torrent: Option<String>,
 }
 
+/// 后台「AI 助手」分区存储的 LLM 接入配置（site_settings，0587）。
+/// 空串 = 未在后台填写（H 层按「DB 非空优先，env 兜底」组装）。
+pub struct StoredLlmSettings {
+    pub base_url: String,
+    pub api_key: String,
+    pub route: String,
+}
+
+/// 读取后台 LLM 接入三键。每次 AI 调用读一次（调用频度低，不设缓存，
+/// 设置中心改完即时生效）。
+pub async fn llm_settings(db: &PgPool) -> sqlx::Result<StoredLlmSettings> {
+    let rows: Vec<(String, String)> = sqlx::query_as(
+        "SELECT name, value FROM site_settings \
+         WHERE name IN ('llm_base_url','llm_api_key','llm_route')",
+    )
+    .fetch_all(db)
+    .await?;
+    let get = |key: &str| {
+        rows.iter()
+            .find(|(n, _)| n == key)
+            .map(|(_, v)| v.trim().to_string())
+            .unwrap_or_default()
+    };
+    Ok(StoredLlmSettings {
+        base_url: get("llm_base_url"),
+        api_key: get("llm_api_key"),
+        route: get("llm_route"),
+    })
+}
+
 /// 单条种子摘要；不存在返回 None（H 层映射 NotFound）。
 pub async fn torrent_brief(
     db: &PgPool,

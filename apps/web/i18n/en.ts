@@ -6299,7 +6299,7 @@ const enBase: Omit<
   adminAi: {
     title: "AI Assistant",
     intro:
-      "LLM helpers: broadcast drafting / review assist / cheat-case digest. Prompts are assembled server-side; read-only, never mutates data.",
+      "LLM helpers: broadcast drafting / review assist / cheat digest / trump queue. Configure under Settings → AI Assistant; prompts are assembled server-side; read-only, never mutates data.",
     taskLabel: "Pick a task",
     taskDraft: "Broadcast draft",
     taskTorrent: "Review assist",

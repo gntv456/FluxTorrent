@@ -87,6 +87,8 @@ pub(super) fn group_label<'a>(key: &'a str) -> &'a str {
         // B2（0437）：0107 之后陆续新增的分区补中文名——此前界面显示英文原名
         "publishing" => "发布设定",
         "payment" => "支付网关",
+        // AI 助手（0587）：LLM 接入三键，后台「AI 助手」面板消费
+        "ai" => "AI 助手",
         "ops" => "运营工具",
         "module" => "模块开关",
         "games" => "娱乐游戏",
@@ -119,6 +121,7 @@ const DEFAULT_GROUP_ORDER: &[&str] = &[
     "anticheat",
     "auto_review",
     "payment",
+    "ai",
     "ops",
     "module",
     "module_fun",

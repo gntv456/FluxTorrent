@@ -6128,7 +6128,7 @@ const zhCnBase = {
   adminAi: {
     title: "AI 助手",
     intro:
-      "LLM 辅助工具：文案起草 / 审种辅助 / 巡检解读。提示词由服务端拼装，只读不改数据。",
+      "LLM 辅助工具：文案起草 / 审种辅助 / 巡检解读 / 裁决队列。接入配置在 设置中心 → AI 助手；提示词由服务端拼装，只读不改数据。",
     taskLabel: "选择任务",
     taskDraft: "群发文案",
     taskTorrent: "审种辅助",

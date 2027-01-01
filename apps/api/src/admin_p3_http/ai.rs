@@ -1,4 +1,4 @@
-﻿//! 管理端 AI 助手（2027-01-01，路 B「管理端点直连」）：
+//! 管理端 AI 助手（2027-01-01，路 B「管理端点直连」）：
 //! `POST /admin/ai/run` —— 服务端定义的三类任务，prompt 模板在服务端
 //! 拼装，站内数据不出后端；本端点只读，不改任何数据。
 //!
@@ -8,10 +8,10 @@
 //!   * `cheat`   作弊巡检解读：近 10 条 cheat 案件 → 共性风险点摘要；
 //!   * `trumps`  举报裁决辅助：pending 裁决队列 → 类型分布 + 处理顺序。
 //!
-//! 边界：staff() 门卫（STAFF_PANEL）；LLM 未配置时返回明确文案
-//! （`llm::configured`）；任务白名单走 `check_enum`；取数走 repo
-//! （H 层禁 SQL）；结果只是辅助意见，面板文案明确「最终判断由管理员
-//! 做出」。
+//! 边界：staff() 门卫（STAFF_PANEL）；LLM 接入配置走「设置中心非空优先，
+//! env 兜底」（llm::Config::assemble，未配置返回明确文案）；任务白名单走
+//! `check_enum`；取数走 repo（H 层禁 SQL）；结果只是辅助意见，面板文案
+//! 明确「最终判断由管理员做出」。
 
 use actix_web::{post, web, HttpRequest, HttpResponse};
 use serde::Deserialize;
@@ -137,11 +137,12 @@ pub async fn admin_ai_run(
 ) -> DomainResult<HttpResponse> {
     let auth: AuthUser = staff(&req, &state).await?;
     super::check_enum("task", Some(&body.task), TASKS)?;
-    if !llm::configured() {
-        return Err(DomainError::Validation(
-            "AI 未配置：需在环境变量设置 LLM_BASE_URL 与 LLM_API_KEY".into(),
-        ));
-    }
+    let stored = crate::repo::admin_ai::llm_settings(&state.repo.db)
+        .await
+        .map_err(|e| DomainError::Internal(e.into()))?;
+    let Some(cfg) = llm::Config::assemble(stored) else {
+        return Err(llm::config_missing());
+    };
     let max_tokens = body.max_tokens.unwrap_or(DEFAULT_MAX_TOKENS)
         .clamp(100, 2000);
     let prompt = match body.task.as_str() {
@@ -182,9 +183,8 @@ pub async fn admin_ai_run(
             build_trumps_prompt(&rows)
         }
     };
-    let route = llm::route();
     let started = std::time::Instant::now();
-    let text = llm::chat(&route, &prompt, max_tokens).await?;
+    let text = llm::chat(&cfg, &prompt, max_tokens).await?;
     tracing::info!(
         uid = auth.id,
         task = %body.task,
@@ -193,7 +193,7 @@ pub async fn admin_ai_run(
     );
     Ok(ok(serde_json::json!({
         "task": body.task,
-        "route": route,
+        "route": cfg.route,
         "ms": started.elapsed().as_millis() as u64,
         "text": text,
     })))

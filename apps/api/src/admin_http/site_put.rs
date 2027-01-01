@@ -85,6 +85,11 @@ pub(crate) async fn site_settings_put(
             )?;
         }
     }
+    // 密文留空 = 保持不变（与 groups 批量口同口径，0114 起）：单项口此前
+    // 会把空串直写进库，payment_key / llm_api_key 一旦经这里提交空值就被清掉。
+    if secret && body.value.trim().is_empty() {
+        return Ok(ok(serde_json::json!({ "ok": true, "kept": true })));
+    }
     let updated = sqlx::query(
         "UPDATE site_settings SET value = $3, updated_at = now() \
          WHERE name = $2 AND value IS DISTINCT FROM $3 RETURNING name",

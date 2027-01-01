@@ -6093,7 +6093,7 @@ const zhTwBase: Omit<
   adminAi: {
     title: "AI 助手",
     intro:
-      "LLM 輔助工具：文案起草 / 審種輔助 / 巡檢解讀。提示詞由服務端拼裝，唯讀不改資料。",
+      "LLM 輔助工具：文案起草 / 審種輔助 / 巡檢解讀 / 裁決佇列。接入配置在 設定中心 → AI 助手；提示詞由服務端拼裝，唯讀不改資料。",
     taskLabel: "選擇任務",
     taskDraft: "群發文案",
     taskTorrent: "審種輔助",
