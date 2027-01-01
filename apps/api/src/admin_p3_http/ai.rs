@@ -1,4 +1,4 @@
-//! 管理端 AI 助手（2027-01-01，路 B「管理端点直连」）：
+﻿//! 管理端 AI 助手（2027-01-01，路 B「管理端点直连」）：
 //! `POST /admin/ai/run` —— 服务端定义的三类任务，prompt 模板在服务端
 //! 拼装，站内数据不出后端；本端点只读，不改任何数据。
 //!
@@ -16,6 +16,7 @@
 use actix_web::{post, web, HttpRequest, HttpResponse};
 use serde::Deserialize;
 
+use crate::dto::ok;
 use crate::errors::{DomainError, DomainResult};
 use crate::http::AuthUser;
 use crate::llm;
@@ -76,7 +77,7 @@ fn build_torrent_prompt(t: &TorrentBriefRow) -> String {
         t.name,
         t.small_descr.as_deref().unwrap_or("（空）"),
         clip(t.descr.as_deref().unwrap_or("（空）"), CLIP),
-        clip(t.technical_info.as_deref().unwrap_or("（空）"), CLIP),
+        clip(t.media_info.as_deref().unwrap_or("（空）"), CLIP),
         t.size,
     )
 }
@@ -190,7 +191,7 @@ pub async fn admin_ai_run(
         ms = started.elapsed().as_millis() as u64,
         "admin ai run"
     );
-    Ok(HttpResponse::Ok().json(serde_json::json!({
+    Ok(ok(serde_json::json!({
         "task": body.task,
         "route": route,
         "ms": started.elapsed().as_millis() as u64,
@@ -217,7 +218,7 @@ mod tests {
             category: Some("纪录片".into()),
             small_descr: None,
             descr: Some("简介内容".into()),
-            technical_info: Some("x264".into()),
+            media_info: Some("x264".into()),
             size: 123,
         };
         let p = build_torrent_prompt(&t);

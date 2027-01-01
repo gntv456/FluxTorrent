@@ -5,13 +5,14 @@
 
 use sqlx::PgPool;
 
-/// 待审种子摘要行。列与 0001 的 torrents 表一致；category 可空（LEFT JOIN）。
+/// 待审种子摘要行。media_info 为 JSONB 文本（0020 起，站内口径）；
+/// category 可空（LEFT JOIN）。
 pub struct TorrentBriefRow {
     pub name: String,
     pub category: Option<String>,
     pub small_descr: Option<String>,
     pub descr: Option<String>,
-    pub technical_info: Option<String>,
+    pub media_info: Option<String>,
     pub size: i64,
 }
 
@@ -49,7 +50,7 @@ pub async fn torrent_brief(
         i64,
     )> = sqlx::query_as(
         "SELECT t.name, c.name, t.small_descr, t.descr, \
-         t.technical_info, t.size \
+         t.media_info::text, t.size \
          FROM torrents t LEFT JOIN categories c ON c.id = t.category_id \
          WHERE t.id = $1",
     )
@@ -57,13 +58,13 @@ pub async fn torrent_brief(
     .fetch_optional(db)
     .await?;
     Ok(row.map(
-        |(name, category, small_descr, descr, technical_info, size)| {
+        |(name, category, small_descr, descr, media_info, size)| {
             TorrentBriefRow {
                 name,
                 category,
                 small_descr,
                 descr,
-                technical_info,
+                media_info,
                 size,
             }
         },
