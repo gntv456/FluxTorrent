@@ -6137,6 +6137,8 @@ const zhCnBase = {
     briefPh: "例如：周六 20:00 起全站双倍上传 48 小时庆祝里程碑；请提及活动页",
     torrentLabel: "种子 ID",
     cheatHint: "将读取最近 10 条作弊案件做共性解读；无案件时会直接说明。",
+    taskTrumps: "裁决辅助",
+    trumpsHint: "将读取当前待裁决举报队列（最多 10 条）做类型分布与处理顺序建议。",
     run: "生成",
     running: "生成中…",
     resultTitle: "结果（可复制）",

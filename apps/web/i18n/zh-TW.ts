@@ -6102,6 +6102,8 @@ const zhTwBase: Omit<
     briefPh: "例如：週六 20:00 起全站雙倍上傳 48 小時慶祝里程碑；請提及活動頁",
     torrentLabel: "種子 ID",
     cheatHint: "將讀取最近 10 條作弊案件做共性解讀；無案件時會直接說明。",
+    taskTrumps: "裁決輔助",
+    trumpsHint: "將讀取當前待裁決舉報佇列（最多 10 條）做類型分佈與處理順序建議。",
     run: "生成",
     running: "生成中…",
     resultTitle: "結果（可複製）",

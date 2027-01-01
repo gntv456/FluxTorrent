@@ -25,6 +25,16 @@ pub struct CheatCaseRow {
     pub status: i16,
 }
 
+/// 一条待裁决举报行（trumping 队列，0336；status='pending'）。
+pub struct PendingTrumpRow {
+    pub id: i64,
+    /// bad_quality / dead / wrong_content / duplicate / other
+    pub reason: String,
+    pub note: String,
+    /// 被举报种子名；LEFT JOIN 容错（种子可能已被删除）
+    pub torrent: Option<String>,
+}
+
 /// 单条种子摘要；不存在返回 None（H 层映射 NotFound）。
 pub async fn torrent_brief(
     db: &PgPool,
@@ -85,6 +95,31 @@ pub async fn recent_cheat_cases(
                 risk_score,
                 status,
             }
+        })
+        .collect())
+}
+
+/// 待裁决举报队列（status='pending'，新 → 旧）。
+pub async fn pending_trumps(
+    db: &PgPool,
+    limit: i64,
+) -> sqlx::Result<Vec<PendingTrumpRow>> {
+    let rows: Vec<(i64, String, String, Option<String>)> = sqlx::query_as(
+        "SELECT t.id, t.reason, t.note, tor.name \
+         FROM torrent_trumps t \
+         LEFT JOIN torrents tor ON tor.id = t.torrent_id \
+         WHERE t.status = 'pending' ORDER BY t.id DESC LIMIT $1",
+    )
+    .bind(limit)
+    .fetch_all(db)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|(id, reason, note, torrent)| PendingTrumpRow {
+            id,
+            reason,
+            note,
+            torrent,
         })
         .collect())
 }

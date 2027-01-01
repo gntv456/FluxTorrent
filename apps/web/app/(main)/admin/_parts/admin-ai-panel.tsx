@@ -12,8 +12,8 @@ import { api, ApiError } from "@/lib/api-client";
 import { apiErrorMessage, useI18n } from "@/i18n/client";
 import { BTN_MD_SKY, INPUT_CARD } from "@/lib/ui-classes";
 
-type AiTask = "draft" | "torrent" | "cheat";
-const TASKS: AiTask[] = ["draft", "torrent", "cheat"];
+type AiTask = "draft" | "torrent" | "cheat" | "trumps";
+const TASKS: AiTask[] = ["draft", "torrent", "cheat", "trumps"];
 interface AiRunResp {
   task: string;
   route: string;
@@ -29,6 +29,7 @@ export function AdminAiPanel() {
     draft: t.taskDraft,
     torrent: t.taskTorrent,
     cheat: t.taskCheat,
+    trumps: t.taskTrumps,
   };
   const [task, setTask] = useState<AiTask>("draft");
   const [brief, setBrief] = useState("");
@@ -138,8 +139,10 @@ export function AdminAiPanel() {
           />
         </label>
       )}
-      {task === "cheat" && (
-        <p className="mb-3 text-xs text-sub">{t.cheatHint}</p>
+      {(task === "cheat" || task === "trumps") && (
+        <p className="mb-3 text-xs text-sub">
+          {task === "cheat" ? t.cheatHint : t.trumpsHint}
+        </p>
       )}
 
       <button disabled={busy} onClick={run} className={BTN_MD_SKY}>

@@ -5,7 +5,8 @@
 //! 任务集（刻意收窄，防止把端点做成任意转发器）：
 //!   * `draft`   群发文案起草：管理员给要点 → 主题 + 正文草稿；
 //!   * `torrent` 审种辅助：种子 ID → 分类/简介完整度/技术信息可疑点提示；
-//!   * `cheat`   作弊巡检解读：近 10 条 cheat 案件 → 共性风险点摘要。
+//!   * `cheat`   作弊巡检解读：近 10 条 cheat 案件 → 共性风险点摘要；
+//!   * `trumps`  举报裁决辅助：pending 裁决队列 → 类型分布 + 处理顺序。
 //!
 //! 边界：staff() 门卫（STAFF_PANEL）；LLM 未配置时返回明确文案
 //! （`llm::configured`）；任务白名单走 `check_enum`；取数走 repo
@@ -18,7 +19,7 @@ use serde::Deserialize;
 use crate::errors::{DomainError, DomainResult};
 use crate::http::AuthUser;
 use crate::llm;
-use crate::repo::admin_ai::{CheatCaseRow, TorrentBriefRow};
+use crate::repo::admin_ai::{CheatCaseRow, PendingTrumpRow, TorrentBriefRow};
 use crate::state::AppState;
 
 use super::meta::staff;
@@ -28,9 +29,10 @@ const CLIP: usize = 6000;
 /// 缺省生成上限；body 可带 max_tokens 覆盖，clamp 100..2000
 const DEFAULT_MAX_TOKENS: u32 = 1200;
 /// 任务白名单（与 check_enum 同源校验）
-const TASKS: &[&str] = &["draft", "torrent", "cheat"];
-/// 巡检解读读取的案件条数
+const TASKS: &[&str] = &["draft", "torrent", "cheat", "trumps"];
+/// 巡检解读 / 裁决队列各自读取的条数
 const CHEAT_CASES: i64 = 10;
+const TRUMP_CASES: i64 = 10;
 
 #[derive(Deserialize)]
 pub struct AiRunBody {
@@ -103,6 +105,29 @@ fn build_cheat_prompt(rows: &[CheatCaseRow]) -> String {
     )
 }
 
+fn build_trumps_prompt(rows: &[PendingTrumpRow]) -> String {
+    let mut list = String::new();
+    for r in rows {
+        list.push_str(&format!(
+            "- 裁决#{} 种子：{} 举报类型：{} 备注：{}\n",
+            r.id,
+            r.torrent.as_deref().unwrap_or("（种子已删除）"),
+            r.reason,
+            if r.note.is_empty() { "（无）" } else { &r.note },
+        ));
+    }
+    if list.is_empty() {
+        list.push_str("（当前没有待裁决举报）\n");
+    }
+    format!(
+        "你是 PT 站的裁决助理。下面是待处理的用户举报（trumping）队列，请：\
+① 概括举报类型的分布（劣质/死种/错内容/重复等）；\
+② 给出建议的处理顺序（哪些影响大、先处理）；\
+③ 指出哪些举报备注信息不足、裁决前需要补证据。仅是辅助意见，\
+最终裁决由版主做出；不要编造清单之外的细节。队列清单：\n{list}"
+    )
+}
+
 #[post("/admin/ai/run")]
 pub async fn admin_ai_run(
     req: HttpRequest,
@@ -138,14 +163,22 @@ pub async fn admin_ai_run(
             .ok_or(DomainError::NotFound(id))?;
             build_torrent_prompt(&row)
         }
-        // check_enum 已保证 task 只可能是这三种；cheat 无入参
-        _ => {
+        // check_enum 已保证 task ∈ 白名单；cheat/trumps 无入参
+        "cheat" => {
             let rows = crate::repo::admin_ai::recent_cheat_cases(
                 &state.repo.db, CHEAT_CASES,
             )
             .await
             .map_err(|e| DomainError::Internal(e.into()))?;
             build_cheat_prompt(&rows)
+        }
+        _ => {
+            let rows = crate::repo::admin_ai::pending_trumps(
+                &state.repo.db, TRUMP_CASES,
+            )
+            .await
+            .map_err(|e| DomainError::Internal(e.into()))?;
+            build_trumps_prompt(&rows)
         }
     };
     let route = llm::route();
@@ -210,6 +243,23 @@ mod tests {
         assert!(p.contains("案件#7"));
         assert!(p.contains("风险分88"));
         assert!(p.contains("核查顺序"));
+    }
+
+    #[test]
+    fn trumps_prompt_types_and_empty() {
+        let empty = build_trumps_prompt(&[]);
+        assert!(empty.contains("当前没有待裁决举报"));
+        let rows = vec![PendingTrumpRow {
+            id: 3,
+            reason: "duplicate".into(),
+            note: String::new(),
+            torrent: Some("Show S01".into()),
+        }];
+        let p = build_trumps_prompt(&rows);
+        assert!(p.contains("裁决#3"));
+        assert!(p.contains("Show S01"));
+        assert!(p.contains("举报类型"));
+        assert!(p.contains("最终裁决由版主做出"));
     }
 
     #[test]

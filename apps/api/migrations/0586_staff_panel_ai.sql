@@ -19,7 +19,7 @@ INSERT INTO staff_panel_entries
     (panel, name, url, info, sort, section, min_class, tab_key,
      perm_key)
 SELECT 'admin', 'AI 助手', '/admin?tool=ai',
-       'LLM 辅助：群发文案起草 / 审种辅助 / 作弊巡检解读（需配置 LLM 环境变量）',
+       'LLM 辅助：群发文案起草 / 审种辅助 / 作弊巡检解读 / 裁决队列辅助（需配置 LLM 环境变量）',
        17, 'system', 90, 'ai', 'settings.manage'
 WHERE NOT EXISTS (
     SELECT 1 FROM staff_panel_entries WHERE tab_key = 'ai'

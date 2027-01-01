@@ -6308,6 +6308,8 @@ const enBase: Omit<
     briefPh: "e.g. site-wide x2 upload for 48h from Sat 20:00 to celebrate a milestone; mention the events page",
     torrentLabel: "Torrent ID",
     cheatHint: "Reads the latest 10 cheat cases and summarizes common patterns; says so when there are none.",
+    taskTrumps: "Trump assist",
+    trumpsHint: "Reads the current pending trump queue (up to 10) and suggests type distribution and handling order.",
     run: "Generate",
     running: "Generating…",
     resultTitle: "Result (copyable)",
