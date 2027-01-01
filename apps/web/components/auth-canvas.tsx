@@ -45,6 +45,8 @@ function useSiteBrand(
     /** 登录页主背景（0446）：画布之外的整页层，空 = 不铺 */
     pageBg: string | null;
     pageBgOpacity: number;
+    /** 背景透出上限（0584）：左栏纱与内容壳共用，默认 3.5% */
+    clarity: number;
   }>({
     name: initialName?.trim() || dict.common.brand,
     desc: dict.login.introDesc,
@@ -53,6 +55,7 @@ function useSiteBrand(
     bgOpacity: 50,
     pageBg: null,
     pageBgOpacity: 40,
+    clarity: 3.5,
   });
   useEffect(() => {
     let alive = true;
@@ -62,6 +65,7 @@ function useSiteBrand(
         site_logo?: string | null;
         site_desc?: string | null;
         backgrounds?: {
+          site?: { clarity?: number };
           login?: { url?: string | null; opacity?: number };
           loginPage?: { url?: string | null; opacity?: number };
         };
@@ -82,6 +86,7 @@ function useSiteBrand(
             p.backgrounds?.loginPage?.opacity,
             40,
           ),
+          clarity: backgroundOpacity(p.backgrounds?.site?.clarity, 3.5),
         });
       })
       .catch(() => {});
@@ -154,9 +159,12 @@ export function AuthCanvas({
           <div
             className="bz-login-intro-inner"
             /* --bg-w = 配置图不透明度（0~1）；纱按它自适应（layout.css）。
-               没配图为 0 → 纱 0，与加纱前一致 */
+               没配图为 0 → 纱 0，与加纱前一致。--bg-k = 透出上限（0584） */
             style={
-              { "--bg-w": b.bg ? b.bgOpacity / 100 : 0 } as React.CSSProperties
+              {
+                "--bg-w": b.bg ? b.bgOpacity / 100 : 0,
+                "--bg-k": b.clarity / 100,
+              } as React.CSSProperties
             }
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}

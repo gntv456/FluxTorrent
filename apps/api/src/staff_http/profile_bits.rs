@@ -170,6 +170,9 @@ pub(crate) async fn backgrounds(db: &PgPool) -> Value {
             "url": setting_text(db, "site_bg_url").await,
             "opacity": setting_num(db, "site_bg_opacity", 25.0, 0.0, 100.0)
                 .await,
+            // 0584：透出上限 k（%），壳垫/左栏纱按它自适应；默认 3.5 为安全值
+            "clarity": setting_num(db, "site_bg_clarity", 3.5, 0.5, 100.0)
+                .await,
         },
         "login": {
             "url": setting_text(db, "login_bg_url").await,

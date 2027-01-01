@@ -527,9 +527,12 @@
 }
 
 /* 纱按配置图自适应（2026-12-21；算法、k 的来路与 .site-shell 壁纸垫层同源，
- * 见 base.css）。--bg-w = 图不透明度（组件写入，没配图 = 0 → 纱 0）。 */
+ * 见 base.css）。--bg-w = 图不透明度（组件写入，没配图 = 0 → 纱 0）。
+ * 0584：--bg-k = 透出上限（site_bg_clarity），与内容壳共用一个旋钮。 */
 .bz-login-intro-inner {
-  --intro-veil: calc(1 - 0.055 / max(var(--bg-w, 0.055), 0.055));
+  --intro-veil: calc(
+    1 - var(--bg-k, 0.055) / max(var(--bg-w, 0.055), var(--bg-k, 0.055))
+  );
   position: relative;
   z-index: 10;
   display: flex;

@@ -76,6 +76,9 @@ export default async function MainLayout({
   const bgW = cssBackgroundImage(profile?.backgrounds?.site?.url)
     ? backgroundOpacity(profile?.backgrounds?.site?.opacity, 25) / 100
     : 0;
+  // 透出上限 k（0584 site_bg_clarity）：默认 3.5% 为可读性安全值；
+  // 调高垫层按同一公式变薄、底图更清晰，极端壁纸余量由站点自担。
+  const bgK = backgroundOpacity(profile?.backgrounds?.site?.clarity, 3.5) / 100;
   return (
     <>
       {/* 站点背景图（0445）：固定底层（z=0），内容壳 z=10 压在上面；
@@ -107,7 +110,7 @@ export default async function MainLayout({
       {/* --bg-w = 壁纸透明度（0~1）；没有壁纸时为 0，壳垫为 0、壳保持透明 */}
       <div
         className="site-shell"
-        style={{ "--bg-w": bgW } as React.CSSProperties}
+        style={{ "--bg-w": bgW, "--bg-k": bgK } as React.CSSProperties}
       >
         {/* 维护横幅（0462）：只有 staff 会走到这里（非 staff 已被闸门
             302 走）——提醒「站现在对外是维护态」，别当普通通知弹 */}

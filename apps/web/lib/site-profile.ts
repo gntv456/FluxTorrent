@@ -77,7 +77,7 @@ export interface SiteProfile {
   };
   /** 背景图（0445）：url 为空 = 不启用；opacity 0~100（越大越清晰） */
   backgrounds?: {
-    site?: { url?: string | null; opacity?: number };
+    site?: { url?: string | null; opacity?: number; clarity?: number };
     login?: { url?: string | null; opacity?: number };
     loginPage?: { url?: string | null; opacity?: number };
   };

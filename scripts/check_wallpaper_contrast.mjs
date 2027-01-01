@@ -3,8 +3,10 @@
  *
  * 守什么：站长可配任意站点壁纸（纯黑 ~ 纯白、透明度 0~100）。内容壳 .site-shell 的
  * 垫层强度是写在元素上的 calc()——
- *     --content-scrim: calc(1 - k / max(var(--bg-w), k))
- * （base.css；--bg-w = 壁纸不透明度）。透过壳的壁纸有效量因此恒等于 min(w, k)。
+ *     --content-scrim:
+ *       calc(1 - var(--bg-k, k) / max(var(--bg-w, k), var(--bg-k, k)))
+ * （base.css；--bg-w = 壁纸不透明度，--bg-k = 透出上限，0584 起可按站调）。
+ * 透过壳的壁纸有效量因此恒等于 min(w, k)。门禁按默认 k 校验；调高站点自担余量。
  * 这条公式「读 :root 令牌」的门禁看不到（check_*_contrast 只量静态配对），此前只有
  * 本地一次性核算，没有进仓库的闸。
  *
@@ -51,18 +53,21 @@ const baseCss = readFileSync(
   path.join(ROOT, "apps/web/app/styles/base.css"),
   "utf8",
 );
-// 公式里 k 出现三次：分子、max 的回退值、max 的下限——三处必须一致。
+// 公式里默认 k 出现三次：分子 var 回退、max 的 --bg-w 回退、max 下限 var 回退
+// ——三处必须一致（0584 起 k 是 --bg-k 的回退值，站点可经设置调高）。
 // 用 new RegExp 显式拼接，不跨行写两个相邻的正则字面量（ASI 会把它们拆成两条语句）。
 const SCRIM_RE = new RegExp(
-  "--content-scrim:\\s*calc\\(\\s*1\\s*-\\s*([\\d.]+)\\s*/\\s*" +
+  "--content-scrim:\\s*calc\\(\\s*1\\s*-\\s*" +
+    "var\\(--bg-k\\s*,\\s*([\\d.]+)\\s*\\)\\s*/\\s*" +
     "max\\(\\s*var\\(--bg-w\\s*,\\s*([\\d.]+)\\s*\\)" +
-    "\\s*,\\s*([\\d.]+)\\s*\\)\\s*\\)",
+    "\\s*,\\s*var\\(--bg-k\\s*,\\s*([\\d.]+)\\s*\\)\\s*\\)\\s*\\)",
 );
 const m = baseCss.match(SCRIM_RE);
 if (!m || !(m[1] === m[2] && m[2] === m[3])) {
   console.error(
-    "FAIL：base.css 里读不到壳垫公式 `calc(1 - k / max(var(--bg-w, k), k))`" +
-      "（或三处 k 不一致）。公式改了请同步更新本门禁。",
+    "FAIL：base.css 里读不到壳垫公式 " +
+      "`calc(1 - var(--bg-k, k) / max(var(--bg-w, k), var(--bg-k, k)))`" +
+      "（或三处默认 k 不一致）。公式改了请同步更新本门禁。",
   );
   process.exit(1);
 }
