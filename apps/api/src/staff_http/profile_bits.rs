@@ -190,15 +190,20 @@ pub(crate) async fn backgrounds(db: &PgPool) -> Value {
 }
 
 /// 板块磨砂玻璃（0448）：不透明度 0~100（100 = 关闭）+ 磨砂半径 0~30px。
+/// 0585 增不透明度下限 floor 0~100（默认 94 = 主题 --glass-floor 安全值）：
+/// 主题下限会把站长调低的 alpha 钳回 94%，floor 让站长可下调该下限使卡片
+/// 更透底图。
 ///
-/// 前端 `lib/site-glass.ts` 把这两个值变成 `--glass-alpha` / `--glass-blur`
-/// 内联变量并挂 `data-glass`；样式在 `app/styles/glass.css`。之所以由后端
-/// 夹紧：`settings_meta` 的 min/max 只在**保存时**校验，直接改库或内容包
-/// 导入都能留下越界值，而这里读出来的值会直接进 CSS calc()。
+/// 前端 `lib/site-glass.ts` 把这些值变成 `--glass-alpha` / `--glass-blur`
+/// （floor 非默认时再写 `--glass-floor`）内联变量并挂 `data-glass`；样式在
+/// `app/styles/glass.css`。之所以由后端夹紧：`settings_meta` 的 min/max 只在
+/// **保存时**校验，直接改库或内容包导入都能留下越界值，而这里读出来的值会
+/// 直接进 CSS calc()。
 pub(crate) async fn glass(db: &PgPool) -> Value {
     serde_json::json!({
         "alpha": setting_num(db, "glass_alpha", 88.0, 0.0, 100.0).await,
         "blur": setting_num(db, "glass_blur", 12.0, 0.0, 30.0).await,
+        "floor": setting_num(db, "glass_floor", 94.0, 0.0, 100.0).await,
     })
 }
 

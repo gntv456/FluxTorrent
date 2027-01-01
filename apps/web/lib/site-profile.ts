@@ -81,8 +81,8 @@ export interface SiteProfile {
     login?: { url?: string | null; opacity?: number };
     loginPage?: { url?: string | null; opacity?: number };
   };
-  /** 板块磨砂玻璃（0448）：alpha 0~100（100 = 关）、blur 0~30px */
-  glass?: { alpha?: number; blur?: number };
+  /** 板块磨砂玻璃（0448）：alpha 0~100（100 = 关）、blur 0~30px；floor 0~100（0585） */
+  glass?: { alpha?: number; blur?: number; floor?: number };
   /** 维护模式（0462）：on/message/until（message 空串、until null/空 =
    *  未设置，不显示倒计时）。该端点在 API 维护闸门白名单里——
    *  维护页自身要能取到品牌与文案 */

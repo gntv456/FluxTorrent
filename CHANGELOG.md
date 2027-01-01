@@ -1,5 +1,30 @@
 # 更新日志（Changelog）
 
+## [0.5.25-dev.44] - 2027-01-01
+
+定位：**磨砂玻璃不透明度下限站点级可调**——元旦底图拉满后站长希望卡片再透
+一些，但品牌等主题自带 `--glass-floor: 0.94` 可读性下限，会把调低的
+`glass_alpha` 钳回 94%（实测 `max(0.88, .94)` → 0.94）。新增设置让站长可下调
+该下限，卡片真正透底图。api / web 必升，worker 同批切换；**迁移 0585**
+（纯新增设置项，幂等）。
+
+### 玻璃不透明度下限（0585，外观与主题）
+
+- 新设置 `glass_floor`（0~100%，默认 94 = 现行主题下限）：`/site-profile`
+  的 `glass` 增 `floor` 字段（API 夹紧 0~100）；`lib/site-glass.ts` 在 floor
+  非默认时写 `--glass-floor` 内联变量覆盖主题下限（inline 优先级高于
+  `[data-theme]` 块），等于默认时不写、行为逐字不变。
+- `glass.css` 公式 `max(var(--glass-alpha), var(--glass-floor))` 不变，未设置
+  时各主题仍按自带 0.94 兜底；调低站点自担正文对比度余量，hint 建议 ≥75。
+- 上线后好学 / 百灵把 `glass_alpha` 与 `glass_floor` 同设 80：卡片 80% 不透明
+  + 12px 磨砂，底图透过卡面约 20%，其余站点默认不受影响。
+
+### 验证
+
+- 本机 tsc 0 错；改动文件 eslint 0 错；vitest site-glass 5 例过；
+  `cargo check -p flux-api` 过；干净快照 `next build` 过、门禁批复跑通过
+  （未改 styles/*.css，theme_tokens 指纹不变、无需重导）。
+
 ## [0.5.25-dev.43] - 2027-01-01
 
 定位：**背景透出上限站点级可调**——站长反馈元旦底图「看不清」：内容壳垫层
