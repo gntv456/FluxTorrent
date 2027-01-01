@@ -1,5 +1,30 @@
 # 更新日志（Changelog）
 
+## [0.5.25-dev.42] - 2027-01-01
+
+定位：**2027 元旦主题背景三件套**——全站背景、登录页左栏背景、首页「社区
+新鲜事」海报位换真图。web 必升，api / worker 同批切换；**无迁移**。
+
+### 元旦主题背景（好学 / 百灵两站）
+
+- `apps/web/public/backgrounds/` 新增三张图：`site-newyear2027.jpg`
+  （1792×1024，310KB，全站背景）、`login-intro-newyear2027.jpg`
+  （1024×1280，170KB，登录左栏品牌区）、`home-news-newyear2027.jpg`
+  （400×500，54KB，公告海报位 200px 槽的 2x 图）。
+- `home-news-poster.tsx` 新增 `posterUrl` 属性：有值渲染纯图
+  （`object-fit: cover` 填满槽位、随右侧内容拉伸不变形），留空回落既有
+  品牌字占位；`home-news-panel.tsx` 传入元旦海报路径，活动结束后删该行
+  即还原。样式新增 `.home-news__poster--image`（layout.css）。
+- 背景两图升级后在后台「外观与主题」把 `site_bg_url` / `login_bg_url`
+  设为对应站内路径启用（留空 = 不启用，存量行为不变；0456 起支持站内
+  相对路径，同源加载不绕公网）。
+
+### 验证
+
+- 本机 vitest `home-news` 4 例过；tsc 0 错；eslint 0 错（49 存量 warning）；
+  `next build` 过；web 静态门禁批在干净快照复跑通过（工作区另有并行会话
+  WIP，三处棘轮红均出自 WIP 文件，不在本次提交集）。
+
 ## [0.5.25-dev.41] - 2026-12-30
 
 > 原编号 dev.40 的 `publish-images` 在 api 镜像构建红了：Dockerfile 每次构建都从

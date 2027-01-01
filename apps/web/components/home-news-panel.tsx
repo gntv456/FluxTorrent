@@ -60,6 +60,8 @@ export function HomeNewsPanel({
         <HomeNewsPoster
           brand={brand || dict.common.brand}
           items={rest.slice(0, 3).map((n) => ({ id: n.id, title: n.title }))}
+          /* 2027 元旦活动海报：活动结束后置空（或删掉此行）即回落品牌占位 */
+          posterUrl="/backgrounds/home-news-newyear2027.jpg"
         />
         <div className="home-news__content min-w-0 wrap-anywhere">
           <article className="home-news__summary">
