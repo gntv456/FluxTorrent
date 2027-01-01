@@ -1082,6 +1082,27 @@ export const jaPart5 = {
     fldStartsAt: "開始日時（空欄 = 今すぐ）",
     fldStartsHint: "予約した時刻に自動で開始し、期限に自動で終了します",
   },
+  adminAi: {
+    title: "AI アシスタント",
+    intro:
+      "LLM 補助ツール：文書下書き / 審査アシスト / 巡回ダイジェスト。プロンプトはサーバー側で組み立て、読み取り専用でデータを変更しません。",
+    taskLabel: "タスクを選択",
+    taskDraft: "一括送信文書",
+    taskTorrent: "審査アシスト",
+    taskCheat: "巡回ダイジェスト",
+    briefLabel: "要点",
+    briefPh: "例：土曜 20:00 から 48 時間サイト全体 2 倍アップロード、記念イベント。イベントページに言及",
+    torrentLabel: "トレント ID",
+    cheatHint: "直近 10 件のチート案件を読み込んで共通点をまとめます。なければその旨を表示します。",
+    run: "生成",
+    running: "生成中…",
+    resultTitle: "結果（コピー可）",
+    copy: "コピー",
+    copied: "コピーしました",
+    needBrief: "まず要点を入力してください",
+    needId: "トレント ID を入力してください",
+    hint: "補助的な意見です。最終判断は管理者が行ってください。",
+  },
   adminPromoIntents: {
     title: "プロモ申請キュー",
     intro:

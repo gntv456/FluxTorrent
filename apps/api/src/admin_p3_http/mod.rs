@@ -9,6 +9,7 @@
 //! 批二（12-18）：邀请管理页归位 `features/invites/http/admin_invites.rs`。
 
 mod auto_rules;
+mod ai; // 管理端 AI 助手（2027-01-01 路 B）：POST /admin/ai/run
 mod ban_ip;
 mod broadcast;
 mod bulk_notify;
@@ -70,6 +71,7 @@ pub use crate::features::medals::http::medal_rarities::*;
 pub use crate::features::medals::http::medal_users::*;
 pub use crate::features::medals::http::medals::*;
 // ---- 仍住在本目录的模块 ----
+pub use ai::*;
 pub use auto_rules::*;
 pub use ban_ip::*;
 pub use broadcast::*;

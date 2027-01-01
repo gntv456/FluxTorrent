@@ -53,7 +53,7 @@ mod i18n_validation;
 mod invite_http;
 mod iyuu_bridge; // 抓轨日志识别与打分（0312 音乐站 Logchecker）
 mod iyuu_icon;
-mod logcheck;
+mod llm; mod logcheck; // llm=管理端 AI 助手 chat（2027-01-01 路 B，async 版）
 mod logging;
 mod mailer;
 mod mailer_notify;

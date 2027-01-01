@@ -6089,6 +6089,28 @@ const zhTwBase: Omit<
     cacheCleared: "已清除 {n} 個快取鍵",
     cacheBtn: "立即清除",
   },
+  /** AI 助手（2027-01-01 路 B）：管理端 LLM 輔助，POST /admin/ai/run */
+  adminAi: {
+    title: "AI 助手",
+    intro:
+      "LLM 輔助工具：文案起草 / 審種輔助 / 巡檢解讀。提示詞由服務端拼裝，唯讀不改資料。",
+    taskLabel: "選擇任務",
+    taskDraft: "群發文案",
+    taskTorrent: "審種輔助",
+    taskCheat: "巡檢解讀",
+    briefLabel: "寫作要點",
+    briefPh: "例如：週六 20:00 起全站雙倍上傳 48 小時慶祝里程碑；請提及活動頁",
+    torrentLabel: "種子 ID",
+    cheatHint: "將讀取最近 10 條作弊案件做共性解讀；無案件時會直接說明。",
+    run: "生成",
+    running: "生成中…",
+    resultTitle: "結果（可複製）",
+    copy: "複製",
+    copied: "已複製",
+    needBrief: "請先填寫寫作要點",
+    needId: "請填寫種子 ID",
+    hint: "僅是輔助意見，最終判斷由管理員做出。",
+  },
   /** 促銷 intent 審批佇列（0356）：發布者申請 → 管理組審批/拒絕 */
   adminPromoIntents: {
     title: "促銷申請佇列",

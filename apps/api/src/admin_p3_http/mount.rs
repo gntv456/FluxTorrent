@@ -5,6 +5,7 @@ use super::*;
 
 pub fn mount_p3_tools(scope: actix_web::Scope) -> actix_web::Scope {
     scope
+        .service(admin_ai_run)
         .service(torrent_batch)
         .service(tags_dict_list)
         .service(tags_dict_add)

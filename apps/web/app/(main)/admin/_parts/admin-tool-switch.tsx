@@ -46,6 +46,7 @@ export const STAFF_TOOL_TABS: ToolTab[] = [
   "userfields", "pages", "terms", "donateorders", "fundings", "panelentries",
   "wiki",
   "flxlottery",
+  "ai",
 ];
 
 /** renderTool 的简单直排分流（复杂 case 由 page.tsx 内联处理） */
@@ -181,6 +182,9 @@ export function renderSimpleTool(
     // 固定抽签运营（0520）：活动/开奖/履约/领取审核
     case "flxlottery":
       return <P.AdminFixedLottery />;
+    // AI 助手（2027-01-01 路 B）：LLM 辅助（未配置 LLM 时面板展示明确文案）
+    case "ai":
+      return <P.AdminAiPanel />;
     // 视图布局（E6）：列表列/详情段落显隐
     case "viewlayout":
       return (

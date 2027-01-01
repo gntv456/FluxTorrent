@@ -88,7 +88,8 @@ export type ToolTab =
   | "donateorders"
   | "fundings"
   | "panelentries"
-  | "flxlottery";
+  | "flxlottery"
+  | "ai";
 
 /** 各域面板负责的 tab —— 既用于条件挂载，也是「谁渲染谁」的唯一声明处。
  *  新增工具时在这里归位，并同步 STAFF_TOOL_TABS（admin-tool-switch.tsx）
@@ -101,7 +102,7 @@ const SECURITY_TABS: ToolTab[] = [
   "testip",
   "emaildomains",
 ];
-const OPS_TABS: ToolTab[] = ["staffmess", "adduser"];
+const OPS_TABS: ToolTab[] = ["staffmess", "adduser", "ai"];
 const USERS_TABS: ToolTab[] = [
   "warned",
   "ipcheck",

@@ -190,6 +190,11 @@ export const LAZY_PANELS = {
       default: m.AdminFixedLottery,
     })),
   ),
+    AdminAiPanel: lazy(() =>
+    import("./admin-ai-panel").then((m) => ({
+      default: m.AdminAiPanel,
+    })),
+  ),
     HomeLayoutEditor: lazy(() =>
     import("@/components/home-layout-editor").then((m) => ({
       default: m.HomeLayoutEditor,

@@ -180,6 +180,7 @@ impl Repo {
     }
 }
 pub mod account;
+pub mod admin_ai;
 pub mod admin_metrics;
 pub use crate::features::attendance::repo::attendance;
 pub mod auth;

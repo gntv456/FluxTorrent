@@ -6124,6 +6124,28 @@ const zhCnBase = {
     cacheCleared: "已清除 {n} 个缓存键",
     cacheBtn: "立即清除",
   },
+  /** AI 助手（2027-01-01 路 B）：管理端 LLM 辅助，POST /admin/ai/run */
+  adminAi: {
+    title: "AI 助手",
+    intro:
+      "LLM 辅助工具：文案起草 / 审种辅助 / 巡检解读。提示词由服务端拼装，只读不改数据。",
+    taskLabel: "选择任务",
+    taskDraft: "群发文案",
+    taskTorrent: "审种辅助",
+    taskCheat: "巡检解读",
+    briefLabel: "写作要点",
+    briefPh: "例如：周六 20:00 起全站双倍上传 48 小时庆祝里程碑；请提及活动页",
+    torrentLabel: "种子 ID",
+    cheatHint: "将读取最近 10 条作弊案件做共性解读；无案件时会直接说明。",
+    run: "生成",
+    running: "生成中…",
+    resultTitle: "结果（可复制）",
+    copy: "复制",
+    copied: "已复制",
+    needBrief: "请先填写写作要点",
+    needId: "请填写种子 ID",
+    hint: "仅是辅助意见，最终判断由管理员做出。",
+  },
   /** 促销 intent 审批队列（0356）：发布者申请 → 管理组审批/拒绝 */
   adminPromoIntents: {
     title: "促销申请队列",

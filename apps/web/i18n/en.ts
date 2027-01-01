@@ -6295,6 +6295,28 @@ const enBase: Omit<
     cacheCleared: "Cleared {n} cache keys",
     cacheBtn: "Clear now",
   },
+  /** AI assistant (2027-01-01, path B): staff-side LLM helper, POST /admin/ai/run */
+  adminAi: {
+    title: "AI Assistant",
+    intro:
+      "LLM helpers: broadcast drafting / review assist / cheat-case digest. Prompts are assembled server-side; read-only, never mutates data.",
+    taskLabel: "Pick a task",
+    taskDraft: "Broadcast draft",
+    taskTorrent: "Review assist",
+    taskCheat: "Cheat digest",
+    briefLabel: "Key points",
+    briefPh: "e.g. site-wide x2 upload for 48h from Sat 20:00 to celebrate a milestone; mention the events page",
+    torrentLabel: "Torrent ID",
+    cheatHint: "Reads the latest 10 cheat cases and summarizes common patterns; says so when there are none.",
+    run: "Generate",
+    running: "Generating…",
+    resultTitle: "Result (copyable)",
+    copy: "Copy",
+    copied: "Copied",
+    needBrief: "Write the key points first",
+    needId: "Enter a torrent ID",
+    hint: "Assistive output only — the final call is always yours.",
+  },
   /** Promo intent approval queue (0356): uploader requests → staff approve/reject */
   adminPromoIntents: {
     title: "Promo Requests",
