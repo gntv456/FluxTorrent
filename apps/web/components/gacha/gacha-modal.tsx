@@ -10,6 +10,7 @@
  */
 import { useEffect, useRef } from "react";
 import { useFocusTrap } from "@/lib/use-focus-trap";
+import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 import type { ModalKind } from "./stage-types";
 
 export function Modal({
@@ -33,6 +34,8 @@ export function Modal({
 }) {
   const cardRef = useRef<HTMLDivElement>(null);
   useFocusTrap(open, cardRef, { focusPanel: true });
+  // 弹窗打开期间锁 body 滚动（同 Modal/BottomSheet 的计数版），底层页面不跟着滚。
+  useBodyScrollLock(open);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {

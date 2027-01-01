@@ -11,8 +11,8 @@ import {
   ClaimForm,
   claimFormVisible,
   prizeStatusText,
-  statusKey,
 } from "./detail";
+import { LotteryDetail } from "./_detail";
 import type { Detail, ListRow } from "./detail";
 import { SkeletonBlock } from "@/components/ui/skeleton";
 
@@ -30,7 +30,13 @@ export default function LotteryPage() {
   const seq = useRef(0);
   const listSeq = useRef(0);
   const pending = useRef(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const root = "/api/v1/games/lottery";
+  // 弹窗内焦点归位（0708/1009 回归）：重复点击不同抽签时焦点被重建，
+  // 落到 body 会让 Tab 穿透到遮罩后。
+  useEffect(() => {
+    if (selected && dialogRef.current) dialogRef.current.focus();
+  }, [selected]);
 
   const load = useCallback(async () => {
     const token = ++listSeq.current;
@@ -175,6 +181,9 @@ export default function LotteryPage() {
       {selected && (
         <Modal open title={detail?.title ?? selected.title}
           onClose={() => void select(null)}>
+          {/* 卡内可聚焦容器：打开/切换抽签时把焦点拉进卡内，
+              关闭时 useFocusTrap 归还到触发元素（避免焦点掉到 body）。 */}
+          <div ref={dialogRef} tabIndex={-1} className="outline-none">
           {readError ? (
             <div role="alert">
               {readError}{" "}
@@ -184,57 +193,14 @@ export default function LotteryPage() {
               </button>
             </div>
           ) : !detail ? <p role="status">{t.loading}</p> : (
-          <div className="wrap-anywhere">
-            {detail.intro && (
-              <p className="mt-1 text-sm opacity-70">{detail.intro}</p>
-            )}
-            <div className="mt-2 text-sm">
-              {fmt(t.participants, { n: detail.participants })}
-              {detail.ticketPrice > 0 &&
-                ` · ${
-                  fmtCur(t.ticketPrice, { n: detail.ticketPrice }, currency)
-                }`}
-            </div>
-            <div className="mt-1 text-xs opacity-70">
-              {detail.trigger === "scheduled" && detail.drawAt
-                ? fmt(t.drawAt, {
-                    t: detail.drawAt.slice(0, 16).replace("T", " "),
-                  })
-                : detail.threshold
-                  ? fmt(t.threshold, { n: detail.threshold })
-                  : ""}
-              {detail.fallbackAt &&
-                ` · ${fmt(t.fallback, {
-                  t: detail.fallbackAt.slice(0, 16).replace("T", " "),
-                })}`}
-            </div>
-
-            <h3 className="mt-3 text-sm font-bold">{t.prizes}</h3>
-            <ul className="mt-1 text-sm">
-              {detail.prizes.map((p) => (
-                <li key={p.id} className="flex justify-between py-0.5">
-                  <span>{p.name}</span>
-                  <span className="opacity-60">
-                    {fmt(t.prizeQty, { n: p.quantity })}
-                  </span>
-                </li>
-              ))}
-            </ul>
-
-            {detail.status === "open" && (
-              <button
-                className={BTN_MD_SKY + " mt-3 w-full"}
-                disabled={busy || detail.joined}
-                onClick={() => void submit()}
-              >
-                {detail.joined
-                  ? t.joined
-                  : detail.ticketPrice > 0
-                    ? fmtCur(t.ticketPrice, { n: detail.ticketPrice }, currency)
-                    : t.joinFree}
-              </button>
-            )}
-
+          <div>
+            <LotteryDetail
+              detail={detail}
+              t={t}
+              currency={currency}
+              busy={busy}
+              onJoin={submit}
+            >
             {detail.myPrize && (
               <div className="mt-3 rounded-lg bg-[var(--sky-soft)] p-3 text-sm">
                 <div className="font-bold">
@@ -255,26 +221,6 @@ export default function LotteryPage() {
                 <div className="mt-2 text-sm opacity-60">{t.notWon}</div>
               )}
 
-            {detail.winners.length > 0 && (
-              <>
-                <h3 className="mt-3 text-sm font-bold">{t.winners}</h3>
-                <ul className="mt-1 text-sm">
-                  {detail.winners.map((w, i) => (
-                    <li key={i} className="flex justify-between py-0.5">
-                      <span>
-                        {w.username} · {w.prizeName}
-                      </span>
-                      <span className="opacity-60">
-                        {(t as Record<string, string>)[
-                          statusKey(w.status)
-                        ]}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-
             {claimFormVisible(detail.myPrize) && (
               <ClaimForm
                 t={t}
@@ -290,8 +236,10 @@ export default function LotteryPage() {
                 {writeError}
               </p>
             )}
+            </LotteryDetail>
           </div>
           )}
+          </div>
         </Modal>
       )}
     </div>

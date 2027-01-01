@@ -1647,7 +1647,7 @@
 .sw-ten-overlay {
   position: fixed;
   inset: 0;
-  z-index: 95;
+  z-index: var(--z-modal);
   display: grid;
   place-items: center;
   padding: 16px;
@@ -1676,10 +1676,11 @@
   color: var(--sky-text);
 }
 .sw-ten-x {
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: var(--sweet-ink-soft);
+  background: none; border: none;
+  cursor: pointer; color: var(--sweet-ink-soft);
+  min-width: var(--tap-min); min-height: var(--tap-min);
+  display: inline-flex; align-items: center;
+  justify-content: center;
 }
 .sw-ten-row {
   display: flex;
@@ -2992,8 +2993,7 @@
 }
 [data-theme="shanhaijing"] [data-arcade="sweet"] .pp-bubble,
 [data-theme="shanhaijing"] [data-arcade="sweet"] .pp-pen-cell.empty {
-  background: #15211a;
-  color: var(--sweet-ink-soft);
+  background: #15211a; color: var(--sweet-ink-soft);
 }
 [data-theme="shanhaijing"] [data-arcade="sweet"] .pp-pen-cell.on {
   background: linear-gradient(160deg, #1a2a21, #15211a);

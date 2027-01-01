@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import { useFocusTrap } from "@/lib/use-focus-trap";
 
@@ -24,8 +25,12 @@ export function BottomSheet({
   const [dragY, setDragY] = useState(0);
   const startY = useRef<number | null>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
+  // 挂到 body：未 portal 的 fixed 会被中间层的 transform/filter/backdrop
+  // 限制在局部盒内（见 modal.tsx 注释），层级也受路由容器约束。
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   // 焦点圈定：Tab 不穿透到遮罩后的页面（ZT81）
-  useFocusTrap(open, sheetRef);
+  useFocusTrap(open && mounted, sheetRef);
 
   useEffect(() => {
     if (!open) return;
@@ -36,7 +41,7 @@ export function BottomSheet({
     };
   }, [open]);
 
-  if (!open) return null;
+  if (!open || !mounted) return null;
 
   const onDown = (e: React.PointerEvent) => {
     e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -55,7 +60,7 @@ export function BottomSheet({
     resetDrag();
   };
 
-  return (
+  return createPortal(
     <div
       className="bsheet-root"
       role="dialog"
@@ -98,6 +103,7 @@ export function BottomSheet({
         </div>
         <div className="bsheet__body">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

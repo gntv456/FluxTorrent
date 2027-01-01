@@ -204,6 +204,7 @@ export function CommandPalette({
               role="dialog"
               aria-modal="true"
               aria-label={openLabel}
+              tabIndex={-1}
             >
               <div className="cp-input-row">
                 <Icon name="search" size={18} className="cp-input-icon" />

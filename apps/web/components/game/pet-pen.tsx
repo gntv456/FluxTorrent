@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { api, ApiError } from "@/lib/api-client";
 import { apiErrorMessage, useI18n } from "@/i18n/client";
 import { useFocusTrap } from "@/lib/use-focus-trap";
+import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 import { petLineOf, PET_SPECIES, PET_SPECIES_KEY } from "@/lib/pet-lines";
 import { PetAvatar } from "@/components/game/pet-avatar";
 import type { PetSpecies } from "@/lib/pet-lines";
@@ -151,7 +153,12 @@ export function PetCustom({
   // 模态语义（2026-12-18 HIG 模态审查补）：挂载即打开。初始聚焦落名字输入框
   // （data-autofocus），Tab 圈定 + 关闭后焦点归还；Esc 关闭。
   const dlgRef = useRef<HTMLDivElement>(null);
-  useFocusTrap(true, dlgRef);
+  // 挂到 body：未 portal 的 fixed 会被中间层的 transform/filter/backdrop
+  // 限制在局部盒内（见 modal.tsx 注释），层级也受路由容器约束。
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  useFocusTrap(mounted, dlgRef);
+  useBodyScrollLock(mounted);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -182,21 +189,27 @@ export function PetCustom({
     }
   }
 
-  return (
+  if (!mounted) return null;
+  return createPortal(
     <div className="pp-custom-wrap" role="presentation">
-    <div
-      ref={dlgRef}
-      className="pp-custom"
-      role="dialog"
-      aria-modal="true"
-      aria-label={tp.customTitle}
-    >
-      <div className="pp-custom-hd">
-        <h4>{tp.customTitle}</h4>
-        <button type="button" className="pp-custom-x" onClick={onClose}>
-          ✕
-        </button>
-      </div>
+      <div
+        ref={dlgRef}
+        className="pp-custom"
+        role="dialog"
+        aria-modal="true"
+        aria-label={tp.customTitle}
+      >
+        <div className="pp-custom-hd">
+          <h4>{tp.customTitle}</h4>
+          <button
+            type="button"
+            className="pp-custom-x"
+            onClick={onClose}
+            aria-label={dict.review.ariaClose}
+          >
+            ✕
+          </button>
+        </div>
       <label className="pp-custom-lb" htmlFor="pet-name">
         {tp.nameLabel}
       </label>
@@ -240,7 +253,8 @@ export function PetCustom({
       >
         {busy ? tp.saving : tp.save}
       </button>
-    </div>
-    </div>
+      </div>
+    </div>,
+    document.body,
   );
 }

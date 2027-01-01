@@ -170,6 +170,16 @@ describe("首页签到", () => {
     );
     expect(screen.queryByRole("button", { name: /02-28 补签/ })).toBeNull();
   });
+
+  it("日历抽屉挂到 body，遮罩点击关闭", () => {
+    render(<Calendar />);
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.parentElement).toBe(document.body);
+    expect(document.body.style.overflow).toBe("hidden");
+    const mask = dialog.querySelector(".bsheet-mask");
+    expect(mask).not.toBeNull();
+    fireEvent.click(mask!);
+  });
 });
 
 it("首页资源统计可查逐日值，零增长日无柱，纯官种日不增加普通柱", async () => {

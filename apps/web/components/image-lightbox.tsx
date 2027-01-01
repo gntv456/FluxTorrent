@@ -73,6 +73,7 @@ export function ImageLightbox({
       role="dialog"
       aria-modal
       aria-label={dict.ui.imageViewer}
+      tabIndex={-1}
       onClick={onClose}
     >
       <div className="ilb__bar" onClick={stop}>

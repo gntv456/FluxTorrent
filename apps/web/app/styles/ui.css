@@ -412,7 +412,7 @@ h1.ui-empty__title ~ .ui-empty__action .ui-btn {
 .bsheet-root {
   position: fixed;
   inset: 0;
-  z-index: 95;
+  z-index: var(--z-modal);
 }
 .bsheet-mask {
   position: absolute;

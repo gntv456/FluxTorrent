@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { useFocusTrap } from "@/lib/use-focus-trap";
+import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
+import { useI18n } from "@/i18n/client";
 
 /**
  * 甜梦奇境·样图组件三件：stat-row（三格数据宝石）/ 历史行列表 /
@@ -141,8 +144,14 @@ export function SwTenModal({
   totalNet?: number;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const { dict } = useI18n();
+  // 挂到 body：未 portal 的 fixed 会被中间层的 transform/filter/backdrop
+  // 限制在局部盒内（见 modal.tsx 注释），层级也受路由容器约束。
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   // 初始聚焦面板 / Tab 圈定 / 关闭后焦点归还
-  useFocusTrap(open, panelRef, { focusPanel: true });
+  useFocusTrap(open && mounted, panelRef, { focusPanel: true });
+  useBodyScrollLock(open && mounted);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -151,10 +160,10 @@ export function SwTenModal({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [open, onClose]);
-  if (!open) return null;
+  if (!open || !mounted) return null;
   const total = totalNet ?? rows.reduce((s, r) => s + r.net, 0);
   const titleId = "sw-ten-title";
-  return (
+  return createPortal(
     <div
       className="sw-ten-overlay"
       role="presentation"
@@ -175,7 +184,7 @@ export function SwTenModal({
             type="button"
             className="sw-ten-x"
             onClick={onClose}
-            aria-label={closeLabel ?? "close"}
+            aria-label={closeLabel ?? dict.review.ariaClose}
           >
             ✕
           </button>
@@ -193,6 +202,7 @@ export function SwTenModal({
         </div>
         {note && <p className="sw-ten-note">{note}</p>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

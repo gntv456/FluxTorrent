@@ -110,6 +110,7 @@ export function HeadActionsMore({
         role="dialog"
         aria-modal="true"
         aria-label={label}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
       >
         <p className="more-sheet__title">{label}</p>

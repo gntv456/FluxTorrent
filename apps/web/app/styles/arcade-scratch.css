@@ -461,6 +461,11 @@
   color: #c3b3e0;
   font-size: 1.125rem;
   cursor: pointer;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .scratch-promo .sw-win-ic {
   width: 84px;

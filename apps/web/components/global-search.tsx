@@ -73,7 +73,8 @@ export function GlobalSearch({
           ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) {
         e.preventDefault();
         setOpen(false);
-        if (e.key !== "Escape") openQuickNav(btnRef.current);
+        if (e.key === "Escape") btnRef.current?.focus();
+        else openQuickNav(btnRef.current);
       }
     };
     document.addEventListener("keydown", onKey);
@@ -157,10 +158,10 @@ export function GlobalSearch({
         </svg>
       </button>
       {open && createPortal(
-        <div className="gsearch__modal" role="dialog" aria-modal="true"
-             aria-label={searchLabel}>
+        <div className="gsearch__modal" ref={rootRef} role="dialog"
+             aria-modal="true" aria-label={searchLabel} tabIndex={-1}>
           <div className="gsearch__modal-mask" onClick={() => setOpen(false)} />
-          <div className="gsearch__pop" ref={rootRef}>
+          <div className="gsearch__pop">
             <form
               action="/torrents"
               method="get"

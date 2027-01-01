@@ -49,6 +49,7 @@ export function WheelTen({
         title={tw.tenTitle}
         rows={ten.rows}
         totalLabel={(tw.tenTotal ?? "").replaceAll("{magic}", currency)}
+        closeLabel={dict.review.ariaClose}
         onClose={ten.close}
       />
     </>

@@ -113,6 +113,7 @@ export function ConfirmDialog({
         role="alertdialog"
         aria-modal
         aria-label={title}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="ui-cfm__head">

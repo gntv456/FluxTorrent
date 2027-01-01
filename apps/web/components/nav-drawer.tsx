@@ -232,6 +232,7 @@ export function NavDrawer({
       role="dialog"
       aria-modal="true"
       aria-label={t.open}
+      tabIndex={-1}
     >
       <div className="navdrawer-mask" onClick={() => onClose()} />
       <div className="navdrawer" ref={drawerRef}>

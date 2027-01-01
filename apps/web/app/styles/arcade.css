@@ -1959,6 +1959,8 @@
 .pp-custom-x {
   background: none; border: none; cursor: pointer;
   color: var(--sub); font-size: 0.8125rem; padding: 2px 4px;
+  min-width: var(--tap-min); min-height: var(--tap-min);
+  display: inline-flex; align-items: center; justify-content: center;
 }
 .pp-custom-lb { font-size: 0.75rem; color: var(--sub); }
 .pp-custom-input {

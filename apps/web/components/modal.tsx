@@ -100,6 +100,7 @@ export function Modal({
         aria-modal
         aria-label={title}
         className={card}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between">

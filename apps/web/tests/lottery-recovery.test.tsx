@@ -45,6 +45,28 @@ it("列表失败、报名后详情读取失败都能重试，不重复报名", a
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
+it("弹窗打开后焦点落卡内，关闭后归还触发元素", async () => {
+  get.mockResolvedValueOnce({ rows: [row] })
+    .mockResolvedValueOnce(detail);
+  render(<LotteryPage />);
+  const other = document.createElement("button");
+  document.body.appendChild(other);
+  Object.defineProperty(HTMLElement.prototype, "offsetParent", {
+    configurable: true,
+    get() {
+      return this.isConnected ? document.body : null;
+    },
+  });
+  other.focus();
+  await clickRow();
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog.contains(document.activeElement)).toBe(true);
+  fireEvent.click(button(dict.review.ariaClose));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(other).toBe(document.activeElement);
+  other.remove();
+});
+
 it("关闭后慢详情响应不重开弹窗，也不覆盖后打开的活动", async () => {
   let resolve!: (r: unknown) => void;
   const rowB = { ...row, code: "B", title: "年末" };

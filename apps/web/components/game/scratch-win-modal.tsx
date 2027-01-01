@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { useFocusTrap } from "@/lib/use-focus-trap";
+import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 
 /**
  * 刮刮乐独立中奖浮层（样图落地）：单张结算后弹出，展示图标 / 标题 /
@@ -49,7 +51,12 @@ export function ScratchWinModal({
   onClose: () => void;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
-  useFocusTrap(open, panelRef, { focusPanel: true });
+  // 挂到 body：未 portal 的 fixed 会被中间层的 transform/filter/backdrop
+  // 限制在局部盒内（见 modal.tsx 注释），层级也受路由容器约束。
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  useFocusTrap(open && mounted, panelRef, { focusPanel: true });
+  useBodyScrollLock(open && mounted);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -59,9 +66,9 @@ export function ScratchWinModal({
     return () => document.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open || !mounted) return null;
 
-  return (
+  return createPortal(
     <div className="sw-win-overlay" role="presentation" onClick={onClose}>
       <div
         ref={panelRef}
@@ -104,6 +111,7 @@ export function ScratchWinModal({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
