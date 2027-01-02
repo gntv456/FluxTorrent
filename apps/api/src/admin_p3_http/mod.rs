@@ -8,7 +8,8 @@
 //! 不是领域；旧路径保留 re-export 壳，mount.rs 的裸名挂载零改动。
 //! 批二（12-18）：邀请管理页归位 `features/invites/http/admin_invites.rs`。
 
-mod ai; // 管理端 AI 助手（2027-01-01 路 B）：POST /admin/ai/run
+mod ai;
+mod ai_agent;
 mod auto_rules;
 mod ban_ip;
 mod broadcast;
@@ -72,6 +73,7 @@ pub use crate::features::medals::http::medal_users::*;
 pub use crate::features::medals::http::medals::*;
 // ---- 仍住在本目录的模块 ----
 pub use ai::*;
+pub use ai_agent::*;
 pub use auto_rules::*;
 pub use ban_ip::*;
 pub use broadcast::*;

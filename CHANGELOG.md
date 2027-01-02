@@ -1,5 +1,64 @@
 # 更新日志（Changelog）
 
+## [0.5.25-dev.47] - 2027-01-02
+
+定位：**AI 管理中枢——A 只读辅助扩至 10 项 + B 站长授权范围内的 AI 代管**
+（A 与 B 双轨落地）。B 类默认**总开关与四个管理范围全部关闭**，由站长在
+**站点设定 → AI 助手**（「执行范围与权限」卡片）逐范围决定启用，并选择
+「先出提案，人工确认后执行」或「范围内自动执行」档位。**迁移 0590**
+（新增 7 个设置项、`min_class=98`，新建 `ai_action_runs` 运行记录表，幂等）。
+
+### A 只读辅助：10 项（`POST /admin/ai/run`）
+
+- 原有 4 项：群发文案起草、审种辅助（单条种子 ID）、作弊巡检解读、裁决辅助。
+- 新增 6 项：
+  * **运营日报解读**：近 7 天（UTC+8 站点日）注册/发种趋势、活种率、队列积压与 24h 流量；
+  * **工单积压摘要**：未结用户来信归类卡点与回复要点（截断喂入，防超 token）；
+  * **求种缺口分析**：开放求种按悬赏/加注人数/挂出天数给补种优先级与活动玩法；
+  * **系统异常日志摘要**：近 24h `runtime_logs` 中 ERROR/WARN 聚合 Top 20 判影响面；
+  * **搜索热词选品**：`search_term_stats` 排行推断需求缺口与选品方向；
+  * **多语翻译草稿**：中文文案输出繁体中文 / English / 日本語三段译文。
+- 面板改为下拉分组选择（文案创作 / 审核与风控 / 运营与运维洞察）。
+
+### B AI 代管：4 个站长授权范围（默认全关）
+
+- 四个可授权管理范围：**审种管理**（通过/拒绝待审种子）、**举报裁决**
+  （裁决 pending 举报，采纳会下架被举报种）、**站务工单**（回信发私信并置
+  已答复 / 关闭已答复单）、**反作弊协同**（认领/释放案件、写核查备注）。
+- 三种控制旋钮：**AI 代管总开关**、**执行档位（confirm / auto）**、
+  **单次最大动作数（默认 5，1~20）**；四个范围开关各自独立。
+- 端点：
+  * `POST /admin/ai/agent`：分析候选并出提案；仅当 `execute=true` 且
+    总开关、auto 档、对应范围三者皆开时才当轮自动执行；
+  * `POST /admin/ai/agent/execute`：确认执行口（不调 LLM），对前端回传
+    的选中提案重新走 `plan_actions` 与最新候选白名单复核后执行；
+  * `GET /admin/ai/agent/history`：返回当前授权策略摘要与最近 15 次运行记录。
+- 安全护栏（写死，不随档位放宽）：
+  * **幻觉/越界 ID 拦截**：动作目标 id 必须在本轮服务端喂入的候选列表内；
+  * **白名单动作 + 必填字段**：拒绝/回信/备注必须有正文，裁决必须带 accept；
+  * **复用原业务写口**：审种走 `services::review_decide::decide_one`
+    （自审拦截、并发守卫、信用分、日志与通知全部保留，`by_auto=true` 如实标注
+    自动裁决模板）；工单走 `staff_ticket` 唯一写口（锁行 → 发站内私信 →
+    `advance` 置已答复同事务；关闭仅限已答复且无未答追问）；裁决事务逻辑
+    与 `trump_resolve` 同口径；
+  * **高危权限永不开放**：封禁、停权、扣流量/资金、改站点设置均不在动作表内；
+    动作另受触发管理员自身的域权限约束（`torrent.review` / `torrent.manage` /
+    `staff.message` / `cheat.cases.moderate`）。
+- 全程留痕：每条代管动作记审计（`ai.agent.run` 与 `ai.*` / `trump.resolve`，
+  附 `via: ai_agent`），运行记录落 `ai_action_runs`，面板底部可折叠回看。
+
+### 验证
+
+- 本地起 API + mock OpenAI 上游做 A+B E2E（真实 Postgres）：6 个新只读任务
+  SQL 全部执行成功返回 code=0；默认全关时 `execute=true` 也只出 preview 且
+  提案 ineligible；confirm 执行口拦截幻觉 ID（业务行零改动）；cheat 备注真实
+  写库、落 `ai_action_runs`、history 可回看（测试行已清理）；auto 档当轮直接执行。
+- `cargo fmt --check`、`cargo check --workspace --all-targets`、`flux-api` 852
+  项测试全过；web `eslint` 0 error、`tsc`、`next build` 通过、vitest 全量
+  253 文件 1436 项（含新代管面板测试）通过；CI 静态门禁（line_limit、layer、
+  audit_action、staffmsg_write、fake_switch、validation_i18n、route_manifest、
+  design 系列、i18n 系列、admin_nav_align 等）全部通过。
+
 ## [0.5.25-dev.46] - 2027-01-02
 
 定位：**AI 助手入口与权限可见性热修**——dev.45 上线后反馈「没找到入口」，

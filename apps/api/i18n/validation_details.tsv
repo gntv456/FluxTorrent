@@ -470,3 +470,8 @@ LLM 调用失败：上游返回空内容	LLM 調用失敗：上游返回空內�
 LLM 调用失败：上游返回非 JSON	LLM 調用失敗：上游返回非 JSON	LLM request failed: upstream returned non-JSON response
 请先填写写作要点	請先填寫寫作要點	Please enter the key points for drafting first
 请填写种子 ID	請填寫種子 ID	Please enter a torrent ID
+AI 代管总开关未开启：请到 站点设定 → AI 助手 开启总开关	AI 代管總開關未開啟：請到 站點設定 → AI 助手 開啟總開關	AI agent master switch is off: enable it under Site Settings -> AI Assistant
+单次提交提案过多	單次提交提案過多	Too many proposals in one request
+未知代管任务	未知代管任務	Unknown agent task
+没有选中的执行提案	沒有選中的執行提案	No selected proposals to execute
+要点过长	要點過長	Input text is too long

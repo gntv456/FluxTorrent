@@ -153,3 +153,57 @@ pub async fn pending_trumps(
         })
         .collect())
 }
+
+/// 站长对 AI 代管的授权策略（0590，settings_meta min_class=98）。
+#[derive(Clone, Debug, PartialEq)]
+pub struct AgentPolicy {
+    pub enabled: bool,
+    pub auto: bool,
+    pub max_actions: usize,
+    pub scope_review: bool,
+    pub scope_trumps: bool,
+    pub scope_tickets: bool,
+    pub scope_cheat: bool,
+}
+
+impl AgentPolicy {
+    pub fn scope_on(&self, task: &str) -> bool {
+        match task {
+            "review" => self.scope_review,
+            "trumps" => self.scope_trumps,
+            "tickets" => self.scope_tickets,
+            "cheat" => self.scope_cheat,
+            _ => false,
+        }
+    }
+}
+
+/// 读取站长授权策略（与 LLM 三键同口径：每次调用读库，改完即时生效）。
+pub async fn agent_policy(db: &PgPool) -> sqlx::Result<AgentPolicy> {
+    let rows: Vec<(String, String)> = sqlx::query_as(
+        "SELECT name, value FROM site_settings WHERE name IN (\
+         'ai_agent_enabled','ai_exec_mode','ai_max_actions',\
+         'ai_scope_review','ai_scope_trumps','ai_scope_tickets',\
+         'ai_scope_cheat')",
+    )
+    .fetch_all(db)
+    .await?;
+    let get = |key: &str| {
+        rows.iter()
+            .find(|(n, _)| n == key)
+            .map(|(_, v)| v.trim().to_string())
+            .unwrap_or_default()
+    };
+    Ok(AgentPolicy {
+        enabled: get("ai_agent_enabled") == "yes",
+        auto: get("ai_exec_mode") == "auto",
+        max_actions: get("ai_max_actions")
+            .parse::<usize>()
+            .unwrap_or(5)
+            .clamp(1, 20),
+        scope_review: get("ai_scope_review") == "yes",
+        scope_trumps: get("ai_scope_trumps") == "yes",
+        scope_tickets: get("ai_scope_tickets") == "yes",
+        scope_cheat: get("ai_scope_cheat") == "yes",
+    })
+}
