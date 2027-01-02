@@ -5649,6 +5649,7 @@ const enBase: Omit<
       label: "Fixed Draw",
       tip: "Campaigns / draw now / fulfillment / claim review",
     },
+    ai: { label: "AI Assistant", tip: "Drafting / review / cheat digest / trump assist (connection config button at top of panel)" },
     torrents: { label: "Torrents", tip: "Search and manage site torrents" },
     cats: { label: "Categories", tip: "Manage torrent category modes" },
     faq: { label: "FAQ", tip: "Add / edit / delete FAQ entries" },
@@ -6299,7 +6300,8 @@ const enBase: Omit<
   adminAi: {
     title: "AI Assistant",
     intro:
-      "LLM helpers: broadcast drafting / review assist / cheat digest / trump queue. Configure under Settings → AI Assistant; prompts are assembled server-side; read-only, never mutates data.",
+      "LLM helpers: broadcast drafting / review assist / cheat digest / trump queue. Configure via Site Settings → AI Assistant (left nav: Ops → Site Config → Site Settings); prompts are assembled server-side; read-only.",
+    configLink: "Configure LLM connection (Site Settings → AI Assistant)",
     taskLabel: "Pick a task",
     taskDraft: "Broadcast draft",
     taskTorrent: "Review assist",

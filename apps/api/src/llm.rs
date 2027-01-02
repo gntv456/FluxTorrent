@@ -78,7 +78,7 @@ impl Config {
 /// 未配置文案（面板直接展示；单行字面量以便 validation_details.tsv 精确匹配）。
 pub fn config_missing() -> DomainError {
     DomainError::Validation(
-        "AI 未配置：请到设置中心「AI 助手」填写，或设 LLM_BASE_URL / LLM_API_KEY"
+        "AI 未配置：请到站点设定「AI 助手」填写，或设 LLM_BASE_URL / LLM_API_KEY"
             .into(),
     )
 }

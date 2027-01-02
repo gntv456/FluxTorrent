@@ -1,5 +1,36 @@
 # 更新日志（Changelog）
 
+## [0.5.25-dev.46] - 2027-01-02
+
+定位：**AI 助手入口与权限可见性热修**——dev.45 上线后反馈「没找到入口」，
+排查出三处叠加原因并修正（两站线上库已先行热执行同等幂等 SQL，本包固化迁移
+与前端挂载位）。api / web 必升，worker / tracker 同批；**迁移 0589**
+（纯幂等 UPDATE，无 schema 变更）。
+
+### 修正内容（0589 + 前端）
+
+- **字段可写门槛对齐 98**：`llm_base_url` / `llm_api_key` / `llm_route` 的
+  `settings_meta.min_class` 在 0587 漏写而吃了列默认值 99（`payment_key` 与
+  「站点设定」入口均为 98），导致 class 98 的站长有 `settings.manage` 能看到
+  字段却保存被拒。0589 统一改为 **98**。
+- **导航挪到「运营 → 站点配置」子组紧跟「站点设定」**：此前挂在 `system`
+  组末尾松散区且组默认折叠；现 DB `section='ops'`、`sort=105`，前端
+  `NAV_SUBGROUPS.opsSettings` 把 `ai` 登记在 `settings` 之后。
+- **面板顶部新增直达配置按钮**：「前往配置大模型接入（站点设定 → AI 助手）」
+  一键直达 `/admin/settings?group=ai`（深链直达该分区，不用在 26 个分区里滚）。
+- **文案对齐真实菜单名**：左侧栏叫「站点设定」而非「设置中心」，四语
+  `adminAi.intro`、新增 `adminAi.configLink` 与 `adminNav.ai`、以及后端
+  「AI 未配置」提示（同步 TSV 译文）统一改为「站点设定 → AI 助手」。
+- 清理 `OPS_TABS` 中冗余的 `ai` 项（面板本就走 `renderSimpleTool` 直排分流）。
+
+### 验证
+
+- 两站线上库先行执行 0589 同语句后复查：`section='ops'`、`sort=105`、三键
+  `min_class=98`；`/admin/staffpanel` 返回含 `ai`。
+- tsc、panel/i18n vitest 21 项、`validation_i18n`、line_limit、
+  migrations_frozen（已登记 0589）、`admin_nav_align_guard`、`design_guard`、
+  `design_cov`、ui_design 门禁及 `llm` / `ai` rust 单测全部通过。
+
 ## [0.5.25-dev.45] - 2027-01-02
 
 定位：**管理后台 AI 助手上线 + 接入配置进设置中心 + 全站弹窗收口**——后台新增

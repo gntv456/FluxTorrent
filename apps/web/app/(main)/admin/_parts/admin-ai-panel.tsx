@@ -8,6 +8,7 @@
  *  结果是辅助意见：面板明示「最终判断由管理员做出」。 */
 
 import { useState } from "react";
+import Link from "next/link";
 import { api, ApiError } from "@/lib/api-client";
 import { apiErrorMessage, useI18n } from "@/i18n/client";
 import { FeedbackLine } from "@/components/ui/feedback-line";
@@ -100,6 +101,16 @@ export function AdminAiPanel() {
     <section className="brand-panel p-4">
       <h2 className="mb-1 text-base font-bold">{t.title}</h2>
       <p className="mb-3 text-xs text-sub">{t.intro}</p>
+      <p className="mb-3">
+        <Link
+          href="/admin/settings?group=ai"
+          className="inline-flex min-h-11 items-center rounded-full border
+            border-line bg-[var(--surface-card)] px-4 text-xs font-bold
+            text-ink hover:bg-[var(--surface-raised)]"
+        >
+          {t.configLink}
+        </Link>
+      </p>
 
       <div className="mb-3 flex flex-wrap gap-2" role="group"
            aria-label={t.taskLabel}>

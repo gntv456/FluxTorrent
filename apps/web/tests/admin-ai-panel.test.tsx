@@ -63,6 +63,12 @@ describe("AdminAiPanel", () => {
     expect(screen.getByRole("alert").textContent).toBe(t.needBrief);
   });
 
+  it("顶部提供直达「站点设定 → AI 助手」的配置链接", () => {
+    renderPanel();
+    const link = screen.getByRole("link", { name: t.configLink });
+    expect(link.getAttribute("href")).toBe("/admin/settings?group=ai");
+  });
+
   it("群发文案任务：带 input 发请求", async () => {
     renderPanel();
     fireEvent.click(taskBtn(t.taskDraft));

@@ -102,7 +102,7 @@ const SECURITY_TABS: ToolTab[] = [
   "testip",
   "emaildomains",
 ];
-const OPS_TABS: ToolTab[] = ["staffmess", "adduser", "ai"];
+const OPS_TABS: ToolTab[] = ["staffmess", "adduser"];
 const USERS_TABS: ToolTab[] = [
   "warned",
   "ipcheck",

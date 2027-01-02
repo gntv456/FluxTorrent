@@ -35,7 +35,7 @@ export const NAV_SUBGROUPS: Record<string, [string, string[]][]> = {
     ["usersConfig", ["classes", "userlogs"]],
   ],
   ops: [
-    ["opsSettings", ["settings", "menu", "homelayout", "viewlayout"]],
+    ["opsSettings", ["settings", "ai", "menu", "homelayout", "viewlayout"]],
     [
       "opsOutreach",
       ["staffmess", "mail", "emailbans", "opsbroadcast", "onboarding"],

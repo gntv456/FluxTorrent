@@ -5509,6 +5509,7 @@ const zhTwBase: Omit<
       label: "固定抽籤",
       tip: "活動 / 立即開獎 / 履約狀態 / 領取審核",
     },
+    ai: { label: "AI 助手", tip: "文案 / 審種 / 巡檢 / 裁決輔助（接入配置在本面板頂部按鈕）" },
     torrents: { label: "種子管理", tip: "搜尋並管理站點種子" },
     cats: { label: "分類管理", tip: "管理種子分類模式" },
     faq: { label: "常見問題", tip: "編輯 / 新增 / 刪除常見問題" },
@@ -6093,7 +6094,8 @@ const zhTwBase: Omit<
   adminAi: {
     title: "AI 助手",
     intro:
-      "LLM 輔助工具：文案起草 / 審種輔助 / 巡檢解讀 / 裁決佇列。接入配置在 設定中心 → AI 助手；提示詞由服務端拼裝，唯讀不改資料。",
+      "LLM 輔助工具：文案起草 / 審種輔助 / 巡檢解讀 / 裁決佇列。接入配置在 左側欄「營運 → 站點配置 → 站點設定」→「AI 助手」分區；提示詞由服務端拼裝，唯讀不改資料。",
+    configLink: "前往配置大模型接入（站點設定 → AI 助手）",
     taskLabel: "選擇任務",
     taskDraft: "群發文案",
     taskTorrent: "審種輔助",
