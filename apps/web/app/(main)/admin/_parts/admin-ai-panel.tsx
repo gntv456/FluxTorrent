@@ -10,7 +10,9 @@
 import { useState } from "react";
 import { api, ApiError } from "@/lib/api-client";
 import { apiErrorMessage, useI18n } from "@/i18n/client";
-import { BTN_MD_SKY, INPUT_CARD } from "@/lib/ui-classes";
+import { FeedbackLine } from "@/components/ui/feedback-line";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { INPUT_CARD } from "@/lib/ui-classes";
 
 type AiTask = "draft" | "torrent" | "cheat" | "trumps";
 const TASKS: AiTask[] = ["draft", "torrent", "cheat", "trumps"];
@@ -145,18 +147,22 @@ export function AdminAiPanel() {
         </p>
       )}
 
-      <button disabled={busy} onClick={run} className={BTN_MD_SKY}>
-        {busy ? t.running : t.run}
-      </button>
+      <SubmitButton
+        type="button"
+        busy={busy}
+        label={t.run}
+        busyLabel={t.running}
+        onClick={() => void run()}
+      />
 
       {msg && (
-        <p
-          role="alert"
-          className="mt-3 rounded-[var(--r-md)] bg-[var(--coral-soft)]
-            p-2 text-xs text-[var(--danger-text)]"
+        <FeedbackLine
+          ok={false}
+          className="mt-3 rounded-[var(--r-md)]
+            bg-[var(--coral-soft)] p-2"
         >
           {msg}
-        </p>
+        </FeedbackLine>
       )}
 
       {result && (
@@ -177,7 +183,7 @@ export function AdminAiPanel() {
             <button
               type="button"
               className="rounded-[var(--r-sm)] border border-line px-3 py-1.5
-                text-sm hover:border-sky"
+                text-sm"
               onClick={() => void copy()}
             >
               {copied ? t.copied : t.copy}

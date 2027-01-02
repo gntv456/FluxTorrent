@@ -1,5 +1,49 @@
 # 更新日志（Changelog）
 
+## [0.5.25-dev.45] - 2027-01-02
+
+定位：**管理后台 AI 助手上线 + 接入配置进设置中心 + 全站弹窗收口**——后台新增
+「AI 助手」工具页（`?tool=ai`，权限 `settings.manage`），四个只读辅助任务；
+LLM 接入不再只能改 `.env` 重启，站长可直接在 **设置中心 → AI 助手** 配置，
+保存即时生效。api / web / worker 同批升级；**新增迁移 0586 / 0587 / 0588**
+（均为新增行/新增幂等语句，不改存量行，已登记迁移冻结基线）。
+
+### 全站弹窗收口（93565ff8）
+
+- 弹窗统一 portal 化渲染、补焦点陷阱与层级令牌、触控目标对齐最小尺寸规范。
+
+### 管理后台 AI 助手（`?tool=ai`，迁移 0586）
+
+- 四个任务：**群发文案起草**（要点 → 文案）、**审种辅助**（种子 ID → 分类 /
+  简介完整度 / 技术信息审核提示）、**作弊巡检解读**（近 10 条案件共性风险与
+  核查顺序）、**裁决队列辅助**（pending 举报类型分布与处理顺序建议）。
+- `POST /admin/ai/run` 走 `staff()` 门卫与统一信封 `dto::ok`，任务白名单校验，
+  prompt 由服务端拼装；结果只是辅助意见，面板与提示词均明示「最终判断由管理员
+  做出」，端点只读不改任何数据。
+
+### 设置中心可配 AI 接入（迁移 0587 / 0588）
+
+- 新分区 **设置中心 → AI 助手** 三键：`llm_base_url`、`llm_api_key`、
+  `llm_route`。**DB 非空优先、环境变量兜底**（`LLM_BASE_URL` / `LLM_API_KEY` /
+  `LLM_ROUTE`），每次调用读库无缓存，保存后下次调用即生效；`route` 全空回落
+  `openai/gpt-4o-mini`。
+- `llm_api_key` 为 `password + secret`：GET 回掩码、审计不记明文、**留空保持**。
+- 顺手修复存量坑：单项 `PUT /admin/settings` 此前对密文不做留空保持，会把
+  `payment_key` 等密钥清空——现已与批量口同口径（留空跳过写入）。
+- 0588 把 `ai` 分区插进存量站 `settings_group_order` 的 `payment` 之后（幂等，
+  不覆盖自定义顺序）。适配器侧 `host.llm_chat` 仍只读环境变量，行为不变。
+
+### 验证
+
+- 本地起 API（18099）+ mock OpenAI 上游 E2E：未配置文案、DB 配置生效、路由
+  缺省、密钥掩码、留空保持、torrent 命中/404、非法 task 全通过。
+- `cargo fmt --all --check` / `cargo check --workspace --all-targets` /
+  `cargo test --workspace` 全过；web `eslint` 0 error、`tsc`、`next build`
+  通过、vitest 全量 253 文件 1435 项通过；CI 全套静态门禁（含 validation i18n、
+  route manifest、design_cov、theme_tokens 壁纸门禁）本地全绿。
+- 主题令牌表重导（源指纹 `494d250e2e937e36`），仅指纹变化、30 档令牌值未变；
+  壁纸对比度硬门槛与棘轮均通过。
+
 ## [0.5.25-dev.44] - 2027-01-01
 
 定位：**磨砂玻璃不透明度下限站点级可调**——元旦底图拉满后站长希望卡片再透

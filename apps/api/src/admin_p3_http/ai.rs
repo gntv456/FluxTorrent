@@ -91,7 +91,9 @@ fn build_cheat_prompt(rows: &[CheatCaseRow]) -> String {
             r.ref_id,
             r.status,
             r.priority,
-            r.risk_score.map(|v| v.to_string()).unwrap_or_else(|| "—".into()),
+            r.risk_score
+                .map(|v| v.to_string())
+                .unwrap_or_else(|| "—".into()),
             clip(&r.reason, 300),
         ));
     }
@@ -114,7 +116,11 @@ fn build_trumps_prompt(rows: &[PendingTrumpRow]) -> String {
             r.id,
             r.torrent.as_deref().unwrap_or("（种子已删除）"),
             r.reason,
-            if r.note.is_empty() { "（无）" } else { &r.note },
+            if r.note.is_empty() {
+                "（无）"
+            } else {
+                &r.note
+            },
         ));
     }
     if list.is_empty() {
@@ -143,7 +149,9 @@ pub async fn admin_ai_run(
     let Some(cfg) = llm::Config::assemble(stored) else {
         return Err(llm::config_missing());
     };
-    let max_tokens = body.max_tokens.unwrap_or(DEFAULT_MAX_TOKENS)
+    let max_tokens = body
+        .max_tokens
+        .unwrap_or(DEFAULT_MAX_TOKENS)
         .clamp(100, 2000);
     let prompt = match body.task.as_str() {
         "draft" => {
@@ -157,18 +165,17 @@ pub async fn admin_ai_run(
             let id = body.id.ok_or_else(|| {
                 DomainError::Validation("请填写种子 ID".into())
             })?;
-            let row = crate::repo::admin_ai::torrent_brief(
-                &state.repo.db, id,
-            )
-            .await
-            .map_err(|e| DomainError::Internal(e.into()))?
-            .ok_or(DomainError::NotFound(id))?;
+            let row = crate::repo::admin_ai::torrent_brief(&state.repo.db, id)
+                .await
+                .map_err(|e| DomainError::Internal(e.into()))?
+                .ok_or(DomainError::NotFound(id))?;
             build_torrent_prompt(&row)
         }
         // check_enum 已保证 task ∈ 白名单；cheat/trumps 无入参
         "cheat" => {
             let rows = crate::repo::admin_ai::recent_cheat_cases(
-                &state.repo.db, CHEAT_CASES,
+                &state.repo.db,
+                CHEAT_CASES,
             )
             .await
             .map_err(|e| DomainError::Internal(e.into()))?;
@@ -176,7 +183,8 @@ pub async fn admin_ai_run(
         }
         _ => {
             let rows = crate::repo::admin_ai::pending_trumps(
-                &state.repo.db, TRUMP_CASES,
+                &state.repo.db,
+                TRUMP_CASES,
             )
             .await
             .map_err(|e| DomainError::Internal(e.into()))?;

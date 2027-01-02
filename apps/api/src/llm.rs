@@ -75,11 +75,10 @@ impl Config {
     }
 }
 
-/// 未配置文案（面板直接展示；同时给出设置中心与环境变量两条路径）。
+/// 未配置文案（面板直接展示；单行字面量以便 validation_details.tsv 精确匹配）。
 pub fn config_missing() -> DomainError {
     DomainError::Validation(
-        "AI 未配置：请到 设置中心 → AI 助手 填写接入信息；\
-或在环境变量设置 LLM_BASE_URL / LLM_API_KEY"
+        "AI 未配置：请到设置中心「AI 助手」填写，或设 LLM_BASE_URL / LLM_API_KEY"
             .into(),
     )
 }
@@ -92,10 +91,8 @@ pub async fn chat(
     prompt: &str,
     max_tokens: u32,
 ) -> DomainResult<String> {
-    let url = format!(
-        "{}/chat/completions",
-        cfg.base_url.trim_end_matches('/')
-    );
+    let url =
+        format!("{}/chat/completions", cfg.base_url.trim_end_matches('/'));
     let body = serde_json::json!({
         "model": cfg.route,
         "messages": [{"role": "user", "content": prompt}],
@@ -127,9 +124,9 @@ pub async fn chat(
     let text = resp.text().await.unwrap_or_default();
     if !status.is_success() {
         tracing::error!(status = %status, "admin ai: upstream error");
-        return Err(DomainError::Validation(format!(
-            "LLM 调用失败：上游 HTTP {status}"
-        )));
+        return Err(DomainError::Validation(
+            "LLM 调用失败：上游返回非 2xx 状态码".into(),
+        ));
     }
     let v: serde_json::Value = serde_json::from_str(&text).map_err(|e| {
         tracing::error!(error = ?e, "admin ai: upstream not json");
@@ -168,11 +165,8 @@ mod tests {
         // 四处全空 ⇒ 未配置
         assert!(Config::assemble_with(stored("", "", ""), none).is_none());
         // 只有一半 ⇒ 未配置（不留半可用态）
-        assert!(Config::assemble_with(
-            stored("http://x/v1", "", ""),
-            none
-        )
-        .is_none());
+        assert!(Config::assemble_with(stored("http://x/v1", "", ""), none)
+            .is_none());
         assert!(Config::assemble_with(stored("", "k", ""), none).is_none());
         // env 兜底 + route 全空回落缺省
         let env = |k: &str| match k {
@@ -186,11 +180,7 @@ mod tests {
         assert_eq!(cfg.route, "openai/gpt-4o-mini");
         // DB 非空优先于 env
         let cfg = Config::assemble_with(
-            stored(
-                "http://db/v1",
-                "db-key",
-                "anthropic/claude-sonnet",
-            ),
+            stored("http://db/v1", "db-key", "anthropic/claude-sonnet"),
             env,
         )
         .unwrap();

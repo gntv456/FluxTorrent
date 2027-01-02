@@ -8,8 +8,8 @@
 //! 不是领域；旧路径保留 re-export 壳，mount.rs 的裸名挂载零改动。
 //! 批二（12-18）：邀请管理页归位 `features/invites/http/admin_invites.rs`。
 
-mod auto_rules;
 mod ai; // 管理端 AI 助手（2027-01-01 路 B）：POST /admin/ai/run
+mod auto_rules;
 mod ban_ip;
 mod broadcast;
 mod bulk_notify;

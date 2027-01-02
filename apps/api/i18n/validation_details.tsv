@@ -463,3 +463,10 @@ sort 需 0~9999	sort 需 0~9999	sort must be 0-9999
 种子价格已变化，请刷新后重新确认	種子價格已變化，請重新整理後重新確認	The torrent price has changed; please refresh and confirm again
 该求种已处理或已过期，无法加价	該求種已處理或已過期，無法加價	This request has already been handled or has expired, so it can no longer be raised
 请填写有效的 Tracker 公网 HTTP(S) 基址，不能使用本机地址、账号、查询参数或片段	請填寫有效的 Tracker 公網 HTTP(S) 基址，不能使用本機位址、帳號、查詢參數或片段	Enter a valid public HTTP(S) tracker base URL; loopback addresses, credentials, query strings and fragments are not allowed
+AI 未配置：请到设置中心「AI 助手」填写，或设 LLM_BASE_URL / LLM_API_KEY	AI 未配置：請到設定中心「AI 助手」填寫，或設 LLM_BASE_URL / LLM_API_KEY	AI is not configured: fill it in under Settings Center → AI Assistant, or set LLM_BASE_URL / LLM_API_KEY
+LLM 调用失败：上游返回非 2xx 状态码	LLM 調用失敗：上游返回非 2xx 狀態碼	LLM request failed: upstream returned a non-2xx status
+LLM 调用失败：上游不可达（检查接入地址）	LLM 調用失敗：上游不可達（檢查接入地址）	LLM request failed: upstream unreachable (check the base URL)
+LLM 调用失败：上游返回空内容	LLM 調用失敗：上游返回空內容	LLM request failed: upstream returned empty content
+LLM 调用失败：上游返回非 JSON	LLM 調用失敗：上游返回非 JSON	LLM request failed: upstream returned non-JSON response
+请先填写写作要点	請先填寫寫作要點	Please enter the key points for drafting first
+请填写种子 ID	請填寫種子 ID	Please enter a torrent ID

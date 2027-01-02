@@ -87,8 +87,8 @@ pub async fn torrent_brief(
     .bind(id)
     .fetch_optional(db)
     .await?;
-    Ok(row.map(
-        |(name, category, small_descr, descr, media_info, size)| {
+    Ok(
+        row.map(|(name, category, small_descr, descr, media_info, size)| {
             TorrentBriefRow {
                 name,
                 category,
@@ -97,8 +97,8 @@ pub async fn torrent_brief(
                 media_info,
                 size,
             }
-        },
-    ))
+        }),
+    )
 }
 
 /// 最近 N 条 cheat 案件（新 → 旧）。
@@ -106,15 +106,14 @@ pub async fn recent_cheat_cases(
     db: &PgPool,
     limit: i64,
 ) -> sqlx::Result<Vec<CheatCaseRow>> {
-    let rows: Vec<(i64, i64, String, i16, Option<i32>, i16)> =
-        sqlx::query_as(
-            "SELECT id, ref_id, reason, priority, risk_score, status \
+    let rows: Vec<(i64, i64, String, i16, Option<i32>, i16)> = sqlx::query_as(
+        "SELECT id, ref_id, reason, priority, risk_score, status \
              FROM reports WHERE ref_type = 'cheat' \
              ORDER BY created_at DESC LIMIT $1",
-        )
-        .bind(limit)
-        .fetch_all(db)
-        .await?;
+    )
+    .bind(limit)
+    .fetch_all(db)
+    .await?;
     Ok(rows
         .into_iter()
         .map(|(id, ref_id, reason, priority, risk_score, status)| {
